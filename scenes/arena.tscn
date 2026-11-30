@@ -1,0 +1,101 @@
+[gd_scene format=3 uid="uid://dtgqjyn7klq25"]
+
+[ext_resource type="Script" path="res://scripts/arena.gd" id="1_arena"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player_scene"]
+[ext_resource type="PackedScene" path="res://scenes/enemy.tscn" id="2_enemy_scene"]
+[ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://scenes/mini_boss.tscn" id="3_olpmc"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
+size = Vector2(480, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_v"]
+size = Vector2(16, 270)
+
+[node name="Arena" type="Node2D" unique_id=403606686]
+script = ExtResource("1_arena")
+
+[node name="Floor" type="ColorRect" parent="." unique_id=1724885591]
+offset_right = 480.0
+offset_bottom = 270.0
+color = Color(0.2137233, 0.20124364, 0.35382888, 1)
+
+[node name="Walls" type="StaticBody2D" parent="." unique_id=763914685]
+
+[node name="TopWall" type="CollisionShape2D" parent="Walls" unique_id=983710469]
+position = Vector2(240, 8)
+shape = SubResource("RectangleShape2D_wall_h")
+debug_color = Color(0.02745098, 0.019607844, 0.1882353, 0)
+
+[node name="ColorRect" type="ColorRect" parent="Walls/TopWall" unique_id=770370926]
+offset_left = -240.0
+offset_top = -8.0
+offset_right = 240.0
+offset_bottom = 8.0
+color = Color(0.3953672, 0.39536718, 0.39536715, 1)
+
+[node name="BottomWall" type="CollisionShape2D" parent="Walls" unique_id=78727312]
+position = Vector2(240, 262)
+shape = SubResource("RectangleShape2D_wall_h")
+
+[node name="ColorRect2" type="ColorRect" parent="Walls/BottomWall" unique_id=2108108723]
+offset_left = -240.0
+offset_top = -8.0
+offset_right = 240.0
+offset_bottom = 8.0
+color = Color(0.3953672, 0.39536718, 0.39536715, 1)
+
+[node name="LeftWall" type="CollisionShape2D" parent="Walls" unique_id=220428681]
+position = Vector2(8, 135)
+shape = SubResource("RectangleShape2D_wall_v")
+
+[node name="ColorRect" type="ColorRect" parent="Walls/LeftWall" unique_id=1195107683]
+offset_left = -8.0
+offset_top = -135.0
+offset_right = 16.0
+offset_bottom = 135.0
+color = Color(0.27058825, 0.30588236, 1, 1)
+
+[node name="RightWall" type="CollisionShape2D" parent="Walls" unique_id=585857395]
+position = Vector2(472, 135)
+shape = SubResource("RectangleShape2D_wall_v")
+
+[node name="ColorRect2" type="ColorRect" parent="Walls/RightWall" unique_id=689815433]
+offset_left = -8.0
+offset_top = -135.0
+offset_right = 8.0
+offset_bottom = 135.0
+
+[node name="Player" parent="." unique_id=1528099048 instance=ExtResource("1_player_scene")]
+position = Vector2(240, 135)
+
+[node name="Enemy1" parent="." unique_id=1306597056 instance=ExtResource("2_enemy_scene")]
+position = Vector2(110, 85)
+
+[node name="Enemy2" parent="." unique_id=822762528 instance=ExtResource("2_enemy_scene")]
+position = Vector2(365, 95)
+
+[node name="Enemy3" parent="." unique_id=307350913 instance=ExtResource("2_enemy_scene")]
+position = Vector2(330, 205)
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=884014406]
+position = Vector2(240, 135)
+
+[node name="MiniBoss" parent="." unique_id=1752740333 instance=ExtResource("3_olpmc")]
+position = Vector2(240, 75)
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="WinLabel" type="Label" parent="UI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.35, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 24
+text = "You win!"
+horizontal_alignment = 1
+vertical_alignment = 1

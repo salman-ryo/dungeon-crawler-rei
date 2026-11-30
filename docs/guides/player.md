@@ -1,0 +1,33 @@
+# Guide: How `Player` Works (`scenes/player.tscn` & `scripts/player.gd`)
+
+This guide explains the Godot concepts behind the `Player` feature so you can read, tweak, and extend it comfortably.
+
+---
+
+## 1. Scene Tree (`scenes/player.tscn`)
+- **`Player` (`CharacterBody2D`):** Godot's built-in 2D physics body for player/enemy movement. Calling `move_and_slide()` moves it smoothly and slides along walls (`StaticBody2D`) instead of getting stuck.
+- **`Visual` (`ColorRect`):** A `12x16` placeholder rectangle centered around `(0, 0)` (`offset_left = -6`, `offset_top = -8`, `offset_right = 6`, `offset_bottom = 8`).
+- **`CollisionShape2D` (`RectangleShape2D`, `10x12`):** Slightly smaller than the visual so movement feels forgiving around corners.
+- **`MeleePivot` (`Node2D`) -> `MeleeHitbox` (`Area2D`):**
+  - `MeleePivot` sits at the player's center `(0, 0)`.
+  - `MeleeHitbox` sits `16` pixels to the right (`position = Vector2(16, 0)`).
+  - When we rotate `MeleePivot` (`melee_pivot.rotation = facing_dir.angle()`), `MeleeHitbox` automatically swings around the player in whichever direction they are facing!
+
+---
+
+## 2. Key GDScript Concepts in `scripts/player.gd`
+- **`@export var ...`:** Exposes variables (`move_speed`, `dash_speed`, `attack_damage`, etc.) in the Godot Inspector so you can tune game feel without editing code.
+- **`@onready var ...`:** Grabs child nodes (like `$MeleePivot/MeleeHitbox`) right when the scene enters the tree.
+- **`_physics_process(delta)`:** Runs at a fixed physics tick (60 FPS by default). Always put `CharacterBody2D` movement and `move_and_slide()` here, multiplied or scaled properly using `delta` (seconds since last frame).
+- **`Input.get_vector("move_left", "move_right", "move_up", "move_down")`:** Returns a normalized `Vector2` (length `1.0` even diagonally, so diagonal movement isn't faster than cardinal movement).
+- **Timers as floats:** Instead of creating many `Timer` nodes, we count down `_dash_timer`, `_dash_cooldown_timer`, `_attack_timer`, and `_attack_cooldown_timer` by subtracting `delta` each frame.
+
+---
+
+## 3. How the Melee Hitbox Prevents Double-Hits
+- `MeleeHitbox` (`Area2D`) has `monitoring = false` and its `CollisionShape2D` has `disabled = true` when idle.
+- When `attack` is pressed, `_start_attack()` clears `_hit_targets`, enables `monitoring` and the shape, and shows `SlashVisual`.
+- When an enemy enters (`body_entered` or `area_entered`), `_try_hit_target(target)` checks:
+  1. `target != self` and `target not in _hit_targets` (so one swing only hits each enemy once).
+  2. `target.has_method("take_damage")` (duck-typing: any enemy or breakable object with `take_damage` works!).
+  3. Calculates the outward vector `(target.global_position - global_position).normalized()` and calls `target.take_damage(attack_damage, knockback_dir)`.

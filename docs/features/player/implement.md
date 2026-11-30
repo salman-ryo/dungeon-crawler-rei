@@ -1,0 +1,31 @@
+# Player — Implementation Spec
+
+## Purpose
+Top-down `CharacterBody2D` player with responsive 8-directional movement, a cooldown-gated dash, and a directional melee attack hitbox.
+
+## Files
+- Scene: `scenes/player.tscn`
+- Script: `scripts/player.gd` (`class_name Player`)
+
+## Node Hierarchy
+- `Player` (`CharacterBody2D`)
+  - `Visual` (`ColorRect`, `12x16` centered placeholder)
+  - `CollisionShape2D` (`RectangleShape2D`, `10x12`)
+  - `MeleePivot` (`Node2D`)
+    - `MeleeHitbox` (`Area2D`, `position = (16, 0)`, `monitoring = false`)
+      - `CollisionShape2D` (`RectangleShape2D`, `20x22`, `disabled = true`)
+      - `SlashVisual` (`ColorRect`, `20x22`, `visible = false`)
+
+## Requirements & Behavior
+- **Movement:**
+  - Uses `Input.get_vector("move_left", "move_right", "move_up", "move_down")` at `move_speed = 120.0`.
+  - Updates `facing_dir` (defaults to `Vector2.RIGHT`) whenever movement input is non-zero and not dashing.
+- **Dash:**
+  - Triggered by `dash` (`dash_speed = 320.0`, `dash_duration = 0.14`, `dash_cooldown = 0.45`).
+  - Dashes in the current input direction if non-zero, otherwise `facing_dir`.
+  - Briefly tints `Visual` lighter during the dash and restores its base color on completion.
+- **Melee Attack:**
+  - Triggered by `attack` (`attack_duration = 0.16`, `attack_cooldown = 0.28`, `attack_damage = 1`).
+  - Rotates `MeleePivot` to `facing_dir.angle()`, enables `MeleeHitbox` (`monitoring = true`, `CollisionShape2D.disabled = false`), and shows `SlashVisual` for `attack_duration`.
+  - Tracks `_hit_targets` per swing so each target is hit at most once per attack.
+  - Connects `body_entered` and `area_entered`; if `target.has_method("take_damage")`, computes the outward normalized knockback vector `(target.global_position - global_position).normalized()` (falling back to `facing_dir`) and calls `target.take_damage(attack_damage, knockback_dir)`.

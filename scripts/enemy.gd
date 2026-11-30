@@ -1,0 +1,135 @@
+extends CharacterBody2D
+class_name Enemy
+
+signal defeated
+
+@export var max_hp: int = 3
+@export var move_speed: float = 55.0
+@export var detection_radius: float = 120.0
+@export var knockback_strength: float = 180.0
+@export var knockback_decay: float = 700.0
+@export var flash_duration: float = 0.08
+@export var hit_stop_duration: float = 0.045
+@export var hit_stop_time_scale: float = 0.05
+@export var shake_duration: float = 0.1
+@export var shake_intensity: float = 2.5
+
+@onready var visual: CanvasItem = $Visual
+@onready var detection_area: Area2D = $DetectionArea
+@onready var detection_shape: CollisionShape2D = $DetectionArea/CollisionShape2D
+
+var hp: int = 0
+var _is_dead: bool = false
+var _base_color: Color = Color(1.0, 1.0, 1.0, 1.0)
+var _target: Player = null
+var _knockback_velocity: Vector2 = Vector2.ZERO
+
+
+func _ready() -> void:
+	add_to_group("enemies")
+	hp = max_hp
+	if is_instance_valid(visual):
+		_base_color = visual.modulate
+
+	var circle := detection_shape.shape as CircleShape2D
+	if circle != null:
+		circle.radius = detection_radius
+
+	detection_area.body_entered.connect(_on_detection_area_body_entered)
+	detection_area.body_exited.connect(_on_detection_area_body_exited)
+
+
+func _physics_process(delta: float) -> void:
+	if _is_dead:
+		return
+
+	_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, knockback_decay * delta)
+
+	var chase_velocity := Vector2.ZERO
+	if is_instance_valid(_target):
+		var to_target: Vector2 = _target.global_position - global_position
+		if to_target.length() <= detection_radius and to_target != Vector2.ZERO:
+			chase_velocity = to_target.normalized() * move_speed
+
+	velocity = chase_velocity + _knockback_velocity
+	move_and_slide()
+
+	if absf(velocity.x) > 1.0 and is_instance_valid(visual):
+		if visual is Sprite2D:
+			(visual as Sprite2D).flip_h = velocity.x < 0.0
+		elif visual is AnimatedSprite2D:
+			(visual as AnimatedSprite2D).flip_h = velocity.x < 0.0
+
+
+func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
+	if _is_dead or hp <= 0:
+		return
+
+	hp = maxi(0, hp - amount)
+
+	if knockback_dir != Vector2.ZERO:
+		_knockback_velocity = knockback_dir.normalized() * knockback_strength
+
+	_trigger_hit_feedback()
+
+	if hp <= 0:
+		_is_dead = true
+		remove_from_group("enemies")
+		defeated.emit()
+		if is_instance_valid(visual):
+			visual.modulate = _base_color
+		queue_free()
+		return
+
+	_flash_white()
+
+
+func _flash_white() -> void:
+	var tree := get_tree()
+	if tree == null or _is_dead or not is_instance_valid(visual):
+		return
+
+	visual.modulate = Color(3.0, 3.0, 3.0, 1.0)
+	var base_color := _base_color
+	var vis_id: int = visual.get_instance_id()
+	tree.create_timer(flash_duration, true, false, true).timeout.connect(
+		func() -> void:
+			var vis := instance_from_id(vis_id) as CanvasItem
+			if is_instance_valid(vis):
+				vis.modulate = base_color
+	)
+
+
+func _trigger_hit_feedback() -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+
+	Engine.time_scale = hit_stop_time_scale
+	tree.create_timer(hit_stop_duration, true, false, true).timeout.connect(
+		func() -> void:
+			Engine.time_scale = 1.0
+	)
+
+	var camera := get_viewport().get_camera_2d()
+	if camera != null:
+		var offset := Vector2(
+			randf_range(-shake_intensity, shake_intensity),
+			randf_range(-shake_intensity, shake_intensity)
+		)
+		var tween := tree.create_tween()
+		tween.set_ignore_time_scale(true)
+		tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tween.tween_property(camera, "offset", offset, shake_duration * 0.35)
+		tween.tween_property(camera, "offset", -offset * 0.5, shake_duration * 0.35)
+		tween.tween_property(camera, "offset", Vector2.ZERO, shake_duration * 0.3)
+
+
+func _on_detection_area_body_entered(body: Node2D) -> void:
+	if body is Player:
+		_target = body as Player
+
+
+func _on_detection_area_body_exited(body: Node2D) -> void:
+	if body == _target:
+		_target = null

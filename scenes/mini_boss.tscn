@@ -1,0 +1,40 @@
+[gd_scene format=3 uid="uid://dltivg6rgyu5e"]
+
+[ext_resource type="Script" uid="uid://bbp31ilk3cfn6" path="res://scripts/enemy.gd" id="1_enemy"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(20, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
+size = Vector2(22, 30)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_detection"]
+radius = 180.0
+
+[node name="MiniBoss" type="CharacterBody2D" unique_id=1752740333]
+script = ExtResource("1_enemy")
+max_hp = 10
+move_speed = 20.0
+
+[node name="Visual" type="ColorRect" parent="." unique_id=651843506]
+offset_left = -10.0
+offset_top = -16.0
+offset_right = 10.0
+offset_bottom = 16.0
+color = Color(0.8695585, 0.019319009, 0.61687833, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=862552437]
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Hurtbox" type="Area2D" parent="." unique_id=1815542689]
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox" unique_id=60739761]
+shape = SubResource("RectangleShape2D_hurtbox")
+
+[node name="DetectionArea" type="Area2D" parent="." unique_id=802552784]
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DetectionArea" unique_id=1868936795]
+shape = SubResource("CircleShape2D_detection")

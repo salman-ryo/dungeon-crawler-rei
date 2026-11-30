@@ -1,0 +1,29 @@
+# Project State Tracker
+
+## Current Project State
+- **Engine:** Godot `4.7.2.stable.official.ed1daf0bf` (Forward Mobile / D3D12)
+- **Main Scene:** `res://scenes/arena.tscn`
+- **Resolution:** `480x270` (`viewport` stretch mode, `keep` aspect, `Nearest` texture filter, 2D pixel snapping enabled)
+- **Status:** Playable prototype with player movement/dash/melee, chase enemies, mini boss, and bounded arena.
+
+## Implemented Features
+| Feature | Spec | Key Files | Status |
+| :--- | :--- | :--- | :--- |
+| Project Setup | [implement.md](features/project-setup/implement.md) | `project.godot`, `scenes/`, `scripts/`, `assets/`, `data/` | Done |
+| Player | [implement.md](features/player/implement.md) | `scenes/player.tscn`, `scripts/player.gd` | Done |
+| Enemy | [implement.md](features/enemy/implement.md) | `scenes/enemy.tscn`, `scripts/enemy.gd` | Done |
+| Mini Boss | [implement.md](features/mini-boss/implement.md) | `scenes/mini_boss.tscn`, `scripts/enemy.gd` | Done |
+| Arena | [implement.md](features/arena/implement.md) | `scenes/arena.tscn` | Done |
+
+## Change & Decision Log
+- **2026-11-30 — Project & Core Directories:** Configured `project.godot` for `480x270` pixel-art rendering, added `move_up`, `move_down`, `move_left`, `move_right`, `attack`, and `dash` input actions, and created `scenes/`, `scripts/`, `assets/`, and `data/`.
+- **2026-11-30 — Player Prototype:** Implemented `Player` (`CharacterBody2D`) with 8-way movement, cooldown-gated dash, and directional `MeleePivot/MeleeHitbox` (`Area2D`) passing outward knockback vectors to `take_damage`.
+- **2026-11-30 — Enemy Prototype:** Implemented `Enemy` (`CharacterBody2D`) with `max_hp = 3`, `DetectionArea` chase behavior, knockback decay, white hit-flash, real-time hit-stop (`Engine.time_scale`), subtle `Camera2D` shake, and `queue_free()` at `0` HP.
+- **2026-11-30 — Freed Lambda Capture Fix:** Fixed `Lambda capture at index 0 was freed` in `scripts/enemy.gd` by skipping `_flash_white()` on lethal hits and capturing `visual.get_instance_id()` (`int`) instead of an `Object` reference in the real-time timer callback.
+- **2026-11-30 — Mini Boss Added:** Added `scenes/mini_boss.tscn` (`MiniBoss` reusing `scripts/enemy.gd` with `max_hp = 10`, `move_speed = 20.0`, `20x32` visual, `20x28` body, `22x30` hurtbox) and placed it in `scenes/arena.tscn` at `(240, 75)` alongside wall visuals.
+- **2026-11-30 — Documentation & State Rules:** Created `AGENTS.md`, `docs/STATE_TRACKER.md`, and `docs/features/*/implement.md` specs.
+- **2026-11-30 — Game Design & Feature Roadmap:** Created `docs/GAME_DESIGN.md` defining the Arcuz-inspired hybrid hub + procedural room-and-corridor dungeon crawler vision, vertical slice scope, and 23-feature implementation roadmap.
+- **2026-11-30 — Learning Guides & Rule Added:** Created `docs/guides/` (`adding-custom-art.md`, `player.md`, `enemy-and-arena.md`) and updated `AGENTS.md` to require beginner-friendly Godot learning guides alongside feature implementations.
+- **2026-11-30 — Git Repository Initialized:** Ran `git init` and configured `.gitignore` for Godot 4+ (`.godot/`, `/android/`, exports, and OS/editor temp files).
+- **2026-11-30 — Spider Sprite & Hit-Stop Slowdown Fix:** Updated `scenes/enemy.tscn` with spider `Sprite2D` (`assets/sprites/enemies/spider/east.png`, `18x18` body, `22x22` hurtbox) and `scripts/enemy.gd` (`CanvasItem` `modulate` + `flip_h`). Fixed `Engine.time_scale` getting stuck at `0.05` on enemy death by removing `is_instance_valid(self)` from the `SceneTreeTimer` reset callback.
+- **2026-11-30 — Arena Win Condition:** Added `signal defeated` and `"enemies"` group management in `scripts/enemy.gd`, created `scripts/arena.gd`, and added `UI/WinLabel` (`"You win!"`) to `scenes/arena.tscn` when all enemies (including `MiniBoss`) are defeated.
