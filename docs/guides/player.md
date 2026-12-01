@@ -32,3 +32,10 @@ This guide explains the Godot concepts behind the `Player` feature so you can re
   1. `target != self` and `target not in _hit_targets` (so one swing only hits each enemy once).
   2. `target.has_method("take_damage")` (duck-typing: any enemy or breakable object with `take_damage` works!).
   3. Calculates the outward vector `(target.global_position - global_position).normalized()` and calls `target.take_damage(attack_damage, knockback_dir)`.
+
+---
+
+## 4. Player Health, Invincibility & Signals
+- `Player` has `max_hp = 5` and `invincibility_duration = 0.6`.
+- When an enemy bumps into `Player`, `take_damage(amount, knockback_dir)` subtracts HP, emits `health_changed(hp, max_hp)` so the HUD updates automatically, and grants brief invincibility frames (`_invincibility_timer`) so touching an enemy doesn't drain all HP in one second.
+- At `0` HP, `Player` plays the `death` animation once (stopping on the last frame in `_on_sprite_animation_looped()`), emits `died`, and stops processing movement/attacks.

@@ -1,6 +1,13 @@
 extends CharacterBody2D
 class_name Player
 
+signal health_changed(current_hp: int, max_hp: int)
+signal died
+
+@export var max_hp: int = 5
+@export var invincibility_duration: float = 0.6
+@export var hurt_knockback_strength: float = 160.0
+@export var hurt_knockback_decay: float = 700.0
 @export var move_speed: float = 120.0
 @export var dash_speed: float = 320.0
 @export var dash_duration: float = 0.14
@@ -18,6 +25,11 @@ class_name Player
 @onready var melee_visual: ColorRect = $MeleePivot/MeleeHitbox/SlashVisual
 
 var facing_dir: Vector2 = Vector2.RIGHT
+var hp: int = 0
+
+var _is_dead: bool = false
+var _invincibility_timer: float = 0.0
+var _knockback_velocity: Vector2 = Vector2.ZERO
 
 var _is_dashing: bool = false
 var _dash_dir: Vector2 = Vector2.RIGHT
@@ -32,6 +44,8 @@ var _stop_after_loop: bool = false
 
 
 func _ready() -> void:
+	hp = max_hp
+	health_changed.emit(hp, max_hp)
 	melee_hitbox.monitoring = false
 	melee_shape.disabled = true
 	melee_visual.visible = false
@@ -43,7 +57,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _is_dead:
+		return
+
 	_update_timers(delta)
+	_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, hurt_knockback_decay * delta)
 
 	var input_dir: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if input_dir != Vector2.ZERO and not _is_dashing:
@@ -58,13 +76,16 @@ func _physics_process(delta: float) -> void:
 	if _is_dashing:
 		velocity = _dash_dir * dash_speed
 	else:
-		velocity = input_dir * move_speed
+		velocity = input_dir * move_speed + _knockback_velocity
 
 	move_and_slide()
 	_update_animation(input_dir != Vector2.ZERO or _is_dashing)
 
 
 func _update_timers(delta: float) -> void:
+	if _invincibility_timer > 0.0:
+		_invincibility_timer = maxf(0.0, _invincibility_timer - delta)
+
 	if _dash_cooldown_timer > 0.0:
 		_dash_cooldown_timer = maxf(0.0, _dash_cooldown_timer - delta)
 
@@ -81,6 +102,54 @@ func _update_timers(delta: float) -> void:
 		_attack_timer -= delta
 		if _attack_timer <= 0.0:
 			_end_attack()
+
+
+func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
+	if _is_dead or _invincibility_timer > 0.0 or hp <= 0:
+		return
+
+	hp = maxi(0, hp - amount)
+	health_changed.emit(hp, max_hp)
+
+	if knockback_dir != Vector2.ZERO:
+		_knockback_velocity = knockback_dir.normalized() * hurt_knockback_strength
+
+	if hp <= 0:
+		_is_dead = true
+		_is_dashing = false
+		_is_attacking = false
+		_stop_after_loop = false
+		velocity = Vector2.ZERO
+		melee_hitbox.set_deferred("monitoring", false)
+		melee_shape.set_deferred("disabled", true)
+		melee_visual.visible = false
+		sprite.modulate = Color.WHITE
+		sprite.speed_scale = 1.0
+		sprite.flip_h = false
+		if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"death"):
+			sprite.play(&"death")
+		else:
+			sprite.modulate = Color(1.0, 0.35, 0.35, 0.65)
+		died.emit()
+		return
+
+	_invincibility_timer = invincibility_duration
+	_flash_hurt()
+
+
+func _flash_hurt() -> void:
+	var tree := get_tree()
+	if tree == null or not is_instance_valid(sprite):
+		return
+
+	sprite.modulate = Color(1.8, 0.45, 0.45, 1.0)
+	var sprite_id: int = sprite.get_instance_id()
+	tree.create_timer(0.12, true, false, true).timeout.connect(
+		func() -> void:
+			var spr := instance_from_id(sprite_id) as CanvasItem
+			if is_instance_valid(spr) and not _is_dead:
+				spr.modulate = Color.WHITE
+	)
 
 
 func _start_dash(input_dir: Vector2) -> void:
@@ -139,6 +208,11 @@ func _update_animation(is_moving: bool = false) -> void:
 
 
 func _on_sprite_animation_looped() -> void:
+	if _is_dead:
+		sprite.pause()
+		if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"death"):
+			sprite.frame = maxi(0, sprite.sprite_frames.get_frame_count(&"death") - 1)
+		return
 	if _stop_after_loop:
 		_stop_after_loop = false
 		sprite.pause()

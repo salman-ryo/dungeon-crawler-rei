@@ -15,6 +15,8 @@ radius = 180.0
 script = ExtResource("1_enemy")
 max_hp = 10
 move_speed = 20.0
+hp_bar_offset = Vector2(-12, -23)
+hp_bar_size = Vector2(24, 4)
 
 [node name="Visual" type="ColorRect" parent="." unique_id=651843506]
 offset_left = -10.0

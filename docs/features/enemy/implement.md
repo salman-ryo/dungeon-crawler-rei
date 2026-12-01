@@ -18,10 +18,14 @@ Reusable `16x16` top-down hack-and-slash enemy with player detection, chase move
 
 ## Requirements & Behavior
 - **Stats & Exports:**
-  - `max_hp = 3`, `move_speed = 55.0`, `detection_radius = 120.0`
+  - `max_hp = 3`, `contact_damage = 1`, `move_speed = 55.0`, `detection_radius = 120.0`
   - `knockback_strength = 180.0`, `knockback_decay = 700.0`
   - `flash_duration = 0.08`, `hit_stop_duration = 0.045`, `hit_stop_time_scale = 0.05`
   - `shake_duration = 0.1`, `shake_intensity = 2.5`
+  - `hp_bar_offset = Vector2(-10.0, -18.0)`, `hp_bar_size = Vector2(20.0, 3.0)`
+- **Overhead HP Bar & Contact Damage:**
+  - `_setup_hp_bar()` creates a pixel-styled `ProgressBar` (`HPBar`) above the enemy if not already present, updated in `_ready()` and `take_damage()`.
+  - `_check_player_contact()` inspects `get_slide_collision_count()` after `move_and_slide()` and calls `player.take_damage(contact_damage, push_dir)` on collision with `Player`.
 - **Detection & Chase:**
   - `DetectionArea` tracks `Player` via `body_entered` / `body_exited`.
   - Sets `CircleShape2D.radius = detection_radius` in `_ready()`.

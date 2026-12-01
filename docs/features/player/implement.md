@@ -27,6 +27,11 @@ Top-down `CharacterBody2D` player with responsive 8-directional movement, a cool
   - Dashes in the current input direction if non-zero, otherwise `facing_dir`.
   - Plays `dash_right` (with `flip_h = _dash_dir.x < 0.0` for left; falls back to `idle_left` if `dash_right` is not in `SpriteFrames`) on horizontal dashes, and sped-up `idle_up`/`idle_down` on vertical dashes.
   - Briefly tints `AnimatedSprite2D.modulate` lighter during the dash and restores `Color.WHITE` on completion.
+- **Health & Damage (`take_damage(amount, knockback_dir)`):**
+  - `max_hp = 5`, `invincibility_duration = 0.6`, `hurt_knockback_strength = 160.0`, `hurt_knockback_decay = 700.0`.
+  - Emits `health_changed(current_hp, max_hp)` on `_ready()` and whenever `hp` changes.
+  - Ignores damage while `_invincibility_timer > 0.0` or `_is_dead`.
+  - Flashes `AnimatedSprite2D.modulate` red briefly via a real-time timer (`get_instance_id()`), applies knockback, and at `0` HP plays `death` once (pausing on the last frame via `animation_looped`) and emits `died`.
 - **Melee Attack:**
   - Triggered by `attack` (`attack_duration = 0.16`, `attack_cooldown = 0.28`, `attack_damage = 1`).
   - Rotates `MeleePivot` to `facing_dir.angle()`, enables `MeleeHitbox` (`monitoring = true`, `CollisionShape2D.disabled = false`), and shows `SlashVisual` for `attack_duration`.

@@ -4,6 +4,7 @@ class_name Enemy
 signal defeated
 
 @export var max_hp: int = 3
+@export var contact_damage: int = 1
 @export var move_speed: float = 55.0
 @export var detection_radius: float = 120.0
 @export var knockback_strength: float = 180.0
@@ -13,6 +14,8 @@ signal defeated
 @export var hit_stop_time_scale: float = 0.05
 @export var shake_duration: float = 0.1
 @export var shake_intensity: float = 2.5
+@export var hp_bar_offset: Vector2 = Vector2(-10.0, -18.0)
+@export var hp_bar_size: Vector2 = Vector2(20.0, 3.0)
 
 @onready var visual: CanvasItem = $Visual
 @onready var detection_area: Area2D = $DetectionArea
@@ -24,6 +27,7 @@ var _base_color: Color = Color(1.0, 1.0, 1.0, 1.0)
 var _target: Player = null
 var _knockback_velocity: Vector2 = Vector2.ZERO
 var _anim_time: float = 0.0
+var _hp_bar: ProgressBar = null
 
 
 func _ready() -> void:
@@ -31,6 +35,9 @@ func _ready() -> void:
 	hp = max_hp
 	if is_instance_valid(visual):
 		_base_color = visual.modulate
+
+	_setup_hp_bar()
+	_update_hp_bar()
 
 	var circle := detection_shape.shape as CircleShape2D
 	if circle != null:
@@ -54,6 +61,7 @@ func _physics_process(delta: float) -> void:
 
 	velocity = chase_velocity + _knockback_velocity
 	move_and_slide()
+	_check_player_contact()
 	_update_sprite_animation(delta)
 
 
@@ -91,6 +99,7 @@ func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
 		return
 
 	hp = maxi(0, hp - amount)
+	_update_hp_bar()
 
 	if knockback_dir != Vector2.ZERO:
 		_knockback_velocity = knockback_dir.normalized() * knockback_strength
@@ -158,3 +167,53 @@ func _on_detection_area_body_entered(body: Node2D) -> void:
 func _on_detection_area_body_exited(body: Node2D) -> void:
 	if body == _target:
 		_target = null
+
+
+func _setup_hp_bar() -> void:
+	_hp_bar = get_node_or_null("HPBar") as ProgressBar
+	if _hp_bar == null:
+		_hp_bar = ProgressBar.new()
+		_hp_bar.name = "HPBar"
+		_hp_bar.show_percentage = false
+		_hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_hp_bar.position = hp_bar_offset
+		_hp_bar.size = hp_bar_size
+
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(0.12, 0.1, 0.16, 0.9)
+		bg.border_width_left = 1
+		bg.border_width_top = 1
+		bg.border_width_right = 1
+		bg.border_width_bottom = 1
+		bg.border_color = Color(0.0, 0.0, 0.0, 0.9)
+
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = Color(0.88, 0.22, 0.26, 1.0)
+		fill.set_content_margin_all(0)
+
+		_hp_bar.add_theme_stylebox_override("background", bg)
+		_hp_bar.add_theme_stylebox_override("fill", fill)
+		add_child(_hp_bar)
+
+	_hp_bar.min_value = 0
+	_hp_bar.max_value = max_hp
+	_hp_bar.step = 1
+
+
+func _update_hp_bar() -> void:
+	if is_instance_valid(_hp_bar):
+		_hp_bar.max_value = max_hp
+		_hp_bar.value = hp
+
+
+func _check_player_contact() -> void:
+	if contact_damage <= 0:
+		return
+	for i in get_slide_collision_count():
+		var collision := get_slide_collision(i)
+		var collider := collision.get_collider()
+		if collider is Player:
+			var player := collider as Player
+			var push_dir := (player.global_position - global_position).normalized()
+			player.take_damage(contact_damage, push_dir)
+			return

@@ -11,6 +11,17 @@ size = Vector2(480, 16)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_v"]
 size = Vector2(16, 270)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_hp_bg"]
+bg_color = Color(0.12, 0.1, 0.16, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_hp_fill"]
+bg_color = Color(0.24, 0.82, 0.42, 1)
+
 [node name="Arena" type="Node2D" unique_id=403606686]
 script = ExtResource("1_arena")
 
@@ -84,6 +95,30 @@ position = Vector2(240, 135)
 position = Vector2(240, 75)
 
 [node name="UI" type="CanvasLayer" parent="."]
+
+[node name="PlayerHPBar" type="ProgressBar" parent="UI"]
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 94.0
+offset_bottom = 20.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_player_hp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_player_hp_fill")
+max_value = 5.0
+step = 1.0
+value = 5.0
+show_percentage = false
+
+[node name="PlayerHPLabel" type="Label" parent="UI"]
+offset_left = 10.0
+offset_top = 21.0
+offset_right = 94.0
+offset_bottom = 35.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 10
+text = "HP 5/5"
 
 [node name="WinLabel" type="Label" parent="UI"]
 visible = false
