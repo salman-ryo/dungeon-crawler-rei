@@ -12,6 +12,9 @@ This guide explains how `Enemy`, `MiniBoss`, and `Arena` work together in Godot 
 - **Knockback & Chase:**
   - `take_damage(amount, knockback_dir)` sets `_knockback_velocity = knockback_dir.normalized() * knockback_strength`.
   - Every physics frame, `_knockback_velocity` smoothly shrinks toward `Vector2.ZERO` via `move_toward(..., knockback_decay * delta)` and is added to `chase_velocity`.
+- **Procedural Spider Scuttle (`_update_sprite_animation`):**
+  - Checks `visual is Sprite2D or visual is AnimatedSprite2D` so `MiniBoss` (still a `ColorRect`) is untouched.
+  - Uses `sin(_anim_time)` for a `-2.0` px hop, `±0.12` rad tilt, and `±6%` squash-and-stretch while moving, then smoothly lerps back to rest when idle.
 
 ---
 

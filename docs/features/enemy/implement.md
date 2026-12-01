@@ -26,6 +26,11 @@ Reusable `16x16` top-down hack-and-slash enemy with player detection, chase move
   - `DetectionArea` tracks `Player` via `body_entered` / `body_exited`.
   - Sets `CircleShape2D.radius = detection_radius` in `_ready()`.
   - Moves toward `_target.global_position` at `move_speed` while within `detection_radius`, combined with `_knockback_velocity`.
+- **Procedural Sprite Animation (`_update_sprite_animation`):**
+  - Runs only when `visual is Sprite2D or visual is AnimatedSprite2D` (leaving `MiniBoss`'s `ColorRect` unaffected).
+  - Flips `flip_h` based on `velocity.x < 0.0` when `absf(velocity.x) > 1.0`.
+  - When moving (`velocity.length() > 4.0`), animates a brisk spider scuttle (`position.y` hop up to `-2.0` px, `rotation` wobble `±0.12` rad, `scale` squash-and-stretch `Vector2(1.06, 0.94)` to `Vector2(0.94, 1.06)`).
+  - When idle (`velocity.length() <= 4.0`), smoothly lerps `position`, `rotation`, and `scale` back to rest (`Vector2.ZERO`, `0.0`, `Vector2.ONE`).
 - **Damage & Hit Feedback (`take_damage(amount, knockback_dir)`):**
   - Subtracts `amount` from `hp` (clamped at `0`).
   - Applies `_knockback_velocity = knockback_dir.normalized() * knockback_strength`, decayed smoothly via `move_toward(Vector2.ZERO, knockback_decay * delta)`.

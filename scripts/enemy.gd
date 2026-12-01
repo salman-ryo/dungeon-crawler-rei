@@ -23,6 +23,7 @@ var _is_dead: bool = false
 var _base_color: Color = Color(1.0, 1.0, 1.0, 1.0)
 var _target: Player = null
 var _knockback_velocity: Vector2 = Vector2.ZERO
+var _anim_time: float = 0.0
 
 
 func _ready() -> void:
@@ -53,12 +54,36 @@ func _physics_process(delta: float) -> void:
 
 	velocity = chase_velocity + _knockback_velocity
 	move_and_slide()
+	_update_sprite_animation(delta)
 
-	if absf(velocity.x) > 1.0 and is_instance_valid(visual):
+
+func _update_sprite_animation(delta: float) -> void:
+	if not is_instance_valid(visual):
+		return
+	if not (visual is Sprite2D or visual is AnimatedSprite2D):
+		return
+
+	if absf(velocity.x) > 1.0:
 		if visual is Sprite2D:
 			(visual as Sprite2D).flip_h = velocity.x < 0.0
 		elif visual is AnimatedSprite2D:
 			(visual as AnimatedSprite2D).flip_h = velocity.x < 0.0
+
+	var sprite := visual as Node2D
+	if velocity.length() > 4.0:
+		_anim_time += delta * 18.0
+		var hop_y: float = -absf(sin(_anim_time)) * 2.0
+		var wobble: float = sin(_anim_time) * 0.12
+		var squash: float = sin(_anim_time * 2.0) * 0.06
+		sprite.position = Vector2(0.0, hop_y)
+		sprite.rotation = wobble
+		sprite.scale = Vector2(1.0 + squash, 1.0 - squash)
+	else:
+		_anim_time = 0.0
+		var settle_weight: float = minf(1.0, delta * 14.0)
+		sprite.position = sprite.position.lerp(Vector2.ZERO, settle_weight)
+		sprite.rotation = lerpf(sprite.rotation, 0.0, settle_weight)
+		sprite.scale = sprite.scale.lerp(Vector2.ONE, settle_weight)
 
 
 func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
