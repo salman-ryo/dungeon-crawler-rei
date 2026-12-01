@@ -234,7 +234,7 @@ position = Vector2(6, 3)
 [node name="WeaponSprite" type="Sprite2D" parent="MeleePivot/Marker2D" unique_id=1553485399]
 position = Vector2(10, 0)
 rotation = 0.7853982
-scale = Vector2(0.4, 0.4)
+scale = Vector2(0.3, 0.3)
 texture = ExtResource("4_dqkch")
 region_enabled = true
 region_rect = Rect2(0, 0, 64, 64)

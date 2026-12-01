@@ -15,7 +15,6 @@ signal died
 @export var attack_duration: float = 0.16
 @export var attack_cooldown: float = 0.28
 @export var attack_damage: int = 1
-@export var weapon_idle_angle: float = -0.95
 @export var weapon_swing_arc: float = 2.7
 @export var walk_anim_speed_scale: float = 2.0
 @export var dash_anim_speed_scale: float = 4.0
@@ -55,9 +54,7 @@ func _ready() -> void:
 	melee_visual.visible = false
 	melee_visual.stop()
 	weapon_sprite.visible = true
-	melee_pivot.rotation = facing_dir.angle()
-	weapon_marker.rotation = weapon_idle_angle
-	_update_melee_order()
+	_sheathe_weapon()
 	melee_hitbox.body_entered.connect(_on_melee_hitbox_body_entered)
 	melee_hitbox.area_entered.connect(_on_melee_hitbox_area_entered)
 	sprite.speed_scale = walk_anim_speed_scale
@@ -77,10 +74,7 @@ func _physics_process(delta: float) -> void:
 		facing_dir = input_dir.normalized()
 
 	if not _is_attacking:
-		melee_pivot.rotation = facing_dir.angle()
-		weapon_marker.position.y = -3.0 if absf(melee_pivot.rotation) > PI * 0.5 else 3.0
-		weapon_marker.rotation = lerpf(weapon_marker.rotation, weapon_idle_angle, minf(1.0, 16.0 * delta))
-		_update_melee_order()
+		_sheathe_weapon()
 
 	if Input.is_action_just_pressed("dash") and not _is_dashing and _dash_cooldown_timer <= 0.0:
 		_start_dash(input_dir)
@@ -244,8 +238,26 @@ func _on_sprite_animation_looped() -> void:
 		sprite.frame = 0
 
 
+func _sheathe_weapon() -> void:
+	melee_pivot.rotation = 0.0
+	if facing_dir.x < -0.1:
+		weapon_marker.position = Vector2(-7.0, -7.0)
+		weapon_marker.rotation = PI * 0.25
+	else:
+		weapon_marker.position = Vector2(7.0, -7.0)
+		weapon_marker.rotation = PI * 0.75
+	_update_melee_order()
+
+
 func _update_melee_order() -> void:
-	if facing_dir.y < 0.0:
+	var melee_behind: bool
+	if _is_attacking:
+		melee_behind = facing_dir.y < 0.0
+	else:
+		var facing_up: bool = absf(facing_dir.y) > absf(facing_dir.x) and facing_dir.y < 0.0
+		melee_behind = not facing_up
+
+	if melee_behind:
 		if melee_pivot.get_index() > sprite.get_index():
 			move_child(melee_pivot, sprite.get_index())
 	else:
@@ -260,7 +272,7 @@ func _start_attack() -> void:
 	_hit_targets.clear()
 
 	melee_pivot.rotation = facing_dir.angle()
-	weapon_marker.position.y = -3.0 if absf(melee_pivot.rotation) > PI * 0.5 else 3.0
+	weapon_marker.position = Vector2(6.0, -3.0 if absf(melee_pivot.rotation) > PI * 0.5 else 3.0)
 	weapon_marker.rotation = -weapon_swing_arc * 0.5
 	_update_melee_order()
 	melee_shape.disabled = false
@@ -284,7 +296,7 @@ func _end_attack() -> void:
 	melee_visual.visible = false
 	melee_visual.stop()
 	weapon_sprite.visible = true
-	melee_pivot.rotation = facing_dir.angle()
+	_sheathe_weapon()
 	_hit_targets.clear()
 
 

@@ -10,9 +10,10 @@ This guide explains the Godot concepts behind the `Player` feature so you can re
 - **`modulate` for Dash Tint:** Since `AnimatedSprite2D` doesn't have a `.color` property like `ColorRect`, we tint it with `sprite.modulate = Color(1.35, 1.5, 1.6, 1.0)` during a dash and reset it to `Color.WHITE` when the dash ends.
 - **`BodyCollision` (`CollisionShape2D` / `RectangleShape2D`, `14x18` at `(0, 4)`):** Centered on the player's lower body/feet so `Player` origin `(0, 0)` matches the sprite center and movement feels forgiving around corners.
 - **`MeleePivot` (`Node2D`) -> `MeleeHitbox` (`Area2D`), `SlashVisual` (`AnimatedSprite2D`), & `Marker2D/WeaponSprite` (`Sprite2D`):**
-  - `MeleePivot` sits at the player's center `(0, 0)` and continuously rotates to `facing_dir.angle()` (locked during a swing).
-  - `MeleeHitbox` sits at `(20, 0)`, `SlashVisual` sits at `(28, 0)`, and `Marker2D` sits at `(6, ±3)` (the player's hand grip) with `WeaponSprite` offset at `(10, 0)` and rotated `45°` (`PI/4`) so the hilt is anchored at `Marker2D`.
-  - `WeaponSprite` stays visible at all times while alive; during an attack, `Marker2D.rotation` sweeps across `weapon_swing_arc` (`2.7` rad) in sync with `_attack_timer`, then smoothly returns to `weapon_idle_angle` (`-0.95` rad). When facing up (`facing_dir.y < 0.0`), `_update_melee_order()` moves `MeleePivot` before `CharacterSprite` in the scene tree so the character naturally covers the sword.
+  - `MeleePivot` sits at the player's center `(0, 0)`.
+  - `MeleeHitbox` sits at `(20, 0)` and `SlashVisual` sits at `(28, 0)`.
+  - When not attacking, `_sheathe_weapon()` keeps `MeleePivot` unrotated and places `Marker2D` at `(±7, -7)` angled diagonally across the hero's back (drawn behind `CharacterSprite` when facing down/sideways, and in front of `CharacterSprite` when facing up so it rests over the back/cape).
+  - During an attack, `MeleePivot` rotates to `facing_dir.angle()`, `Marker2D` moves to the hand grip `(6, ±3)`, and `Marker2D.rotation` sweeps across `weapon_swing_arc` (`2.7` rad) in sync with `_attack_timer` (with `MeleePivot` behind `CharacterSprite` when swinging upward) before sheathing back onto the back in `_end_attack()`.
 
 ---
 
