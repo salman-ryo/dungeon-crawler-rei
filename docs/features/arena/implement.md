@@ -25,9 +25,11 @@ Main playable `480x270` test arena containing bounded walls, the player, 3 stand
     - `PlayerHPBar` (`ProgressBar`, top-left at `(10, 10)`, `84x10`)
     - `PlayerHPLabel` (`Label`, top-left at `(10, 21)`, `"HP 5/5"`)
     - `WinLabel` (`Label`, centered `"You win!"` / `"You died!"`, `visible = false`)
+    - `RetryButton` (`Button`, centered below `WinLabel` at `(200, 158)`, `80x22`, `"Retry"`, `visible = false`)
 
 ## Requirements & Behavior
 - Encloses the entire `480x270` viewport with `StaticBody2D` walls so `Player`, `Enemy`, and `MiniBoss` cannot leave the arena.
-- Connects to `player.health_changed` and `player.died` to keep `UI/PlayerHPBar` + `UI/PlayerHPLabel` in sync and display `"You died!"` on defeat.
-- Connects to `defeated` on every `Enemy` in the `"enemies"` group and displays `UI/WinLabel` (`"You win!"`) once `get_tree().get_nodes_in_group("enemies").is_empty()` is `true`.
+- Connects to `player.health_changed` and `player.died` to keep `UI/PlayerHPBar` + `UI/PlayerHPLabel` in sync and display `"You died!"` + `UI/RetryButton` on defeat.
+- Connects to `defeated` on every `Enemy` in the `"enemies"` group and displays `UI/WinLabel` (`"You win!"`) + `UI/RetryButton` once `get_tree().get_nodes_in_group("enemies").is_empty()` is `true`.
+- Pressing `UI/RetryButton` resets `Engine.time_scale = 1.0` and calls `get_tree().reload_current_scene()`.
 - Serves as the entry point (`run/main_scene`) for testing movement, dash, melee combat, knockback, and enemy/mini-boss encounters.

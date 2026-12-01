@@ -134,3 +134,12 @@ theme_override_font_sizes/font_size = 24
 text = "You win!"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="RetryButton" type="Button" parent="UI"]
+visible = false
+offset_left = 200.0
+offset_top = 158.0
+offset_right = 280.0
+offset_bottom = 180.0
+theme_override_font_sizes/font_size = 12
+text = "Retry"
