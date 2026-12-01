@@ -15,6 +15,8 @@ signal died
 @export var attack_duration: float = 0.16
 @export var attack_cooldown: float = 0.28
 @export var attack_damage: int = 1
+@export var weapon_idle_angle: float = -0.95
+@export var weapon_swing_arc: float = 2.7
 @export var walk_anim_speed_scale: float = 2.0
 @export var dash_anim_speed_scale: float = 4.0
 
@@ -22,7 +24,9 @@ signal died
 @onready var melee_pivot: Node2D = $MeleePivot
 @onready var melee_hitbox: Area2D = $MeleePivot/MeleeHitbox
 @onready var melee_shape: CollisionShape2D = $MeleePivot/MeleeHitbox/HitboxShape
-@onready var melee_visual: ColorRect = $MeleePivot/MeleeHitbox/SlashVisual
+@onready var melee_visual: AnimatedSprite2D = $MeleePivot/SlashVisual
+@onready var weapon_marker: Marker2D = $MeleePivot/Marker2D
+@onready var weapon_sprite: Sprite2D = $MeleePivot/Marker2D/WeaponSprite
 
 var facing_dir: Vector2 = Vector2.RIGHT
 var hp: int = 0
@@ -49,6 +53,11 @@ func _ready() -> void:
 	melee_hitbox.monitoring = false
 	melee_shape.disabled = true
 	melee_visual.visible = false
+	melee_visual.stop()
+	weapon_sprite.visible = true
+	melee_pivot.rotation = facing_dir.angle()
+	weapon_marker.rotation = weapon_idle_angle
+	_update_melee_order()
 	melee_hitbox.body_entered.connect(_on_melee_hitbox_body_entered)
 	melee_hitbox.area_entered.connect(_on_melee_hitbox_area_entered)
 	sprite.speed_scale = walk_anim_speed_scale
@@ -66,6 +75,12 @@ func _physics_process(delta: float) -> void:
 	var input_dir: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if input_dir != Vector2.ZERO and not _is_dashing:
 		facing_dir = input_dir.normalized()
+
+	if not _is_attacking:
+		melee_pivot.rotation = facing_dir.angle()
+		weapon_marker.position.y = -3.0 if absf(melee_pivot.rotation) > PI * 0.5 else 3.0
+		weapon_marker.rotation = lerpf(weapon_marker.rotation, weapon_idle_angle, minf(1.0, 16.0 * delta))
+		_update_melee_order()
 
 	if Input.is_action_just_pressed("dash") and not _is_dashing and _dash_cooldown_timer <= 0.0:
 		_start_dash(input_dir)
@@ -100,6 +115,10 @@ func _update_timers(delta: float) -> void:
 
 	if _is_attacking:
 		_attack_timer -= delta
+		var t: float = clampf(1.0 - (_attack_timer / maxf(attack_duration, 0.001)), 0.0, 1.0)
+		var eased_t: float = 1.0 - pow(1.0 - t, 3.0)
+		var half_arc: float = weapon_swing_arc * 0.5
+		weapon_marker.rotation = lerpf(-half_arc, half_arc, eased_t)
 		if _attack_timer <= 0.0:
 			_end_attack()
 
@@ -127,6 +146,8 @@ func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
 		melee_hitbox.set_deferred("monitoring", false)
 		melee_shape.set_deferred("disabled", true)
 		melee_visual.visible = false
+		melee_visual.stop()
+		weapon_sprite.visible = false
 		sprite.modulate = Color.WHITE
 		sprite.speed_scale = 1.0
 		sprite.flip_h = false
@@ -223,6 +244,15 @@ func _on_sprite_animation_looped() -> void:
 		sprite.frame = 0
 
 
+func _update_melee_order() -> void:
+	if facing_dir.y < 0.0:
+		if melee_pivot.get_index() > sprite.get_index():
+			move_child(melee_pivot, sprite.get_index())
+	else:
+		if sprite.get_index() > melee_pivot.get_index():
+			move_child(sprite, melee_pivot.get_index())
+
+
 func _start_attack() -> void:
 	_is_attacking = true
 	_attack_timer = attack_duration
@@ -230,9 +260,21 @@ func _start_attack() -> void:
 	_hit_targets.clear()
 
 	melee_pivot.rotation = facing_dir.angle()
+	weapon_marker.position.y = -3.0 if absf(melee_pivot.rotation) > PI * 0.5 else 3.0
+	weapon_marker.rotation = -weapon_swing_arc * 0.5
+	_update_melee_order()
 	melee_shape.disabled = false
 	melee_hitbox.monitoring = true
 	melee_visual.visible = true
+	if melee_visual.sprite_frames != null and melee_visual.sprite_frames.has_animation(&"sword_attack_effect"):
+		var frame_count: int = melee_visual.sprite_frames.get_frame_count(&"sword_attack_effect")
+		var fps: float = melee_visual.sprite_frames.get_animation_speed(&"sword_attack_effect")
+		if frame_count > 0 and fps > 0.0 and attack_duration > 0.0:
+			melee_visual.speed_scale = float(frame_count) / (fps * attack_duration)
+		else:
+			melee_visual.speed_scale = 1.0
+		melee_visual.frame = 0
+		melee_visual.play(&"sword_attack_effect")
 
 
 func _end_attack() -> void:
@@ -240,6 +282,9 @@ func _end_attack() -> void:
 	melee_hitbox.monitoring = false
 	melee_shape.disabled = true
 	melee_visual.visible = false
+	melee_visual.stop()
+	weapon_sprite.visible = true
+	melee_pivot.rotation = facing_dir.angle()
 	_hit_targets.clear()
 
 

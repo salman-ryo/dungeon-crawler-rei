@@ -1,7 +1,9 @@
 [gd_scene format=3 uid="uid://dasi65ux28vnr"]
 
 [ext_resource type="Script" uid="uid://bf1rrasvd4k46" path="res://scripts/player.gd" id="1_player"]
-[ext_resource type="Texture2D" uid="uid://cib6gjcy5jl7c" path="res://assets/spritesheets/rei_opt.png" id="2_qhqgy"]
+[ext_resource type="Texture2D" uid="uid://cib6gjcy5jl7c" path="res://assets/spritesheets/characters/player/rei_opt.png" id="2_qhqgy"]
+[ext_resource type="Texture2D" uid="uid://c2les17avv8nm" path="res://assets/spritesheets/weapons/sword/sword_attack_effect.png" id="3_qhqgy"]
+[ext_resource type="Texture2D" uid="uid://0qrh48tewbx3" path="res://assets/spritesheets/weapons/sword_axe_spear_e.png" id="4_dqkch"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_3v2ag"]
 atlas = ExtResource("2_qhqgy")
@@ -163,6 +165,42 @@ size = Vector2(14, 18)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_melee"]
 size = Vector2(22, 24)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_60mlk"]
+atlas = ExtResource("3_qhqgy")
+region = Rect2(0, 0, 32, 33)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_i4ail"]
+atlas = ExtResource("3_qhqgy")
+region = Rect2(32, 0, 32, 33)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_a38lo"]
+atlas = ExtResource("3_qhqgy")
+region = Rect2(64, 0, 32, 33)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4ni07"]
+atlas = ExtResource("3_qhqgy")
+region = Rect2(96, 0, 32, 33)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_m0tkw"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_60mlk")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_i4ail")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_a38lo")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4ni07")
+}],
+"loop": 1,
+"name": &"sword_attack_effect",
+"speed": 10.0
+}]
+
 [node name="Player" type="CharacterBody2D" unique_id=2102723987]
 script = ExtResource("1_player")
 
@@ -184,10 +222,19 @@ monitoring = false
 shape = SubResource("RectangleShape2D_melee")
 disabled = true
 
-[node name="SlashVisual" type="ColorRect" parent="MeleePivot/MeleeHitbox" unique_id=1768144798]
-visible = false
-offset_left = -11.0
-offset_top = -12.0
-offset_right = 11.0
-offset_bottom = 12.0
-color = Color(1, 0.9, 0.35, 0.85)
+[node name="SlashVisual" type="AnimatedSprite2D" parent="MeleePivot" unique_id=95888766]
+position = Vector2(28, 0)
+sprite_frames = SubResource("SpriteFrames_m0tkw")
+animation = &"sword_attack_effect"
+frame_progress = 0.9149435
+
+[node name="Marker2D" type="Marker2D" parent="MeleePivot" unique_id=165338359]
+position = Vector2(6, 3)
+
+[node name="WeaponSprite" type="Sprite2D" parent="MeleePivot/Marker2D" unique_id=1553485399]
+position = Vector2(10, 0)
+rotation = 0.7853982
+scale = Vector2(0.4, 0.4)
+texture = ExtResource("4_dqkch")
+region_enabled = true
+region_rect = Rect2(0, 0, 64, 64)

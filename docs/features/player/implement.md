@@ -14,7 +14,9 @@ Top-down `CharacterBody2D` player with responsive 8-directional movement, a cool
   - `MeleePivot` (`Node2D` at `(0, 0)`)
     - `MeleeHitbox` (`Area2D`, `position = (20, 0)`, `monitoring = false`)
       - `HitboxShape` (`CollisionShape2D` / `RectangleShape2D`, `22x24`, `disabled = true`)
-      - `SlashVisual` (`ColorRect`, `22x24`, `visible = false`)
+    - `SlashVisual` (`AnimatedSprite2D` at `(28, 0)`, `SpriteFrames` with `sword_attack_effect`, hidden/stopped when idle)
+    - `Marker2D` (`Marker2D` at `(6, 3)` / `(6, -3)` when facing left)
+      - `WeaponSprite` (`Sprite2D` at `(10, 0)`, `rotation = PI/4`, always visible while alive; `Marker2D` rests at `weapon_idle_angle = -0.95` rad and sweeps across `weapon_swing_arc = 2.7` rad during attacks)
 
 ## Requirements & Behavior
 - **Movement & Animation:**
@@ -33,7 +35,8 @@ Top-down `CharacterBody2D` player with responsive 8-directional movement, a cool
   - Ignores damage while `_invincibility_timer > 0.0`, `_is_dashing`, or `_is_dead`.
   - Flashes `AnimatedSprite2D.modulate` red briefly via a real-time timer (`get_instance_id()`), applies knockback, and at `0` HP plays `death` once (pausing on the last frame via `animation_looped`) and emits `died`.
 - **Melee Attack:**
-  - Triggered by `attack` (`attack_duration = 0.16`, `attack_cooldown = 0.28`, `attack_damage = 1`).
-  - Rotates `MeleePivot` to `facing_dir.angle()`, enables `MeleeHitbox` (`monitoring = true`, `CollisionShape2D.disabled = false`), and shows `SlashVisual` for `attack_duration`.
+  - `MeleePivot` continuously tracks `facing_dir.angle()` while alive and not mid-swing so `WeaponSprite` stays visible and aimed in the facing direction at all times (hidden on death), and `Marker2D` smoothly returns to `weapon_idle_angle`. When `facing_dir.y < 0.0` (facing up), `MeleePivot` is reordered before `CharacterSprite` via `move_child()` so the character covers the weapon/slash instead of the sword drawing over the head.
+  - Triggered by `attack` (`attack_duration = 0.16`, `attack_cooldown = 0.28`, `attack_damage = 1`, `weapon_idle_angle = -0.95`, `weapon_swing_arc = 2.7`).
+  - Rotates `MeleePivot` to `facing_dir.angle()`, sweeps `Marker2D.rotation` from `-weapon_swing_arc * 0.5` to `+weapon_swing_arc * 0.5` with cubic ease-out over `attack_duration`, enables `MeleeHitbox` (`monitoring = true`, `CollisionShape2D.disabled = false`), and shows and plays `SlashVisual` (`sword_attack_effect`, with `speed_scale` scaled to complete all frames within `attack_duration`), then hides and stops `SlashVisual` on `_end_attack()` or death.
   - Tracks `_hit_targets` per swing so each target is hit at most once per attack.
   - Connects `body_entered` and `area_entered`; if `target.has_method("take_damage")`, computes the outward normalized knockback vector `(target.global_position - global_position).normalized()` (falling back to `facing_dir`) and calls `target.take_damage(attack_damage, knockback_dir)`.

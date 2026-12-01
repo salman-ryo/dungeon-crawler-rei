@@ -9,10 +9,10 @@ This guide explains the Godot concepts behind the `Player` feature so you can re
 - **`CharacterSprite` (`AnimatedSprite2D`):** Displays the player's sprite sheet (`rei_opt.png`) using `SpriteFrames` animations (`idle_down`, `idle_left`, `idle_up`, plus `dash_right` when added). Instead of creating separate right/left duplicates, we reuse `idle_left` with `flip_h = true` for walking right, and `dash_right` with `flip_h = true` for dashing left. Vertical dashes reuse `idle_up`/`idle_down` at `dash_anim_speed_scale` (`4.0`). When moving, `sprite.play(anim)` runs at `walk_anim_speed_scale` (`2.0`); on release, `_stop_after_loop` lets the current 4-frame cycle finish and `animation_looped` pauses on `frame = 0`.
 - **`modulate` for Dash Tint:** Since `AnimatedSprite2D` doesn't have a `.color` property like `ColorRect`, we tint it with `sprite.modulate = Color(1.35, 1.5, 1.6, 1.0)` during a dash and reset it to `Color.WHITE` when the dash ends.
 - **`BodyCollision` (`CollisionShape2D` / `RectangleShape2D`, `14x18` at `(0, 4)`):** Centered on the player's lower body/feet so `Player` origin `(0, 0)` matches the sprite center and movement feels forgiving around corners.
-- **`MeleePivot` (`Node2D`) -> `MeleeHitbox` (`Area2D`) -> `HitboxShape` (`CollisionShape2D`):**
-  - `MeleePivot` sits at the player's center `(0, 0)`.
-  - `MeleeHitbox` sits `20` pixels to the right (`position = Vector2(20, 0)`).
-  - When we rotate `MeleePivot` (`melee_pivot.rotation = facing_dir.angle()`), `MeleeHitbox` automatically swings around the player in all 8 directions!
+- **`MeleePivot` (`Node2D`) -> `MeleeHitbox` (`Area2D`), `SlashVisual` (`AnimatedSprite2D`), & `Marker2D/WeaponSprite` (`Sprite2D`):**
+  - `MeleePivot` sits at the player's center `(0, 0)` and continuously rotates to `facing_dir.angle()` (locked during a swing).
+  - `MeleeHitbox` sits at `(20, 0)`, `SlashVisual` sits at `(28, 0)`, and `Marker2D` sits at `(6, ±3)` (the player's hand grip) with `WeaponSprite` offset at `(10, 0)` and rotated `45°` (`PI/4`) so the hilt is anchored at `Marker2D`.
+  - `WeaponSprite` stays visible at all times while alive; during an attack, `Marker2D.rotation` sweeps across `weapon_swing_arc` (`2.7` rad) in sync with `_attack_timer`, then smoothly returns to `weapon_idle_angle` (`-0.95` rad). When facing up (`facing_dir.y < 0.0`), `_update_melee_order()` moves `MeleePivot` before `CharacterSprite` in the scene tree so the character naturally covers the sword.
 
 ---
 
@@ -27,7 +27,7 @@ This guide explains the Godot concepts behind the `Player` feature so you can re
 
 ## 3. How the Melee Hitbox Prevents Double-Hits
 - `MeleeHitbox` (`Area2D`) has `monitoring = false` and its `CollisionShape2D` has `disabled = true` when idle.
-- When `attack` is pressed, `_start_attack()` clears `_hit_targets`, enables `monitoring` and the shape, and shows `SlashVisual`.
+- When `attack` is pressed, `_start_attack()` clears `_hit_targets`, enables `monitoring` and the shape, and plays `SlashVisual`'s `sword_attack_effect` animation (automatically scaling `speed_scale` so all frames finish within `attack_duration`). When the attack ends (or the player dies), `SlashVisual` is hidden and stopped.
 - When an enemy enters (`body_entered` or `area_entered`), `_try_hit_target(target)` checks:
   1. `target != self` and `target not in _hit_targets` (so one swing only hits each enemy once).
   2. `target.has_method("take_damage")` (duck-typing: any enemy or breakable object with `take_damage` works!).
