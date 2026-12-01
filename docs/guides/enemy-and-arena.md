@@ -21,7 +21,7 @@ This guide explains how `Enemy`, `MiniBoss`, and `Arena` work together in Godot 
 ## 2. Hit-Stop, Camera Shake & Why We Use `get_instance_id()`
 - **Hit-Stop (`Engine.time_scale`):** Setting `Engine.time_scale = 0.05` slows down the game briefly on impact to make hits feel weighty.
 - **Real-Time Timers:** Because `Engine.time_scale` is slowed down, a normal timer would also run 20x slower! Passing `(duration, true, false, true)` to `get_tree().create_timer(...)` sets `process_always = true` and `ignore_time_scale = true`, so `Engine.time_scale` always resets to `1.0` in real time.
-- **Avoiding Freed Lambda Capture Errors:** If an enemy dies (`queue_free()`), its child `Visual` node is freed too. If a timer lambda captured `visual` directly as an `Object`, Godot would log `Lambda capture at index 0 was freed`. Instead, we capture `var vis_id := visual.get_instance_id()` (just an integer) and safely look it up with `instance_from_id(vis_id)` + `is_instance_valid(vis)`.
+- **Avoiding Freed Lambda Capture Errors:** If an enemy dies (`queue_free()`), its child `EnemyVisual` node is freed too. If a timer lambda captured `visual` directly as an `Object`, Godot would log `Lambda capture at index 0 was freed`. Instead, we capture `var vis_id := visual.get_instance_id()` (just an integer) and safely look it up with `instance_from_id(vis_id)` + `is_instance_valid(vis)`.
 
 ---
 

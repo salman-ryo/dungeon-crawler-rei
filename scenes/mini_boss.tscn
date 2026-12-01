@@ -18,24 +18,24 @@ move_speed = 20.0
 hp_bar_offset = Vector2(-12, -23)
 hp_bar_size = Vector2(24, 4)
 
-[node name="Visual" type="ColorRect" parent="." unique_id=651843506]
+[node name="EnemyVisual" type="ColorRect" parent="." unique_id=651843506]
 offset_left = -10.0
 offset_top = -16.0
 offset_right = 10.0
 offset_bottom = 16.0
 color = Color(0.8695585, 0.019319009, 0.61687833, 1)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=862552437]
+[node name="BodyCollision" type="CollisionShape2D" parent="." unique_id=862552437]
 shape = SubResource("RectangleShape2D_body")
 
 [node name="Hurtbox" type="Area2D" parent="." unique_id=1815542689]
 monitoring = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox" unique_id=60739761]
+[node name="HurtboxShape" type="CollisionShape2D" parent="Hurtbox" unique_id=60739761]
 shape = SubResource("RectangleShape2D_hurtbox")
 
 [node name="DetectionArea" type="Area2D" parent="." unique_id=802552784]
 monitorable = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="DetectionArea" unique_id=1868936795]
+[node name="DetectionShape" type="CollisionShape2D" parent="DetectionArea" unique_id=1868936795]
 shape = SubResource("CircleShape2D_detection")

@@ -18,10 +18,10 @@ signal died
 @export var walk_anim_speed_scale: float = 2.0
 @export var dash_anim_speed_scale: float = 4.0
 
-@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var sprite: AnimatedSprite2D = $CharacterSprite
 @onready var melee_pivot: Node2D = $MeleePivot
 @onready var melee_hitbox: Area2D = $MeleePivot/MeleeHitbox
-@onready var melee_shape: CollisionShape2D = $MeleePivot/MeleeHitbox/CollisionShape2D
+@onready var melee_shape: CollisionShape2D = $MeleePivot/MeleeHitbox/HitboxShape
 @onready var melee_visual: ColorRect = $MeleePivot/MeleeHitbox/SlashVisual
 
 var facing_dir: Vector2 = Vector2.RIGHT

@@ -6,10 +6,10 @@ This guide explains the Godot concepts behind the `Player` feature so you can re
 
 ## 1. Scene Tree (`scenes/player.tscn`)
 - **`Player` (`CharacterBody2D`):** Godot's built-in 2D physics body for player/enemy movement. Calling `move_and_slide()` moves it smoothly and slides along walls (`StaticBody2D`) instead of getting stuck.
-- **`AnimatedSprite2D`:** Displays the player's sprite sheet (`rei_opt.png`) using `SpriteFrames` animations (`idle_down`, `idle_left`, `idle_up`, plus `dash_right` when added). Instead of creating separate right/left duplicates, we reuse `idle_left` with `flip_h = true` for walking right, and `dash_right` with `flip_h = true` for dashing left. Vertical dashes reuse `idle_up`/`idle_down` at `dash_anim_speed_scale` (`4.0`). When moving, `sprite.play(anim)` runs at `walk_anim_speed_scale` (`2.0`); on release, `_stop_after_loop` lets the current 4-frame cycle finish and `animation_looped` pauses on `frame = 0`.
+- **`CharacterSprite` (`AnimatedSprite2D`):** Displays the player's sprite sheet (`rei_opt.png`) using `SpriteFrames` animations (`idle_down`, `idle_left`, `idle_up`, plus `dash_right` when added). Instead of creating separate right/left duplicates, we reuse `idle_left` with `flip_h = true` for walking right, and `dash_right` with `flip_h = true` for dashing left. Vertical dashes reuse `idle_up`/`idle_down` at `dash_anim_speed_scale` (`4.0`). When moving, `sprite.play(anim)` runs at `walk_anim_speed_scale` (`2.0`); on release, `_stop_after_loop` lets the current 4-frame cycle finish and `animation_looped` pauses on `frame = 0`.
 - **`modulate` for Dash Tint:** Since `AnimatedSprite2D` doesn't have a `.color` property like `ColorRect`, we tint it with `sprite.modulate = Color(1.35, 1.5, 1.6, 1.0)` during a dash and reset it to `Color.WHITE` when the dash ends.
-- **`CollisionShape2D` (`RectangleShape2D`, `14x18` at `(0, 4)`):** Centered on the player's lower body/feet so `Player` origin `(0, 0)` matches the sprite center and movement feels forgiving around corners.
-- **`MeleePivot` (`Node2D`) -> `MeleeHitbox` (`Area2D`):**
+- **`BodyCollision` (`CollisionShape2D` / `RectangleShape2D`, `14x18` at `(0, 4)`):** Centered on the player's lower body/feet so `Player` origin `(0, 0)` matches the sprite center and movement feels forgiving around corners.
+- **`MeleePivot` (`Node2D`) -> `MeleeHitbox` (`Area2D`) -> `HitboxShape` (`CollisionShape2D`):**
   - `MeleePivot` sits at the player's center `(0, 0)`.
   - `MeleeHitbox` sits `20` pixels to the right (`position = Vector2(20, 0)`).
   - When we rotate `MeleePivot` (`melee_pivot.rotation = facing_dir.angle()`), `MeleeHitbox` automatically swings around the player in all 8 directions!

@@ -28,9 +28,9 @@ enum AttackState { CHASE, WINDUP, ATTACK, COOLDOWN }
 @export var hp_bar_offset: Vector2 = Vector2(-10.0, -18.0)
 @export var hp_bar_size: Vector2 = Vector2(20.0, 3.0)
 
-@onready var visual: CanvasItem = $Visual
+@onready var visual: CanvasItem = $EnemyVisual
 @onready var detection_area: Area2D = $DetectionArea
-@onready var detection_shape: CollisionShape2D = $DetectionArea/CollisionShape2D
+@onready var detection_shape: CollisionShape2D = $DetectionArea/DetectionShape
 
 var hp: int = 0
 var _is_dead: bool = false

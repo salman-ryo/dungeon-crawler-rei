@@ -9,12 +9,12 @@ Reusable `16x16` top-down hack-and-slash enemy with player detection, chase move
 
 ## Node Hierarchy
 - `Enemy` (`CharacterBody2D`)
-  - `Visual` (`Sprite2D`, spider sprite `res://assets/sprites/enemies/spider/east.png`; `scripts/enemy.gd` types `Visual` as `CanvasItem` so `MiniBoss` can still use `ColorRect`)
-  - `CollisionShape2D` (`RectangleShape2D`, `18x18`)
+  - `EnemyVisual` (`Sprite2D`, spider sprite `res://assets/sprites/enemies/spider/east.png`; `scripts/enemy.gd` types `EnemyVisual` as `CanvasItem` so `MiniBoss` can still use `ColorRect`)
+  - `BodyCollision` (`CollisionShape2D` / `RectangleShape2D`, `18x18`)
   - `Hurtbox` (`Area2D`, `monitoring = false`, `monitorable = true`)
-    - `CollisionShape2D` (`RectangleShape2D`, `22x22`)
+    - `HurtboxShape` (`CollisionShape2D` / `RectangleShape2D`, `22x22`)
   - `DetectionArea` (`Area2D`, `monitorable = false`)
-    - `CollisionShape2D` (`CircleShape2D`, `radius = 120.0`)
+    - `DetectionShape` (`CollisionShape2D` / `CircleShape2D`, `radius = 120.0`)
 
 ## Requirements & Behavior
 - **Stats & Exports:**

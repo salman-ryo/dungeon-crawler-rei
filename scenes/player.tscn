@@ -166,11 +166,11 @@ size = Vector2(22, 24)
 [node name="Player" type="CharacterBody2D" unique_id=2102723987]
 script = ExtResource("1_player")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=601302584]
+[node name="CharacterSprite" type="AnimatedSprite2D" parent="." unique_id=601302584]
 sprite_frames = SubResource("SpriteFrames_fjrip")
 animation = &"idle_down"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=513464117]
+[node name="BodyCollision" type="CollisionShape2D" parent="." unique_id=513464117]
 position = Vector2(0, 4)
 shape = SubResource("RectangleShape2D_body")
 
@@ -180,7 +180,7 @@ shape = SubResource("RectangleShape2D_body")
 position = Vector2(20, 0)
 monitoring = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="MeleePivot/MeleeHitbox" unique_id=1114808856]
+[node name="HitboxShape" type="CollisionShape2D" parent="MeleePivot/MeleeHitbox" unique_id=1114808856]
 shape = SubResource("RectangleShape2D_melee")
 disabled = true
 

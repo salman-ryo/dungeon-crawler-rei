@@ -9,11 +9,11 @@ Top-down `CharacterBody2D` player with responsive 8-directional movement, a cool
 
 ## Node Hierarchy
 - `Player` (`CharacterBody2D`)
-  - `AnimatedSprite2D` (`AnimatedSprite2D` at `(0, 0)`, `SpriteFrames` with `idle_down`, `idle_left`, `idle_up`, `dash_right`, `death`)
-  - `CollisionShape2D` (`RectangleShape2D`, `14x18` at `(0, 4)`)
+  - `CharacterSprite` (`AnimatedSprite2D` at `(0, 0)`, `SpriteFrames` with `idle_down`, `idle_left`, `idle_up`, `dash_right`, `death`)
+  - `BodyCollision` (`CollisionShape2D` / `RectangleShape2D`, `14x18` at `(0, 4)`)
   - `MeleePivot` (`Node2D` at `(0, 0)`)
     - `MeleeHitbox` (`Area2D`, `position = (20, 0)`, `monitoring = false`)
-      - `CollisionShape2D` (`RectangleShape2D`, `22x24`, `disabled = true`)
+      - `HitboxShape` (`CollisionShape2D` / `RectangleShape2D`, `22x24`, `disabled = true`)
       - `SlashVisual` (`ColorRect`, `22x24`, `visible = false`)
 
 ## Requirements & Behavior

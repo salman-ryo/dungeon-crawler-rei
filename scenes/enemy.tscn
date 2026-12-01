@@ -15,20 +15,20 @@ radius = 120.0
 [node name="Enemy" type="CharacterBody2D" unique_id=1406524947]
 script = ExtResource("1_enemy")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1538027867]
+[node name="BodyCollision" type="CollisionShape2D" parent="." unique_id=1538027867]
 shape = SubResource("RectangleShape2D_body")
 
 [node name="Hurtbox" type="Area2D" parent="." unique_id=1317372993]
 monitoring = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox" unique_id=1250786024]
+[node name="HurtboxShape" type="CollisionShape2D" parent="Hurtbox" unique_id=1250786024]
 shape = SubResource("RectangleShape2D_hurtbox")
 
 [node name="DetectionArea" type="Area2D" parent="." unique_id=173610774]
 monitorable = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="DetectionArea" unique_id=820536759]
+[node name="DetectionShape" type="CollisionShape2D" parent="DetectionArea" unique_id=820536759]
 shape = SubResource("CircleShape2D_detection")
 
-[node name="Visual" type="Sprite2D" parent="." unique_id=286354523]
+[node name="EnemyVisual" type="Sprite2D" parent="." unique_id=286354523]
 texture = ExtResource("2_md0e3")
