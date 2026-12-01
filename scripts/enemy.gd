@@ -3,10 +3,21 @@ class_name Enemy
 
 signal defeated
 
+enum AttackState { CHASE, WINDUP, ATTACK, COOLDOWN }
+
 @export var max_hp: int = 3
 @export var contact_damage: int = 1
 @export var move_speed: float = 55.0
 @export var detection_radius: float = 120.0
+@export var attack_range: float = 28.0
+@export var attack_hit_radius: float = 26.0
+@export var attack_lunge_speed: float = 110.0
+@export var windup_duration: float = 0.4
+@export var attack_duration: float = 0.14
+@export var attack_cooldown: float = 1.0
+@export var stagger_on_hit: bool = true
+@export var separation_radius: float = 24.0
+@export var separation_strength: float = 70.0
 @export var knockback_strength: float = 180.0
 @export var knockback_decay: float = 700.0
 @export var flash_duration: float = 0.08
@@ -28,6 +39,10 @@ var _target: Player = null
 var _knockback_velocity: Vector2 = Vector2.ZERO
 var _anim_time: float = 0.0
 var _hp_bar: ProgressBar = null
+var _state: AttackState = AttackState.CHASE
+var _state_timer: float = 0.0
+var _attack_dir: Vector2 = Vector2.RIGHT
+var _has_hit_player: bool = false
 
 
 func _ready() -> void:
@@ -53,15 +68,42 @@ func _physics_process(delta: float) -> void:
 
 	_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, knockback_decay * delta)
 
-	var chase_velocity := Vector2.ZERO
-	if is_instance_valid(_target):
-		var to_target: Vector2 = _target.global_position - global_position
-		if to_target.length() <= detection_radius and to_target != Vector2.ZERO:
-			chase_velocity = to_target.normalized() * move_speed
+	if not _has_living_target():
+		_target = null
+		if _state != AttackState.CHASE:
+			_state = AttackState.CHASE
+			if is_instance_valid(visual):
+				visual.modulate = _base_color
 
-	velocity = chase_velocity + _knockback_velocity
+	var move_velocity := Vector2.ZERO
+	match _state:
+		AttackState.CHASE:
+			if _has_living_target():
+				var to_target: Vector2 = _target.global_position - global_position
+				var dist: float = to_target.length()
+				if dist <= attack_range and dist > 0.0:
+					_enter_windup(to_target.normalized())
+				elif dist <= detection_radius and to_target != Vector2.ZERO:
+					move_velocity = to_target.normalized() * move_speed
+			move_velocity += _compute_separation()
+		AttackState.WINDUP:
+			_state_timer -= delta
+			if _state_timer <= 0.0:
+				_enter_attack()
+		AttackState.ATTACK:
+			move_velocity = _attack_dir * attack_lunge_speed
+			_try_hit_player()
+			_state_timer -= delta
+			if _state_timer <= 0.0:
+				_enter_cooldown()
+		AttackState.COOLDOWN:
+			move_velocity = _compute_separation() * 0.5
+			_state_timer -= delta
+			if _state_timer <= 0.0:
+				_state = AttackState.CHASE
+
+	velocity = move_velocity + _knockback_velocity
 	move_and_slide()
-	_check_player_contact()
 	_update_sprite_animation(delta)
 
 
@@ -103,6 +145,9 @@ func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
 
 	if knockback_dir != Vector2.ZERO:
 		_knockback_velocity = knockback_dir.normalized() * knockback_strength
+
+	if stagger_on_hit and _state == AttackState.WINDUP:
+		_enter_cooldown(attack_cooldown * 0.6)
 
 	_trigger_hit_feedback()
 
@@ -161,7 +206,9 @@ func _trigger_hit_feedback() -> void:
 
 func _on_detection_area_body_entered(body: Node2D) -> void:
 	if body is Player:
-		_target = body as Player
+		var player := body as Player
+		if not player.is_dead():
+			_target = player
 
 
 func _on_detection_area_body_exited(body: Node2D) -> void:
@@ -206,14 +253,54 @@ func _update_hp_bar() -> void:
 		_hp_bar.value = hp
 
 
-func _check_player_contact() -> void:
-	if contact_damage <= 0:
+func _enter_windup(dir: Vector2) -> void:
+	_state = AttackState.WINDUP
+	_state_timer = windup_duration
+	_attack_dir = dir
+	_has_hit_player = false
+	if is_instance_valid(visual):
+		visual.modulate = Color(1.8, 0.85, 0.35, 1.0)
+
+
+func _enter_attack() -> void:
+	_state = AttackState.ATTACK
+	_state_timer = attack_duration
+	_has_hit_player = false
+	if is_instance_valid(visual):
+		visual.modulate = _base_color
+
+
+func _enter_cooldown(duration: float = -1.0) -> void:
+	_state = AttackState.COOLDOWN
+	_state_timer = duration if duration >= 0.0 else attack_cooldown
+	if is_instance_valid(visual):
+		visual.modulate = _base_color
+
+
+func _try_hit_player() -> void:
+	if _has_hit_player or contact_damage <= 0 or not _has_living_target():
 		return
-	for i in get_slide_collision_count():
-		var collision := get_slide_collision(i)
-		var collider := collision.get_collider()
-		if collider is Player:
-			var player := collider as Player
-			var push_dir := (player.global_position - global_position).normalized()
-			player.take_damage(contact_damage, push_dir)
-			return
+	if global_position.distance_to(_target.global_position) <= attack_hit_radius:
+		_has_hit_player = true
+		var push_dir := (_target.global_position - global_position).normalized()
+		_target.take_damage(contact_damage, push_dir)
+
+
+func _has_living_target() -> bool:
+	return is_instance_valid(_target) and not _target.is_dead()
+
+
+func _compute_separation() -> Vector2:
+	if separation_radius <= 0.0 or separation_strength <= 0.0:
+		return Vector2.ZERO
+	var push := Vector2.ZERO
+	for other in get_tree().get_nodes_in_group("enemies"):
+		if other == self or not (other is Node2D):
+			continue
+		var diff: Vector2 = global_position - (other as Node2D).global_position
+		var dist: float = diff.length()
+		if dist > 0.001 and dist < separation_radius:
+			push += diff.normalized() * ((separation_radius - dist) / separation_radius)
+	if push == Vector2.ZERO:
+		return Vector2.ZERO
+	return push.limit_length(1.0) * separation_strength

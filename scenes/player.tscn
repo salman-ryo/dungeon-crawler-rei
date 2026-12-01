@@ -158,27 +158,26 @@ animations = [{
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
-size = Vector2(10, 12)
+size = Vector2(14, 18)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_melee"]
-size = Vector2(20, 22)
+size = Vector2(22, 24)
 
 [node name="Player" type="CharacterBody2D" unique_id=2102723987]
 script = ExtResource("1_player")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=601302584]
-position = Vector2(11, 23)
 sprite_frames = SubResource("SpriteFrames_fjrip")
-animation = &"death"
+animation = &"idle_down"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=513464117]
-position = Vector2(9, 28)
+position = Vector2(0, 4)
 shape = SubResource("RectangleShape2D_body")
 
 [node name="MeleePivot" type="Node2D" parent="." unique_id=1670419541]
 
 [node name="MeleeHitbox" type="Area2D" parent="MeleePivot" unique_id=800210722]
-position = Vector2(16, 0)
+position = Vector2(20, 0)
 monitoring = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="MeleePivot/MeleeHitbox" unique_id=1114808856]
@@ -187,8 +186,8 @@ disabled = true
 
 [node name="SlashVisual" type="ColorRect" parent="MeleePivot/MeleeHitbox" unique_id=1768144798]
 visible = false
-offset_left = -10.0
-offset_top = -11.0
-offset_right = 10.0
-offset_bottom = 11.0
+offset_left = -11.0
+offset_top = -12.0
+offset_right = 11.0
+offset_bottom = 12.0
 color = Color(1, 0.9, 0.35, 0.85)

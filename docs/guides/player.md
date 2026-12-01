@@ -8,11 +8,11 @@ This guide explains the Godot concepts behind the `Player` feature so you can re
 - **`Player` (`CharacterBody2D`):** Godot's built-in 2D physics body for player/enemy movement. Calling `move_and_slide()` moves it smoothly and slides along walls (`StaticBody2D`) instead of getting stuck.
 - **`AnimatedSprite2D`:** Displays the player's sprite sheet (`rei_opt.png`) using `SpriteFrames` animations (`idle_down`, `idle_left`, `idle_up`, plus `dash_right` when added). Instead of creating separate right/left duplicates, we reuse `idle_left` with `flip_h = true` for walking right, and `dash_right` with `flip_h = true` for dashing left. Vertical dashes reuse `idle_up`/`idle_down` at `dash_anim_speed_scale` (`4.0`). When moving, `sprite.play(anim)` runs at `walk_anim_speed_scale` (`2.0`); on release, `_stop_after_loop` lets the current 4-frame cycle finish and `animation_looped` pauses on `frame = 0`.
 - **`modulate` for Dash Tint:** Since `AnimatedSprite2D` doesn't have a `.color` property like `ColorRect`, we tint it with `sprite.modulate = Color(1.35, 1.5, 1.6, 1.0)` during a dash and reset it to `Color.WHITE` when the dash ends.
-- **`CollisionShape2D` (`RectangleShape2D`, `10x12`):** Slightly smaller than the visual so movement feels forgiving around corners.
+- **`CollisionShape2D` (`RectangleShape2D`, `14x18` at `(0, 4)`):** Centered on the player's lower body/feet so `Player` origin `(0, 0)` matches the sprite center and movement feels forgiving around corners.
 - **`MeleePivot` (`Node2D`) -> `MeleeHitbox` (`Area2D`):**
   - `MeleePivot` sits at the player's center `(0, 0)`.
-  - `MeleeHitbox` sits `16` pixels to the right (`position = Vector2(16, 0)`).
-  - When we rotate `MeleePivot` (`melee_pivot.rotation = facing_dir.angle()`), `MeleeHitbox` automatically swings around the player in whichever direction they are facing!
+  - `MeleeHitbox` sits `20` pixels to the right (`position = Vector2(20, 0)`).
+  - When we rotate `MeleePivot` (`melee_pivot.rotation = facing_dir.angle()`), `MeleeHitbox` automatically swings around the player in all 8 directions!
 
 ---
 
@@ -37,5 +37,5 @@ This guide explains the Godot concepts behind the `Player` feature so you can re
 
 ## 4. Player Health, Invincibility & Signals
 - `Player` has `max_hp = 5` and `invincibility_duration = 0.6`.
-- When an enemy bumps into `Player`, `take_damage(amount, knockback_dir)` subtracts HP, emits `health_changed(hp, max_hp)` so the HUD updates automatically, and grants brief invincibility frames (`_invincibility_timer`) so touching an enemy doesn't drain all HP in one second.
+- When an enemy's attack lands, `take_damage(amount, knockback_dir)` subtracts HP, emits `health_changed(hp, max_hp)` so the HUD updates automatically, and grants brief invincibility frames (`_invincibility_timer`), while dashing (`_is_dashing`) also grants i-frames to dodge through telegraphed attacks.
 - At `0` HP, `Player` plays the `death` animation once (stopping on the last frame in `_on_sprite_animation_looped()`), emits `died`, and stops processing movement/attacks.

@@ -30,7 +30,6 @@ shape = SubResource("RectangleShape2D_body")
 
 [node name="Hurtbox" type="Area2D" parent="." unique_id=1815542689]
 monitoring = false
-monitorable = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox" unique_id=60739761]
 shape = SubResource("RectangleShape2D_hurtbox")

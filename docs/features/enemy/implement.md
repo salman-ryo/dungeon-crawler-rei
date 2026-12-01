@@ -11,7 +11,7 @@ Reusable `16x16` top-down hack-and-slash enemy with player detection, chase move
 - `Enemy` (`CharacterBody2D`)
   - `Visual` (`Sprite2D`, spider sprite `res://assets/sprites/enemies/spider/east.png`; `scripts/enemy.gd` types `Visual` as `CanvasItem` so `MiniBoss` can still use `ColorRect`)
   - `CollisionShape2D` (`RectangleShape2D`, `18x18`)
-  - `Hurtbox` (`Area2D`, `monitoring = false`, `monitorable = false`)
+  - `Hurtbox` (`Area2D`, `monitoring = false`, `monitorable = true`)
     - `CollisionShape2D` (`RectangleShape2D`, `22x22`)
   - `DetectionArea` (`Area2D`, `monitorable = false`)
     - `CollisionShape2D` (`CircleShape2D`, `radius = 120.0`)
@@ -19,13 +19,18 @@ Reusable `16x16` top-down hack-and-slash enemy with player detection, chase move
 ## Requirements & Behavior
 - **Stats & Exports:**
   - `max_hp = 3`, `contact_damage = 1`, `move_speed = 55.0`, `detection_radius = 120.0`
+  - `attack_range = 28.0`, `attack_hit_radius = 26.0`, `attack_lunge_speed = 110.0`
+  - `windup_duration = 0.4`, `attack_duration = 0.14`, `attack_cooldown = 1.0`, `stagger_on_hit = true`
+  - `separation_radius = 24.0`, `separation_strength = 70.0`
   - `knockback_strength = 180.0`, `knockback_decay = 700.0`
   - `flash_duration = 0.08`, `hit_stop_duration = 0.045`, `hit_stop_time_scale = 0.05`
   - `shake_duration = 0.1`, `shake_intensity = 2.5`
   - `hp_bar_offset = Vector2(-10.0, -18.0)`, `hp_bar_size = Vector2(20.0, 3.0)`
-- **Overhead HP Bar & Contact Damage:**
+- **Overhead HP Bar, Separation & Telegraphed Attack State Machine:**
   - `_setup_hp_bar()` creates a pixel-styled `ProgressBar` (`HPBar`) above the enemy if not already present, updated in `_ready()` and `take_damage()`.
-  - `_check_player_contact()` inspects `get_slide_collision_count()` after `move_and_slide()` and calls `player.take_damage(contact_damage, push_dir)` on collision with `Player`.
+  - `AttackState` (`CHASE` -> `WINDUP` -> `ATTACK` -> `COOLDOWN`): enemies stop and tint orange for `windup_duration`, lunge along the locked `_attack_dir` during `attack_duration` (dealing `contact_damage` once if within `attack_hit_radius`), then pause for `attack_cooldown`.
+  - Taking a hit during `WINDUP` staggers the enemy into `COOLDOWN` (`stagger_on_hit = true`), and `_compute_separation()` pushes nearby enemies apart so swarms don't stack on one pixel.
+  - `_has_living_target()` checks `is_instance_valid(_target) and not _target.is_dead()`; when the player dies, enemies clear `_target` and return to `CHASE` with `_base_color`.
 - **Detection & Chase:**
   - `DetectionArea` tracks `Player` via `body_entered` / `body_exited`.
   - Sets `CircleShape2D.radius = detection_radius` in `_ready()`.

@@ -9,12 +9,12 @@ Top-down `CharacterBody2D` player with responsive 8-directional movement, a cool
 
 ## Node Hierarchy
 - `Player` (`CharacterBody2D`)
-  - `AnimatedSprite2D` (`AnimatedSprite2D`, `scale = (0.25, 0.25)`, `SpriteFrames` with `idle_down`, `idle_left`, `idle_up`)
-  - `CollisionShape2D` (`RectangleShape2D`, `10x12`)
-  - `MeleePivot` (`Node2D`)
-    - `MeleeHitbox` (`Area2D`, `position = (16, 0)`, `monitoring = false`)
-      - `CollisionShape2D` (`RectangleShape2D`, `20x22`, `disabled = true`)
-      - `SlashVisual` (`ColorRect`, `20x22`, `visible = false`)
+  - `AnimatedSprite2D` (`AnimatedSprite2D` at `(0, 0)`, `SpriteFrames` with `idle_down`, `idle_left`, `idle_up`, `dash_right`, `death`)
+  - `CollisionShape2D` (`RectangleShape2D`, `14x18` at `(0, 4)`)
+  - `MeleePivot` (`Node2D` at `(0, 0)`)
+    - `MeleeHitbox` (`Area2D`, `position = (20, 0)`, `monitoring = false`)
+      - `CollisionShape2D` (`RectangleShape2D`, `22x24`, `disabled = true`)
+      - `SlashVisual` (`ColorRect`, `22x24`, `visible = false`)
 
 ## Requirements & Behavior
 - **Movement & Animation:**
@@ -30,7 +30,7 @@ Top-down `CharacterBody2D` player with responsive 8-directional movement, a cool
 - **Health & Damage (`take_damage(amount, knockback_dir)`):**
   - `max_hp = 5`, `invincibility_duration = 0.6`, `hurt_knockback_strength = 160.0`, `hurt_knockback_decay = 700.0`.
   - Emits `health_changed(current_hp, max_hp)` on `_ready()` and whenever `hp` changes.
-  - Ignores damage while `_invincibility_timer > 0.0` or `_is_dead`.
+  - Ignores damage while `_invincibility_timer > 0.0`, `_is_dashing`, or `_is_dead`.
   - Flashes `AnimatedSprite2D.modulate` red briefly via a real-time timer (`get_instance_id()`), applies knockback, and at `0` HP plays `death` once (pausing on the last frame via `animation_looped`) and emits `died`.
 - **Melee Attack:**
   - Triggered by `attack` (`attack_duration = 0.16`, `attack_cooldown = 0.28`, `attack_damage = 1`).

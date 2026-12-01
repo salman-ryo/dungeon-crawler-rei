@@ -104,8 +104,12 @@ func _update_timers(delta: float) -> void:
 			_end_attack()
 
 
+func is_dead() -> bool:
+	return _is_dead
+
+
 func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
-	if _is_dead or _invincibility_timer > 0.0 or hp <= 0:
+	if _is_dead or _is_dashing or _invincibility_timer > 0.0 or hp <= 0:
 		return
 
 	hp = maxi(0, hp - amount)
@@ -248,13 +252,14 @@ func _on_melee_hitbox_area_entered(area: Area2D) -> void:
 
 
 func _try_hit_target(target: Node) -> void:
-	if target == self or target in _hit_targets:
+	var damage_target: Node = target if target.has_method("take_damage") else target.get_parent()
+	if damage_target == null or damage_target == self or damage_target in _hit_targets:
 		return
-	if target.has_method("take_damage"):
-		_hit_targets.append(target)
+	if damage_target.has_method("take_damage"):
+		_hit_targets.append(damage_target)
 		var knockback_dir: Vector2 = facing_dir
-		if target is Node2D:
-			var delta_pos: Vector2 = (target as Node2D).global_position - global_position
+		if damage_target is Node2D:
+			var delta_pos: Vector2 = (damage_target as Node2D).global_position - global_position
 			if delta_pos != Vector2.ZERO:
 				knockback_dir = delta_pos.normalized()
-		target.take_damage(attack_damage, knockback_dir)
+		damage_target.take_damage(attack_damage, knockback_dir)
