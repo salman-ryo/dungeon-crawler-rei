@@ -6,7 +6,7 @@ This guide explains the Godot concepts behind the `Player` feature so you can re
 
 ## 1. Scene Tree (`scenes/player.tscn`)
 - **`Player` (`CharacterBody2D`):** Godot's built-in 2D physics body for player/enemy movement. Calling `move_and_slide()` moves it smoothly and slides along walls (`StaticBody2D`) instead of getting stuck.
-- **`AnimatedSprite2D`:** Displays the player's sprite sheet (`rei_sheet_clean.png`) using `SpriteFrames` animations (`idle_down`, `idle_left`, `idle_up`). Instead of creating a separate `idle_right` animation, we reuse `idle_left` and set `sprite.flip_h = true` when facing right.
+- **`AnimatedSprite2D`:** Displays the player's sprite sheet (`rei_sheet_clean.png`) using `SpriteFrames` animations (`idle_down`, `idle_left`, `idle_up`). Instead of creating a separate `idle_right` animation, we reuse `idle_left` and set `sprite.flip_h = true` when facing right. When moving or dashing, `sprite.play(anim)` runs at `walk_anim_speed_scale` (`2.0` by default). On release, `_stop_after_loop` lets the current 4-frame cycle finish and `animation_looped` pauses on `frame = 0`, so even quick 1-tile taps play one full step cycle.
 - **`modulate` for Dash Tint:** Since `AnimatedSprite2D` doesn't have a `.color` property like `ColorRect`, we tint it with `sprite.modulate = Color(1.35, 1.5, 1.6, 1.0)` during a dash and reset it to `Color.WHITE` when the dash ends.
 - **`CollisionShape2D` (`RectangleShape2D`, `10x12`):** Slightly smaller than the visual so movement feels forgiving around corners.
 - **`MeleePivot` (`Node2D`) -> `MeleeHitbox` (`Area2D`):**

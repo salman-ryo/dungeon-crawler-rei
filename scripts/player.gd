@@ -8,6 +8,7 @@ class_name Player
 @export var attack_duration: float = 0.16
 @export var attack_cooldown: float = 0.28
 @export var attack_damage: int = 1
+@export var walk_anim_speed_scale: float = 2.0
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var melee_pivot: Node2D = $MeleePivot
@@ -26,6 +27,7 @@ var _is_attacking: bool = false
 var _attack_timer: float = 0.0
 var _attack_cooldown_timer: float = 0.0
 var _hit_targets: Array[Node] = []
+var _stop_after_loop: bool = false
 
 
 func _ready() -> void:
@@ -34,6 +36,8 @@ func _ready() -> void:
 	melee_visual.visible = false
 	melee_hitbox.body_entered.connect(_on_melee_hitbox_body_entered)
 	melee_hitbox.area_entered.connect(_on_melee_hitbox_area_entered)
+	sprite.speed_scale = walk_anim_speed_scale
+	sprite.animation_looped.connect(_on_sprite_animation_looped)
 	_update_animation()
 
 
@@ -56,7 +60,7 @@ func _physics_process(delta: float) -> void:
 		velocity = input_dir * move_speed
 
 	move_and_slide()
-	_update_animation()
+	_update_animation(input_dir != Vector2.ZERO or _is_dashing)
 
 
 func _update_timers(delta: float) -> void:
@@ -86,7 +90,7 @@ func _start_dash(input_dir: Vector2) -> void:
 	sprite.modulate = Color(1.35, 1.5, 1.6, 1.0)
 
 
-func _update_animation() -> void:
+func _update_animation(is_moving: bool = false) -> void:
 	var anim: StringName
 	if absf(facing_dir.x) >= absf(facing_dir.y):
 		anim = &"idle_left"
@@ -95,8 +99,26 @@ func _update_animation() -> void:
 		sprite.flip_h = false
 		anim = &"idle_up" if facing_dir.y < 0.0 else &"idle_down"
 
-	if sprite.animation != anim or not sprite.is_playing():
-		sprite.play(anim)
+	if sprite.animation != anim:
+		sprite.animation = anim
+
+	if is_moving:
+		_stop_after_loop = false
+		if sprite.animation != anim or not sprite.is_playing():
+			sprite.play(anim)
+	else:
+		if sprite.is_playing():
+			_stop_after_loop = true
+		else:
+			sprite.pause()
+			sprite.frame = 0
+
+
+func _on_sprite_animation_looped() -> void:
+	if _stop_after_loop:
+		_stop_after_loop = false
+		sprite.pause()
+		sprite.frame = 0
 
 
 func _start_attack() -> void:

@@ -20,7 +20,8 @@ Top-down `CharacterBody2D` player with responsive 8-directional movement, a cool
 - **Movement & Animation:**
   - Uses `Input.get_vector("move_left", "move_right", "move_up", "move_down")` at `move_speed = 120.0`.
   - Updates `facing_dir` (defaults to `Vector2.RIGHT`) whenever movement input is non-zero and not dashing.
-  - `_update_animation()` selects `idle_left` (with `flip_h = true` when `facing_dir.x > 0.0`, `false` otherwise) when horizontal facing dominates, or `idle_up` / `idle_down` (with `flip_h = false`) when vertical facing dominates.
+  - `_update_animation(is_moving)` selects `idle_left` (with `flip_h = true` when `facing_dir.x > 0.0`, `false` otherwise) when horizontal facing dominates, or `idle_up` / `idle_down` (with `flip_h = false`) when vertical facing dominates.
+  - Plays the selected 4-frame animation only when moving (`input_dir != Vector2.ZERO` or `_is_dashing`) at `walk_anim_speed_scale` (`2.0` default). When movement stops mid-cycle, `_stop_after_loop` lets the current loop finish and `animation_looped` pauses on `sprite.frame = 0` as the standing pose.
 - **Dash:**
   - Triggered by `dash` (`dash_speed = 320.0`, `dash_duration = 0.14`, `dash_cooldown = 0.45`).
   - Dashes in the current input direction if non-zero, otherwise `facing_dir`.
