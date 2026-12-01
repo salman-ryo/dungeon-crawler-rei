@@ -23,8 +23,9 @@ Top-down `CharacterBody2D` player with responsive 8-directional movement, a cool
   - `_update_animation(is_moving)` selects `idle_left` (with `flip_h = true` when `facing_dir.x > 0.0`, `false` otherwise) when horizontal facing dominates, or `idle_up` / `idle_down` (with `flip_h = false`) when vertical facing dominates.
   - Plays the selected 4-frame animation only when moving (`input_dir != Vector2.ZERO` or `_is_dashing`) at `walk_anim_speed_scale` (`2.0` default). When movement stops mid-cycle, `_stop_after_loop` lets the current loop finish and `animation_looped` pauses on `sprite.frame = 0` as the standing pose.
 - **Dash:**
-  - Triggered by `dash` (`dash_speed = 320.0`, `dash_duration = 0.14`, `dash_cooldown = 0.45`).
+  - Triggered by `dash` (`dash_speed = 320.0`, `dash_duration = 0.14`, `dash_cooldown = 0.45`, `dash_anim_speed_scale = 4.0`).
   - Dashes in the current input direction if non-zero, otherwise `facing_dir`.
+  - Plays `dash_right` (with `flip_h = _dash_dir.x < 0.0` for left; falls back to `idle_left` if `dash_right` is not in `SpriteFrames`) on horizontal dashes, and sped-up `idle_up`/`idle_down` on vertical dashes.
   - Briefly tints `AnimatedSprite2D.modulate` lighter during the dash and restores `Color.WHITE` on completion.
 - **Melee Attack:**
   - Triggered by `attack` (`attack_duration = 0.16`, `attack_cooldown = 0.28`, `attack_damage = 1`).

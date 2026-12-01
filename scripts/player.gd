@@ -9,6 +9,7 @@ class_name Player
 @export var attack_cooldown: float = 0.28
 @export var attack_damage: int = 1
 @export var walk_anim_speed_scale: float = 2.0
+@export var dash_anim_speed_scale: float = 4.0
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var melee_pivot: Node2D = $MeleePivot
@@ -92,6 +93,25 @@ func _start_dash(input_dir: Vector2) -> void:
 
 func _update_animation(is_moving: bool = false) -> void:
 	var anim: StringName
+	if _is_dashing:
+		sprite.speed_scale = dash_anim_speed_scale
+		if absf(_dash_dir.x) >= absf(_dash_dir.y):
+			if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"dash_right"):
+				anim = &"dash_right"
+				sprite.flip_h = _dash_dir.x < 0.0
+			else:
+				anim = &"idle_left"
+				sprite.flip_h = _dash_dir.x > 0.0
+		else:
+			sprite.flip_h = false
+			anim = &"idle_up" if _dash_dir.y < 0.0 else &"idle_down"
+
+		_stop_after_loop = false
+		if sprite.animation != anim or not sprite.is_playing():
+			sprite.play(anim)
+		return
+
+	sprite.speed_scale = walk_anim_speed_scale
 	if absf(facing_dir.x) >= absf(facing_dir.y):
 		anim = &"idle_left"
 		sprite.flip_h = facing_dir.x > 0.0
@@ -99,15 +119,19 @@ func _update_animation(is_moving: bool = false) -> void:
 		sprite.flip_h = false
 		anim = &"idle_up" if facing_dir.y < 0.0 else &"idle_down"
 
-	if sprite.animation != anim:
-		sprite.animation = anim
-
 	if is_moving:
+		if sprite.animation != anim:
+			sprite.animation = anim
 		_stop_after_loop = false
-		if sprite.animation != anim or not sprite.is_playing():
+		if not sprite.is_playing():
 			sprite.play(anim)
 	else:
-		if sprite.is_playing():
+		if sprite.animation != anim:
+			sprite.animation = anim
+			_stop_after_loop = false
+			sprite.pause()
+			sprite.frame = 0
+		elif sprite.is_playing():
 			_stop_after_loop = true
 		else:
 			sprite.pause()

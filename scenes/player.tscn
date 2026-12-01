@@ -3,6 +3,18 @@
 [ext_resource type="Script" uid="uid://bf1rrasvd4k46" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Texture2D" uid="uid://cib6gjcy5jl7c" path="res://assets/spritesheets/rei_opt.png" id="2_qhqgy"]
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_3v2ag"]
+atlas = ExtResource("2_qhqgy")
+region = Rect2(2, 170, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_jej6c"]
+atlas = ExtResource("2_qhqgy")
+region = Rect2(44, 170, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_a8ls1"]
+atlas = ExtResource("2_qhqgy")
+region = Rect2(86, 170, 42, 42)
+
 [sub_resource type="AtlasTexture" id="AtlasTexture_dqkch"]
 atlas = ExtResource("2_qhqgy")
 region = Rect2(4, 5, 38, 40)
@@ -53,6 +65,20 @@ region = Rect2(119, 48, 38, 40)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_fjrip"]
 animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3v2ag")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_jej6c")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_a8ls1")
+}],
+"loop": 1,
+"name": &"dash_right",
+"speed": 5.0
+}, {
 "frames": [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_dqkch")
@@ -117,7 +143,7 @@ script = ExtResource("1_player")
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=601302584]
 position = Vector2(11, 23)
 sprite_frames = SubResource("SpriteFrames_fjrip")
-animation = &"idle_down"
+animation = &"dash_right"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=513464117]
 position = Vector2(9, 28)
