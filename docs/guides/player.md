@@ -6,7 +6,8 @@ This guide explains the Godot concepts behind the `Player` feature so you can re
 
 ## 1. Scene Tree (`scenes/player.tscn`)
 - **`Player` (`CharacterBody2D`):** Godot's built-in 2D physics body for player/enemy movement. Calling `move_and_slide()` moves it smoothly and slides along walls (`StaticBody2D`) instead of getting stuck.
-- **`Visual` (`ColorRect`):** A `12x16` placeholder rectangle centered around `(0, 0)` (`offset_left = -6`, `offset_top = -8`, `offset_right = 6`, `offset_bottom = 8`).
+- **`AnimatedSprite2D`:** Displays the player's sprite sheet (`rei_sheet_clean.png`) using `SpriteFrames` animations (`idle_down`, `idle_left`, `idle_up`). Instead of creating a separate `idle_right` animation, we reuse `idle_left` and set `sprite.flip_h = true` when facing right.
+- **`modulate` for Dash Tint:** Since `AnimatedSprite2D` doesn't have a `.color` property like `ColorRect`, we tint it with `sprite.modulate = Color(1.35, 1.5, 1.6, 1.0)` during a dash and reset it to `Color.WHITE` when the dash ends.
 - **`CollisionShape2D` (`RectangleShape2D`, `10x12`):** Slightly smaller than the visual so movement feels forgiving around corners.
 - **`MeleePivot` (`Node2D`) -> `MeleeHitbox` (`Area2D`):**
   - `MeleePivot` sits at the player's center `(0, 0)`.

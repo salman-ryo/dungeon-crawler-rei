@@ -9,7 +9,7 @@ class_name Player
 @export var attack_cooldown: float = 0.28
 @export var attack_damage: int = 1
 
-@onready var visual: ColorRect = $Visual
+@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var melee_pivot: Node2D = $MeleePivot
 @onready var melee_hitbox: Area2D = $MeleePivot/MeleeHitbox
 @onready var melee_shape: CollisionShape2D = $MeleePivot/MeleeHitbox/CollisionShape2D
@@ -34,6 +34,7 @@ func _ready() -> void:
 	melee_visual.visible = false
 	melee_hitbox.body_entered.connect(_on_melee_hitbox_body_entered)
 	melee_hitbox.area_entered.connect(_on_melee_hitbox_area_entered)
+	_update_animation()
 
 
 func _physics_process(delta: float) -> void:
@@ -55,6 +56,7 @@ func _physics_process(delta: float) -> void:
 		velocity = input_dir * move_speed
 
 	move_and_slide()
+	_update_animation()
 
 
 func _update_timers(delta: float) -> void:
@@ -65,7 +67,7 @@ func _update_timers(delta: float) -> void:
 		_dash_timer -= delta
 		if _dash_timer <= 0.0:
 			_is_dashing = false
-			visual.color = Color(0.25, 0.85, 0.95, 1.0)
+			sprite.modulate = Color.WHITE
 
 	if _attack_cooldown_timer > 0.0:
 		_attack_cooldown_timer = maxf(0.0, _attack_cooldown_timer - delta)
@@ -81,7 +83,20 @@ func _start_dash(input_dir: Vector2) -> void:
 	_dash_dir = input_dir.normalized() if input_dir != Vector2.ZERO else facing_dir
 	_dash_timer = dash_duration
 	_dash_cooldown_timer = dash_cooldown
-	visual.color = Color(0.8, 0.98, 1.0, 1.0)
+	sprite.modulate = Color(1.35, 1.5, 1.6, 1.0)
+
+
+func _update_animation() -> void:
+	var anim: StringName
+	if absf(facing_dir.x) >= absf(facing_dir.y):
+		anim = &"idle_left"
+		sprite.flip_h = facing_dir.x > 0.0
+	else:
+		sprite.flip_h = false
+		anim = &"idle_up" if facing_dir.y < 0.0 else &"idle_down"
+
+	if sprite.animation != anim or not sprite.is_playing():
+		sprite.play(anim)
 
 
 func _start_attack() -> void:

@@ -9,7 +9,7 @@ Top-down `CharacterBody2D` player with responsive 8-directional movement, a cool
 
 ## Node Hierarchy
 - `Player` (`CharacterBody2D`)
-  - `Visual` (`ColorRect`, `12x16` centered placeholder)
+  - `AnimatedSprite2D` (`AnimatedSprite2D`, `scale = (0.25, 0.25)`, `SpriteFrames` with `idle_down`, `idle_left`, `idle_up`)
   - `CollisionShape2D` (`RectangleShape2D`, `10x12`)
   - `MeleePivot` (`Node2D`)
     - `MeleeHitbox` (`Area2D`, `position = (16, 0)`, `monitoring = false`)
@@ -17,13 +17,14 @@ Top-down `CharacterBody2D` player with responsive 8-directional movement, a cool
       - `SlashVisual` (`ColorRect`, `20x22`, `visible = false`)
 
 ## Requirements & Behavior
-- **Movement:**
+- **Movement & Animation:**
   - Uses `Input.get_vector("move_left", "move_right", "move_up", "move_down")` at `move_speed = 120.0`.
   - Updates `facing_dir` (defaults to `Vector2.RIGHT`) whenever movement input is non-zero and not dashing.
+  - `_update_animation()` selects `idle_left` (with `flip_h = true` when `facing_dir.x > 0.0`, `false` otherwise) when horizontal facing dominates, or `idle_up` / `idle_down` (with `flip_h = false`) when vertical facing dominates.
 - **Dash:**
   - Triggered by `dash` (`dash_speed = 320.0`, `dash_duration = 0.14`, `dash_cooldown = 0.45`).
   - Dashes in the current input direction if non-zero, otherwise `facing_dir`.
-  - Briefly tints `Visual` lighter during the dash and restores its base color on completion.
+  - Briefly tints `AnimatedSprite2D.modulate` lighter during the dash and restores `Color.WHITE` on completion.
 - **Melee Attack:**
   - Triggered by `attack` (`attack_duration = 0.16`, `attack_cooldown = 0.28`, `attack_damage = 1`).
   - Rotates `MeleePivot` to `facing_dir.angle()`, enables `MeleeHitbox` (`monitoring = true`, `CollisionShape2D.disabled = false`), and shows `SlashVisual` for `attack_duration`.
