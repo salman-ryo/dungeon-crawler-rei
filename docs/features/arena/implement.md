@@ -5,7 +5,7 @@ Main playable `480x270` test arena containing bounded walls, the player, 3 stand
 
 ## Files
 - Scene: `scenes/arena.tscn` (configured as `run/main_scene` in `project.godot`)
-- Script: `scripts/arena.gd`
+- Script: `scripts/arena/arena.gd`
 
 ## Node Hierarchy
 - `Arena` (`Node2D`, script `res://scripts/arena.gd`)

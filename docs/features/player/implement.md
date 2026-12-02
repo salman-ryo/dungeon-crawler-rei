@@ -5,7 +5,7 @@ Top-down `CharacterBody2D` player with responsive 8-directional movement, a cool
 
 ## Files
 - Scene: `scenes/player.tscn`
-- Script: `scripts/player.gd` (`class_name Player`)
+- Scripts: `scripts/player/player.gd` (`class_name Player`), `scripts/player/player_animator.gd` (`PlayerAnimator`), `scripts/player/player_combat.gd` (`PlayerCombat`), `scripts/components/hit_feedback.gd` (`HitFeedback`)
 
 ## Node Hierarchy
 - `Player` (`CharacterBody2D`)

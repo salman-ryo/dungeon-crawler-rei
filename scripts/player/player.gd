@@ -1,0 +1,138 @@
+extends CharacterBody2D
+class_name Player
+
+const HitFeedback = preload("res://scripts/components/hit_feedback.gd")
+const PlayerAnimator = preload("res://scripts/player/player_animator.gd")
+const PlayerCombat = preload("res://scripts/player/player_combat.gd")
+
+signal health_changed(current_hp: int, max_hp: int)
+signal died
+
+@export var max_hp: int = 5
+@export var invincibility_duration: float = 0.6
+@export var hurt_knockback_strength: float = 160.0
+@export var hurt_knockback_decay: float = 700.0
+@export var move_speed: float = 120.0
+@export var dash_speed: float = 320.0
+@export var dash_duration: float = 0.14
+@export var dash_cooldown: float = 0.45
+@export var attack_duration: float = 0.16
+@export var attack_cooldown: float = 0.28
+@export var attack_damage: int = 1
+@export var weapon_swing_arc: float = 2.7
+@export var walk_anim_speed_scale: float = 2.0
+@export var dash_anim_speed_scale: float = 4.0
+
+@onready var sprite: AnimatedSprite2D = $CharacterSprite
+@onready var melee_pivot: Node2D = $MeleePivot
+@onready var melee_hitbox: Area2D = $MeleePivot/MeleeHitbox
+@onready var melee_shape: CollisionShape2D = $MeleePivot/MeleeHitbox/HitboxShape
+@onready var melee_visual: AnimatedSprite2D = $MeleePivot/SlashVisual
+@onready var weapon_marker: Marker2D = $MeleePivot/Marker2D
+@onready var weapon_sprite: Sprite2D = $MeleePivot/Marker2D/WeaponSprite
+
+var facing_dir: Vector2 = Vector2.RIGHT
+var hp: int = 0
+
+var _is_dead: bool = false
+var _invincibility_timer: float = 0.0
+var _knockback_velocity: Vector2 = Vector2.ZERO
+
+var _is_dashing: bool = false
+var _dash_dir: Vector2 = Vector2.RIGHT
+var _dash_timer: float = 0.0
+var _dash_cooldown_timer: float = 0.0
+
+var _animator := PlayerAnimator.new()
+var _combat := PlayerCombat.new()
+
+
+func _ready() -> void:
+	motion_mode = MOTION_MODE_FLOATING
+	hp = max_hp
+	health_changed.emit(hp, max_hp)
+
+	_animator.setup(sprite, walk_anim_speed_scale, dash_anim_speed_scale)
+	_combat.setup(self, sprite, melee_pivot, melee_hitbox, melee_shape, melee_visual, weapon_marker, weapon_sprite)
+	_combat.sheathe(facing_dir)
+	_animator.update_movement(false, false, facing_dir, _dash_dir)
+
+
+func _physics_process(delta: float) -> void:
+	if _is_dead:
+		return
+
+	_update_timers(delta)
+	_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, hurt_knockback_decay * delta)
+
+	var input_dir: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if input_dir != Vector2.ZERO and not _is_dashing:
+		facing_dir = input_dir.normalized()
+
+	_combat.update(delta, facing_dir)
+
+	if Input.is_action_just_pressed("dash") and not _is_dashing and _dash_cooldown_timer <= 0.0:
+		_start_dash(input_dir)
+
+	if Input.is_action_just_pressed("attack") and _combat.can_attack():
+		_combat.start_attack(facing_dir, attack_duration, attack_cooldown, attack_damage, weapon_swing_arc)
+
+	velocity = _dash_dir * dash_speed if _is_dashing else input_dir * move_speed + _knockback_velocity
+	move_and_slide()
+	_animator.update_movement(input_dir != Vector2.ZERO or _is_dashing, _is_dashing, facing_dir, _dash_dir)
+
+
+func is_dead() -> bool:
+	return _is_dead
+
+
+func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
+	if _is_dead or _is_dashing or _invincibility_timer > 0.0 or hp <= 0:
+		return
+
+	hp = maxi(0, hp - amount)
+	health_changed.emit(hp, max_hp)
+
+	if knockback_dir != Vector2.ZERO:
+		_knockback_velocity = knockback_dir.normalized() * hurt_knockback_strength
+
+	if hp <= 0:
+		_is_dead = true
+		_is_dashing = false
+		velocity = Vector2.ZERO
+		_combat.on_death()
+		_animator.play_death()
+		died.emit()
+		return
+
+	_invincibility_timer = invincibility_duration
+	HitFeedback.flash_node(
+		get_tree(),
+		sprite,
+		Color(1.8, 0.45, 0.45, 1.0),
+		Color.WHITE,
+		0.12,
+		func() -> bool: return not _is_dead
+	)
+
+
+func _update_timers(delta: float) -> void:
+	if _invincibility_timer > 0.0:
+		_invincibility_timer = maxf(0.0, _invincibility_timer - delta)
+
+	if _dash_cooldown_timer > 0.0:
+		_dash_cooldown_timer = maxf(0.0, _dash_cooldown_timer - delta)
+
+	if _is_dashing:
+		_dash_timer -= delta
+		if _dash_timer <= 0.0:
+			_is_dashing = false
+			sprite.modulate = Color.WHITE
+
+
+func _start_dash(input_dir: Vector2) -> void:
+	_is_dashing = true
+	_dash_dir = input_dir.normalized() if input_dir != Vector2.ZERO else facing_dir
+	_dash_timer = dash_duration
+	_dash_cooldown_timer = dash_cooldown
+	sprite.modulate = Color(1.35, 1.5, 1.6, 1.0)

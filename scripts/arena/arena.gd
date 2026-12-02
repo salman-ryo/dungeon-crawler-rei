@@ -1,6 +1,9 @@
 extends Node2D
 
-@onready var player: Player = $Entities/Player
+const PlayerScript = preload("res://scripts/player/player.gd")
+const EnemyScript = preload("res://scripts/enemy/enemy.gd")
+
+@onready var player: PlayerScript = $Entities/Player
 @onready var win_label: Label = $UI/WinLabel
 @onready var retry_button: Button = $UI/RetryButton
 @onready var player_hp_bar: ProgressBar = $UI/PlayerHPBar
@@ -19,8 +22,8 @@ func _ready() -> void:
 		_on_player_health_changed(player.hp, player.max_hp)
 
 	for enemy in get_tree().get_nodes_in_group("enemies"):
-		if enemy is Enemy:
-			(enemy as Enemy).defeated.connect(_on_enemy_defeated)
+		if enemy is EnemyScript:
+			(enemy as EnemyScript).defeated.connect(_on_enemy_defeated)
 
 
 func _on_player_health_changed(current_hp: int, max_hp: int) -> void:

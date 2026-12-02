@@ -5,7 +5,7 @@ Reusable `16x16` top-down hack-and-slash enemy with player detection, chase move
 
 ## Files
 - Scene: `scenes/enemy.tscn`
-- Script: `scripts/enemy.gd` (`class_name Enemy`)
+- Scripts: `scripts/enemy/enemy.gd` (`class_name Enemy`), `scripts/enemy/enemy_animator.gd` (`EnemyAnimator`), `scripts/enemy/enemy_hp_bar.gd` (`EnemyHPBar`), `scripts/components/hit_feedback.gd` (`HitFeedback`)
 
 ## Node Hierarchy
 - `Enemy` (`CharacterBody2D`)

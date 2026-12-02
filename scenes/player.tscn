@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dasi65ux28vnr"]
 
-[ext_resource type="Script" uid="uid://bf1rrasvd4k46" path="res://scripts/player.gd" id="1_player"]
+[ext_resource type="Script" uid="uid://bf1rrasvd4k46" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Texture2D" uid="uid://cib6gjcy5jl7c" path="res://assets/spritesheets/characters/player/rei_opt.png" id="2_qhqgy"]
 [ext_resource type="Texture2D" uid="uid://c2les17avv8nm" path="res://assets/spritesheets/weapons/sword/sword_attack_effect.png" id="3_qhqgy"]
 [ext_resource type="Texture2D" uid="uid://0qrh48tewbx3" path="res://assets/spritesheets/weapons/sword_axe_spear_e.png" id="4_dqkch"]

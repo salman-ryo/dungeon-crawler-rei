@@ -5,7 +5,7 @@ A larger, tankier, slower enemy variant placed in the arena that reuses `scripts
 
 ## Files
 - Scene: `scenes/mini_boss.tscn`
-- Script: `scripts/enemy.gd` (shared with `Enemy`)
+- Script: `scripts/enemy/enemy.gd` (shared with `Enemy`)
 
 ## Node Hierarchy & Overrides
 - `Orc` (`CharacterBody2D`, script `res://scripts/enemy.gd`)

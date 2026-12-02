@@ -10,10 +10,10 @@
 | Feature | Spec | Key Files | Status |
 | :--- | :--- | :--- | :--- |
 | Project Setup | [implement.md](features/project-setup/implement.md) | `project.godot`, `scenes/`, `scripts/`, `assets/`, `data/` | Done |
-| Player | [implement.md](features/player/implement.md) | `scenes/player.tscn`, `scripts/player.gd` | Done |
-| Enemy | [implement.md](features/enemy/implement.md) | `scenes/enemy.tscn`, `scripts/enemy.gd` | Done |
-| Mini Boss | [implement.md](features/mini-boss/implement.md) | `scenes/mini_boss.tscn`, `scripts/enemy.gd` | Done |
-| Arena | [implement.md](features/arena/implement.md) | `scenes/arena.tscn` | Done |
+| Player | [implement.md](features/player/implement.md) | `scenes/player.tscn`, `scripts/player/` | Done |
+| Enemy | [implement.md](features/enemy/implement.md) | `scenes/enemy.tscn`, `scripts/enemy/` | Done |
+| Mini Boss | [implement.md](features/mini-boss/implement.md) | `scenes/mini_boss.tscn`, `scripts/enemy/` | Done |
+| Arena | [implement.md](features/arena/implement.md) | `scenes/arena.tscn`, `scripts/arena/arena.gd` | Done |
 
 ## Change & Decision Log
 - **2026-11-30 — Project & Core Directories:** Configured `project.godot` for `480x270` pixel-art rendering, added `move_up`, `move_down`, `move_left`, `move_right`, `attack`, and `dash` input actions, and created `scenes/`, `scripts/`, `assets/`, and `data/`.
@@ -48,3 +48,4 @@
 - **2026-12-02 — Arena Y-Sort Draw Order:** Grouped `Player`, `Enemy1`–`Enemy3`, and `MiniBoss` under `Entities` (`Node2D`, `y_sort_enabled = true`) in `scenes/arena.tscn` (after `Floor` and `Walls`), updated `scripts/arena.gd` to reference `$Entities/Player`, and set `z_index = 1` on enemy overhead `HPBar`s in `scripts/enemy.gd` so entities depth-sort cleanly without overlapping bugs.
 - **2026-12-02 — Orc Mini-Boss AnimatedSprite2D & Directional Attacks:** Updated `scripts/enemy.gd` to detect `AnimatedSprite2D` (fallback when `EnemyVisual` is absent), drive `idle`, `walk`, alternating `attack1`/`attack2` (scaled to `attack_duration = 0.3` in `scenes/mini_boss.tscn`), `hurt`, and `death` (playing once before `queue_free()`), and flip `flip_h` + tilt `rotation` toward `_attack_dir` so the side-view Orc matches top-down attack directions.
 - **2026-12-02 — Top-Down `MOTION_MODE_FLOATING` Fix:** Set `motion_mode = MOTION_MODE_FLOATING` in `_ready()` on both `scripts/player.gd` and `scripts/enemy.gd` so enemies positioned above the player do not treat the player's `CharacterBody2D` as a moving floor platform and inherit horizontal/dash velocity.
+- **2026-12-02 — Modular Script Folder Architecture:** Reorganized `scripts/` into feature/entity folders (`scripts/components/hit_feedback.gd`, `scripts/player/{player.gd, player_animator.gd, player_combat.gd}`, `scripts/enemy/{enemy.gd, enemy_animator.gd, enemy_hp_bar.gd}`, `scripts/arena/arena.gd`) and updated scene script paths across `.tscn` files so future features can be added cleanly per module.

@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cltpc2akhnt51"]
 
-[ext_resource type="Script" uid="uid://bbp31ilk3cfn6" path="res://scripts/enemy.gd" id="1_enemy"]
+[ext_resource type="Script" uid="uid://bbp31ilk3cfn6" path="res://scripts/enemy/enemy.gd" id="1_enemy"]
 [ext_resource type="Texture2D" uid="uid://bxa28ddlfhhpf" path="res://assets/sprites/enemies/spider/east.png" id="2_md0e3"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]

@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dtgqjyn7klq25"]
 
-[ext_resource type="Script" path="res://scripts/arena.gd" id="1_arena"]
+[ext_resource type="Script" path="res://scripts/arena/arena.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player_scene"]
 [ext_resource type="PackedScene" path="res://scenes/enemy.tscn" id="2_enemy_scene"]
 [ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://scenes/mini_boss.tscn" id="3_olpmc"]
