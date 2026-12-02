@@ -23,8 +23,8 @@ enum AttackState { CHASE, WINDUP, ATTACK, COOLDOWN }
 @export var flash_duration: float = 0.08
 @export var hit_stop_duration: float = 0.045
 @export var hit_stop_time_scale: float = 0.05
-@export var shake_duration: float = 0.1
-@export var shake_intensity: float = 2.5
+@export var shake_duration: float = 0.07
+@export var shake_intensity: float = 0.6
 @export var hp_bar_offset: Vector2 = Vector2(-10.0, -18.0)
 @export var hp_bar_size: Vector2 = Vector2(20.0, 3.0)
 
@@ -191,17 +191,21 @@ func _trigger_hit_feedback() -> void:
 	)
 
 	var camera := get_viewport().get_camera_2d()
-	if camera != null:
+	if camera != null and shake_intensity > 0.0 and shake_duration > 0.0:
+		if camera.has_meta("_shake_tween"):
+			var prev_tween := camera.get_meta("_shake_tween") as Tween
+			if is_instance_valid(prev_tween):
+				prev_tween.kill()
 		var offset := Vector2(
 			randf_range(-shake_intensity, shake_intensity),
 			randf_range(-shake_intensity, shake_intensity)
 		)
 		var tween := tree.create_tween()
+		camera.set_meta("_shake_tween", tween)
 		tween.set_ignore_time_scale(true)
 		tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-		tween.tween_property(camera, "offset", offset, shake_duration * 0.35)
-		tween.tween_property(camera, "offset", -offset * 0.5, shake_duration * 0.35)
-		tween.tween_property(camera, "offset", Vector2.ZERO, shake_duration * 0.3)
+		tween.tween_property(camera, "offset", offset, shake_duration * 0.4)
+		tween.tween_property(camera, "offset", Vector2.ZERO, shake_duration * 0.6)
 
 
 func _on_detection_area_body_entered(body: Node2D) -> void:

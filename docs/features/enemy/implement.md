@@ -24,7 +24,7 @@ Reusable `16x16` top-down hack-and-slash enemy with player detection, chase move
   - `separation_radius = 24.0`, `separation_strength = 70.0`
   - `knockback_strength = 180.0`, `knockback_decay = 700.0`
   - `flash_duration = 0.08`, `hit_stop_duration = 0.045`, `hit_stop_time_scale = 0.05`
-  - `shake_duration = 0.1`, `shake_intensity = 2.5`
+  - `shake_duration = 0.07`, `shake_intensity = 0.6`
   - `hp_bar_offset = Vector2(-10.0, -18.0)`, `hp_bar_size = Vector2(20.0, 3.0)`
 - **Overhead HP Bar, Separation & Telegraphed Attack State Machine:**
   - `_setup_hp_bar()` creates a pixel-styled `ProgressBar` (`HPBar`) above the enemy if not already present, updated in `_ready()` and `take_damage()`.
@@ -44,6 +44,6 @@ Reusable `16x16` top-down hack-and-slash enemy with player detection, chase move
   - Subtracts `amount` from `hp` (clamped at `0`).
   - Applies `_knockback_velocity = knockback_dir.normalized() * knockback_strength`, decayed smoothly via `move_toward(Vector2.ZERO, knockback_decay * delta)`.
   - Triggers hit-stop (`Engine.time_scale = hit_stop_time_scale`) and resets `Engine.time_scale = 1.0` via a real-time `SceneTreeTimer` (`process_always = true`, `ignore_time_scale = true`).
-  - Triggers subtle `Camera2D` shake via a `Tween` with `set_ignore_time_scale(true)` and `Tween.TWEEN_PAUSE_PROCESS`.
+  - Triggers subtle `Camera2D` shake via a single tracked `Tween` (`_shake_tween` metadata on `Camera2D`, killing any prior shake tween on multi-hit) with `set_ignore_time_scale(true)` and `Tween.TWEEN_PAUSE_PROCESS`.
   - On lethal hits (`hp <= 0`), resets `visual.color` and calls `queue_free()` immediately.
   - On non-lethal hits (`hp > 0`), flashes `Visual` white and restores `_base_color` using a real-time `SceneTreeTimer` that captures `visual.get_instance_id()` (`int`) and checks `is_instance_valid(vis)` so freed enemies never trigger lambda capture errors.
