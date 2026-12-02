@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://nixbywaptfxs"
-path="res://.godot/imported/Orc_Idle.png-8d809701531a27b9b6e54243615f4402.ctex"
+uid="uid://diqrue7rjg3mg"
+path="res://.godot/imported/demonstration.png-723edea94ab9ee3836557729f23d1fa5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/spritesheets/characters/enemies/Orc/Orc/Orc_Idle.png"
-dest_files=["res://.godot/imported/Orc_Idle.png-8d809701531a27b9b6e54243615f4402.ctex"]
+source_file="res://assets/spritesheets/dungeons/demonstration.png"
+dest_files=["res://.godot/imported/demonstration.png-723edea94ab9ee3836557729f23d1fa5.ctex"]
 
 [params]
 

@@ -42,6 +42,7 @@ var _is_dashing: bool = false
 var _dash_dir: Vector2 = Vector2.RIGHT
 var _dash_timer: float = 0.0
 var _dash_cooldown_timer: float = 0.0
+var _dash_ignored_bodies: Array[PhysicsBody2D] = []
 
 var _animator := PlayerAnimator.new()
 var _combat := PlayerCombat.new()
@@ -99,6 +100,7 @@ func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
 	if hp <= 0:
 		_is_dead = true
 		_is_dashing = false
+		_clear_dash_pass_through()
 		velocity = Vector2.ZERO
 		_combat.on_death()
 		_animator.play_death()
@@ -127,6 +129,7 @@ func _update_timers(delta: float) -> void:
 		_dash_timer -= delta
 		if _dash_timer <= 0.0:
 			_is_dashing = false
+			_clear_dash_pass_through()
 			sprite.modulate = Color.WHITE
 
 
@@ -135,4 +138,21 @@ func _start_dash(input_dir: Vector2) -> void:
 	_dash_dir = input_dir.normalized() if input_dir != Vector2.ZERO else facing_dir
 	_dash_timer = dash_duration
 	_dash_cooldown_timer = dash_cooldown
+	_enable_dash_pass_through()
 	sprite.modulate = Color(1.35, 1.5, 1.6, 1.0)
+
+
+func _enable_dash_pass_through() -> void:
+	_clear_dash_pass_through()
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if node is PhysicsBody2D and is_instance_valid(node):
+			var body := node as PhysicsBody2D
+			add_collision_exception_with(body)
+			_dash_ignored_bodies.append(body)
+
+
+func _clear_dash_pass_through() -> void:
+	for body in _dash_ignored_bodies:
+		if is_instance_valid(body):
+			remove_collision_exception_with(body)
+	_dash_ignored_bodies.clear()

@@ -38,5 +38,5 @@ This guide explains the Godot concepts behind the `Player` feature so you can re
 
 ## 4. Player Health, Invincibility & Signals
 - `Player` has `max_hp = 5` and `invincibility_duration = 0.6`.
-- When an enemy's attack lands, `take_damage(amount, knockback_dir)` subtracts HP, emits `health_changed(hp, max_hp)` so the HUD updates automatically, and grants brief invincibility frames (`_invincibility_timer`), while dashing (`_is_dashing`) also grants i-frames to dodge through telegraphed attacks.
+- When an enemy's attack lands, `take_damage(amount, knockback_dir)` subtracts HP, emits `health_changed(hp, max_hp)` so the HUD updates automatically, and grants brief invincibility frames (`_invincibility_timer`), while dashing (`_is_dashing`) also grants i-frames and temporarily ignores `"enemies"` body collisions (`add_collision_exception_with()`) so you can dash out of crowds while still stopping at walls.
 - At `0` HP, `Player` plays the `death` animation once (stopping on the last frame in `_on_sprite_animation_looped()`), emits `died`, and stops processing movement/attacks.

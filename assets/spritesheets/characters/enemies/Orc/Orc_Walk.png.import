@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://sfm4vxfrtq7l"
-path="res://.godot/imported/Orc_Hurt.png-196829a5e1f4cf15cd09203cedddf4c3.ctex"
+uid="uid://bshg32c4twlei"
+path="res://.godot/imported/Orc_Walk.png-8762ed80532fb7796e5f3d54342859bc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/spritesheets/characters/enemies/Orc/Orc/Orc_Hurt.png"
-dest_files=["res://.godot/imported/Orc_Hurt.png-196829a5e1f4cf15cd09203cedddf4c3.ctex"]
+source_file="res://assets/spritesheets/characters/enemies/Orc/Orc_Walk.png"
+dest_files=["res://.godot/imported/Orc_Walk.png-8762ed80532fb7796e5f3d54342859bc.ctex"]
 
 [params]
 

@@ -29,6 +29,7 @@ Top-down `CharacterBody2D` player with responsive 8-directional movement, a cool
   - Dashes in the current input direction if non-zero, otherwise `facing_dir`.
   - Plays `dash_right` (with `flip_h = _dash_dir.x < 0.0` for left; falls back to `idle_left` if `dash_right` is not in `SpriteFrames`) on horizontal dashes, and sped-up `idle_up`/`idle_down` on vertical dashes.
   - Briefly tints `AnimatedSprite2D.modulate` lighter during the dash and restores `Color.WHITE` on completion.
+  - Adds temporary physics collision exceptions (`add_collision_exception_with()`) for all `"enemies"` during the dash so the player can dash through crowds to safety while still colliding with arena walls, clearing the exceptions when the dash ends or on death.
 - **Health & Damage (`take_damage(amount, knockback_dir)`):**
   - `max_hp = 5`, `invincibility_duration = 0.6`, `hurt_knockback_strength = 160.0`, `hurt_knockback_decay = 700.0`.
   - Emits `health_changed(current_hp, max_hp)` on `_ready()` and whenever `hp` changes.

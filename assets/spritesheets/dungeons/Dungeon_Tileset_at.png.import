@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bm7ces841yrmg"
-path="res://.godot/imported/Orc_Attack02.png-553c1feac7ad2b8be6a2a24d8e2f956a.ctex"
+uid="uid://bfvqw8muve832"
+path="res://.godot/imported/Dungeon_Tileset_at.png-907bc91cb13bf403b7c0bbd15cb69a4d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/spritesheets/characters/enemies/Orc/Orc/Orc_Attack02.png"
-dest_files=["res://.godot/imported/Orc_Attack02.png-553c1feac7ad2b8be6a2a24d8e2f956a.ctex"]
+source_file="res://assets/spritesheets/dungeons/Dungeon_Tileset_at.png"
+dest_files=["res://.godot/imported/Dungeon_Tileset_at.png-907bc91cb13bf403b7c0bbd15cb69a4d.ctex"]
 
 [params]
 

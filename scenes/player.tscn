@@ -160,7 +160,7 @@ animations = [{
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
-size = Vector2(14, 18)
+size = Vector2(14, 19)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_melee"]
 size = Vector2(22, 24)
@@ -205,11 +205,12 @@ animations = [{
 script = ExtResource("1_player")
 
 [node name="CharacterSprite" type="AnimatedSprite2D" parent="." unique_id=601302584]
+scale = Vector2(0.8, 0.8)
 sprite_frames = SubResource("SpriteFrames_fjrip")
 animation = &"idle_down"
 
 [node name="BodyCollision" type="CollisionShape2D" parent="." unique_id=513464117]
-position = Vector2(0, 4)
+position = Vector2(0, 4.5)
 shape = SubResource("RectangleShape2D_body")
 
 [node name="MeleePivot" type="Node2D" parent="." unique_id=1670419541]

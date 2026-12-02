@@ -4,7 +4,7 @@
 A larger, tankier, slower enemy variant placed in the arena that reuses `scripts/enemy.gd` with exported stat overrides and larger hit/visual dimensions.
 
 ## Files
-- Scene: `scenes/mini_boss.tscn`
+- Scene: `scenes/orc.tscn`
 - Script: `scripts/enemy/enemy.gd` (shared with `Enemy`)
 
 ## Node Hierarchy & Overrides

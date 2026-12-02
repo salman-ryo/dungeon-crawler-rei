@@ -1,12 +1,12 @@
 [gd_scene format=3 uid="uid://dltivg6rgyu5e"]
 
 [ext_resource type="Script" uid="uid://bbp31ilk3cfn6" path="res://scripts/enemy/enemy.gd" id="1_enemy"]
-[ext_resource type="Texture2D" uid="uid://nixbywaptfxs" path="res://assets/spritesheets/characters/enemies/Orc/Orc/Orc_Idle.png" id="2_pso4q"]
-[ext_resource type="Texture2D" uid="uid://bftt10cqfiab4" path="res://assets/spritesheets/characters/enemies/Orc/Orc/Orc_Attack01.png" id="2_rl7on"]
-[ext_resource type="Texture2D" uid="uid://bm7ces841yrmg" path="res://assets/spritesheets/characters/enemies/Orc/Orc/Orc_Attack02.png" id="3_beab5"]
-[ext_resource type="Texture2D" uid="uid://bshg32c4twlei" path="res://assets/spritesheets/characters/enemies/Orc/Orc/Orc_Walk.png" id="3_p6s6w"]
-[ext_resource type="Texture2D" uid="uid://sfm4vxfrtq7l" path="res://assets/spritesheets/characters/enemies/Orc/Orc/Orc_Hurt.png" id="4_2lnyf"]
-[ext_resource type="Texture2D" uid="uid://p2iqdjlqrtbk" path="res://assets/spritesheets/characters/enemies/Orc/Orc/Orc_Death.png" id="4_itdih"]
+[ext_resource type="Texture2D" uid="uid://nixbywaptfxs" path="res://assets/spritesheets/characters/enemies/Orc/Orc_Idle.png" id="2_pso4q"]
+[ext_resource type="Texture2D" uid="uid://bftt10cqfiab4" path="res://assets/spritesheets/characters/enemies/Orc/Orc_Attack01.png" id="2_rl7on"]
+[ext_resource type="Texture2D" uid="uid://bm7ces841yrmg" path="res://assets/spritesheets/characters/enemies/Orc/Orc_Attack02.png" id="3_beab5"]
+[ext_resource type="Texture2D" uid="uid://bshg32c4twlei" path="res://assets/spritesheets/characters/enemies/Orc/Orc_Walk.png" id="3_p6s6w"]
+[ext_resource type="Texture2D" uid="uid://sfm4vxfrtq7l" path="res://assets/spritesheets/characters/enemies/Orc/Orc_Hurt.png" id="4_2lnyf"]
+[ext_resource type="Texture2D" uid="uid://p2iqdjlqrtbk" path="res://assets/spritesheets/characters/enemies/Orc/Orc_Death.png" id="4_itdih"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_ruxxp"]
 atlas = ExtResource("2_rl7on")

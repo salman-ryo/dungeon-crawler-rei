@@ -13,6 +13,7 @@ var _match_ended: bool = false
 
 
 func _ready() -> void:
+	$UI.visible = true
 	win_label.visible = false
 	retry_button.visible = false
 	retry_button.pressed.connect(_on_retry_button_pressed)

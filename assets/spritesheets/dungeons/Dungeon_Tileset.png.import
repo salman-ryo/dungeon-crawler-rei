@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://p2iqdjlqrtbk"
-path="res://.godot/imported/Orc_Death.png-dcb9d86171ceb80460051df8030b43eb.ctex"
+uid="uid://d2aay2afogqi7"
+path="res://.godot/imported/Dungeon_Tileset.png-05775b3ada695247308b7efa8851a319.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/spritesheets/characters/enemies/Orc/Orc/Orc_Death.png"
-dest_files=["res://.godot/imported/Orc_Death.png-dcb9d86171ceb80460051df8030b43eb.ctex"]
+source_file="res://assets/spritesheets/dungeons/Dungeon_Tileset.png"
+dest_files=["res://.godot/imported/Dungeon_Tileset.png-05775b3ada695247308b7efa8851a319.ctex"]
 
 [params]
 
