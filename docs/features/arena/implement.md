@@ -11,6 +11,7 @@ Main playable `480x270` test arena containing bounded walls, the player, 3 stand
 - `Arena` (`Node2D`, `y_sort_enabled = true`, script `res://scripts/arena/arena.gd`)
   - `FloorLayer` (`TileMapLayer`, `res://assets/tilesets/new_tile_set.tres`)
   - `WallLayer` (`TileMapLayer`, `res://assets/tilesets/new_tile_set.tres` with `physics_layer_0` collision polygons)
+  - `FloorDecorNI` (`TileMapLayer`, non-interactive floor decor layer)
   - `Entities` (`Node2D`, `y_sort_enabled = true`)
     - `Player` (`res://scenes/player.tscn` at `(240, 135)`)
     - `Enemy1` (`res://scenes/enemy.tscn` at `(110, 85)`)
