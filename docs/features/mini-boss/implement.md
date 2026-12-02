@@ -8,16 +8,17 @@ A larger, tankier, slower enemy variant placed in the arena that reuses `scripts
 - Script: `scripts/enemy.gd` (shared with `Enemy`)
 
 ## Node Hierarchy & Overrides
-- `MiniBoss` (`CharacterBody2D`, script `res://scripts/enemy.gd`)
-  - Exported overrides: `max_hp = 10`, `move_speed = 20.0`
-  - `Visual` (`ColorRect`, `20x32` centered, magenta `Color(0.8695585, 0.019319009, 0.61687833, 1)`)
-  - `CollisionShape2D` (`RectangleShape2D`, `20x28`)
-  - `Hurtbox` (`Area2D`, `monitoring = false`, `monitorable = false`)
-    - `CollisionShape2D` (`RectangleShape2D`, `22x30`)
+- `Orc` (`CharacterBody2D`, script `res://scripts/enemy.gd`)
+  - Exported overrides: `max_hp = 10`, `move_speed = 20.0`, `attack_duration = 0.3`, `hp_bar_offset = Vector2(-12, -23)`, `hp_bar_size = Vector2(24, 4)`
+  - `AnimatedSprite2D` (`SpriteFrames` with `idle`, `walk`, `attack1`, `attack2`, `hurt`, `death` from `assets/spritesheets/characters/enemies/Orc/Orc/`)
+  - `BodyCollision` (`RectangleShape2D`, `20x28`)
+  - `Hurtbox` (`Area2D`, `monitoring = false`, `monitorable = true`)
+    - `HurtboxShape` (`RectangleShape2D`, `22x30`)
   - `DetectionArea` (`Area2D`, `monitorable = false`)
-    - `CollisionShape2D` (`CircleShape2D`, `radius = 180.0` in `.tscn`)
+    - `DetectionShape` (`CircleShape2D`, `radius = 180.0` in `.tscn`)
 
 ## Implementation Notes
-- Shares all chase, knockback, hit-flash, hit-stop, camera shake, and death logic from `scripts/enemy.gd`.
-- Note: `scripts/enemy.gd` currently sets `circle.radius = detection_radius` in `_ready()`, so `MiniBoss` uses `detection_radius` (`120.0` default) at runtime unless `detection_radius = 180.0` is also set on the `MiniBoss` root node.
-- Placed in `scenes/arena.tscn` as `MiniBoss` at `(240, 75)`.
+- Shares chase, knockback, hit-flash, hit-stop, camera shake, and attack state machine logic from `scripts/enemy.gd`.
+- `scripts/enemy.gd` detects `AnimatedSprite2D` (fallback when `EnemyVisual` is absent) and drives `idle`, `walk`, alternating `attack1`/`attack2` (scaled to `attack_duration`), `hurt`, and `death` (playing once before `queue_free()`).
+- Side-view direction matching: sets `flip_h` from `_attack_dir.x` during `WINDUP`/`ATTACK` (or `velocity.x` while moving) and tilts `AnimatedSprite2D.rotation` (`±0.45` rad) toward `_attack_dir` so upward/downward swings aim toward the player.
+- Placed in `scenes/arena.tscn` as `Entities/MiniBoss` at `(240, 75)`.

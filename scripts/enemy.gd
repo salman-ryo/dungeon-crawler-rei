@@ -28,10 +28,10 @@ enum AttackState { CHASE, WINDUP, ATTACK, COOLDOWN }
 @export var hp_bar_offset: Vector2 = Vector2(-10.0, -18.0)
 @export var hp_bar_size: Vector2 = Vector2(20.0, 3.0)
 
-@onready var visual: CanvasItem = $EnemyVisual
 @onready var detection_area: Area2D = $DetectionArea
 @onready var detection_shape: CollisionShape2D = $DetectionArea/DetectionShape
 
+var visual: CanvasItem = null
 var hp: int = 0
 var _is_dead: bool = false
 var _base_color: Color = Color(1.0, 1.0, 1.0, 1.0)
@@ -43,13 +43,25 @@ var _state: AttackState = AttackState.CHASE
 var _state_timer: float = 0.0
 var _attack_dir: Vector2 = Vector2.RIGHT
 var _has_hit_player: bool = false
+var _hurt_anim_timer: float = 0.0
+var _use_alt_attack: bool = false
+var _current_attack_anim: StringName = &"attack1"
 
 
 func _ready() -> void:
+	motion_mode = MOTION_MODE_FLOATING
 	add_to_group("enemies")
 	hp = max_hp
+	visual = get_node_or_null("EnemyVisual") as CanvasItem
+	if visual == null:
+		visual = get_node_or_null("AnimatedSprite2D") as CanvasItem
 	if is_instance_valid(visual):
 		_base_color = visual.modulate
+		if visual is AnimatedSprite2D:
+			var anim_sprite := visual as AnimatedSprite2D
+			anim_sprite.animation_looped.connect(_on_animated_sprite_looped)
+			if anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation(&"idle"):
+				anim_sprite.play(&"idle")
 
 	_setup_hp_bar()
 	_update_hp_bar()
@@ -67,6 +79,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, knockback_decay * delta)
+	if _hurt_anim_timer > 0.0:
+		_hurt_anim_timer = maxf(0.0, _hurt_anim_timer - delta)
 
 	if not _has_living_target():
 		_target = null
@@ -110,14 +124,14 @@ func _physics_process(delta: float) -> void:
 func _update_sprite_animation(delta: float) -> void:
 	if not is_instance_valid(visual):
 		return
-	if not (visual is Sprite2D or visual is AnimatedSprite2D):
+	if visual is AnimatedSprite2D:
+		_update_animated_sprite(delta, visual as AnimatedSprite2D)
+		return
+	if not (visual is Sprite2D):
 		return
 
 	if absf(velocity.x) > 1.0:
-		if visual is Sprite2D:
-			(visual as Sprite2D).flip_h = velocity.x < 0.0
-		elif visual is AnimatedSprite2D:
-			(visual as AnimatedSprite2D).flip_h = velocity.x < 0.0
+		(visual as Sprite2D).flip_h = velocity.x < 0.0
 
 	var sprite := visual as Node2D
 	if velocity.length() > 4.0:
@@ -134,6 +148,65 @@ func _update_sprite_animation(delta: float) -> void:
 		sprite.position = sprite.position.lerp(Vector2.ZERO, settle_weight)
 		sprite.rotation = lerpf(sprite.rotation, 0.0, settle_weight)
 		sprite.scale = sprite.scale.lerp(Vector2.ONE, settle_weight)
+
+
+func _update_animated_sprite(delta: float, anim_sprite: AnimatedSprite2D) -> void:
+	var frames := anim_sprite.sprite_frames
+	if frames == null:
+		return
+
+	if _state == AttackState.WINDUP or _state == AttackState.ATTACK:
+		if absf(_attack_dir.x) > 0.1:
+			anim_sprite.flip_h = _attack_dir.x < 0.0
+		var forward_angle: float = PI if anim_sprite.flip_h else 0.0
+		var rel_angle: float = wrapf(_attack_dir.angle() - forward_angle, -PI, PI)
+		var target_tilt: float = clampf(rel_angle * 0.45, -0.45, 0.45)
+		anim_sprite.rotation = lerpf(anim_sprite.rotation, target_tilt, minf(1.0, delta * 20.0))
+	else:
+		if absf(velocity.x) > 1.0:
+			anim_sprite.flip_h = velocity.x < 0.0
+		anim_sprite.rotation = lerpf(anim_sprite.rotation, 0.0, minf(1.0, delta * 14.0))
+
+	if _hurt_anim_timer > 0.0 and frames.has_animation(&"hurt"):
+		anim_sprite.speed_scale = 1.0
+		if anim_sprite.animation != &"hurt" or not anim_sprite.is_playing():
+			anim_sprite.play(&"hurt")
+		return
+
+	if _state == AttackState.WINDUP:
+		if frames.has_animation(_current_attack_anim):
+			anim_sprite.animation = _current_attack_anim
+			anim_sprite.pause()
+			anim_sprite.frame = 0
+		elif frames.has_animation(&"idle"):
+			anim_sprite.speed_scale = 1.0
+			if anim_sprite.animation != &"idle" or not anim_sprite.is_playing():
+				anim_sprite.play(&"idle")
+		return
+
+	if _state == AttackState.ATTACK:
+		if frames.has_animation(_current_attack_anim):
+			var frame_count: int = frames.get_frame_count(_current_attack_anim)
+			var fps: float = frames.get_animation_speed(_current_attack_anim)
+			if frame_count > 0 and fps > 0.0 and attack_duration > 0.0:
+				anim_sprite.speed_scale = float(frame_count) / (fps * attack_duration)
+			else:
+				anim_sprite.speed_scale = 1.0
+			if anim_sprite.animation != _current_attack_anim or not anim_sprite.is_playing():
+				anim_sprite.frame = 0
+				anim_sprite.play(_current_attack_anim)
+		return
+
+	anim_sprite.speed_scale = 1.0
+	var move_anim: StringName = &"walk" if velocity.length() > 4.0 and frames.has_animation(&"walk") else &"idle"
+	if frames.has_animation(move_anim):
+		if anim_sprite.animation != move_anim or not anim_sprite.is_playing():
+			anim_sprite.play(move_anim)
+
+
+func _on_animated_sprite_looped() -> void:
+	if _is_dead:
+		queue_free()
 
 
 func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
@@ -157,9 +230,29 @@ func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
 		defeated.emit()
 		if is_instance_valid(visual):
 			visual.modulate = _base_color
+		if visual is AnimatedSprite2D:
+			var anim_sprite := visual as AnimatedSprite2D
+			if anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation(&"death"):
+				velocity = Vector2.ZERO
+				anim_sprite.rotation = 0.0
+				anim_sprite.speed_scale = 1.0
+				anim_sprite.frame = 0
+				anim_sprite.play(&"death")
+				var body_col := get_node_or_null("BodyCollision") as CollisionShape2D
+				if body_col != null:
+					body_col.set_deferred("disabled", true)
+				var hurtbox := get_node_or_null("Hurtbox") as Area2D
+				if hurtbox != null:
+					hurtbox.set_deferred("monitoring", false)
+					hurtbox.set_deferred("monitorable", false)
+				if is_instance_valid(_hp_bar):
+					_hp_bar.visible = false
+				return
 		queue_free()
 		return
 
+	if visual is AnimatedSprite2D:
+		_hurt_anim_timer = 0.28
 	_flash_white()
 
 
@@ -263,8 +356,23 @@ func _enter_windup(dir: Vector2) -> void:
 	_state_timer = windup_duration
 	_attack_dir = dir
 	_has_hit_player = false
+	_current_attack_anim = _pick_attack_animation()
 	if is_instance_valid(visual):
 		visual.modulate = Color(1.8, 0.85, 0.35, 1.0)
+
+
+func _pick_attack_animation() -> StringName:
+	if visual is AnimatedSprite2D:
+		var frames := (visual as AnimatedSprite2D).sprite_frames
+		if frames != null:
+			var primary: StringName = &"attack2" if _use_alt_attack else &"attack1"
+			var fallback: StringName = &"attack1" if _use_alt_attack else &"attack2"
+			_use_alt_attack = not _use_alt_attack
+			if frames.has_animation(primary):
+				return primary
+			if frames.has_animation(fallback):
+				return fallback
+	return &"attack1"
 
 
 func _enter_attack() -> void:

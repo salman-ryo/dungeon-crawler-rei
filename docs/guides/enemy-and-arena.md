@@ -26,7 +26,8 @@ This guide explains how `Enemy`, `MiniBoss`, and `Arena` work together in Godot 
 ---
 
 ## 3. How `MiniBoss` Reuses `enemy.gd` (`scenes/mini_boss.tscn`)
-- `MiniBoss` uses the **exact same script** (`scripts/enemy.gd`) as `Enemy`, but overrides exported properties in the `.tscn` Inspector (`max_hp = 10`, `move_speed = 20.0`) and uses larger shapes (`20x32` visual, `20x28` body).
+- `MiniBoss` (`Orc` in `scenes/mini_boss.tscn`) uses the **exact same script** (`scripts/enemy.gd`) as `Enemy`, but overrides exported properties in the `.tscn` Inspector (`max_hp = 10`, `move_speed = 20.0`, `attack_duration = 0.3`) and uses an `AnimatedSprite2D` (`idle`, `walk`, `attack1`, `attack2`, `hurt`, `death`) instead of a static `Sprite2D`.
+- Because the Orc sprite sheet is side-view (facing right), `scripts/enemy.gd` flips `flip_h` to face `_attack_dir.x` / `velocity.x` and tilts `rotation` slightly (`±0.45` rad) toward `_attack_dir` during windup/attack so upward and downward swings aim toward the player.
 - This is a core Godot pattern: **one script, multiple scene variants** configured via `@export` variables.
 
 ---

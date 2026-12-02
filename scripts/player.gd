@@ -47,6 +47,7 @@ var _stop_after_loop: bool = false
 
 
 func _ready() -> void:
+	motion_mode = MOTION_MODE_FLOATING
 	hp = max_hp
 	health_changed.emit(hp, max_hp)
 	melee_hitbox.monitoring = false
