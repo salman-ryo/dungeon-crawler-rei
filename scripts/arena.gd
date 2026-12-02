@@ -1,6 +1,6 @@
 extends Node2D
 
-@onready var player: Player = $Player
+@onready var player: Player = $Entities/Player
 @onready var win_label: Label = $UI/WinLabel
 @onready var retry_button: Button = $UI/RetryButton
 @onready var player_hp_bar: ProgressBar = $UI/PlayerHPBar

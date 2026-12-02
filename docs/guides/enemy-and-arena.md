@@ -32,7 +32,7 @@ This guide explains how `Enemy`, `MiniBoss`, and `Arena` work together in Godot 
 ---
 
 ## 4. `Arena` (`scenes/arena.tscn` & `scripts/arena.gd`)
-- `Arena` is a `Node2D` that instances `player.tscn`, three `enemy.tscn` nodes, and `mini_boss.tscn`.
+- `Arena` is a `Node2D` that keeps `Floor` and `Walls` in the background layer and groups `player.tscn`, three `enemy.tscn` nodes, and `mini_boss.tscn` inside an `Entities` (`Node2D`, `y_sort_enabled = true`) node so characters and enemies automatically draw in front of or behind each other based on their Y position.
 - `Walls` (`StaticBody2D`) holds 4 `CollisionShape2D` rectangles around the `480x270` edges so nothing can walk off-screen.
 - `Camera2D` sits at `(240, 135)` (the center of `480x270`).
 - **Win/Loss & Retry (`CanvasLayer` + Signals + Groups):** Each `Enemy` (including `MiniBoss`) adds itself to the `"enemies"` group in `_ready()` and emits `signal defeated` right after `remove_from_group("enemies")` on death. `scripts/arena.gd` listens to `defeated` and `player.died`: when either outcome triggers, it shows `UI/WinLabel` (`"You win!"` or `"You died!"`) and `UI/RetryButton`, which reloads the arena via `get_tree().reload_current_scene()`.

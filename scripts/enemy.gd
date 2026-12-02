@@ -227,6 +227,7 @@ func _setup_hp_bar() -> void:
 		_hp_bar.name = "HPBar"
 		_hp_bar.show_percentage = false
 		_hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_hp_bar.z_index = 1
 		_hp_bar.position = hp_bar_offset
 		_hp_bar.size = hp_bar_size
 
