@@ -23,12 +23,12 @@ Reusable `16x16` top-down hack-and-slash enemy with player detection, chase move
   - `windup_duration = 0.4`, `attack_duration = 0.14`, `attack_cooldown = 1.0`, `stagger_on_hit = true`
   - `separation_radius = 24.0`, `separation_strength = 70.0`
   - `knockback_strength = 180.0`, `knockback_decay = 700.0`
-  - `flash_duration = 0.08`, `hit_stop_duration = 0.045`, `hit_stop_time_scale = 0.05`
+  - `flash_duration = 0.08`, `hurt_duration = 0.28`, `hurt_color = Color(1.5, 0.35, 0.35, 1.0)`, `hit_stop_duration = 0.045`, `hit_stop_time_scale = 0.05`
   - `shake_duration = 0.07`, `shake_intensity = 0.6`
   - `hp_bar_offset = Vector2(-10.0, -18.0)`, `hp_bar_size = Vector2(20.0, 3.0)`
 - **Overhead HP Bar, Separation & Telegraphed Attack State Machine:**
   - `_setup_hp_bar()` creates a pixel-styled `ProgressBar` (`HPBar`) above the enemy if not already present, updated in `_ready()` and `take_damage()`.
-  - `AttackState` (`CHASE` -> `WINDUP` -> `ATTACK` -> `COOLDOWN`): enemies stop and tint orange for `windup_duration`, lunge along the locked `_attack_dir` during `attack_duration` (dealing `contact_damage` once if within `attack_hit_radius`), then pause for `attack_cooldown`.
+  - `AttackState` (`CHASE` -> `WINDUP` -> `ATTACK` -> `COOLDOWN`): enemies pause in windup pose for `windup_duration`, lunge along the locked `_attack_dir` during `attack_duration` (dealing `contact_damage` once if within `attack_hit_radius`), then pause for `attack_cooldown`.
   - Taking a hit during `WINDUP` staggers the enemy into `COOLDOWN` (`stagger_on_hit = true`), and `_compute_separation()` pushes nearby enemies apart so swarms don't stack on one pixel.
   - `_has_living_target()` checks `is_instance_valid(_target) and not _target.is_dead()`; when the player dies, enemies clear `_target` and return to `CHASE` with `_base_color`.
 - **Detection & Chase:**
@@ -46,4 +46,4 @@ Reusable `16x16` top-down hack-and-slash enemy with player detection, chase move
   - Triggers hit-stop (`Engine.time_scale = hit_stop_time_scale`) and resets `Engine.time_scale = 1.0` via a real-time `SceneTreeTimer` (`process_always = true`, `ignore_time_scale = true`).
   - Triggers subtle `Camera2D` shake via a single tracked `Tween` (`_shake_tween` metadata on `Camera2D`, killing any prior shake tween on multi-hit) with `set_ignore_time_scale(true)` and `Tween.TWEEN_PAUSE_PROCESS`.
   - On lethal hits (`hp <= 0`), resets `visual.color` and calls `queue_free()` immediately.
-  - On non-lethal hits (`hp > 0`), flashes `Visual` white and restores `_base_color` using a real-time `SceneTreeTimer` that captures `visual.get_instance_id()` (`int`) and checks `is_instance_valid(vis)` so freed enemies never trigger lambda capture errors.
+  - On non-lethal hits (`hp > 0`), flashes `visual` white for `flash_duration`, transitions to `hurt_color` (red shade) for `hurt_duration` while playing the current-direction idle animation (`EnemyAnimator`), and restores `_base_color` when `_hurt_timer` expires. The flash timer uses `get_instance_id()` (`int`) and checks `is_instance_valid(enemy) and not enemy._is_dead` so freed or dying enemies never trigger lambda capture errors or overwrite death `modulate`.

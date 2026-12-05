@@ -26,6 +26,8 @@ enum AttackState { CHASE, WINDUP, ATTACK, COOLDOWN }
 @export var knockback_strength: float = 180.0
 @export var knockback_decay: float = 700.0
 @export var flash_duration: float = 0.08
+@export var hurt_duration: float = 0.28
+@export var hurt_color: Color = Color(1.5, 0.35, 0.35, 1.0)
 @export var hit_stop_duration: float = 0.045
 @export var hit_stop_time_scale: float = 0.05
 @export var shake_duration: float = 0.07
@@ -60,7 +62,7 @@ func _ready() -> void:
 		visual = get_node_or_null("AnimatedSprite2D") as CanvasItem
 	if is_instance_valid(visual):
 		_base_color = visual.modulate
-	_animator.setup(self, visual)
+	_animator.setup(self, visual, _base_color, hurt_color)
 
 	_hp_bar = EnemyHPBar.create_or_get(self, hp_bar_offset, hp_bar_size, max_hp)
 	EnemyHPBar.update_value(_hp_bar, hp, max_hp)
@@ -146,8 +148,12 @@ func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
 		_handle_death()
 		return
 
-	_animator.trigger_hurt()
-	HitFeedback.flash_node(tree, visual, Color(3.0, 3.0, 3.0, 1.0), _base_color, flash_duration)
+	_animator.trigger_hurt(hurt_duration)
+	var enemy_id := get_instance_id()
+	var restore_check := func() -> bool:
+		var enemy := instance_from_id(enemy_id) as Enemy
+		return is_instance_valid(enemy) and not enemy._is_dead
+	HitFeedback.flash_node(tree, visual, Color(3.0, 3.0, 3.0, 1.0), hurt_color, flash_duration, restore_check)
 
 
 func _handle_death() -> void:
@@ -191,8 +197,6 @@ func _enter_windup(dir: Vector2) -> void:
 	_attack_dir = dir
 	_has_hit_player = false
 	_animator.pick_attack_animation()
-	if is_instance_valid(visual):
-		visual.modulate = Color(1.8, 0.85, 0.35, 1.0)
 
 
 func _enter_attack() -> void:

@@ -2,13 +2,35 @@ extends Enemy
 
 const DragonProjectileScene = preload("res://scenes/dragon_projectile.tscn")
 
+const EAST_TEXTURES := {
+	"torso": preload("res://assets/spritesheets/characters/enemies/dragon_boss/east/dragon_torso_east.png"),
+	"head": preload("res://assets/spritesheets/characters/enemies/dragon_boss/east/dragon_head_east.png"),
+	"wing": preload("res://assets/spritesheets/characters/enemies/dragon_boss/east/dragon_wing_east.png"),
+	"legs": preload("res://assets/spritesheets/characters/enemies/dragon_boss/east/dragon_legs_east.png"),
+	"tail": preload("res://assets/spritesheets/characters/enemies/dragon_boss/east/dragon_tail_east.png"),
+}
+
+const SOUTH_TEXTURES := {
+	"torso": preload("res://assets/spritesheets/characters/enemies/dragon_boss/south/dragon_torso_south.png"),
+	"head": preload("res://assets/spritesheets/characters/enemies/dragon_boss/south/dragon_head_south.png"),
+	"wing": preload("res://assets/spritesheets/characters/enemies/dragon_boss/south/dragon_wing_south.png"),
+	"legs": preload("res://assets/spritesheets/characters/enemies/dragon_boss/south/dragon_legs_south.png"),
+	"tail": preload("res://assets/spritesheets/characters/enemies/dragon_boss/south/dragon_tail_south.png"),
+}
+
 @export var projectile_speed: float = 160.0
 @export var projectile_damage: int = 1
 
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 @onready var body_visual: Node2D = $EnemyVisual
+@onready var torso_sprite: Sprite2D = $EnemyVisual/Torso
+@onready var head_sprite: Sprite2D = $EnemyVisual/Head
+@onready var wing_sprite: Sprite2D = $EnemyVisual/Wing
+@onready var legs_sprite: Sprite2D = $EnemyVisual/Legs
+@onready var tail_sprite: Sprite2D = $EnemyVisual/Tail
 
 var _fired_this_attack: bool = false
+var _facing_dir: String = "east"
 
 
 func _ready() -> void:
@@ -16,6 +38,7 @@ func _ready() -> void:
 	attack_range = 110.0
 	attack_lunge_speed = 0.0
 	attack_hit_radius = 0.0
+	_apply_facing("east")
 	if animation_player and animation_player.has_animation("idle"):
 		animation_player.play("idle")
 
@@ -25,8 +48,7 @@ func _physics_process(delta: float) -> void:
 	if _is_dead or animation_player == null:
 		return
 
-	if absf(velocity.x) > 1.0 and body_visual != null:
-		body_visual.scale.x = -1.0 if velocity.x < 0.0 else 1.0
+	_update_facing_from_vector(velocity)
 
 	if _state == AttackState.ATTACK and not _fired_this_attack:
 		_fired_this_attack = true
@@ -44,6 +66,55 @@ func _physics_process(delta: float) -> void:
 		animation_player.play(target_anim)
 
 
+func _update_facing_from_vector(vec: Vector2) -> void:
+	if vec.length_squared() < 1.0 or body_visual == null:
+		return
+
+	if absf(vec.y) > absf(vec.x) and vec.y > 0.0:
+		if _facing_dir != "south":
+			_apply_facing("south")
+		body_visual.scale.x = 1.0
+	else:
+		if _facing_dir != "east":
+			_apply_facing("east")
+		if absf(vec.x) > 1.0:
+			body_visual.scale.x = -1.0 if vec.x < 0.0 else 1.0
+
+
+func _apply_facing(dir_name: String) -> void:
+	_facing_dir = dir_name
+	var tex := SOUTH_TEXTURES if dir_name == "south" else EAST_TEXTURES
+
+	torso_sprite.texture = tex["torso"]
+	head_sprite.texture = tex["head"]
+	wing_sprite.texture = tex["wing"]
+	legs_sprite.texture = tex["legs"]
+	tail_sprite.texture = tex["tail"]
+
+	if dir_name == "south":
+		torso_sprite.position = Vector2(0, 0)
+		torso_sprite.z_index = 1
+		head_sprite.position = Vector2(0, -9)
+		head_sprite.z_index = 2
+		wing_sprite.position = Vector2(-9, -4)
+		wing_sprite.z_index = 0
+		legs_sprite.position = Vector2(0, 7)
+		legs_sprite.z_index = 0
+		tail_sprite.position = Vector2(0, 10)
+		tail_sprite.z_index = -1
+	else:
+		torso_sprite.position = Vector2(0, 0)
+		torso_sprite.z_index = 1
+		head_sprite.position = Vector2(10, -7)
+		head_sprite.z_index = 2
+		wing_sprite.position = Vector2(-3, -9)
+		wing_sprite.z_index = 2
+		legs_sprite.position = Vector2(0, 7)
+		legs_sprite.z_index = 0
+		tail_sprite.position = Vector2(-12, 2)
+		tail_sprite.z_index = 0
+
+
 func _fire_projectile() -> void:
 	var dir := _attack_dir
 	if is_instance_valid(_target):
@@ -51,12 +122,11 @@ func _fire_projectile() -> void:
 	if dir == Vector2.ZERO:
 		dir = Vector2.RIGHT
 
-	if body_visual != null and absf(dir.x) > 0.05:
-		body_visual.scale.x = -1.0 if dir.x < 0.0 else 1.0
+	_update_facing_from_vector(dir * 10.0)
 
 	var proj := DragonProjectileScene.instantiate()
-	var facing := body_visual.scale.x if body_visual != null else 1.0
-	proj.global_position = global_position + Vector2(14.0 * facing, -6.0)
+	var spawn_offset := Vector2(0.0, 4.0) if _facing_dir == "south" else Vector2(14.0 * body_visual.scale.x, -6.0)
+	proj.global_position = global_position + spawn_offset
 	proj.direction = dir
 	proj.speed = projectile_speed
 	proj.damage = projectile_damage

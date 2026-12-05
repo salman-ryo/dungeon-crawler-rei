@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" uid="uid://cltpc2akhnt51" path="res://scenes/enemy.tscn" id="2_enemy_scene"]
 [ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://scenes/orc.tscn" id="3_olpmc"]
 [ext_resource type="TileSet" uid="uid://du4jj42cglktk" path="res://assets/tilesets/new_tile_set.tres" id="5_4ag8t"]
+[ext_resource type="PackedScene" uid="uid://cpiphmbod6e48" path="res://scenes/dragon_boss.tscn" id="6_dpxgc"]
+[ext_resource type="PackedScene" uid="uid://crn71sknpjmvb" path="res://scenes/mage.tscn" id="6_mage_scene"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_hp_bg"]
 bg_color = Color(0.12, 0.1, 0.16, 0.9)
@@ -50,6 +52,18 @@ position = Vector2(330, 205)
 
 [node name="MiniBoss" parent="Entities" unique_id=1752740333 instance=ExtResource("3_olpmc")]
 position = Vector2(240, 75)
+max_hp = 3
+move_speed = 55.0
+attack_duration = 0.14
+hp_bar_offset = Vector2(-10, -18)
+hp_bar_size = Vector2(20, 3)
+
+[node name="DragonBoss" parent="Entities" unique_id=39872466 instance=ExtResource("6_dpxgc")]
+position = Vector2(310, 44)
+
+[node name="Mage" parent="Entities" unique_id=124660630 instance=ExtResource("6_mage_scene")]
+position = Vector2(441, 37)
+max_hp = 7
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=884014406]
 position = Vector2(240, 135)

@@ -1,11 +1,11 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene format=3 uid="uid://cpiphmbod6e48"]
 
-[ext_resource type="Script" path="res://scripts/dragon_boss.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/dragon_boss/east/dragon_torso_east.png" id="2_torso"]
-[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/dragon_boss/east/dragon_head_east.png" id="3_head"]
-[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/dragon_boss/east/dragon_wing_east.png" id="4_wing"]
-[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/dragon_boss/east/dragon_legs_east.png" id="5_legs"]
-[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/dragon_boss/east/dragon_tail_east.png" id="6_tail"]
+[ext_resource type="Script" uid="uid://dnebo1cjyd5jl" path="res://scripts/dragon_boss.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://b5eduagxcvads" path="res://assets/spritesheets/characters/enemies/dragon_boss/east/dragon_torso_east.png" id="2_torso"]
+[ext_resource type="Texture2D" uid="uid://tn6ig3tntjay" path="res://assets/spritesheets/characters/enemies/dragon_boss/east/dragon_head_east.png" id="3_head"]
+[ext_resource type="Texture2D" uid="uid://dw5y5pfyecwod" path="res://assets/spritesheets/characters/enemies/dragon_boss/east/dragon_wing_east.png" id="4_wing"]
+[ext_resource type="Texture2D" uid="uid://3pm7iyhdhfnn" path="res://assets/spritesheets/characters/enemies/dragon_boss/east/dragon_legs_east.png" id="5_legs"]
+[ext_resource type="Texture2D" uid="uid://pkkc8ssarl52" path="res://assets/spritesheets/characters/enemies/dragon_boss/east/dragon_tail_east.png" id="6_tail"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(22, 20)
@@ -15,6 +15,58 @@ size = Vector2(28, 24)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_detection"]
 radius = 150.0
+
+[sub_resource type="Animation" id="Animation_attack"]
+resource_name = "attack"
+length = 0.4
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("EnemyVisual/Head:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.15, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector2(8, -8), Vector2(14, -6), Vector2(10, -7)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("EnemyVisual/Head:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.15, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [-0.15, 0.2, 0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("EnemyVisual/Wing:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.15, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [-0.4, 0.2, 0.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("EnemyVisual/Torso:position")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.15, 0.4),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Vector2(-1, -1), Vector2(2, 0), Vector2(0, 0)]
+}
 
 [sub_resource type="Animation" id="Animation_idle"]
 resource_name = "idle"
@@ -158,58 +210,6 @@ tracks/4/keys = {
 "values": [-0.1, 0.14, -0.1]
 }
 
-[sub_resource type="Animation" id="Animation_attack"]
-resource_name = "attack"
-length = 0.4
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("EnemyVisual/Head:position")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.15, 0.4),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [Vector2(8, -8), Vector2(14, -6), Vector2(10, -7)]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("EnemyVisual/Head:rotation")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.15, 0.4),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.15, 0.2, 0.0]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("EnemyVisual/Wing:rotation")
-tracks/2/interp = 1
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.15, 0.4),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [-0.4, 0.2, 0.0]
-}
-tracks/3/type = "value"
-tracks/3/imported = false
-tracks/3/enabled = true
-tracks/3/path = NodePath("EnemyVisual/Torso:position")
-tracks/3/interp = 1
-tracks/3/loop_wrap = true
-tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.15, 0.4),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 0,
-"values": [Vector2(-1, -1), Vector2(2, 0), Vector2(0, 0)]
-}
-
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_main"]
 _data = {
 &"attack": SubResource("Animation_attack"),
@@ -217,7 +217,7 @@ _data = {
 &"move": SubResource("Animation_move")
 }
 
-[node name="DragonBoss" type="CharacterBody2D"]
+[node name="DragonBoss" type="CharacterBody2D" unique_id=663829343]
 script = ExtResource("1_script")
 max_hp = 12
 contact_damage = 2
@@ -228,46 +228,48 @@ attack_hit_radius = 32.0
 hp_bar_offset = Vector2(-14, -24)
 hp_bar_size = Vector2(28, 4)
 
-[node name="BodyCollision" type="CollisionShape2D" parent="."]
+[node name="BodyCollision" type="CollisionShape2D" parent="." unique_id=2004111116]
 shape = SubResource("RectangleShape2D_body")
 
-[node name="Hurtbox" type="Area2D" parent="."]
+[node name="Hurtbox" type="Area2D" parent="." unique_id=579013376]
 monitoring = false
 
-[node name="HurtboxShape" type="CollisionShape2D" parent="Hurtbox"]
+[node name="HurtboxShape" type="CollisionShape2D" parent="Hurtbox" unique_id=383624855]
 shape = SubResource("RectangleShape2D_hurtbox")
 
-[node name="DetectionArea" type="Area2D" parent="."]
+[node name="DetectionArea" type="Area2D" parent="." unique_id=403398278]
 monitorable = false
 
-[node name="DetectionShape" type="CollisionShape2D" parent="DetectionArea"]
+[node name="DetectionShape" type="CollisionShape2D" parent="DetectionArea" unique_id=1226787024]
 shape = SubResource("CircleShape2D_detection")
 
-[node name="EnemyVisual" type="Node2D" parent="."]
+[node name="EnemyVisual" type="Node2D" parent="." unique_id=2098766851]
 
-[node name="Tail" type="Sprite2D" parent="EnemyVisual"]
+[node name="Tail" type="Sprite2D" parent="EnemyVisual" unique_id=325536194]
 position = Vector2(-12, 2)
+rotation = 0.032930575
 texture = ExtResource("6_tail")
 
-[node name="Legs" type="Sprite2D" parent="EnemyVisual"]
-position = Vector2(0, 7)
+[node name="Legs" type="Sprite2D" parent="EnemyVisual" unique_id=1023567051]
+position = Vector2(0, 4)
+scale = Vector2(1, 0.5)
 texture = ExtResource("5_legs")
 
-[node name="Torso" type="Sprite2D" parent="EnemyVisual"]
+[node name="Torso" type="Sprite2D" parent="EnemyVisual" unique_id=1868953852]
 z_index = 1
+position = Vector2(0, -0.41163218)
 texture = ExtResource("2_torso")
 
-[node name="Head" type="Sprite2D" parent="EnemyVisual"]
+[node name="Head" type="Sprite2D" parent="EnemyVisual" unique_id=982066957]
 z_index = 2
-position = Vector2(10, -7)
+position = Vector2(10, -7.6174483)
 texture = ExtResource("3_head")
 
-[node name="Wing" type="Sprite2D" parent="EnemyVisual"]
+[node name="Wing" type="Sprite2D" parent="EnemyVisual" unique_id=221598257]
 z_index = 2
 position = Vector2(-3, -9)
+rotation = -0.07409379
 texture = ExtResource("4_wing")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
-libraries = {
-&"": SubResource("AnimationLibrary_main")
-}
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=406429540]
+libraries/ = SubResource("AnimationLibrary_main")
