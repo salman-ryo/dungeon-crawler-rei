@@ -14,6 +14,7 @@
 | Enemy | [implement.md](features/enemy/implement.md) | `scenes/enemy.tscn`, `scripts/enemy/` | Done |
 | Mage | [implement.md](features/mage/implement.md) | `scenes/mage.tscn`, `scripts/enemy/mage/mage.gd`, `scripts/enemy/enemy_animator.gd` | Done |
 | Mini Boss | [implement.md](features/mini-boss/implement.md) | `scenes/orc.tscn`, `scripts/enemy/` | Done |
+| Monster Pack Enemies | [implement.md](features/monster-pack-enemies/implement.md) | `scenes/enemies/`, `data/enemies/sprite_frames/`, `assets/spritesheets/characters/enemies/frames/` | Done |
 | Arena | [implement.md](features/arena/implement.md) | `scenes/arena.tscn`, `scripts/arena/arena.gd` | Done |
 
 ## Change & Decision Log
@@ -56,3 +57,4 @@
 - **2026-12-03 — Mage Enemy Directional Animations:** Updated `scripts/enemy/enemy_animator.gd` to support directional `AnimatedSprite2D` idle/walk animations (`idle_down`, `idle_right` with `flip_h` for left, `idle_up`, `walk_down`, `walk_right`, `walk_up`, skipping empty 0-frame animations like `walk_right` in `scenes/mage.tscn`) alongside existing non-directional enemies (`orc.tscn`). Updated `Mage` in `scenes/arena.tscn` to instance `scenes/mage.tscn` directly.
 - **2026-12-03 — Enemy Directional Idle + Red Tint Hurt State:** Updated `scripts/enemy/enemy.gd` (`hurt_duration = 0.28`, `hurt_color = Color(1.5, 0.35, 0.35, 1.0)`) and `scripts/enemy/enemy_animator.gd` so hurt enemies play their current-direction idle animation (or `&"idle"` / settled `Sprite2D` pose) with a red `modulate` shade after the initial white impact flash instead of playing a separate `&"hurt"` sprite animation.
 - **2026-12-03 — Removed Enemy Windup Color Tint:** Removed the orange/red `modulate` tint during `AttackState.WINDUP` in `scripts/enemy/enemy.gd` and `scripts/enemy/enemy_animator.gd` so red shading is reserved for the hurt state.
+- **2026-12-05 — Monster Pack Import & Inherited Enemy Architecture:** Copied 25 monster frame folders (2,600 64×64 PNGs) into `assets/spritesheets/characters/enemies/frames/`, generated 25 `SpriteFrames` `.tres` resources in `data/enemies/sprite_frames/`, updated `scripts/enemy/enemy_animator.gd` for full 4-way directional animations (`idle_*`, `walk_*`, `attack_*`, `hurt_*`, `death_*`) plus `animation_finished` death cleanup, and created `scenes/enemies/monster_base.tscn` with 25 lightweight inherited enemy scenes organized by family under `scenes/enemies/`.

@@ -24,7 +24,8 @@ func setup(
 	_hurt_color = hurt_color
 	if _visual is AnimatedSprite2D:
 		var anim_sprite := _visual as AnimatedSprite2D
-		anim_sprite.animation_looped.connect(_on_animated_sprite_looped)
+		anim_sprite.animation_looped.connect(_on_animated_sprite_finished_or_looped)
+		anim_sprite.animation_finished.connect(_on_animated_sprite_finished_or_looped)
 		var frames := anim_sprite.sprite_frames
 		if frames != null:
 			if _has_playable_anim(frames, &"idle"):
@@ -61,13 +62,23 @@ func play_death() -> bool:
 	if not (_visual is AnimatedSprite2D):
 		return false
 	var anim_sprite := _visual as AnimatedSprite2D
-	if anim_sprite.sprite_frames == null or not anim_sprite.sprite_frames.has_animation(&"death"):
+	var frames := anim_sprite.sprite_frames
+	if frames == null:
+		return false
+
+	var death_anim: StringName = &""
+	if _has_playable_anim(frames, &"death"):
+		death_anim = &"death"
+	elif _has_directional_action(frames, "death"):
+		death_anim = _resolve_directional_action(anim_sprite, frames, "death")
+
+	if death_anim == &"":
 		return false
 
 	anim_sprite.rotation = 0.0
 	anim_sprite.speed_scale = 1.0
 	anim_sprite.frame = 0
-	anim_sprite.play(&"death")
+	anim_sprite.play(death_anim)
 	return true
 
 
@@ -124,15 +135,20 @@ func _update_animated_sprite(
 	if frames == null:
 		return
 
+	var has_dir_attack: bool = _has_directional_action(frames, "attack")
+
 	if is_winding_up or is_attacking:
 		if attack_dir != Vector2.ZERO:
 			_facing_dir = attack_dir.normalized()
-		if absf(attack_dir.x) > 0.1:
-			anim_sprite.flip_h = attack_dir.x < 0.0
-		var forward_angle: float = PI if anim_sprite.flip_h else 0.0
-		var rel_angle: float = wrapf(attack_dir.angle() - forward_angle, -PI, PI)
-		var target_tilt: float = clampf(rel_angle * 0.45, -0.45, 0.45)
-		anim_sprite.rotation = lerpf(anim_sprite.rotation, target_tilt, minf(1.0, delta * 20.0))
+		if has_dir_attack:
+			anim_sprite.rotation = lerpf(anim_sprite.rotation, 0.0, minf(1.0, delta * 20.0))
+		else:
+			if absf(attack_dir.x) > 0.1:
+				anim_sprite.flip_h = attack_dir.x < 0.0
+			var forward_angle: float = PI if anim_sprite.flip_h else 0.0
+			var rel_angle: float = wrapf(attack_dir.angle() - forward_angle, -PI, PI)
+			var target_tilt: float = clampf(rel_angle * 0.45, -0.45, 0.45)
+			anim_sprite.rotation = lerpf(anim_sprite.rotation, target_tilt, minf(1.0, delta * 20.0))
 	else:
 		if velocity.length() > 4.0:
 			_facing_dir = velocity.normalized()
@@ -142,12 +158,19 @@ func _update_animated_sprite(
 
 	if _hurt_timer > 0.0:
 		anim_sprite.speed_scale = 1.0
-		_play_locomotion_anim(anim_sprite, frames, false)
+		if _has_directional_action(frames, "hurt"):
+			var hurt_anim := _resolve_directional_action(anim_sprite, frames, "hurt")
+			if hurt_anim != &"" and (anim_sprite.animation != hurt_anim or not anim_sprite.is_playing()):
+				anim_sprite.play(hurt_anim)
+		else:
+			_play_locomotion_anim(anim_sprite, frames, false)
 		return
 
+	var attack_anim: StringName = _resolve_directional_action(anim_sprite, frames, "attack") if has_dir_attack else _current_attack_anim
+
 	if is_winding_up:
-		if _has_playable_anim(frames, _current_attack_anim):
-			anim_sprite.animation = _current_attack_anim
+		if _has_playable_anim(frames, attack_anim):
+			anim_sprite.animation = attack_anim
 			anim_sprite.pause()
 			anim_sprite.frame = 0
 		else:
@@ -155,16 +178,16 @@ func _update_animated_sprite(
 		return
 
 	if is_attacking:
-		if _has_playable_anim(frames, _current_attack_anim):
-			var frame_count: int = frames.get_frame_count(_current_attack_anim)
-			var fps: float = frames.get_animation_speed(_current_attack_anim)
+		if _has_playable_anim(frames, attack_anim):
+			var frame_count: int = frames.get_frame_count(attack_anim)
+			var fps: float = frames.get_animation_speed(attack_anim)
 			if frame_count > 0 and fps > 0.0 and attack_duration > 0.0:
 				anim_sprite.speed_scale = float(frame_count) / (fps * attack_duration)
 			else:
 				anim_sprite.speed_scale = 1.0
-			if anim_sprite.animation != _current_attack_anim or not anim_sprite.is_playing():
+			if anim_sprite.animation != attack_anim or not anim_sprite.is_playing():
 				anim_sprite.frame = 0
-				anim_sprite.play(_current_attack_anim)
+				anim_sprite.play(attack_anim)
 		return
 
 	anim_sprite.speed_scale = 1.0
@@ -185,53 +208,58 @@ func _play_locomotion_anim(anim_sprite: AnimatedSprite2D, frames: SpriteFrames, 
 
 
 func _resolve_directional_anim(anim_sprite: AnimatedSprite2D, frames: SpriteFrames, is_moving: bool) -> StringName:
+	var action: String = "walk" if is_moving else "idle"
+	var resolved := _resolve_directional_action(anim_sprite, frames, action)
+	if resolved != &"":
+		return resolved
+	if is_moving:
+		return _resolve_directional_action(anim_sprite, frames, "idle")
+	return &""
+
+
+func _resolve_directional_action(anim_sprite: AnimatedSprite2D, frames: SpriteFrames, action: String) -> StringName:
 	if absf(_facing_dir.x) >= absf(_facing_dir.y):
-		if _has_playable_anim(frames, &"idle_right") or _has_playable_anim(frames, &"walk_right"):
-			anim_sprite.flip_h = _facing_dir.x < 0.0
-			if is_moving and _has_playable_anim(frames, &"walk_right"):
-				return &"walk_right"
-			if _has_playable_anim(frames, &"idle_right"):
-				return &"idle_right"
-		if _has_playable_anim(frames, &"idle_left") or _has_playable_anim(frames, &"walk_left"):
-			anim_sprite.flip_h = _facing_dir.x > 0.0
-			if is_moving and _has_playable_anim(frames, &"walk_left"):
-				return &"walk_left"
-			if _has_playable_anim(frames, &"idle_left"):
-				return &"idle_left"
+		var want_left: bool = _facing_dir.x < 0.0
+		var primary := StringName("%s_%s" % [action, "left" if want_left else "right"])
+		var opposite := StringName("%s_%s" % [action, "right" if want_left else "left"])
+		if _has_playable_anim(frames, primary):
+			anim_sprite.flip_h = false
+			return primary
+		if _has_playable_anim(frames, opposite):
+			anim_sprite.flip_h = true
+			return opposite
 	else:
 		anim_sprite.flip_h = false
-		if _facing_dir.y < 0.0:
-			if is_moving and _has_playable_anim(frames, &"walk_up"):
-				return &"walk_up"
-			if _has_playable_anim(frames, &"idle_up"):
-				return &"idle_up"
-		else:
-			if is_moving and _has_playable_anim(frames, &"walk_down"):
-				return &"walk_down"
-			if _has_playable_anim(frames, &"idle_down"):
-				return &"idle_down"
+		var vertical := StringName("%s_%s" % [action, "up" if _facing_dir.y < 0.0 else "down"])
+		if _has_playable_anim(frames, vertical):
+			return vertical
 
-	if _has_playable_anim(frames, &"idle_down"):
+	var fallback_down := StringName("%s_down" % action)
+	if _has_playable_anim(frames, fallback_down):
 		anim_sprite.flip_h = false
-		return &"idle_down"
+		return fallback_down
 	return &""
+
+
+func _has_directional_action(frames: SpriteFrames, action: String) -> bool:
+	return (
+		_has_playable_anim(frames, StringName("%s_down" % action))
+		or _has_playable_anim(frames, StringName("%s_left" % action))
+		or _has_playable_anim(frames, StringName("%s_right" % action))
+		or _has_playable_anim(frames, StringName("%s_up" % action))
+	)
 
 
 func _uses_directional_anims(frames: SpriteFrames) -> bool:
 	if _has_playable_anim(frames, &"idle"):
 		return false
-	return (
-		_has_playable_anim(frames, &"idle_down")
-		or _has_playable_anim(frames, &"idle_right")
-		or _has_playable_anim(frames, &"idle_up")
-		or _has_playable_anim(frames, &"idle_left")
-	)
+	return _has_directional_action(frames, "idle")
 
 
 func _has_playable_anim(frames: SpriteFrames, anim_name: StringName) -> bool:
 	return frames.has_animation(anim_name) and frames.get_frame_count(anim_name) > 0
 
 
-func _on_animated_sprite_looped() -> void:
+func _on_animated_sprite_finished_or_looped() -> void:
 	if _is_dead and is_instance_valid(_owner):
 		_owner.queue_free()

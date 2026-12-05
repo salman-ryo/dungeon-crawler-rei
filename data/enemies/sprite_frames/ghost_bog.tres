@@ -1,0 +1,521 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_attack_0.png" id="1_down_attack_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_attack_1.png" id="2_down_attack_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_attack_2.png" id="3_down_attack_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_attack_3.png" id="4_down_attack_3"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_attack_4.png" id="5_down_attack_4"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_attack_5.png" id="6_down_attack_5"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_attack_0.png" id="7_left_attack_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_attack_1.png" id="8_left_attack_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_attack_2.png" id="9_left_attack_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_attack_3.png" id="10_left_attack_3"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_attack_4.png" id="11_left_attack_4"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_attack_5.png" id="12_left_attack_5"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_attack_0.png" id="13_right_attack_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_attack_1.png" id="14_right_attack_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_attack_2.png" id="15_right_attack_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_attack_3.png" id="16_right_attack_3"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_attack_4.png" id="17_right_attack_4"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_attack_5.png" id="18_right_attack_5"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_attack_0.png" id="19_up_attack_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_attack_1.png" id="20_up_attack_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_attack_2.png" id="21_up_attack_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_attack_3.png" id="22_up_attack_3"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_attack_4.png" id="23_up_attack_4"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_attack_5.png" id="24_up_attack_5"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_death_0.png" id="25_down_death_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_death_1.png" id="26_down_death_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_death_2.png" id="27_down_death_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_death_3.png" id="28_down_death_3"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_death_4.png" id="29_down_death_4"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_death_5.png" id="30_down_death_5"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_death_6.png" id="31_down_death_6"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_death_0.png" id="32_left_death_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_death_1.png" id="33_left_death_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_death_2.png" id="34_left_death_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_death_3.png" id="35_left_death_3"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_death_4.png" id="36_left_death_4"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_death_5.png" id="37_left_death_5"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_death_6.png" id="38_left_death_6"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_death_0.png" id="39_right_death_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_death_1.png" id="40_right_death_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_death_2.png" id="41_right_death_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_death_3.png" id="42_right_death_3"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_death_4.png" id="43_right_death_4"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_death_5.png" id="44_right_death_5"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_death_6.png" id="45_right_death_6"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_death_0.png" id="46_up_death_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_death_1.png" id="47_up_death_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_death_2.png" id="48_up_death_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_death_3.png" id="49_up_death_3"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_death_4.png" id="50_up_death_4"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_death_5.png" id="51_up_death_5"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_death_6.png" id="52_up_death_6"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_hurt_0.png" id="53_down_hurt_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_hurt_1.png" id="54_down_hurt_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_hurt_2.png" id="55_down_hurt_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_hurt_0.png" id="56_left_hurt_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_hurt_1.png" id="57_left_hurt_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_hurt_2.png" id="58_left_hurt_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_hurt_0.png" id="59_right_hurt_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_hurt_1.png" id="60_right_hurt_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_hurt_2.png" id="61_right_hurt_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_hurt_0.png" id="62_up_hurt_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_hurt_1.png" id="63_up_hurt_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_hurt_2.png" id="64_up_hurt_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_idle_0.png" id="65_down_idle_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_idle_1.png" id="66_down_idle_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_idle_2.png" id="67_down_idle_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_idle_3.png" id="68_down_idle_3"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_idle_0.png" id="69_left_idle_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_idle_1.png" id="70_left_idle_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_idle_2.png" id="71_left_idle_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_idle_3.png" id="72_left_idle_3"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_idle_0.png" id="73_right_idle_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_idle_1.png" id="74_right_idle_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_idle_2.png" id="75_right_idle_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_idle_3.png" id="76_right_idle_3"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_idle_0.png" id="77_up_idle_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_idle_1.png" id="78_up_idle_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_idle_2.png" id="79_up_idle_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_idle_3.png" id="80_up_idle_3"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_fly_0.png" id="81_down_fly_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_fly_1.png" id="82_down_fly_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_fly_2.png" id="83_down_fly_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_fly_3.png" id="84_down_fly_3"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_fly_4.png" id="85_down_fly_4"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/down_fly_5.png" id="86_down_fly_5"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_fly_0.png" id="87_left_fly_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_fly_1.png" id="88_left_fly_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_fly_2.png" id="89_left_fly_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_fly_3.png" id="90_left_fly_3"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_fly_4.png" id="91_left_fly_4"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/left_fly_5.png" id="92_left_fly_5"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_fly_0.png" id="93_right_fly_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_fly_1.png" id="94_right_fly_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_fly_2.png" id="95_right_fly_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_fly_3.png" id="96_right_fly_3"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_fly_4.png" id="97_right_fly_4"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/right_fly_5.png" id="98_right_fly_5"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_fly_0.png" id="99_up_fly_0"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_fly_1.png" id="100_up_fly_1"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_fly_2.png" id="101_up_fly_2"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_fly_3.png" id="102_up_fly_3"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_fly_4.png" id="103_up_fly_4"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/characters/enemies/frames/ghost_bog/up_fly_5.png" id="104_up_fly_5"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_down_attack_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_down_attack_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_down_attack_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_down_attack_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_down_attack_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_down_attack_5")
+}],
+"loop": false,
+"name": &"attack_down",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("7_left_attack_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_left_attack_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_left_attack_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_left_attack_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_left_attack_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_left_attack_5")
+}],
+"loop": false,
+"name": &"attack_left",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("13_right_attack_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("14_right_attack_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_right_attack_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("16_right_attack_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("17_right_attack_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("18_right_attack_5")
+}],
+"loop": false,
+"name": &"attack_right",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("19_up_attack_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("20_up_attack_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("21_up_attack_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("22_up_attack_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("23_up_attack_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("24_up_attack_5")
+}],
+"loop": false,
+"name": &"attack_up",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("25_down_death_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("26_down_death_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("27_down_death_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("28_down_death_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("29_down_death_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("30_down_death_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("31_down_death_6")
+}],
+"loop": false,
+"name": &"death_down",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("32_left_death_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("33_left_death_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("34_left_death_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("35_left_death_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("36_left_death_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("37_left_death_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("38_left_death_6")
+}],
+"loop": false,
+"name": &"death_left",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("39_right_death_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("40_right_death_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("41_right_death_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("42_right_death_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("43_right_death_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("44_right_death_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("45_right_death_6")
+}],
+"loop": false,
+"name": &"death_right",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("46_up_death_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("47_up_death_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("48_up_death_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("49_up_death_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("50_up_death_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("51_up_death_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("52_up_death_6")
+}],
+"loop": false,
+"name": &"death_up",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("53_down_hurt_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("54_down_hurt_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("55_down_hurt_2")
+}],
+"loop": false,
+"name": &"hurt_down",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("56_left_hurt_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("57_left_hurt_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("58_left_hurt_2")
+}],
+"loop": false,
+"name": &"hurt_left",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("59_right_hurt_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("60_right_hurt_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("61_right_hurt_2")
+}],
+"loop": false,
+"name": &"hurt_right",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("62_up_hurt_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("63_up_hurt_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("64_up_hurt_2")
+}],
+"loop": false,
+"name": &"hurt_up",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("65_down_idle_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("66_down_idle_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("67_down_idle_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("68_down_idle_3")
+}],
+"loop": true,
+"name": &"idle_down",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("69_left_idle_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("70_left_idle_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("71_left_idle_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("72_left_idle_3")
+}],
+"loop": true,
+"name": &"idle_left",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("73_right_idle_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("74_right_idle_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("75_right_idle_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("76_right_idle_3")
+}],
+"loop": true,
+"name": &"idle_right",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("77_up_idle_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("78_up_idle_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("79_up_idle_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("80_up_idle_3")
+}],
+"loop": true,
+"name": &"idle_up",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("81_down_fly_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("82_down_fly_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("83_down_fly_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("84_down_fly_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("85_down_fly_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("86_down_fly_5")
+}],
+"loop": true,
+"name": &"walk_down",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("87_left_fly_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("88_left_fly_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("89_left_fly_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("90_left_fly_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("91_left_fly_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("92_left_fly_5")
+}],
+"loop": true,
+"name": &"walk_left",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("93_right_fly_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("94_right_fly_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("95_right_fly_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("96_right_fly_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("97_right_fly_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("98_right_fly_5")
+}],
+"loop": true,
+"name": &"walk_right",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("99_up_fly_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("100_up_fly_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("101_up_fly_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("102_up_fly_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("103_up_fly_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("104_up_fly_5")
+}],
+"loop": true,
+"name": &"walk_up",
+"speed": 10.0
+}]
