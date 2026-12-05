@@ -16,61 +16,110 @@ size = Vector2(28, 24)
 [sub_resource type="CircleShape2D" id="CircleShape2D_detection"]
 radius = 150.0
 
-[sub_resource type="Animation" id="Animation_attack"]
-resource_name = "attack"
-length = 0.4
+[sub_resource type="Animation" id="Animation_paubo"]
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
-tracks/0/path = NodePath("EnemyVisual/Head:position")
+tracks/0/path = NodePath("EnemyVisual/Torso/TailPivot:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("EnemyVisual/Torso/WingPivot:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("EnemyVisual/Torso/HeadPivot:position")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("EnemyVisual/Torso/HeadPivot:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+
+[sub_resource type="Animation" id="Animation_attack"]
+resource_name = "attack"
+length = 0.5
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("EnemyVisual/Torso/WingPivot/Wing:rotation")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
 "times": PackedFloat32Array(0, 0.15, 0.4),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [Vector2(8, -8), Vector2(14, -6), Vector2(10, -7)]
+"values": [-0.4, 0.2, 0.0]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
 tracks/1/enabled = true
-tracks/1/path = NodePath("EnemyVisual/Head:rotation")
+tracks/1/path = NodePath("EnemyVisual/Torso:position")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
 "times": PackedFloat32Array(0, 0.15, 0.4),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [-0.15, 0.2, 0.0]
+"values": [Vector2(-1, -1), Vector2(2, 0), Vector2(0, 0)]
 }
 tracks/2/type = "value"
 tracks/2/imported = false
 tracks/2/enabled = true
-tracks/2/path = NodePath("EnemyVisual/Wing:rotation")
+tracks/2/path = NodePath("EnemyVisual/Torso/HeadPivot:position")
 tracks/2/interp = 1
 tracks/2/loop_wrap = true
 tracks/2/keys = {
 "times": PackedFloat32Array(0, 0.15, 0.4),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [-0.4, 0.2, 0.0]
+"values": [Vector2(0, 0), Vector2(2, -2), Vector2(0, 0)]
 }
 tracks/3/type = "value"
 tracks/3/imported = false
 tracks/3/enabled = true
-tracks/3/path = NodePath("EnemyVisual/Torso:position")
+tracks/3/path = NodePath("EnemyVisual/Torso/HeadPivot:rotation")
 tracks/3/interp = 1
 tracks/3/loop_wrap = true
 tracks/3/keys = {
 "times": PackedFloat32Array(0, 0.15, 0.4),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [Vector2(-1, -1), Vector2(2, 0), Vector2(0, 0)]
+"values": [-0.15, 0.2, 0.0]
 }
 
 [sub_resource type="Animation" id="Animation_idle"]
 resource_name = "idle"
-length = 1.2
 loop_mode = 1
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -87,62 +136,50 @@ tracks/0/keys = {
 tracks/1/type = "value"
 tracks/1/imported = false
 tracks/1/enabled = true
-tracks/1/path = NodePath("EnemyVisual/Head:position")
+tracks/1/path = NodePath("EnemyVisual/Legs:rotation")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.6, 1.2),
-"transitions": PackedFloat32Array(1, 1, 1),
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [Vector2(10, -7), Vector2(10, -8.5), Vector2(10, -7)]
+"values": [0.0]
 }
 tracks/2/type = "value"
 tracks/2/imported = false
 tracks/2/enabled = true
-tracks/2/path = NodePath("EnemyVisual/Wing:rotation")
+tracks/2/path = NodePath("EnemyVisual/Torso/TailPivot:rotation")
 tracks/2/interp = 1
 tracks/2/loop_wrap = true
 tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.6, 1.2),
-"transitions": PackedFloat32Array(1, 1, 1),
+"times": PackedFloat32Array(0, 0.33333334, 0.7799999, 1.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
-"values": [0.0, -0.18, 0.0]
+"values": [0.0, -0.05235988, -0.025374407, 0.0]
 }
 tracks/3/type = "value"
 tracks/3/imported = false
 tracks/3/enabled = true
-tracks/3/path = NodePath("EnemyVisual/Tail:rotation")
+tracks/3/path = NodePath("EnemyVisual/Torso/WingPivot:rotation")
 tracks/3/interp = 1
 tracks/3/loop_wrap = true
 tracks/3/keys = {
 "times": PackedFloat32Array(0, 0.6, 1.2),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [0.0, 0.08, 0.0]
+"values": [0.0, -0.18, 0.0]
 }
 tracks/4/type = "value"
 tracks/4/imported = false
 tracks/4/enabled = true
-tracks/4/path = NodePath("EnemyVisual/Legs:rotation")
+tracks/4/path = NodePath("EnemyVisual/Torso/HeadPivot:position")
 tracks/4/interp = 1
 tracks/4/loop_wrap = true
 tracks/4/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
+"times": PackedFloat32Array(0, 0.6, 1.2),
+"transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [0.0]
-}
-tracks/5/type = "value"
-tracks/5/imported = false
-tracks/5/enabled = true
-tracks/5/path = NodePath("EnemyVisual/Head:rotation")
-tracks/5/interp = 1
-tracks/5/loop_wrap = true
-tracks/5/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [0.0]
+"values": [Vector2(0, 0), Vector2(1, -1), Vector2(0, 0)]
 }
 
 [sub_resource type="Animation" id="Animation_move"]
@@ -164,7 +201,7 @@ tracks/0/keys = {
 tracks/1/type = "value"
 tracks/1/imported = false
 tracks/1/enabled = true
-tracks/1/path = NodePath("EnemyVisual/Head:position")
+tracks/1/path = NodePath("EnemyVisual/Torso/HeadPivot/Head:position")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
@@ -176,7 +213,7 @@ tracks/1/keys = {
 tracks/2/type = "value"
 tracks/2/imported = false
 tracks/2/enabled = true
-tracks/2/path = NodePath("EnemyVisual/Wing:rotation")
+tracks/2/path = NodePath("EnemyVisual/Torso/WingPivot/Wing:rotation")
 tracks/2/interp = 1
 tracks/2/loop_wrap = true
 tracks/2/keys = {
@@ -200,7 +237,7 @@ tracks/3/keys = {
 tracks/4/type = "value"
 tracks/4/imported = false
 tracks/4/enabled = true
-tracks/4/path = NodePath("EnemyVisual/Tail:rotation")
+tracks/4/path = NodePath("EnemyVisual/Torso/TailPivot/Tail:rotation")
 tracks/4/interp = 1
 tracks/4/loop_wrap = true
 tracks/4/keys = {
@@ -212,6 +249,7 @@ tracks/4/keys = {
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_main"]
 _data = {
+&"RESET": SubResource("Animation_paubo"),
 &"attack": SubResource("Animation_attack"),
 &"idle": SubResource("Animation_idle"),
 &"move": SubResource("Animation_move")
@@ -225,30 +263,30 @@ move_speed = 48.0
 detection_radius = 150.0
 attack_range = 34.0
 attack_hit_radius = 32.0
+hurt_color = Color(1.2575911, 0.681326, 0.27063915, 1)
 hp_bar_offset = Vector2(-14, -24)
 hp_bar_size = Vector2(28, 4)
 
 [node name="BodyCollision" type="CollisionShape2D" parent="." unique_id=2004111116]
+visible = false
 shape = SubResource("RectangleShape2D_body")
 
 [node name="Hurtbox" type="Area2D" parent="." unique_id=579013376]
+visible = false
 monitoring = false
 
 [node name="HurtboxShape" type="CollisionShape2D" parent="Hurtbox" unique_id=383624855]
+visible = false
 shape = SubResource("RectangleShape2D_hurtbox")
 
 [node name="DetectionArea" type="Area2D" parent="." unique_id=403398278]
+visible = false
 monitorable = false
 
 [node name="DetectionShape" type="CollisionShape2D" parent="DetectionArea" unique_id=1226787024]
 shape = SubResource("CircleShape2D_detection")
 
 [node name="EnemyVisual" type="Node2D" parent="." unique_id=2098766851]
-
-[node name="Tail" type="Sprite2D" parent="EnemyVisual" unique_id=325536194]
-position = Vector2(-12, 2)
-rotation = 0.032930575
-texture = ExtResource("6_tail")
 
 [node name="Legs" type="Sprite2D" parent="EnemyVisual" unique_id=1023567051]
 position = Vector2(0, 4)
@@ -257,18 +295,29 @@ texture = ExtResource("5_legs")
 
 [node name="Torso" type="Sprite2D" parent="EnemyVisual" unique_id=1868953852]
 z_index = 1
-position = Vector2(0, -0.41163218)
 texture = ExtResource("2_torso")
 
-[node name="Head" type="Sprite2D" parent="EnemyVisual" unique_id=982066957]
+[node name="HeadPivot" type="Node2D" parent="EnemyVisual/Torso" unique_id=1930116885]
+
+[node name="Head" type="Sprite2D" parent="EnemyVisual/Torso/HeadPivot" unique_id=982066957]
 z_index = 2
-position = Vector2(10, -7.6174483)
+position = Vector2(10.847805, -8.695611)
 texture = ExtResource("3_head")
 
-[node name="Wing" type="Sprite2D" parent="EnemyVisual" unique_id=221598257]
+[node name="TailPivot" type="Node2D" parent="EnemyVisual/Torso" unique_id=1075701220]
+
+[node name="Tail" type="Sprite2D" parent="EnemyVisual/Torso/TailPivot" unique_id=325536194]
+position = Vector2(-12, 2)
+rotation = 0.10347328
+scale = Vector2(0.99999994, 0.99999994)
+texture = ExtResource("6_tail")
+
+[node name="WingPivot" type="Node2D" parent="EnemyVisual/Torso" unique_id=935171471]
+position = Vector2(0, 0.08775264)
+
+[node name="Wing" type="Sprite2D" parent="EnemyVisual/Torso/WingPivot" unique_id=221598257]
 z_index = 2
-position = Vector2(-3, -9)
-rotation = -0.07409379
+position = Vector2(-3, -8.564864)
 texture = ExtResource("4_wing")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=406429540]

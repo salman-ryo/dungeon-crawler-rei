@@ -24,10 +24,10 @@ const SOUTH_TEXTURES := {
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 @onready var body_visual: Node2D = $EnemyVisual
 @onready var torso_sprite: Sprite2D = $EnemyVisual/Torso
-@onready var head_sprite: Sprite2D = $EnemyVisual/Head
-@onready var wing_sprite: Sprite2D = $EnemyVisual/Wing
+@onready var head_sprite: Sprite2D = $EnemyVisual/Torso/HeadPivot/Head
+@onready var wing_sprite: Sprite2D = $EnemyVisual/Torso/WingPivot/Wing
 @onready var legs_sprite: Sprite2D = $EnemyVisual/Legs
-@onready var tail_sprite: Sprite2D = $EnemyVisual/Tail
+@onready var tail_sprite: Sprite2D = $EnemyVisual/Torso/TailPivot/Tail
 
 var _fired_this_attack: bool = false
 var _facing_dir: String = "east"
