@@ -28,6 +28,7 @@ const SOUTH_TEXTURES := {
 @onready var wing_sprite: Sprite2D = $EnemyVisual/Torso/WingPivot/Wing
 @onready var legs_sprite: Sprite2D = $EnemyVisual/Legs
 @onready var tail_sprite: Sprite2D = $EnemyVisual/Torso/TailPivot/Tail
+@onready var wing_pivot_2: Node2D = get_node_or_null("EnemyVisual/Torso/WingPivot2")
 
 var _fired_this_attack: bool = false
 var _facing_dir: String = "east"
@@ -39,8 +40,8 @@ func _ready() -> void:
 	attack_lunge_speed = 0.0
 	attack_hit_radius = 0.0
 	_apply_facing("east")
-	if animation_player and animation_player.has_animation("idle"):
-		animation_player.play("idle")
+	if animation_player and animation_player.has_animation("idle_east"):
+		animation_player.play("idle_east")
 
 
 func _physics_process(delta: float) -> void:
@@ -56,12 +57,13 @@ func _physics_process(delta: float) -> void:
 	elif _state != AttackState.ATTACK:
 		_fired_this_attack = false
 
-	var target_anim := "idle"
+	var action := "idle"
 	if _state == AttackState.WINDUP or _state == AttackState.ATTACK:
-		target_anim = "attack"
+		action = "attack"
 	elif velocity.length() > 5.0:
-		target_anim = "move"
+		action = "move"
 
+	var target_anim := "%s_%s" % [action, _facing_dir]
 	if animation_player.has_animation(target_anim) and animation_player.current_animation != target_anim:
 		animation_player.play(target_anim)
 
@@ -91,6 +93,9 @@ func _apply_facing(dir_name: String) -> void:
 	legs_sprite.texture = tex["legs"]
 	tail_sprite.texture = tex["tail"]
 
+	if wing_pivot_2 != null:
+		wing_pivot_2.visible = (dir_name == "south")
+
 	if dir_name == "south":
 		torso_sprite.position = Vector2(0, 0)
 		torso_sprite.z_index = 1
@@ -98,18 +103,18 @@ func _apply_facing(dir_name: String) -> void:
 		head_sprite.z_index = 2
 		wing_sprite.position = Vector2(-9, -4)
 		wing_sprite.z_index = 0
-		legs_sprite.position = Vector2(0, 7)
+		legs_sprite.position = Vector2(0, 4)
 		legs_sprite.z_index = 0
 		tail_sprite.position = Vector2(0, 10)
 		tail_sprite.z_index = -1
 	else:
 		torso_sprite.position = Vector2(0, 0)
 		torso_sprite.z_index = 1
-		head_sprite.position = Vector2(10, -7)
+		head_sprite.position = Vector2(10, -7.940229)
 		head_sprite.z_index = 2
-		wing_sprite.position = Vector2(-3, -9)
+		wing_sprite.position = Vector2(-3, -8.564864)
 		wing_sprite.z_index = 2
-		legs_sprite.position = Vector2(0, 7)
+		legs_sprite.position = Vector2(0, 4)
 		legs_sprite.z_index = 0
 		tail_sprite.position = Vector2(-12, 2)
 		tail_sprite.z_index = 0
