@@ -11,7 +11,7 @@ const EnemyScript = preload("res://scripts/enemy/enemy.gd")
 @onready var player_hp_bar: ProgressBar = $UI/PlayerHPBar
 @onready var player_hp_label: Label = $UI/PlayerHPLabel
 
-@export_file("*.tscn") var starting_zone_path: String = "res://scenes/zones/dungeon/dungeon.tscn"
+@export_file("*.tscn") var starting_zone_path: String = "res://scenes/zones/village/village.tscn"
 @export var camera_follow_speed: float = 10.0
 
 var _current_zone: Node2D = null

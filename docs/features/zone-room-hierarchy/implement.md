@@ -5,6 +5,8 @@ Separates persistent game state (`Main`) from swappable world zones (`CurrentZon
 
 ## Key Files
 - `scenes/main.tscn` & `scripts/arena/main.gd` — Persistent top-level scene holding `CurrentZone`, `Player`, `Camera2D`, and `UI`.
+- `scenes/zones/village/village.tscn` & `scripts/arena/village.gd` — Starting hub zone with `FloorLayer`, `WallLayer`, `FloorDecorNI`, `SpawnPoints/Default`, and `Portals/DungeonPortal`.
+- `scripts/arena/zone_portal.gd` — `Area2D` zone-transition trigger (`collision_layer = 0`, `collision_mask = 2`) emitting `player_entered_portal(target_zone_path)`.
 - `scenes/zones/dungeon/dungeon.tscn` & `scripts/arena/dungeon.gd` — Dungeon zone runner holding `CurrentRoom`.
 - `scenes/zones/dungeon/room_1.tscn`, `scenes/zones/dungeon/room_2.tscn` — Individual room scenes with `FloorLayer`, `WallLayer`, `FloorDecorNI`, `Entities`, `SpawnPoints/`, and `Doors/`.
 - `scripts/arena/door.gd` — `Area2D` door trigger emitting `player_entered_door(target_room_path, target_spawn_name)`.
@@ -13,6 +15,10 @@ Separates persistent game state (`Main`) from swappable world zones (`CurrentZon
 ```text
 Main (Node2D, scripts/arena/main.gd)
 ├── CurrentZone (Node2D)
+│   ├── Village (Node2D, scripts/arena/village.gd)
+│   │   ├── FloorLayer / WallLayer / FloorDecorNI (TileMapLayer)
+│   │   ├── SpawnPoints (Node2D) -> Default (Marker2D)
+│   │   └── Portals (Node2D) -> DungeonPortal (Area2D, scripts/arena/zone_portal.gd)
 │   └── Dungeon (Node2D, scripts/arena/dungeon.gd)
 │       └── CurrentRoom (Node2D)
 │           └── Room1 / Room2 (Node2D)
@@ -29,9 +35,15 @@ Main (Node2D, scripts/arena/main.gd)
 
 ## Exports & Signals
 - `main.gd`:
-  - `@export_file("*.tscn") var starting_zone_path = "res://scenes/zones/dungeon/dungeon.tscn"`
+  - `@export_file("*.tscn") var starting_zone_path = "res://scenes/zones/village/village.tscn"`
   - `@export var camera_follow_speed = 10.0`
   - Listens to `room_ready(floor_layer, spawn_position)` and `zone_exit_requested(target_zone_path)` on the active zone.
+- `village.gd`:
+  - Emits `room_ready(floor_layer, spawn_position)` on startup and `zone_exit_requested(target_zone_path)` when `DungeonPortal` triggers.
+- `zone_portal.gd`:
+  - `@export_file("*.tscn") var target_zone_path = ""`
+  - Configures `collision_layer = 0` and `collision_mask = 2` (`Player` layer) in `_ready()`.
+  - Emits `player_entered_portal(target_zone_path)` when a living `Player` (`body is PlayerScript`) enters.
 - `dungeon.gd`:
   - `@export_file("*.tscn") var starting_room_path = "res://scenes/zones/dungeon/room_1.tscn"`
   - Emits `room_ready(floor_layer, spawn_position)` after loading a room and wiring `Doors/*` signals.
