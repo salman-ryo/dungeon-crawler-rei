@@ -1,8 +1,6 @@
 [gd_scene format=4 uid="uid://bt4bprl12ilss"]
 
-[ext_resource type="Script" uid="uid://bhduuwjrql1o2" path="res://scripts/arena/arena.gd" id="1_req5c"]
 [ext_resource type="TileSet" uid="uid://du4jj42cglktk" path="res://assets/tilesets/new_tile_set.tres" id="2_j5qpw"]
-[ext_resource type="PackedScene" uid="uid://dasi65ux28vnr" path="res://scenes/player.tscn" id="3_8wosd"]
 [ext_resource type="PackedScene" uid="uid://cltpc2akhnt51" path="res://scenes/enemy.tscn" id="4_c4mss"]
 [ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://scenes/orc.tscn" id="5_mrhjr"]
 [ext_resource type="PackedScene" uid="uid://cpiphmbod6e48" path="res://scenes/dragon_boss.tscn" id="6_7au18"]
@@ -31,22 +29,13 @@
 [ext_resource type="PackedScene" path="res://scenes/enemies/slime/slime_honey.tscn" id="29_yults"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/stag_beetle/stag_beetle_amethyst.tscn" id="30_44epu"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/stag_beetle/stag_beetle_emerald.tscn" id="31_0i0xo"]
+[ext_resource type="Script" uid="uid://dkrajuti4751a" path="res://scripts/arena/door.gd" id="31_fnwnu"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/stag_beetle/stag_beetle_verdigris.tscn" id="32_asph8"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_hp_bg"]
-bg_color = Color(0.12, 0.1, 0.16, 0.9)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0, 0, 0, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_hp_fill"]
-bg_color = Color(0.24, 0.82, 0.42, 1)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m0tkw"]
 
 [node name="Room1" type="Node2D" unique_id=403606686]
 y_sort_enabled = true
-script = ExtResource("1_req5c")
 
 [node name="FloorLayer" type="TileMapLayer" parent="." unique_id=907258174]
 z_index = -10
@@ -54,7 +43,7 @@ tile_map_data = PackedByteArray("AAAAAAAAAAAGAAAAAAAdAAAAAAAJAAEAAAABAAAAAAAHAAA
 tile_set = ExtResource("2_j5qpw")
 
 [node name="WallLayer" type="TileMapLayer" parent="." unique_id=477824220]
-tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAABAAAAAAABAAAAAAAAAAEAAAAAAAEAAAAAAAIAAAAAAAIAAAAAAAMAAAAAAAMAAAAAAAQAAAAAAAEAAAAAAAUAAAAAAAIAAAAAAAYAAAAAAAMAAAAAAAcAAAAAAAEAAAAAAAgAAAAAAAIAAAAAAAkAAAAAAAMAAAAAAAoAAAAAAAEAAAAAAAsAAAAAAAIAAAAAAAwAAAAAAAMAAAAAAA0AAAAAAAEAAAAAAA4AAAAAAAIAAAAAAA8AAAAAAAMAAAAAABAAAAAAAAQAAAABABAAAAABAAQAAAACABAAAAACAAQAAAADABAAAAADAAQAAAAEABAAAAAEAAQAAAAFABAAAAABAAQAAAAGABAAAAACAAQAAAAHABAAAAADAAQAAAAIABAAAAAEAAQAAAAJABAAAAABAAQAAAAKABAAAAACAAQAAAALABAAAAADAAQAAAAMABAAAAAEAAQAAAANABAAAAABAAQAAAAOABAAAAACAAQAAAAPABAAAAADAAQAAAAQABAAAAAEAAQAAAARABAAAAABAAQAAAASABAAAAACAAQAAAATABAAAAADAAQAAAAUABAAAAAEAAQAAAAVABAAAAABAAQAAAAWABAAAAACAAQAAAAXABAAAAADAAQAAAAYABAAAAAEAAQAAAAZABAAAAABAAQAAAAaABAAAAACAAQAAAAbABAAAAADAAQAAAAcABAAAAAEAAQAAAAdABAAAAAFAAQAAAAdAA0AAAAFAAEAAAAdAA4AAAAFAAIAAAAdAA8AAAAFAAMAAAAdAAoAAAAFAAEAAAAdAAsAAAAFAAIAAAAdAAwAAAAFAAMAAAAdAAcAAAAFAAEAAAAdAAgAAAAFAAIAAAAdAAkAAAAFAAMAAAAdAAQAAAAFAAEAAAAdAAUAAAAFAAIAAAAdAAYAAAAFAAMAAAAdAAEAAAAFAAEAAAAdAAIAAAAFAAIAAAAdAAMAAAAFAAMAAAAdAAAAAAAFAAAAAAACAAAAAAABAAAAAAADAAAAAAACAAAAAAAEAAAAAAADAAAAAAAFAAAAAAAEAAAAAAAGAAAAAAABAAAAAAAHAAAAAAACAAAAAAAIAAAAAAADAAAAAAAJAAAAAAAEAAAAAAAKAAAAAAABAAAAAAALAAAAAAACAAAAAAAMAAAAAAADAAAAAAANAAAAAAAEAAAAAAAOAAAAAAABAAAAAAAPAAAAAAACAAAAAAAQAAAAAAADAAAAAAARAAAAAAAEAAAAAAASAAAAAAABAAAAAAATAAAAAAACAAAAAAAUAAAAAAADAAAAAAAVAAAAAAAEAAAAAAAWAAAAAAABAAAAAAAXAAAAAAACAAAAAAAYAAAAAAADAAAAAAAZAAAAAAABAAAAAAAcAAAAAAAEAAAAAAA=")
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAABAAAAAAABAAAAAAAAAAEAAAAAAAEAAAAAAAQAAAAAAAEAAAAAAAUAAAAAAAIAAAAAAAYAAAAAAAMAAAAAAAcAAAAAAAEAAAAAAAgAAAAAAAIAAAAAAAkAAAAAAAMAAAAAAAoAAAAAAAEAAAAAAAsAAAAAAAIAAAAAAAwAAAAAAAMAAAAAAA0AAAAAAAEAAAAAAA4AAAAAAAIAAAAAAA8AAAAAAAMAAAAAABAAAAAAAAQAAAABABAAAAABAAQAAAACABAAAAACAAQAAAADABAAAAADAAQAAAAEABAAAAAEAAQAAAAFABAAAAABAAQAAAAGABAAAAACAAQAAAAHABAAAAADAAQAAAAIABAAAAAEAAQAAAAJABAAAAABAAQAAAAKABAAAAACAAQAAAALABAAAAADAAQAAAAMABAAAAAEAAQAAAANABAAAAABAAQAAAAOABAAAAACAAQAAAAPABAAAAADAAQAAAAQABAAAAAEAAQAAAARABAAAAABAAQAAAASABAAAAACAAQAAAATABAAAAADAAQAAAAUABAAAAAEAAQAAAAVABAAAAABAAQAAAAWABAAAAACAAQAAAAXABAAAAADAAQAAAAYABAAAAAEAAQAAAAZABAAAAABAAQAAAAaABAAAAACAAQAAAAbABAAAAADAAQAAAAcABAAAAAEAAQAAAAdABAAAAAFAAQAAAAdAA0AAAAFAAEAAAAdAA4AAAAFAAIAAAAdAA8AAAAFAAMAAAAdAAoAAAAFAAEAAAAdAAsAAAAFAAIAAAAdAAwAAAAFAAMAAAAdAAcAAAAFAAEAAAAdAAgAAAAFAAIAAAAdAAkAAAAFAAMAAAAdAAQAAAAFAAEAAAAdAAUAAAAFAAIAAAAdAAYAAAAFAAMAAAAdAAEAAAAFAAEAAAAdAAIAAAAFAAIAAAAdAAMAAAAFAAMAAAAdAAAAAAAFAAAAAAACAAAAAAABAAAAAAADAAAAAAACAAAAAAAEAAAAAAADAAAAAAAFAAAAAAAEAAAAAAAGAAAAAAABAAAAAAAHAAAAAAACAAAAAAAIAAAAAAADAAAAAAAJAAAAAAAEAAAAAAAKAAAAAAABAAAAAAALAAAAAAACAAAAAAAMAAAAAAADAAAAAAANAAAAAAAEAAAAAAAOAAAAAAABAAAAAAAPAAAAAAACAAAAAAAQAAAAAAADAAAAAAARAAAAAAAEAAAAAAASAAAAAAABAAAAAAATAAAAAAACAAAAAAAUAAAAAAADAAAAAAAVAAAAAAAEAAAAAAAWAAAAAAABAAAAAAAXAAAAAAACAAAAAAAYAAAAAAADAAAAAAAZAAAAAAABAAAAAAAcAAAAAAAEAAAAAAA=")
 tile_set = ExtResource("2_j5qpw")
 
 [node name="FloorDecorNI" type="TileMapLayer" parent="." unique_id=858545189]
@@ -62,11 +51,7 @@ tile_map_data = PackedByteArray("AAABAAEAAAAEAAYAAAAcAAEAAAAFAAYAAAABAA8AAAAHAAc
 tile_set = ExtResource("2_j5qpw")
 
 [node name="Entities" type="Node2D" parent="." unique_id=1498203411]
-visible = false
 y_sort_enabled = true
-
-[node name="Player" parent="Entities" unique_id=1528099048 instance=ExtResource("3_8wosd")]
-position = Vector2(240, 135)
 
 [node name="Enemy1" parent="Entities" unique_id=1306597056 instance=ExtResource("4_c4mss")]
 position = Vector2(110, 85)
@@ -170,54 +155,19 @@ position = Vector2(432, 140)
 [node name="StagBeetleVerdigris" parent="Entities/MonsterShowcase" unique_id=1769891009 instance=ExtResource("32_asph8")]
 position = Vector2(432, 184)
 
-[node name="Camera2D" type="Camera2D" parent="." unique_id=884014406]
-position = Vector2(240, 135)
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=1312835155]
 
-[node name="UI" type="CanvasLayer" parent="." unique_id=1999980619]
-visible = false
+[node name="Default" type="Marker2D" parent="SpawnPoints" unique_id=1503624436]
+position = Vector2(232, 190)
 
-[node name="PlayerHPBar" type="ProgressBar" parent="UI" unique_id=565274935]
-offset_left = 10.0
-offset_top = 10.0
-offset_right = 94.0
-offset_bottom = 20.0
-mouse_filter = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_player_hp_bg")
-theme_override_styles/fill = SubResource("StyleBoxFlat_player_hp_fill")
-max_value = 5.0
-step = 1.0
-value = 5.0
-show_percentage = false
+[node name="Doors" type="Node2D" parent="." unique_id=1597529696]
 
-[node name="PlayerHPLabel" type="Label" parent="UI" unique_id=1158925416]
-offset_left = 10.0
-offset_top = 21.0
-offset_right = 94.0
-offset_bottom = 35.0
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 10
-text = "HP 5/5"
+[node name="ExitDoor" type="Area2D" parent="Doors" unique_id=1635588212]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("31_fnwnu")
+target_room_path = "res://scenes/zones/dungeon/room_2.tscn"
 
-[node name="WinLabel" type="Label" parent="UI" unique_id=760667950]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_colors/font_color = Color(1, 0.92, 0.35, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 24
-text = "You win!"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="RetryButton" type="Button" parent="UI" unique_id=278706343]
-offset_left = 200.0
-offset_top = 158.0
-offset_right = 280.0
-offset_bottom = 180.0
-theme_override_font_sizes/font_size = 12
-text = "Retry"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Doors/ExitDoor" unique_id=1216178933]
+position = Vector2(16, 47)
+shape = SubResource("RectangleShape2D_m0tkw")

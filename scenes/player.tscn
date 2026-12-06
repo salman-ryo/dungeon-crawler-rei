@@ -202,6 +202,7 @@ animations = [{
 }]
 
 [node name="Player" type="CharacterBody2D" unique_id=2102723987]
+collision_layer = 3
 script = ExtResource("1_player")
 
 [node name="CharacterSprite" type="AnimatedSprite2D" parent="." unique_id=601302584]

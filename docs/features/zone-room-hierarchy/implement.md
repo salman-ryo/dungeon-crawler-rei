@@ -1,0 +1,47 @@
+# Zone & Room Hierarchy Specification
+
+## Purpose
+Separates persistent game state (`Main`) from swappable world zones (`CurrentZone`, e.g., `Dungeon` or future `Village`) and swappable dungeon rooms (`CurrentRoom`, e.g., `Room1`, `Room2`).
+
+## Key Files
+- `scenes/main.tscn` & `scripts/arena/main.gd` — Persistent top-level scene holding `CurrentZone`, `Player`, `Camera2D`, and `UI`.
+- `scenes/zones/dungeon/dungeon.tscn` & `scripts/arena/dungeon.gd` — Dungeon zone runner holding `CurrentRoom`.
+- `scenes/zones/dungeon/room_1.tscn`, `scenes/zones/dungeon/room_2.tscn` — Individual room scenes with `FloorLayer`, `WallLayer`, `FloorDecorNI`, `Entities`, `SpawnPoints/`, and `Doors/`.
+- `scripts/arena/door.gd` — `Area2D` door trigger emitting `player_entered_door(target_room_path, target_spawn_name)`.
+
+## Node Hierarchy
+```text
+Main (Node2D, scripts/arena/main.gd)
+├── CurrentZone (Node2D)
+│   └── Dungeon (Node2D, scripts/arena/dungeon.gd)
+│       └── CurrentRoom (Node2D)
+│           └── Room1 / Room2 (Node2D)
+│               ├── FloorLayer (TileMapLayer)
+│               ├── WallLayer (TileMapLayer)
+│               ├── FloorDecorNI (TileMapLayer)
+│               ├── Entities (Node2D)
+│               ├── SpawnPoints (Node2D) -> Default (Marker2D)
+│               └── Doors (Node2D) -> ExitDoor (Area2D, scripts/arena/door.gd)
+├── Player (CharacterBody2D)
+├── Camera2D
+└── UI (CanvasLayer)
+```
+
+## Exports & Signals
+- `main.gd`:
+  - `@export_file("*.tscn") var starting_zone_path = "res://scenes/zones/dungeon/dungeon.tscn"`
+  - `@export var camera_follow_speed = 10.0`
+  - Listens to `room_ready(floor_layer, spawn_position)` and `zone_exit_requested(target_zone_path)` on the active zone.
+- `dungeon.gd`:
+  - `@export_file("*.tscn") var starting_room_path = "res://scenes/zones/dungeon/room_1.tscn"`
+  - Emits `room_ready(floor_layer, spawn_position)` after loading a room and wiring `Doors/*` signals.
+- `door.gd`:
+  - `@export_file("*.tscn") var target_room_path = ""`
+  - `@export var target_spawn_name = "Default"`
+  - Configures `collision_layer = 0` and `collision_mask = 2` (`Player` layer) in `_ready()`.
+  - Emits `player_entered_door(target_room_path, target_spawn_name)` when a living `Player` (`body is PlayerScript`) enters.
+
+## Required Behavior
+- `Main` loads `starting_zone_path` into `CurrentZone`, connects `Player` health/death signals to `UI`, and smoothly follows `Player` with `Camera2D`.
+- When a zone emits `room_ready`, `Main` moves `Player` and `Camera2D` to `spawn_position`, resets `player.velocity`, calls `force_update_transform()` and `reset_physics_interpolation()` on `Player` (and `reset_physics_interpolation()` on `Camera2D`), clamps `Camera2D` limits to `floor_layer.get_used_rect()`, and connects `defeated` on enemies in the `"enemies"` group.
+- When `Door` triggers, `Dungeon` keeps `_is_transitioning = true`, disables (`visible = false`, `PROCESS_MODE_DISABLED`) and detaches the old room from `CurrentRoom` while keeping it cached in `_room_instances[room_path]` (freeing any detached cached rooms in `_exit_tree()`), reuses the cached room or instantiates the target room into `CurrentRoom` with door `monitoring = false`, resolves `SpawnPoints/<spawn_name>` (falling back to `SpawnPoints/Default`), emits `room_ready`, waits two `physics_frame`s for `PhysicsServer2D` to flush the player's teleported transform, and then re-enables door `monitoring` and clears `_is_transitioning`.

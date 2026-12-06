@@ -2,9 +2,9 @@
 
 ## Current Project State
 - **Engine:** Godot `4.7.2.stable.official.ed1daf0bf` (Forward Mobile / D3D12)
-- **Main Scene:** `res://scenes/arena.tscn`
-- **Resolution:** `480x270` (`viewport` stretch mode, `keep` aspect, `Nearest` texture filter, 2D pixel snapping enabled)
-- **Status:** Playable prototype with player movement/dash/melee, chase enemies, mini boss, and bounded arena.
+- **Main Scene:** `res://scenes/main.tscn` (`uid://2ffjwyjxp70o`)
+- **Resolution:** `639x270` (`viewport` stretch mode, `Nearest` texture filter, 2D pixel snapping enabled)
+- **Status:** Playable prototype with persistent `Main` (`Player`, `Camera2D`, `UI`, `CurrentZone`), `Dungeon` zone runner (`CurrentRoom`), room doors (`Room1` ↔ `Room2`), combat enemies, and monster showcase.
 
 ## Implemented Features
 | Feature | Spec | Key Files | Status |
@@ -16,6 +16,7 @@
 | Mini Boss | [implement.md](features/mini-boss/implement.md) | `scenes/orc.tscn`, `scripts/enemy/` | Done |
 | Monster Pack Enemies | [implement.md](features/monster-pack-enemies/implement.md) | `scenes/enemies/`, `data/enemies/sprite_frames/`, `assets/spritesheets/characters/enemies/frames/` | Done |
 | Arena | [implement.md](features/arena/implement.md) | `scenes/arena.tscn`, `scripts/arena/arena.gd` | Done |
+| Zone & Room Hierarchy | [implement.md](features/zone-room-hierarchy/implement.md) | `scenes/main.tscn`, `scripts/arena/main.gd`, `scenes/zones/dungeon/`, `scripts/arena/dungeon.gd`, `scripts/arena/door.gd` | Done |
 
 ## Change & Decision Log
 - **2026-11-30 — Project & Core Directories:** Configured `project.godot` for `480x270` pixel-art rendering, added `move_up`, `move_down`, `move_left`, `move_right`, `attack`, and `dash` input actions, and created `scenes/`, `scripts/`, `assets/`, and `data/`.
@@ -59,3 +60,6 @@
 - **2026-12-03 — Removed Enemy Windup Color Tint:** Removed the orange/red `modulate` tint during `AttackState.WINDUP` in `scripts/enemy/enemy.gd` and `scripts/enemy/enemy_animator.gd` so red shading is reserved for the hurt state.
 - **2026-12-05 — Monster Pack Import & Inherited Enemy Architecture:** Copied 25 monster frame folders (2,600 64×64 PNGs) into `assets/spritesheets/characters/enemies/frames/`, generated 25 `SpriteFrames` `.tres` resources in `data/enemies/sprite_frames/`, updated `scripts/enemy/enemy_animator.gd` for full 4-way directional animations (`idle_*`, `walk_*`, `attack_*`, `hurt_*`, `death_*`) plus `animation_finished` death cleanup, and created `scenes/enemies/monster_base.tscn` with 25 lightweight inherited enemy scenes organized by family under `scenes/enemies/`.
 - **2026-12-05 — Arena Monster Showcase:** Removed the default `animation = &"idle_down"` override from `scenes/enemies/monster_base.tscn` (so `AnimatedSprite2D` waits for inherited `sprite_frames` before `enemy_animator.gd` plays `idle_down`), and placed all 25 monster scenes inside a single removable `Entities/MonsterShowcase` (`Node2D`, `y_sort_enabled = true`) container in `scenes/arena.tscn`.
+- **2026-12-06 — Zone & Room Hierarchy Fixes:** Fixed broken zone/room scene paths in `scripts/arena/main.gd` (`res://scenes/zones/dungeon/dungeon.tscn`) and `scripts/arena/dungeon.gd` (`res://scenes/zones/dungeon/room_1.tscn`), removed old zone/room children immediately before `queue_free()` so stale enemies do not linger in groups during transitions, connected zone signals before `add_child()`, added double-transition and dead-player guards on `door.gd`/`dungeon.gd`, and wired `ExitDoor` `target_room_path` between `room_1.tscn` and `room_2.tscn`.
+- **2026-12-06 — Door Bounce-Back Fix:** Fixed an issue where entering `ExitDoor` in `Room1` immediately bounced the player back from `Room2` to `Room1` on the next physics frame (because `Room2/Doors/ExitDoor` is at the same `(16, 47)` coordinates and entered the tree with `monitoring = true` while `Player`'s physics body was still there). Updated `scripts/arena/dungeon.gd` (`load_room`) to keep `_is_transitioning = true` and disable `monitoring` on newly loaded doors until two `physics_frame`s after `room_ready` moves the player, and updated `scripts/arena/main.gd` (`_on_room_ready`) to zero `player.velocity` and call `force_update_transform()` / `reset_physics_interpolation()`.
+- **2026-12-06 — Door Physics Layer Filtering & Persistent Room Cache:** Named 2D physics layers in `project.godot` (`1 = World`, `2 = Player`), set `Player` `collision_layer = 3` (Layers 1 + 2) in `scenes/player.tscn`, and configured `door.gd` + `ExitDoor` instances (`room_1.tscn`, `room_2.tscn`) to `collision_layer = 0`, `collision_mask = 2` with a `body is PlayerScript` type check so enemies/walls never trigger door overlap checks. Updated `scripts/arena/dungeon.gd` to cache visited rooms in `_room_instances` (detaching inactive rooms with `visible = false` and `PROCESS_MODE_DISABLED` instead of `queue_free()`, and freeing detached cached rooms in `_exit_tree()`) so revisiting rooms is instant and preserves defeated enemies/room state.
