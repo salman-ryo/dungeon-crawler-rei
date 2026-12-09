@@ -1,10 +1,11 @@
 extends Node2D
 
 signal room_ready(floor_layer: TileMapLayer, spawn_position: Vector2)
+signal zone_exit_requested(target_zone_path: String)
 
 @onready var room_container: Node2D = $CurrentRoom
 
-@export_file("*.tscn") var starting_room_path: String = "res://scenes/zones/dungeon/room_1.tscn"
+@export_file("*.tscn") var starting_room_path: String = "res://scenes/zones/dungeon/room_2.tscn"
 
 var _current_room: Node2D = null
 var _current_room_path: String = ""
@@ -64,6 +65,17 @@ func load_room(room_path: String, spawn_name: String) -> void:
 					door_area.connect("player_entered_door", _on_door_entered)
 				room_doors.append(door_area)
 
+	var room_portals: Array[Area2D] = []
+	var portals_node: Node = _current_room.get_node_or_null("Portals")
+	if portals_node != null:
+		for portal in portals_node.get_children():
+			if portal is Area2D and portal.has_signal("player_entered_portal"):
+				var portal_area: Area2D = portal as Area2D
+				portal_area.monitoring = false
+				if not portal_area.is_connected("player_entered_portal", _on_portal_entered):
+					portal_area.connect("player_entered_portal", _on_portal_entered)
+				room_portals.append(portal_area)
+
 	room_container.add_child(_current_room)
 
 	var spawn_pos: Vector2 = Vector2.ZERO
@@ -93,6 +105,9 @@ func load_room(room_path: String, spawn_name: String) -> void:
 	for door_area in room_doors:
 		if is_instance_valid(door_area):
 			door_area.monitoring = true
+	for portal_area in room_portals:
+		if is_instance_valid(portal_area):
+			portal_area.monitoring = true
 	_is_transitioning = false
 
 
@@ -101,3 +116,10 @@ func _on_door_entered(target_room_path: String, target_spawn_name: String) -> vo
 		return
 	_is_transitioning = true
 	call_deferred("load_room", target_room_path, target_spawn_name)
+
+
+func _on_portal_entered(target_zone_path: String) -> void:
+	if _is_transitioning:
+		return
+	_is_transitioning = true
+	zone_exit_requested.emit(target_zone_path)

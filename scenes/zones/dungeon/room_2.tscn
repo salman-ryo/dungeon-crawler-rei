@@ -2,8 +2,12 @@
 
 [ext_resource type="TileSet" uid="uid://du4jj42cglktk" path="res://assets/tilesets/new_tile_set.tres" id="1_wpcua"]
 [ext_resource type="Script" uid="uid://dkrajuti4751a" path="res://scripts/arena/door.gd" id="2_3hcwi"]
+[ext_resource type="Script" uid="uid://o0nau64x81fb" path="res://scripts/arena/zone_portal.gd" id="3_portal"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_m0tkw"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_portal"]
+size = Vector2(24, 24)
 
 [node name="Room2" type="Node2D" unique_id=403606686]
 y_sort_enabled = true
@@ -37,3 +41,34 @@ target_room_path = "res://scenes/zones/dungeon/room_1.tscn"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Doors/ExitDoor" unique_id=1216178933]
 position = Vector2(16, 47)
 shape = SubResource("RectangleShape2D_m0tkw")
+
+[node name="Portals" type="Node2D" parent="." unique_id=1800000001]
+
+[node name="VillagePortal" type="Area2D" parent="Portals" unique_id=1800000002]
+position = Vector2(232, 232)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_portal")
+target_zone_path = "res://scenes/zones/village/village.tscn"
+
+[node name="PortalVisual" type="ColorRect" parent="Portals/VillagePortal" unique_id=1800000003]
+offset_left = -12.0
+offset_top = -12.0
+offset_right = 12.0
+offset_bottom = 12.0
+color = Color(0.28, 0.72, 0.98, 0.85)
+
+[node name="PortalLabel" type="Label" parent="Portals/VillagePortal" unique_id=1800000004]
+offset_left = -32.0
+offset_top = -28.0
+offset_right = 32.0
+offset_bottom = -14.0
+theme_override_colors/font_color = Color(0.75, 0.94, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 10
+text = "Village"
+horizontal_alignment = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Portals/VillagePortal" unique_id=1800000005]
+shape = SubResource("RectangleShape2D_portal")

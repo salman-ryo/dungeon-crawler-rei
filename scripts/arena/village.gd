@@ -3,7 +3,7 @@ extends Node2D
 signal room_ready(floor_layer: TileMapLayer, spawn_position: Vector2)
 signal zone_exit_requested(target_zone_path: String)
 
-@onready var floor_layer: TileMapLayer = $FloorLayer
+@onready var floor_layer: TileMapLayer = $FloorBg
 @onready var spawn_marker: Marker2D = $SpawnPoints/Default
 
 var _is_transitioning: bool = false
