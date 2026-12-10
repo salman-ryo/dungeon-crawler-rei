@@ -17,7 +17,7 @@ Main (Node2D, scripts/arena/main.gd)
 ├── CurrentZone (Node2D)
 │   ├── Village (Node2D, scripts/arena/village.gd)
 │   │   ├── FloorBg / FloorLayer / WallLayer / FloorDecorNI (TileMapLayer)
-│   │   ├── SpawnPoints (Node2D) -> Default (Marker2D)
+│   │   ├── SpawnPoints (Node2D) -> Default (Marker2D), DungeonExit (Marker2D)
 │   │   ├── Portals (Node2D) -> DungeonPortal (Area2D, scripts/arena/zone_portal.gd)
 │   │   └── Buildings (Node2D, y_sort_enabled = true) -> StaticBody2D buildings (Sprite2D + base CollisionShape2D)
 │   └── Dungeon (Node2D, scripts/arena/dungeon.gd)
@@ -38,16 +38,18 @@ Main (Node2D, scripts/arena/main.gd)
 - `main.gd`:
   - `@export_file("*.tscn") var starting_zone_path = "res://scenes/zones/village/village.tscn"`
   - `@export var camera_follow_speed = 10.0`
-  - Listens to `room_ready(floor_layer, spawn_position)` and `zone_exit_requested(target_zone_path)` on the active zone.
+  - `load_zone(zone_path, spawn_name = "Default")` passes `spawn_name` via `set_spawn_name(spawn_name)` before `add_child()`.
+  - Listens to `room_ready(floor_layer, spawn_position)` and `zone_exit_requested(target_zone_path, target_spawn_name)` on the active zone.
 - `village.gd`:
-  - Emits `room_ready(floor_layer, spawn_position)` using `$FloorBg` bounds so `Main/Camera2D` follows `Player` across the full village, and emits `zone_exit_requested(target_zone_path)` when `DungeonPortal` triggers.
+  - Resolves `SpawnPoints/<spawn_name>` (falling back to `SpawnPoints/Default`) and emits `room_ready(floor_layer, spawn_position)` using `$FloorBg` bounds so `Main/Camera2D` follows `Player` across the full village, and emits `zone_exit_requested(target_zone_path, target_spawn_name)` when `DungeonPortal` triggers.
 - `zone_portal.gd`:
   - `@export_file("*.tscn") var target_zone_path = ""`
+  - `@export var target_spawn_name = "Default"`
   - Configures `collision_layer = 0` and `collision_mask = 2` (`Player` layer) in `_ready()`.
-  - Emits `player_entered_portal(target_zone_path)` when a living `Player` (`body is PlayerScript`) enters.
+  - Emits `player_entered_portal(target_zone_path, target_spawn_name)` when a living `Player` (`body is PlayerScript`) enters.
 - `dungeon.gd`:
   - `@export_file("*.tscn") var starting_room_path = "res://scenes/zones/dungeon/room_2.tscn"`
-  - Emits `room_ready(floor_layer, spawn_position)` after loading a room and wiring `Doors/*` and `Portals/*` signals, and emits `zone_exit_requested(target_zone_path)` when a `ZonePortal` (such as `Room2/Portals/VillagePortal`) triggers.
+  - Emits `room_ready(floor_layer, spawn_position)` after loading a room and wiring `Doors/*` and `Portals/*` signals, and emits `zone_exit_requested(target_zone_path, target_spawn_name)` when a `ZonePortal` (such as `Room2/Portals/VillagePortal` with `target_spawn_name = "DungeonExit"`) triggers.
 - `door.gd`:
   - `@export_file("*.tscn") var target_room_path = ""`
   - `@export var target_spawn_name = "Default"`

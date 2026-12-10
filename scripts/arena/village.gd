@@ -1,12 +1,16 @@
 extends Node2D
 
 signal room_ready(floor_layer: TileMapLayer, spawn_position: Vector2)
-signal zone_exit_requested(target_zone_path: String)
+signal zone_exit_requested(target_zone_path: String, target_spawn_name: String)
 
 @onready var floor_layer: TileMapLayer = $FloorBg
-@onready var spawn_marker: Marker2D = $SpawnPoints/Default
 
+var _spawn_name: String = "Default"
 var _is_transitioning: bool = false
+
+
+func set_spawn_name(spawn_name: String) -> void:
+	_spawn_name = spawn_name if not spawn_name.is_empty() else "Default"
 
 
 func _ready() -> void:
@@ -27,8 +31,11 @@ func _activate_village() -> void:
 					portal_area.connect("player_entered_portal", _on_portal_entered)
 				portals.append(portal_area)
 
+	var spawn_marker: Marker2D = get_node_or_null("SpawnPoints/" + _spawn_name) as Marker2D
+	if not is_instance_valid(spawn_marker) and _spawn_name != "Default":
+		spawn_marker = get_node_or_null("SpawnPoints/Default") as Marker2D
 	var spawn_pos: Vector2 = spawn_marker.global_position if is_instance_valid(spawn_marker) else Vector2.ZERO
-	print("Village: ready, spawn=%s" % [spawn_pos])
+	print("Village: ready, spawn=%s (%s)" % [spawn_pos, _spawn_name])
 	room_ready.emit(floor_layer, spawn_pos)
 
 	var tree: SceneTree = get_tree()
@@ -47,8 +54,8 @@ func _activate_village() -> void:
 	_is_transitioning = false
 
 
-func _on_portal_entered(target_zone_path: String) -> void:
+func _on_portal_entered(target_zone_path: String, target_spawn_name: String) -> void:
 	if _is_transitioning:
 		return
 	_is_transitioning = true
-	zone_exit_requested.emit(target_zone_path)
+	zone_exit_requested.emit(target_zone_path, target_spawn_name)

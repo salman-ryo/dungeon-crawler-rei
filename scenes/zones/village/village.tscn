@@ -13,7 +13,7 @@
 [ext_resource type="Texture2D" uid="uid://c53xwgeibal87" path="res://assets/sprites/village/buildings/spr_old_building_7.png" id="10_bldg7"]
 [ext_resource type="Texture2D" uid="uid://cs6x1bcu2gy77" path="res://assets/sprites/village/buildings/housefix1-export.png" id="10_gnjy4"]
 [ext_resource type="Texture2D" uid="uid://chnhxj74mium8" path="res://assets/sprites/village/decor/cat_god32OA-export.png" id="11_6137n"]
-[ext_resource type="Script" uid="uid://c8w6aashlsbeo" path="res://scripts/components/portal_swirl.gd" id="12_swirl"]
+[ext_resource type="Script" path="res://scripts/components/portal_swirl.gd" id="12_swirl"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_portal"]
 size = Vector2(24, 24)
@@ -57,6 +57,9 @@ tile_set = ExtResource("2_tileset")
 
 [node name="Default" type="Marker2D" parent="SpawnPoints" unique_id=972640508]
 position = Vector2(232, 190)
+
+[node name="DungeonExit" type="Marker2D" parent="SpawnPoints" unique_id=1842900001]
+position = Vector2(1464, 108)
 
 [node name="VillageDungeonEntrance" type="Marker2D" parent="SpawnPoints" unique_id=1564682217]
 position = Vector2(232, 190)

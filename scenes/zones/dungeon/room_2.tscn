@@ -50,6 +50,7 @@ collision_layer = 0
 collision_mask = 2
 script = ExtResource("3_portal")
 target_zone_path = "res://scenes/zones/village/village.tscn"
+target_spawn_name = "DungeonExit"
 
 [node name="PortalVisual" type="ColorRect" parent="Portals/VillagePortal" unique_id=1800000003]
 offset_left = -12.0

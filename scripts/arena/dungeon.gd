@@ -1,20 +1,25 @@
 extends Node2D
 
 signal room_ready(floor_layer: TileMapLayer, spawn_position: Vector2)
-signal zone_exit_requested(target_zone_path: String)
+signal zone_exit_requested(target_zone_path: String, target_spawn_name: String)
 
 @onready var room_container: Node2D = $CurrentRoom
 
 @export_file("*.tscn") var starting_room_path: String = "res://scenes/zones/dungeon/room_2.tscn"
 
+var _starting_spawn_name: String = "Default"
 var _current_room: Node2D = null
 var _current_room_path: String = ""
 var _room_instances: Dictionary = {}
 var _is_transitioning: bool = false
 
 
+func set_spawn_name(spawn_name: String) -> void:
+	_starting_spawn_name = spawn_name if not spawn_name.is_empty() else "Default"
+
+
 func _ready() -> void:
-	call_deferred("load_room", starting_room_path, "Default")
+	call_deferred("load_room", starting_room_path, _starting_spawn_name)
 
 
 func _exit_tree() -> void:
@@ -118,8 +123,8 @@ func _on_door_entered(target_room_path: String, target_spawn_name: String) -> vo
 	call_deferred("load_room", target_room_path, target_spawn_name)
 
 
-func _on_portal_entered(target_zone_path: String) -> void:
+func _on_portal_entered(target_zone_path: String, target_spawn_name: String) -> void:
 	if _is_transitioning:
 		return
 	_is_transitioning = true
-	zone_exit_requested.emit(target_zone_path)
+	zone_exit_requested.emit(target_zone_path, target_spawn_name)

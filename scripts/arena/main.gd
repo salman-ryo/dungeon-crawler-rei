@@ -38,7 +38,7 @@ func _process(delta: float) -> void:
 		camera.global_position = camera.global_position.lerp(player.global_position, weight)
 
 
-func load_zone(zone_path: String) -> void:
+func load_zone(zone_path: String, spawn_name: String = "Default") -> void:
 	if is_instance_valid(_current_zone):
 		if _current_zone.get_parent() == zone_container:
 			zone_container.remove_child(_current_zone)
@@ -55,6 +55,9 @@ func load_zone(zone_path: String) -> void:
 		push_error("Zone root is not a Node2D: " + zone_path)
 		return
 
+	if _current_zone.has_method("set_spawn_name"):
+		_current_zone.set_spawn_name(spawn_name)
+
 	if _current_zone.has_signal("room_ready"):
 		_current_zone.connect("room_ready", _on_room_ready)
 	if _current_zone.has_signal("zone_exit_requested"):
@@ -63,8 +66,8 @@ func load_zone(zone_path: String) -> void:
 	zone_container.add_child(_current_zone)
 
 
-func _on_zone_exit_requested(target_zone_path: String) -> void:
-	call_deferred("load_zone", target_zone_path)
+func _on_zone_exit_requested(target_zone_path: String, target_spawn_name: String = "Default") -> void:
+	call_deferred("load_zone", target_zone_path, target_spawn_name)
 
 
 func _on_room_ready(floor_layer: TileMapLayer, spawn_position: Vector2) -> void:
