@@ -258,3 +258,4 @@ stream = ExtResource("8_swing_sfx")
 
 [node name="HitSfx" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("9_hit_sfx")
+volume_db = -18.0
