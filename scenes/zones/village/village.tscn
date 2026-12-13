@@ -213,24 +213,23 @@ position = Vector2(0, -17)
 shape = SubResource("RectangleShape2D_building_wide")
 
 [node name="FixedHouse1" type="StaticBody2D" parent="Buildings" unique_id=2145072033]
-position = Vector2(283, 224)
+position = Vector2(583, 445)
 
 [node name="SpriteShadow" type="Sprite2D" parent="Buildings/FixedHouse1" unique_id=1541497439]
 modulate = Color(0, 0, 0, 0.41960785)
 z_index = -1
-position = Vector2(325.00003, 150.99998)
+position = Vector2(25, -70)
 rotation = 0.012217305
 scale = Vector2(0.8, 1)
 skew = 0.33684856
 texture = ExtResource("10_gnjy4")
 
 [node name="Sprite2D" type="Sprite2D" parent="Buildings/FixedHouse1" unique_id=1903796933]
-position = Vector2(300, 163)
+position = Vector2(0, -58)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("10_gnjy4")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Buildings/FixedHouse1" unique_id=1643921513]
-visible = false
 position = Vector2(0, -17)
 shape = SubResource("RectangleShape2D_building_wide")
 
