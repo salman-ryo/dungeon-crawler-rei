@@ -6,6 +6,7 @@ signal zone_exit_requested(target_zone_path: String, target_spawn_name: String)
 @onready var room_container: Node2D = $CurrentRoom
 
 @export_file("*.tscn") var starting_room_path: String = "res://scenes/zones/dungeon/room_2.tscn"
+@export var transition_grace_seconds: float = 0.35
 
 var _starting_spawn_name: String = "Default"
 var _current_room: Node2D = null
@@ -106,6 +107,10 @@ func load_room(room_path: String, spawn_name: String) -> void:
 	await tree.physics_frame
 	if not is_inside_tree() or _current_room != loaded_room:
 		return
+	if transition_grace_seconds > 0.0:
+		await tree.create_timer(transition_grace_seconds).timeout
+		if not is_inside_tree() or _current_room != loaded_room:
+			return
 
 	for door_area in room_doors:
 		if is_instance_valid(door_area):

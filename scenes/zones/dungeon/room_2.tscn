@@ -30,6 +30,9 @@ tile_set = ExtResource("1_wpcua")
 [node name="Default" type="Marker2D" parent="SpawnPoints" unique_id=1503624436]
 position = Vector2(232, 190)
 
+[node name="FromRoom1" type="Marker2D" parent="SpawnPoints" unique_id=1503624438]
+position = Vector2(58, 48)
+
 [node name="Doors" type="Node2D" parent="." unique_id=1597529696]
 
 [node name="ExitDoor" type="Area2D" parent="Doors" unique_id=1635588212]
@@ -37,6 +40,7 @@ collision_layer = 0
 collision_mask = 2
 script = ExtResource("2_3hcwi")
 target_room_path = "res://scenes/zones/dungeon/room_1.tscn"
+target_spawn_name = "FromRoom2"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Doors/ExitDoor" unique_id=1216178933]
 position = Vector2(16, 47)

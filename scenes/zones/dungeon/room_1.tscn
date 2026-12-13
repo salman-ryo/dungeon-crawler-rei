@@ -158,7 +158,10 @@ position = Vector2(432, 184)
 [node name="SpawnPoints" type="Node2D" parent="." unique_id=1312835155]
 
 [node name="Default" type="Marker2D" parent="SpawnPoints" unique_id=1503624436]
-position = Vector2(232, 190)
+position = Vector2(58, 48)
+
+[node name="FromRoom2" type="Marker2D" parent="SpawnPoints" unique_id=1503624437]
+position = Vector2(58, 48)
 
 [node name="Doors" type="Node2D" parent="." unique_id=1597529696]
 
@@ -167,6 +170,7 @@ collision_layer = 0
 collision_mask = 2
 script = ExtResource("31_fnwnu")
 target_room_path = "res://scenes/zones/dungeon/room_2.tscn"
+target_spawn_name = "FromRoom1"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Doors/ExitDoor" unique_id=1216178933]
 position = Vector2(16, 47)

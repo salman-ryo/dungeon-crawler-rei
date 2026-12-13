@@ -27,7 +27,7 @@ Main (Node2D, scripts/arena/main.gd)
 │               ├── WallLayer (TileMapLayer)
 │               ├── FloorDecorNI (TileMapLayer)
 │               ├── Entities (Node2D)
-│               ├── SpawnPoints (Node2D) -> Default (Marker2D)
+│               ├── SpawnPoints (Node2D) -> Default (Marker2D), FromRoom1 / FromRoom2 (Marker2D)
 │               └── Doors (Node2D) -> ExitDoor (Area2D, scripts/arena/door.gd)
 ├── Player (CharacterBody2D)
 ├── Camera2D
@@ -49,6 +49,7 @@ Main (Node2D, scripts/arena/main.gd)
   - Emits `player_entered_portal(target_zone_path, target_spawn_name)` when a living `Player` (`body is PlayerScript`) enters.
 - `dungeon.gd`:
   - `@export_file("*.tscn") var starting_room_path = "res://scenes/zones/dungeon/room_2.tscn"`
+  - `@export var transition_grace_seconds = 0.35` (waits 2 `physics_frame`s + grace delay before re-enabling door/portal `monitoring` to prevent instant enter/exit loops).
   - Emits `room_ready(floor_layer, spawn_position)` after loading a room and wiring `Doors/*` and `Portals/*` signals, and emits `zone_exit_requested(target_zone_path, target_spawn_name)` when a `ZonePortal` (such as `Room2/Portals/VillagePortal` with `target_spawn_name = "DungeonExit"`) triggers.
 - `door.gd`:
   - `@export_file("*.tscn") var target_room_path = ""`
