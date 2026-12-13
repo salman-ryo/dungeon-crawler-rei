@@ -14,7 +14,6 @@
 [ext_resource type="Texture2D" uid="uid://cs6x1bcu2gy77" path="res://assets/sprites/village/buildings/housefix1-export.png" id="10_gnjy4"]
 [ext_resource type="Texture2D" uid="uid://chnhxj74mium8" path="res://assets/sprites/village/decor/cat_god32OA-export.png" id="11_6137n"]
 [ext_resource type="Script" uid="uid://c8w6aashlsbeo" path="res://scripts/components/portal_swirl.gd" id="12_swirl"]
-[ext_resource type="AudioStream" uid="uid://cdpmcr6jlbcsm" path="res://assets/audio/music/village/village_peaceful1.ogg" id="13_village_music"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_portal"]
 size = Vector2(24, 24)
@@ -278,8 +277,3 @@ rotation = 0.2984513
 scale = Vector2(1, 0.9999998)
 skew = 0.61086524
 shape = SubResource("RectangleShape2D_statue")
-
-[node name="VillageMusic" type="AudioStreamPlayer" parent="." unique_id=2150000001]
-process_mode = 3
-stream = ExtResource("13_village_music")
-volume_db = -8.0

@@ -4,14 +4,9 @@ signal room_ready(floor_layer: TileMapLayer, spawn_position: Vector2)
 signal zone_exit_requested(target_zone_path: String, target_spawn_name: String)
 
 @onready var floor_layer: TileMapLayer = $FloorBg
-@onready var village_music: AudioStreamPlayer = get_node_or_null("VillageMusic") as AudioStreamPlayer
-
-@export var music_volume_db: float = -8.0
-@export var music_fade_in_seconds: float = 0.6
 
 var _spawn_name: String = "Default"
 var _is_transitioning: bool = false
-var _music_tween: Tween = null
 
 
 func set_spawn_name(spawn_name: String) -> void:
@@ -19,46 +14,12 @@ func set_spawn_name(spawn_name: String) -> void:
 
 
 func _ready() -> void:
-	_start_village_music()
+	AudioManager.play_music(&"village")
 	call_deferred("_activate_village")
 
 
 func _exit_tree() -> void:
-	if _music_tween != null and _music_tween.is_valid():
-		_music_tween.kill()
-	_music_tween = null
-	if is_instance_valid(village_music) and village_music.playing:
-		village_music.stop()
-
-
-func _start_village_music() -> void:
-	if not is_instance_valid(village_music) or village_music.stream == null:
-		return
-
-	if village_music.stream is AudioStreamOggVorbis:
-		(village_music.stream as AudioStreamOggVorbis).loop = true
-
-	if not village_music.finished.is_connected(_on_village_music_finished):
-		village_music.finished.connect(_on_village_music_finished)
-
-	if _music_tween != null and _music_tween.is_valid():
-		_music_tween.kill()
-
-	if music_fade_in_seconds > 0.0:
-		village_music.volume_db = -30.0
-		if not village_music.playing:
-			village_music.play()
-		_music_tween = create_tween()
-		_music_tween.tween_property(village_music, "volume_db", music_volume_db, music_fade_in_seconds)
-	else:
-		village_music.volume_db = music_volume_db
-		if not village_music.playing:
-			village_music.play()
-
-
-func _on_village_music_finished() -> void:
-	if is_inside_tree() and not _is_transitioning and is_instance_valid(village_music) and village_music.stream != null:
-		village_music.play()
+	AudioManager.stop_music(0.0)
 
 
 func _activate_village() -> void:
@@ -102,8 +63,5 @@ func _on_portal_entered(target_zone_path: String, target_spawn_name: String) -> 
 	if _is_transitioning:
 		return
 	_is_transitioning = true
-	if _music_tween != null and _music_tween.is_valid():
-		_music_tween.kill()
-	if is_instance_valid(village_music) and village_music.playing:
-		village_music.stop()
+	AudioManager.stop_music()
 	zone_exit_requested.emit(target_zone_path, target_spawn_name)

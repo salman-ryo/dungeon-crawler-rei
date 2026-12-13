@@ -38,8 +38,6 @@ signal died
 @onready var weapon_sprite: Sprite2D = $MeleePivot/Marker2D/WeaponSprite
 @onready var stats: StatsComponent = $StatsComponent
 @onready var equipment: PlayerEquipment = $PlayerEquipment
-@onready var swing_sfx: AudioStreamPlayer = $SwingSfx
-@onready var hit_sfx: AudioStreamPlayer = $HitSfx
 
 var facing_dir: Vector2 = Vector2.RIGHT
 var hp: int = 0
@@ -69,7 +67,7 @@ func _ready() -> void:
 	health_changed.emit(hp, get_max_hp())
 
 	_animator.setup(sprite, walk_anim_speed_scale, dash_anim_speed_scale)
-	_combat.setup(self, sprite, melee_pivot, melee_hitbox, melee_shape, melee_visual, weapon_marker, weapon_sprite, swing_sfx, hit_sfx)
+	_combat.setup(self, sprite, melee_pivot, melee_hitbox, melee_shape, melee_visual, weapon_marker, weapon_sprite)
 	if starting_weapon != null:
 		equip_item(starting_weapon)
 	_combat.sheathe(facing_dir)
@@ -176,6 +174,7 @@ func _start_dash(input_dir: Vector2) -> void:
 	_dash_timer = dash_duration
 	_dash_cooldown_timer = dash_cooldown
 	_enable_dash_pass_through()
+	AudioManager.play_sfx(&"player_dash")
 	sprite.modulate = Color(1.35, 1.5, 1.6, 1.0)
 
 

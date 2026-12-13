@@ -13,8 +13,6 @@ var _melee_shape: CollisionShape2D
 var _melee_visual: AnimatedSprite2D
 var _weapon_marker: Marker2D
 var _weapon_sprite: Sprite2D
-var _swing_sfx: AudioStreamPlayer
-var _hit_sfx: AudioStreamPlayer
 var _default_weapon_texture: Texture2D
 var _default_region_enabled: bool = false
 var _default_region_rect: Rect2 = Rect2()
@@ -49,9 +47,7 @@ func setup(
 	melee_shape: CollisionShape2D,
 	melee_visual: AnimatedSprite2D,
 	weapon_marker: Marker2D,
-	weapon_sprite: Sprite2D,
-	swing_sfx: AudioStreamPlayer = null,
-	hit_sfx: AudioStreamPlayer = null
+	weapon_sprite: Sprite2D
 ) -> void:
 	_owner = owner_node
 	_sprite = sprite
@@ -61,8 +57,6 @@ func setup(
 	_melee_visual = melee_visual
 	_weapon_marker = weapon_marker
 	_weapon_sprite = weapon_sprite
-	_swing_sfx = swing_sfx
-	_hit_sfx = hit_sfx
 	_default_weapon_texture = _weapon_sprite.texture
 	_default_region_enabled = _weapon_sprite.region_enabled
 	_default_region_rect = _weapon_sprite.region_rect
@@ -222,9 +216,10 @@ func _begin_strike(facing_dir: Vector2, duration: float, cooldown: float, damage
 
 	_melee_shape.disabled = false
 	_melee_hitbox.monitoring = true
-	if _swing_sfx != null and _swing_sfx.stream != null:
-		_swing_sfx.pitch_scale = randf_range(0.85, 0.95) if _active_motion == AttackStep.MotionType.THRUST else randf_range(0.92, 1.12)
-		_swing_sfx.play()
+	if _active_motion == AttackStep.MotionType.THRUST:
+		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.85, "pitch_max": 0.95})
+	else:
+		AudioManager.play_sfx(&"sword_swing")
 	if _active_motion == AttackStep.MotionType.THRUST:
 		_melee_visual.visible = false
 		_melee_visual.stop()
@@ -306,9 +301,7 @@ func _try_hit_target(target: Node) -> void:
 		return
 	if damage_target.has_method("take_damage"):
 		_hit_targets.append(damage_target)
-		if _hit_sfx != null and _hit_sfx.stream != null:
-			_hit_sfx.pitch_scale = randf_range(0.95, 1.06)
-			_hit_sfx.play()
+		AudioManager.play_sfx(&"sword_enemy_hit")
 		var knockback_dir: Vector2 = _attack_facing
 		if damage_target is Node2D:
 			var delta_pos: Vector2 = (damage_target as Node2D).global_position - _owner.global_position

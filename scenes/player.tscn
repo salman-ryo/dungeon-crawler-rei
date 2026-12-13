@@ -4,8 +4,6 @@
 [ext_resource type="Script" path="res://scripts/components/stats_component.gd" id="5_stats"]
 [ext_resource type="Script" path="res://scripts/player/player_equipment.gd" id="6_equip"]
 [ext_resource type="Resource" path="res://data/items/weapons/iron_sword.tres" id="7_sword"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/weapons/sword/sword_swing.wav" id="8_swing_sfx"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/weapons/sword/sword_enemy_hit.wav" id="9_hit_sfx"]
 [ext_resource type="Texture2D" uid="uid://cib6gjcy5jl7c" path="res://assets/spritesheets/characters/player/rei_opt.png" id="2_qhqgy"]
 [ext_resource type="Texture2D" uid="uid://c2les17avv8nm" path="res://assets/spritesheets/weapons/sword/sword_attack_effect.png" id="3_qhqgy"]
 [ext_resource type="Texture2D" uid="uid://0qrh48tewbx3" path="res://assets/spritesheets/weapons/sword_axe_spear_e.png" id="4_dqkch"]
@@ -252,10 +250,3 @@ script = ExtResource("5_stats")
 
 [node name="PlayerEquipment" type="Node" parent="."]
 script = ExtResource("6_equip")
-
-[node name="SwingSfx" type="AudioStreamPlayer" parent="."]
-stream = ExtResource("8_swing_sfx")
-
-[node name="HitSfx" type="AudioStreamPlayer" parent="."]
-stream = ExtResource("9_hit_sfx")
-volume_db = -18.0

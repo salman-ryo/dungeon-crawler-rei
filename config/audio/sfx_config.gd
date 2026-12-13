@@ -1,0 +1,31 @@
+extends RefCounted
+## Registry of individual SFX entries with optional per-sound overrides.
+
+const AudioDefaults = preload("res://config/audio/audio_defaults.gd")
+
+const ENTRIES: Dictionary = {
+	&"sword_swing": {
+		"path": "res://assets/audio/sfx/weapons/sword/sword_swing.wav",
+		"category": AudioDefaults.SfxCategory.WEAPON_SWING,
+	},
+	&"sword_enemy_hit": {
+		"path": "res://assets/audio/sfx/weapons/sword/sword_enemy_hit.wav",
+		"category": AudioDefaults.SfxCategory.HIT_IMPACT,
+		"volume_db": -18.0,
+	},
+	&"player_dash": {
+		"path": "res://assets/audio/sfx/player/dash.wav",
+		"category": AudioDefaults.SfxCategory.PLAYER_MOVEMENT,
+	},
+}
+
+
+static func get_resolved(id: StringName) -> Dictionary:
+	if not ENTRIES.has(id):
+		return {}
+	var entry: Dictionary = ENTRIES[id]
+	var category: int = int(entry.get("category", AudioDefaults.SfxCategory.UI))
+	var resolved: Dictionary = (AudioDefaults.SFX_DEFAULTS.get(category, {}) as Dictionary).duplicate()
+	for key in entry.keys():
+		resolved[key] = entry[key]
+	return resolved
