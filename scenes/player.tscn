@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://dasi65ux28vnr"]
 
 [ext_resource type="Script" uid="uid://bf1rrasvd4k46" path="res://scripts/player/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/components/stats_component.gd" id="5_stats"]
+[ext_resource type="Script" path="res://scripts/player/player_equipment.gd" id="6_equip"]
 [ext_resource type="Texture2D" uid="uid://cib6gjcy5jl7c" path="res://assets/spritesheets/characters/player/rei_opt.png" id="2_qhqgy"]
 [ext_resource type="Texture2D" uid="uid://c2les17avv8nm" path="res://assets/spritesheets/weapons/sword/sword_attack_effect.png" id="3_qhqgy"]
 [ext_resource type="Texture2D" uid="uid://0qrh48tewbx3" path="res://assets/spritesheets/weapons/sword_axe_spear_e.png" id="4_dqkch"]
@@ -240,3 +242,9 @@ scale = Vector2(0.3, 0.3)
 texture = ExtResource("4_dqkch")
 region_enabled = true
 region_rect = Rect2(0, 0, 64, 64)
+
+[node name="StatsComponent" type="Node" parent="."]
+script = ExtResource("5_stats")
+
+[node name="PlayerEquipment" type="Node" parent="."]
+script = ExtResource("6_equip")

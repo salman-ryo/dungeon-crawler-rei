@@ -27,7 +27,7 @@ func _ready() -> void:
 	if is_instance_valid(player):
 		player.health_changed.connect(_on_player_health_changed)
 		player.died.connect(_on_player_died)
-		_on_player_health_changed(player.hp, player.max_hp)
+		_on_player_health_changed(player.hp, player.get_max_hp())
 
 	load_zone(starting_zone_path)
 

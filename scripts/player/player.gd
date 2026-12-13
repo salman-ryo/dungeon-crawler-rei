@@ -2,13 +2,18 @@ extends CharacterBody2D
 class_name Player
 
 const HitFeedback = preload("res://scripts/components/hit_feedback.gd")
+const StatsComponent = preload("res://scripts/components/stats_component.gd")
 const PlayerAnimator = preload("res://scripts/player/player_animator.gd")
 const PlayerCombat = preload("res://scripts/player/player_combat.gd")
+const PlayerEquipment = preload("res://scripts/player/player_equipment.gd")
+const ItemData = preload("res://scripts/items/item_data.gd")
+const WeaponData = preload("res://scripts/items/weapon_data.gd")
 
 signal health_changed(current_hp: int, max_hp: int)
 signal died
 
 @export var max_hp: int = 5
+@export var defense: int = 0
 @export var invincibility_duration: float = 0.6
 @export var hurt_knockback_strength: float = 160.0
 @export var hurt_knockback_decay: float = 700.0
@@ -30,6 +35,8 @@ signal died
 @onready var melee_visual: AnimatedSprite2D = $MeleePivot/SlashVisual
 @onready var weapon_marker: Marker2D = $MeleePivot/Marker2D
 @onready var weapon_sprite: Sprite2D = $MeleePivot/Marker2D/WeaponSprite
+@onready var stats: StatsComponent = $StatsComponent
+@onready var equipment: PlayerEquipment = $PlayerEquipment
 
 var facing_dir: Vector2 = Vector2.RIGHT
 var hp: int = 0
@@ -50,8 +57,13 @@ var _combat := PlayerCombat.new()
 
 func _ready() -> void:
 	motion_mode = MOTION_MODE_FLOATING
-	hp = max_hp
-	health_changed.emit(hp, max_hp)
+	stats.set_base_stats(max_hp, attack_damage, move_speed, defense)
+	stats.max_hp_changed.connect(_on_max_hp_changed)
+	equipment.setup(stats)
+	equipment.equipment_changed.connect(_on_equipment_changed)
+
+	hp = get_max_hp()
+	health_changed.emit(hp, get_max_hp())
 
 	_animator.setup(sprite, walk_anim_speed_scale, dash_anim_speed_scale)
 	_combat.setup(self, sprite, melee_pivot, melee_hitbox, melee_shape, melee_visual, weapon_marker, weapon_sprite)
@@ -76,11 +88,27 @@ func _physics_process(delta: float) -> void:
 		_start_dash(input_dir)
 
 	if Input.is_action_just_pressed("attack") and _combat.can_attack():
-		_combat.start_attack(facing_dir, attack_duration, attack_cooldown, attack_damage, weapon_swing_arc)
+		var weapon: WeaponData = equipment.get_equipped_weapon()
+		var atk_duration: float = weapon.attack_duration if weapon != null else attack_duration
+		var atk_cooldown: float = (weapon.attack_cooldown if weapon != null else attack_cooldown) / stats.get_attack_speed()
+		var atk_arc: float = weapon.swing_arc if weapon != null else weapon_swing_arc
+		_combat.start_attack(facing_dir, atk_duration, atk_cooldown, stats.get_attack_damage(), atk_arc)
 
-	velocity = _dash_dir * dash_speed if _is_dashing else input_dir * move_speed + _knockback_velocity
+	velocity = _dash_dir * dash_speed if _is_dashing else input_dir * stats.get_move_speed() + _knockback_velocity
 	move_and_slide()
 	_animator.update_movement(input_dir != Vector2.ZERO or _is_dashing, _is_dashing, facing_dir, _dash_dir)
+
+
+func get_max_hp() -> int:
+	return stats.get_max_hp() if is_instance_valid(stats) else max_hp
+
+
+func equip_item(item: ItemData) -> ItemData:
+	return equipment.equip(item) if is_instance_valid(equipment) else null
+
+
+func unequip_slot(slot: ItemData.EquipSlot) -> ItemData:
+	return equipment.unequip(slot) if is_instance_valid(equipment) else null
 
 
 func is_dead() -> bool:
@@ -91,8 +119,10 @@ func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
 	if _is_dead or _is_dashing or _invincibility_timer > 0.0 or hp <= 0:
 		return
 
-	hp = maxi(0, hp - amount)
-	health_changed.emit(hp, max_hp)
+	var effective_damage: int = maxi(1, amount - stats.get_defense())
+	var current_max_hp: int = get_max_hp()
+	hp = maxi(0, hp - effective_damage)
+	health_changed.emit(hp, current_max_hp)
 
 	if knockback_dir != Vector2.ZERO:
 		_knockback_velocity = knockback_dir.normalized() * hurt_knockback_strength
@@ -156,3 +186,13 @@ func _clear_dash_pass_through() -> void:
 		if is_instance_valid(body):
 			remove_collision_exception_with(body)
 	_dash_ignored_bodies.clear()
+
+
+func _on_max_hp_changed(new_max_hp: int, _old_max_hp: int) -> void:
+	hp = mini(hp, new_max_hp)
+	health_changed.emit(hp, new_max_hp)
+
+
+func _on_equipment_changed(slot: ItemData.EquipSlot, new_item: ItemData, _old_item: ItemData) -> void:
+	if slot == ItemData.EquipSlot.WEAPON:
+		_combat.set_weapon(new_item as WeaponData)

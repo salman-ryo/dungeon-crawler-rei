@@ -1,5 +1,7 @@
 ## Manages player melee attacks, hitbox detection, slash effect, and back-sheathed weapon pose.
 
+const WeaponData = preload("res://scripts/items/weapon_data.gd")
+
 var _owner: Node2D
 var _sprite: AnimatedSprite2D
 var _melee_pivot: Node2D
@@ -8,6 +10,9 @@ var _melee_shape: CollisionShape2D
 var _melee_visual: AnimatedSprite2D
 var _weapon_marker: Marker2D
 var _weapon_sprite: Sprite2D
+var _default_weapon_texture: Texture2D
+var _default_region_enabled: bool = false
+var _default_region_rect: Rect2 = Rect2()
 
 var _is_attacking: bool = false
 var _attack_timer: float = 0.0
@@ -37,6 +42,9 @@ func setup(
 	_melee_visual = melee_visual
 	_weapon_marker = weapon_marker
 	_weapon_sprite = weapon_sprite
+	_default_weapon_texture = _weapon_sprite.texture
+	_default_region_enabled = _weapon_sprite.region_enabled
+	_default_region_rect = _weapon_sprite.region_rect
 
 	_melee_hitbox.monitoring = false
 	_melee_shape.disabled = true
@@ -45,6 +53,22 @@ func setup(
 	_weapon_sprite.visible = true
 	_melee_hitbox.body_entered.connect(_on_hitbox_body_entered)
 	_melee_hitbox.area_entered.connect(_on_hitbox_area_entered)
+
+
+func set_weapon(weapon: WeaponData) -> void:
+	if _weapon_sprite == null:
+		return
+	if weapon != null and weapon.weapon_texture != null:
+		_weapon_sprite.texture = weapon.weapon_texture
+		if weapon.weapon_region_rect.size != Vector2.ZERO:
+			_weapon_sprite.region_enabled = true
+			_weapon_sprite.region_rect = weapon.weapon_region_rect
+		else:
+			_weapon_sprite.region_enabled = false
+	else:
+		_weapon_sprite.texture = _default_weapon_texture
+		_weapon_sprite.region_enabled = _default_region_enabled
+		_weapon_sprite.region_rect = _default_region_rect
 
 
 func can_attack() -> bool:

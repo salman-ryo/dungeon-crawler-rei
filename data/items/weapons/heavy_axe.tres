@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/weapon_data.gd" id="1_weapon"]
+[ext_resource type="Script" path="res://scripts/components/stat_modifier.gd" id="2_mod"]
+[ext_resource type="Texture2D" uid="uid://0qrh48tewbx3" path="res://assets/spritesheets/weapons/sword_axe_spear_e.png" id="3_tex"]
+
+[sub_resource type="Resource" id="StatModifier_dmg"]
+script = ExtResource("2_mod")
+stat = 1
+op = 0
+value = 4.0
+
+[sub_resource type="Resource" id="StatModifier_spd"]
+script = ExtResource("2_mod")
+stat = 2
+op = 0
+value = -15.0
+
+[resource]
+script = ExtResource("1_weapon")
+weapon_texture = ExtResource("3_tex")
+weapon_region_rect = Rect2(64, 0, 64, 64)
+attack_duration = 0.22
+attack_cooldown = 0.4
+swing_arc = 3.0
+id = &"heavy_axe"
+display_name = "Heavy Axe"
+description = "Hits hard, swings slow. +4 Attack Damage, -15 Move Speed."
+slot = 1
+rarity = 1
+stat_modifiers = Array[ExtResource("2_mod")]([SubResource("StatModifier_dmg"), SubResource("StatModifier_spd")])
