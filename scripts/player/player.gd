@@ -43,6 +43,7 @@ var facing_dir: Vector2 = Vector2.RIGHT
 var hp: int = 0
 
 var _is_dead: bool = false
+var _input_enabled: bool = true
 var _invincibility_timer: float = 0.0
 var _knockback_velocity: Vector2 = Vector2.ZERO
 
@@ -76,6 +77,12 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if _is_dead:
+		return
+
+	if not _input_enabled:
+		velocity = Vector2.ZERO
+		_combat.update(delta, facing_dir, stats.get_attack_damage(), stats.get_attack_speed())
+		_animator.update_movement(false, false, facing_dir, _dash_dir)
 		return
 
 	_update_timers(delta)
@@ -113,6 +120,12 @@ func equip_item(item: ItemData) -> ItemData:
 
 func unequip_slot(slot: ItemData.EquipSlot) -> ItemData:
 	return equipment.unequip(slot) if is_instance_valid(equipment) else null
+
+
+func set_input_enabled(enabled: bool) -> void:
+	_input_enabled = enabled
+	velocity = Vector2.ZERO
+	_knockback_velocity = Vector2.ZERO
 
 
 func is_dead() -> bool:

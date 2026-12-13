@@ -7,6 +7,7 @@ const ENTRIES: Dictionary = {
 	&"village": {
 		"path": "res://assets/audio/music/village/village_peaceful1.ogg",
 		"category": AudioDefaults.MusicCategory.TOWN,
+		"fade_in": 0.0,
 	},
 }
 

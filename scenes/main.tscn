@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bvl3vwy6c4dsg" path="res://scripts/arena/main.gd" id="1_0wfyh"]
 [ext_resource type="PackedScene" uid="uid://dasi65ux28vnr" path="res://scenes/player.tscn" id="3_dgi5k"]
+[ext_resource type="Shader" path="res://assets/shaders/iris_reveal.gdshader" id="4_iris_shader"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_hp_bg"]
 bg_color = Color(0.12, 0.1, 0.16, 0.9)
@@ -13,6 +14,14 @@ border_color = Color(0, 0, 0, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_hp_fill"]
 bg_color = Color(0.24, 0.82, 0.42, 1)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_iris"]
+shader = ExtResource("4_iris_shader")
+shader_parameter/center_uv = Vector2(0.5, 0.5)
+shader_parameter/radius = 0.06
+shader_parameter/softness = 0.035
+shader_parameter/aspect_ratio = 2.36667
+shader_parameter/overlay_color = Color(0, 0, 0, 1)
 
 [node name="Main" type="Node2D" unique_id=403606686]
 y_sort_enabled = true
@@ -75,3 +84,13 @@ offset_right = 280.0
 offset_bottom = 180.0
 theme_override_font_sizes/font_size = 12
 text = "Retry"
+
+[node name="IrisReveal" type="ColorRect" parent="UI" unique_id=2200000001]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+material = SubResource("ShaderMaterial_iris")
+color = Color(0, 0, 0, 1)

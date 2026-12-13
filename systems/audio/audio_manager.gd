@@ -31,6 +31,10 @@ func _ready() -> void:
 	_music_player.finished.connect(_on_music_finished)
 	add_child(_music_player)
 
+	for entry in MusicConfig.ENTRIES.values():
+		if entry is Dictionary and entry.has("path"):
+			_get_stream(String(entry["path"]))
+
 
 func play_sfx(id: StringName, overrides: Dictionary = {}) -> void:
 	var cfg: Dictionary = SfxConfig.get_resolved(id)

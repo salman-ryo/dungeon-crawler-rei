@@ -10,12 +10,17 @@ const EnemyScript = preload("res://scripts/enemy/enemy.gd")
 @onready var retry_button: Button = $UI/RetryButton
 @onready var player_hp_bar: ProgressBar = $UI/PlayerHPBar
 @onready var player_hp_label: Label = $UI/PlayerHPLabel
+@onready var iris_reveal: ColorRect = get_node_or_null("UI/IrisReveal") as ColorRect
 
 @export_file("*.tscn") var starting_zone_path: String = "res://scenes/zones/village/village.tscn"
 @export var camera_follow_speed: float = 10.0
+@export var intro_hold_seconds: float = 0.25
+@export var intro_expand_seconds: float = 0.7
 
 var _current_zone: Node2D = null
 var _match_ended: bool = false
+var _intro_played: bool = false
+var _intro_tween: Tween = null
 
 
 func _ready() -> void:
@@ -28,6 +33,10 @@ func _ready() -> void:
 		player.health_changed.connect(_on_player_health_changed)
 		player.died.connect(_on_player_died)
 		_on_player_health_changed(player.hp, player.get_max_hp())
+		if is_instance_valid(iris_reveal) and iris_reveal.material is ShaderMaterial:
+			player.set_input_enabled(false)
+			iris_reveal.visible = true
+			(iris_reveal.material as ShaderMaterial).set_shader_parameter("radius", 0.06)
 
 	load_zone(starting_zone_path)
 
@@ -82,6 +91,55 @@ func _on_room_ready(floor_layer: TileMapLayer, spawn_position: Vector2) -> void:
 
 	_apply_camera_limits(floor_layer)
 	_connect_room_enemies()
+	if not _intro_played:
+		_intro_played = true
+		call_deferred("_play_intro_iris")
+
+
+func _play_intro_iris() -> void:
+	if not is_instance_valid(iris_reveal) or not (iris_reveal.material is ShaderMaterial):
+		if is_instance_valid(player):
+			player.set_input_enabled(true)
+		return
+
+	_update_iris_center()
+	var mat: ShaderMaterial = iris_reveal.material as ShaderMaterial
+	mat.set_shader_parameter("radius", 0.06)
+
+	if _intro_tween != null and _intro_tween.is_valid():
+		_intro_tween.kill()
+
+	_intro_tween = create_tween()
+	if intro_hold_seconds > 0.0:
+		_intro_tween.tween_interval(intro_hold_seconds)
+	_intro_tween.tween_method(_set_iris_radius, 0.06, 1.6, maxf(0.05, intro_expand_seconds)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_intro_tween.tween_callback(_finish_intro_iris)
+
+
+func _set_iris_radius(value: float) -> void:
+	_update_iris_center()
+	if is_instance_valid(iris_reveal) and iris_reveal.material is ShaderMaterial:
+		(iris_reveal.material as ShaderMaterial).set_shader_parameter("radius", value)
+
+
+func _update_iris_center() -> void:
+	if not is_instance_valid(iris_reveal) or not (iris_reveal.material is ShaderMaterial):
+		return
+	var vp_size: Vector2 = get_viewport_rect().size
+	if vp_size.x <= 0.0 or vp_size.y <= 0.0:
+		return
+	var mat: ShaderMaterial = iris_reveal.material as ShaderMaterial
+	mat.set_shader_parameter("aspect_ratio", vp_size.x / vp_size.y)
+	if is_instance_valid(player):
+		var screen_pos: Vector2 = player.get_global_transform_with_canvas().origin
+		mat.set_shader_parameter("center_uv", Vector2(clampf(screen_pos.x / vp_size.x, 0.0, 1.0), clampf(screen_pos.y / vp_size.y, 0.0, 1.0)))
+
+
+func _finish_intro_iris() -> void:
+	if is_instance_valid(iris_reveal):
+		iris_reveal.visible = false
+	if is_instance_valid(player):
+		player.set_input_enabled(true)
 
 
 func _connect_room_enemies() -> void:

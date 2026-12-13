@@ -32,7 +32,7 @@ Main (Node2D, scripts/arena/main.gd)
 │               └── Doors (Node2D) -> ExitDoor (Area2D, scripts/arena/door.gd)
 ├── Player (CharacterBody2D)
 ├── Camera2D
-└── UI (CanvasLayer)
+└── UI (CanvasLayer) -> ..., IrisReveal (ColorRect, iris_reveal.gdshader)
 ```
 
 ## Exports & Signals
