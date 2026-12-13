@@ -40,7 +40,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/village/props/tree_oak.png" id="40_prop_17"]
 [ext_resource type="Texture2D" path="res://assets/sprites/village/props/tree_pine.png" id="40_prop_18"]
 [ext_resource type="Texture2D" path="res://assets/sprites/village/props/well.png" id="40_prop_19"]
-[ext_resource type="AudioStream" uid="uid://dmdy5kdm3yegw" path="res://assets/audio/music/village/village_peaceful1.ogg" id="90_music"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/village/village_peaceful1.ogg" id="90_music"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_portal"]
 size = Vector2(24, 24)

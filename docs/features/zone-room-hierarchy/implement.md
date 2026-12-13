@@ -5,10 +5,12 @@ Separates persistent game state (`Main`) from swappable world zones (`CurrentZon
 
 ## Key Files
 - `scenes/main.tscn` & `scripts/arena/main.gd` — Persistent top-level scene holding `CurrentZone`, `Player`, `Camera2D`, and `UI`.
-- `scenes/zones/village/village.tscn` & `scripts/arena/village.gd` — Starting hub zone with `FloorBg`, `FloorLayer`, `WallLayer`, `FloorDecorNI`, `SpawnPoints/Default`, `Portals/DungeonPortal`, and `Buildings/` (`y_sort_enabled = true` `StaticBody2D` ruined buildings using `assets/sprites/village/buildings/spr_old_building_*.png`).
-- `scripts/arena/zone_portal.gd` — `Area2D` zone-transition trigger (`collision_layer = 0`, `collision_mask = 2`) emitting `player_entered_portal(target_zone_path)`.
+- `scenes/zones/village/village.tscn` & `scripts/arena/village.gd` — `84x52` (`1344x832` px) starting hub zone using `assets/tilesets/village/village_tile_set.tres` with `FloorBg`, `WaterLayer` (river/lake with shore physics and non-colliding water tiles under bridges), `FloorLayer`, `FloorDecorNI`, `WallLayer`, `Waterfall`, `Bridges/` (`MainBridge`, `ShrineBridge`, `BoathousePier`), `WorldBounds`, `SpawnPoints/` (`Default` `(448, 360)`, `DungeonExit` `(1184, 156)`), `Portals/DungeonPortal` (`(1184, 114)`), `Buildings/` (`y_sort_enabled = true` `StaticBody2D` buildings + `CatGodStatue`), `Props/` (`y_sort_enabled = true` trees, bushes, well, notice board, lanterns, fences, boulders, crates, reeds, lily pads), and `VillageMusic`.
+- `scripts/arena/zone_portal.gd` — `Area2D` zone-transition trigger (`collision_layer = 0`, `collision_mask = 2`) emitting `player_entered_portal(target_zone_path, target_spawn_name)`.
 - `scenes/zones/dungeon/dungeon.tscn` & `scripts/arena/dungeon.gd` — Dungeon zone runner holding `CurrentRoom`.
-- `scenes/zones/dungeon/room_1.tscn`, `scenes/zones/dungeon/room_2.tscn` — Individual room scenes with `FloorLayer`, `WallLayer`, `FloorDecorNI`, `Entities`, `SpawnPoints/`, and `Doors/`.
+- `scenes/zones/dungeon/room_1.tscn` & `scenes/zones/dungeon/room_2.tscn` — Redesigned dungeon rooms using `assets/tilesets/dungeon/dungeon_tile_set.tres`:
+  - `room_2.tscn` (`36x26` tiles = `576x416` px): Safe threshold entry hall with `Portals/VillagePortal` (`(288, 356)`, `dungeon_portal-export.png` + `portal_swirl.gd`), `SpawnPoints/Default` (`(288, 304)`), `SpawnPoints/FromRoom1` (`(288, 100)`), and north `Doors/ExitDoor` (`(288, 68)`).
+  - `room_1.tscn` (`72x46` tiles = `1152x736` px): Multi-wing combat dungeon (`SW Entry Gatehouse`, `West Guardroom`, `NW Crypt Wing`, `Central Crucible Arena`, and `East Dragon Sanctum` across an abyssal chasm spanned by two 32px wooden bridges) with `SpawnPoints/Default` & `FromRoom2` (`(160, 608)`), south `Doors/ExitDoor` (`(160, 668)`), `TorchGlows`, `WallDecorNI`, and `Entities` (`Enemy1`–`Enemy3`, `MiniBoss`, `Mage`, `DragonBoss`, and `MonsterShowcase`).
 - `scripts/arena/door.gd` — `Area2D` door trigger emitting `player_entered_door(target_room_path, target_spawn_name)`.
 
 ## Node Hierarchy
@@ -16,20 +18,23 @@ Separates persistent game state (`Main`) from swappable world zones (`CurrentZon
 Main (Node2D, scripts/arena/main.gd)
 ├── CurrentZone (Node2D)
 │   ├── Village (Node2D, scripts/arena/village.gd)
-│   │   ├── FloorBg / FloorLayer / WallLayer / FloorDecorNI (TileMapLayer)
+│   │   ├── FloorBg / WaterLayer / FloorLayer / FloorDecorNI / WallLayer (TileMapLayer)
+│   │   ├── Waterfall (Sprite2D) & Bridges (Node2D) -> MainBridge, ShrineBridge, BoathousePier
+│   │   ├── WorldBounds (StaticBody2D)
 │   │   ├── SpawnPoints (Node2D) -> Default (Marker2D), DungeonExit (Marker2D)
 │   │   ├── Portals (Node2D) -> DungeonPortal (Area2D, scripts/arena/zone_portal.gd)
-│   │   ├── Buildings (Node2D, y_sort_enabled = true) -> StaticBody2D buildings (Sprite2D + base CollisionShape2D)
+│   │   ├── Buildings (Node2D, y_sort_enabled = true) -> StaticBody2D buildings & CatGodStatue
+│   │   ├── Props (Node2D, y_sort_enabled = true) -> Y-sorted trees, well, lanterns, fences, etc.
 │   │   └── VillageMusic (AudioStreamPlayer, village_peaceful1.ogg)
 │   └── Dungeon (Node2D, scripts/arena/dungeon.gd)
 │       └── CurrentRoom (Node2D)
 │           └── Room1 / Room2 (Node2D)
-│               ├── FloorLayer (TileMapLayer)
-│               ├── WallLayer (TileMapLayer)
-│               ├── FloorDecorNI (TileMapLayer)
-│               ├── Entities (Node2D)
-│               ├── SpawnPoints (Node2D) -> Default (Marker2D), FromRoom1 / FromRoom2 (Marker2D)
-│               └── Doors (Node2D) -> ExitDoor (Area2D, scripts/arena/door.gd)
+│               ├── FloorLayer / FloorDecorNI / WallLayer / WallDecorNI (TileMapLayer)
+│               ├── TorchGlows (Node2D)
+│               ├── Entities (Node2D, Room1)
+│               ├── SpawnPoints (Node2D) -> Default, FromRoom1 / FromRoom2
+│               ├── Doors (Node2D) -> ExitDoor (Area2D, scripts/arena/door.gd)
+│               └── Portals (Node2D, Room2) -> VillagePortal (Area2D, scripts/arena/zone_portal.gd)
 ├── Player (CharacterBody2D)
 ├── Camera2D
 └── UI (CanvasLayer) -> ..., IrisReveal (ColorRect, iris_reveal.gdshader)
