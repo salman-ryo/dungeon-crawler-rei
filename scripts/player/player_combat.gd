@@ -1,6 +1,9 @@
-## Manages player melee attacks, hitbox detection, slash effect, and back-sheathed weapon pose.
+## Manages player melee attacks, combo cadence, hitbox detection, slash effect, and back-sheathed weapon pose.
 
-const WeaponData = preload("res://scripts/items/weapon_data.gd")
+const WeaponDataScript = preload("res://scripts/items/weapon_data.gd")
+const AttackStep = preload("res://scripts/items/attack_step_data.gd")
+
+const ATTACK_BUFFER_WINDOW: float = 0.14
 
 var _owner: Node2D
 var _sprite: AnimatedSprite2D
@@ -14,6 +17,9 @@ var _default_weapon_texture: Texture2D
 var _default_region_enabled: bool = false
 var _default_region_rect: Rect2 = Rect2()
 
+var _current_weapon: WeaponDataScript = null
+var _default_sword_combo: Array[AttackStep] = []
+
 var _is_attacking: bool = false
 var _attack_timer: float = 0.0
 var _attack_cooldown_timer: float = 0.0
@@ -22,6 +28,15 @@ var _attack_damage: int = 1
 var _swing_arc: float = 2.7
 var _attack_facing: Vector2 = Vector2.RIGHT
 var _hit_targets: Array[Node] = []
+
+var _combo_index: int = 0
+var _combo_reset_timer: float = 0.0
+var _attack_buffer_timer: float = 0.0
+var _active_motion: AttackStep.MotionType = AttackStep.MotionType.SLASH_CW
+var _active_thrust_distance: float = 14.0
+var _active_knockback_mult: float = 1.0
+var _lunge_velocity: Vector2 = Vector2.ZERO
+var _lunge_timer: float = 0.0
 
 
 func setup(
@@ -45,6 +60,7 @@ func setup(
 	_default_weapon_texture = _weapon_sprite.texture
 	_default_region_enabled = _weapon_sprite.region_enabled
 	_default_region_rect = _weapon_sprite.region_rect
+	_default_sword_combo = WeaponDataScript.build_default_sword_combo()
 
 	_melee_hitbox.monitoring = false
 	_melee_shape.disabled = true
@@ -55,7 +71,9 @@ func setup(
 	_melee_hitbox.area_entered.connect(_on_hitbox_area_entered)
 
 
-func set_weapon(weapon: WeaponData) -> void:
+func set_weapon(weapon: WeaponDataScript) -> void:
+	_current_weapon = weapon
+	reset_combo()
 	if _weapon_sprite == null:
 		return
 	if weapon != null and weapon.weapon_texture != null:
@@ -79,23 +97,104 @@ func is_attacking() -> bool:
 	return _is_attacking
 
 
-func update(delta: float, facing_dir: Vector2) -> void:
+func is_lunging() -> bool:
+	return _lunge_timer > 0.0
+
+
+func get_lunge_velocity() -> Vector2:
+	return _lunge_velocity if _lunge_timer > 0.0 else Vector2.ZERO
+
+
+func reset_combo() -> void:
+	_combo_index = 0
+	_combo_reset_timer = 0.0
+	_attack_buffer_timer = 0.0
+
+
+func request_attack(facing_dir: Vector2, base_damage: int, attack_speed: float = 1.0) -> void:
+	if can_attack():
+		_attack_buffer_timer = 0.0
+		_start_next_step(facing_dir, base_damage, attack_speed)
+	else:
+		_attack_buffer_timer = ATTACK_BUFFER_WINDOW
+
+
+func update(delta: float, facing_dir: Vector2, base_damage: int = 1, attack_speed: float = 1.0) -> void:
 	if _attack_cooldown_timer > 0.0:
 		_attack_cooldown_timer = maxf(0.0, _attack_cooldown_timer - delta)
+
+	if _attack_buffer_timer > 0.0:
+		_attack_buffer_timer = maxf(0.0, _attack_buffer_timer - delta)
+
+	if _lunge_timer > 0.0:
+		_lunge_timer = maxf(0.0, _lunge_timer - delta)
+		if _lunge_timer <= 0.0:
+			_lunge_velocity = Vector2.ZERO
 
 	if _is_attacking:
 		_attack_timer -= delta
 		var t: float = clampf(1.0 - (_attack_timer / maxf(_attack_duration, 0.001)), 0.0, 1.0)
 		var eased_t: float = 1.0 - pow(1.0 - t, 3.0)
-		var half_arc: float = _swing_arc * 0.5
-		_weapon_marker.rotation = lerpf(-half_arc, half_arc, eased_t)
+		if _active_motion == AttackStep.MotionType.THRUST:
+			var poke_t: float = sin(t * PI)
+			_weapon_marker.position = Vector2(6.0 + _active_thrust_distance * poke_t, 0.0)
+			_weapon_marker.rotation = 0.0
+		else:
+			var half_arc: float = _swing_arc * 0.5
+			if _active_motion == AttackStep.MotionType.SLASH_CCW:
+				_weapon_marker.rotation = lerpf(half_arc, -half_arc, eased_t)
+			else:
+				_weapon_marker.rotation = lerpf(-half_arc, half_arc, eased_t)
+
 		if _attack_timer <= 0.0:
 			_end_attack(facing_dir)
 	else:
+		if _combo_reset_timer > 0.0:
+			_combo_reset_timer = maxf(0.0, _combo_reset_timer - delta)
+			if _combo_reset_timer <= 0.0:
+				_combo_index = 0
+
 		sheathe(facing_dir)
+		if _attack_buffer_timer > 0.0 and can_attack():
+			_attack_buffer_timer = 0.0
+			_start_next_step(facing_dir, base_damage, attack_speed)
 
 
-func start_attack(facing_dir: Vector2, duration: float, cooldown: float, damage: int, swing_arc: float) -> void:
+func _start_next_step(facing_dir: Vector2, base_damage: int, attack_speed: float) -> void:
+	var steps: Array[AttackStep] = _get_active_combo_steps()
+	if _combo_index >= steps.size():
+		_combo_index = 0
+
+	var step: AttackStep = steps[_combo_index]
+	var speed_mult: float = maxf(0.1, attack_speed)
+	var step_duration: float = step.duration / speed_mult
+	var step_recovery: float = step.recovery_delay / speed_mult
+
+	_active_motion = step.motion_type
+	_active_thrust_distance = step.thrust_distance
+	_active_knockback_mult = step.knockback_multiplier
+
+	var step_damage: int = maxi(1, int(roundf(float(base_damage) * step.damage_multiplier)))
+	_combo_reset_timer = step_duration + step_recovery + step.combo_window
+	_combo_index = (_combo_index + 1) % steps.size()
+
+	if step.lunge_speed > 0.0 and step.lunge_duration > 0.0:
+		_lunge_velocity = facing_dir.normalized() * step.lunge_speed
+		_lunge_timer = step.lunge_duration
+	else:
+		_lunge_velocity = Vector2.ZERO
+		_lunge_timer = 0.0
+
+	_begin_strike(facing_dir, step_duration, step_duration + step_recovery, step_damage, step.swing_arc)
+
+
+func _get_active_combo_steps() -> Array[AttackStep]:
+	if _current_weapon != null:
+		return _current_weapon.get_combo_steps()
+	return _default_sword_combo
+
+
+func _begin_strike(facing_dir: Vector2, duration: float, cooldown: float, damage: int, swing_arc: float) -> void:
 	_is_attacking = true
 	_attack_duration = duration
 	_attack_timer = duration
@@ -106,22 +205,32 @@ func start_attack(facing_dir: Vector2, duration: float, cooldown: float, damage:
 	_hit_targets.clear()
 
 	_melee_pivot.rotation = facing_dir.angle()
-	_weapon_marker.position = Vector2(6.0, -3.0 if absf(_melee_pivot.rotation) > PI * 0.5 else 3.0)
-	_weapon_marker.rotation = -_swing_arc * 0.5
+	if _active_motion == AttackStep.MotionType.THRUST:
+		_weapon_marker.position = Vector2(6.0, 0.0)
+		_weapon_marker.rotation = 0.0
+	else:
+		_weapon_marker.position = Vector2(6.0, -3.0 if absf(_melee_pivot.rotation) > PI * 0.5 else 3.0)
+		var half_arc: float = _swing_arc * 0.5
+		_weapon_marker.rotation = half_arc if _active_motion == AttackStep.MotionType.SLASH_CCW else -half_arc
 	_update_melee_order(facing_dir)
 
 	_melee_shape.disabled = false
 	_melee_hitbox.monitoring = true
-	_melee_visual.visible = true
-	if _melee_visual.sprite_frames != null and _melee_visual.sprite_frames.has_animation(&"sword_attack_effect"):
-		var frame_count: int = _melee_visual.sprite_frames.get_frame_count(&"sword_attack_effect")
-		var fps: float = _melee_visual.sprite_frames.get_animation_speed(&"sword_attack_effect")
-		if frame_count > 0 and fps > 0.0 and _attack_duration > 0.0:
-			_melee_visual.speed_scale = float(frame_count) / (fps * _attack_duration)
-		else:
-			_melee_visual.speed_scale = 1.0
-		_melee_visual.frame = 0
-		_melee_visual.play(&"sword_attack_effect")
+	if _active_motion == AttackStep.MotionType.THRUST:
+		_melee_visual.visible = false
+		_melee_visual.stop()
+	else:
+		_melee_visual.flip_v = (_active_motion == AttackStep.MotionType.SLASH_CCW)
+		_melee_visual.visible = true
+		if _melee_visual.sprite_frames != null and _melee_visual.sprite_frames.has_animation(&"sword_attack_effect"):
+			var frame_count: int = _melee_visual.sprite_frames.get_frame_count(&"sword_attack_effect")
+			var fps: float = _melee_visual.sprite_frames.get_animation_speed(&"sword_attack_effect")
+			if frame_count > 0 and fps > 0.0 and _attack_duration > 0.0:
+				_melee_visual.speed_scale = float(frame_count) / (fps * _attack_duration)
+			else:
+				_melee_visual.speed_scale = 1.0
+			_melee_visual.frame = 0
+			_melee_visual.play(&"sword_attack_effect")
 
 
 func sheathe(facing_dir: Vector2) -> void:
@@ -137,6 +246,9 @@ func sheathe(facing_dir: Vector2) -> void:
 
 func on_death() -> void:
 	_is_attacking = false
+	_lunge_timer = 0.0
+	_lunge_velocity = Vector2.ZERO
+	reset_combo()
 	_melee_hitbox.set_deferred("monitoring", false)
 	_melee_shape.set_deferred("disabled", true)
 	_melee_visual.visible = false
@@ -190,4 +302,7 @@ func _try_hit_target(target: Node) -> void:
 			var delta_pos: Vector2 = (damage_target as Node2D).global_position - _owner.global_position
 			if delta_pos != Vector2.ZERO:
 				knockback_dir = delta_pos.normalized()
-		damage_target.take_damage(_attack_damage, knockback_dir)
+		if _active_knockback_mult != 1.0:
+			damage_target.take_damage(_attack_damage, knockback_dir, _active_knockback_mult)
+		else:
+			damage_target.take_damage(_attack_damage, knockback_dir)

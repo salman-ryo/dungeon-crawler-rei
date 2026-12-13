@@ -13,6 +13,14 @@ Instead of doing `max_hp += 3` and `max_hp -= 3` manually (which can easily get 
 - **Unequip `ACCESSORY`:** `PlayerEquipment` clears `&"equip_accessory"`, `StatsComponent` recalculates back to `5` Max HP, and `Player` clamps `hp = mini(hp, 5)` so your current HP never exceeds Max HP.
 - **Swap weapons:** Equipping `heavy_axe.tres` while `iron_sword.tres` is equipped automatically replaces `&"equip_weapon"`'s modifiers and swaps `WeaponSprite` and swing timings.
 
+## Weapon Attack Patterns (Sword 5-Hit Combo)
+Each `WeaponData` has a `weapon_type` (`SWORD`, `AXE`, `SPEAR`, `UNARMED`) and an optional `combo_steps` array of `AttackStepData` resources:
+- Every `SWORD` automatically uses the 5-hit sword combo (`WeaponData.build_default_sword_combo()`):
+  1. **Hit 1–2:** Fast alternating slashes (`SLASH_CW` → `SLASH_CCW`), then a `0.20s` gap.
+  2. **Hit 3–4:** Alternating slashes (`SLASH_CW` → `SLASH_CCW`), then a `0.24s` gap.
+  3. **Hit 5 (Finisher):** A forward `THRUST` where `Player` lunges forward (`240 px/s` for `0.12s`), dealing `1.5x` damage and `2.2x` knockback.
+- To give a specific weapon a custom combo, add `AttackStepData` elements to its `combo_steps` array in the Inspector.
+
 ## How to Create New Weapons or Items
 1. In the Godot FileSystem dock, right-click `data/items/` (or `data/items/weapons/`) and choose **Create New → Resource**.
 2. Pick **`WeaponData`** (for weapons) or **`ItemData`** (for armor/rings).

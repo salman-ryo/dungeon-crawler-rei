@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bf1rrasvd4k46" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/components/stats_component.gd" id="5_stats"]
 [ext_resource type="Script" path="res://scripts/player/player_equipment.gd" id="6_equip"]
+[ext_resource type="Resource" path="res://data/items/weapons/iron_sword.tres" id="7_sword"]
 [ext_resource type="Texture2D" uid="uid://cib6gjcy5jl7c" path="res://assets/spritesheets/characters/player/rei_opt.png" id="2_qhqgy"]
 [ext_resource type="Texture2D" uid="uid://c2les17avv8nm" path="res://assets/spritesheets/weapons/sword/sword_attack_effect.png" id="3_qhqgy"]
 [ext_resource type="Texture2D" uid="uid://0qrh48tewbx3" path="res://assets/spritesheets/weapons/sword_axe_spear_e.png" id="4_dqkch"]
@@ -206,6 +207,7 @@ animations = [{
 [node name="Player" type="CharacterBody2D" unique_id=2102723987]
 collision_layer = 3
 script = ExtResource("1_player")
+starting_weapon = ExtResource("7_sword")
 
 [node name="CharacterSprite" type="AnimatedSprite2D" parent="." unique_id=601302584]
 scale = Vector2(0.8, 0.8)

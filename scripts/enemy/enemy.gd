@@ -127,7 +127,7 @@ func _physics_process(delta: float) -> void:
 	)
 
 
-func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
+func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO, knockback_multiplier: float = 1.0) -> void:
 	if _is_dead or hp <= 0:
 		return
 
@@ -135,7 +135,7 @@ func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
 	EnemyHPBar.update_value(_hp_bar, hp, max_hp)
 
 	if knockback_dir != Vector2.ZERO:
-		_knockback_velocity = knockback_dir.normalized() * knockback_strength
+		_knockback_velocity = knockback_dir.normalized() * knockback_strength * knockback_multiplier
 
 	if stagger_on_hit and _state == AttackState.WINDUP:
 		_enter_cooldown(attack_cooldown * 0.6)

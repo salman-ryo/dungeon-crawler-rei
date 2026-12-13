@@ -27,6 +27,7 @@ signal died
 @export var weapon_swing_arc: float = 2.7
 @export var walk_anim_speed_scale: float = 2.0
 @export var dash_anim_speed_scale: float = 4.0
+@export var starting_weapon: WeaponData
 
 @onready var sprite: AnimatedSprite2D = $CharacterSprite
 @onready var melee_pivot: Node2D = $MeleePivot
@@ -67,6 +68,8 @@ func _ready() -> void:
 
 	_animator.setup(sprite, walk_anim_speed_scale, dash_anim_speed_scale)
 	_combat.setup(self, sprite, melee_pivot, melee_hitbox, melee_shape, melee_visual, weapon_marker, weapon_sprite)
+	if starting_weapon != null:
+		equip_item(starting_weapon)
 	_combat.sheathe(facing_dir)
 	_animator.update_movement(false, false, facing_dir, _dash_dir)
 
@@ -82,19 +85,20 @@ func _physics_process(delta: float) -> void:
 	if input_dir != Vector2.ZERO and not _is_dashing:
 		facing_dir = input_dir.normalized()
 
-	_combat.update(delta, facing_dir)
+	_combat.update(delta, facing_dir, stats.get_attack_damage(), stats.get_attack_speed())
 
 	if Input.is_action_just_pressed("dash") and not _is_dashing and _dash_cooldown_timer <= 0.0:
 		_start_dash(input_dir)
 
-	if Input.is_action_just_pressed("attack") and _combat.can_attack():
-		var weapon: WeaponData = equipment.get_equipped_weapon()
-		var atk_duration: float = weapon.attack_duration if weapon != null else attack_duration
-		var atk_cooldown: float = (weapon.attack_cooldown if weapon != null else attack_cooldown) / stats.get_attack_speed()
-		var atk_arc: float = weapon.swing_arc if weapon != null else weapon_swing_arc
-		_combat.start_attack(facing_dir, atk_duration, atk_cooldown, stats.get_attack_damage(), atk_arc)
+	if Input.is_action_just_pressed("attack"):
+		_combat.request_attack(facing_dir, stats.get_attack_damage(), stats.get_attack_speed())
 
-	velocity = _dash_dir * dash_speed if _is_dashing else input_dir * stats.get_move_speed() + _knockback_velocity
+	if _is_dashing:
+		velocity = _dash_dir * dash_speed
+	elif _combat.is_lunging():
+		velocity = _combat.get_lunge_velocity() + _knockback_velocity
+	else:
+		velocity = input_dir * stats.get_move_speed() + _knockback_velocity
 	move_and_slide()
 	_animator.update_movement(input_dir != Vector2.ZERO or _is_dashing, _is_dashing, facing_dir, _dash_dir)
 
@@ -165,6 +169,7 @@ func _update_timers(delta: float) -> void:
 
 func _start_dash(input_dir: Vector2) -> void:
 	_is_dashing = true
+	_combat.reset_combo()
 	_dash_dir = input_dir.normalized() if input_dir != Vector2.ZERO else facing_dir
 	_dash_timer = dash_duration
 	_dash_cooldown_timer = dash_cooldown

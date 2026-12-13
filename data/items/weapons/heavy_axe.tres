@@ -18,6 +18,7 @@ value = -15.0
 
 [resource]
 script = ExtResource("1_weapon")
+weapon_type = 1
 weapon_texture = ExtResource("3_tex")
 weapon_region_rect = Rect2(64, 0, 64, 64)
 attack_duration = 0.22

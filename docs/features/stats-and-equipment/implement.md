@@ -7,7 +7,8 @@ Provide a modular attribute system (`StatsComponent` + `StatModifier`) for the p
 - `scripts/components/stat_modifier.gd` (`StatModifier` `Resource`)
 - `scripts/components/stats_component.gd` (`StatsComponent` `Node`)
 - `scripts/items/item_data.gd` (`ItemData` `Resource`)
-- `scripts/items/weapon_data.gd` (`WeaponData` `Resource` extending `ItemData`)
+- `scripts/items/weapon_data.gd` (`WeaponData` `Resource` extending `ItemData`, with `WeaponType` & `combo_steps`)
+- `scripts/items/attack_step_data.gd` (`AttackStepData` `Resource` for per-hit motion, timing, gap, lunge, and knockback)
 - `scripts/player/player_equipment.gd` (`PlayerEquipment` `Node`)
 - `scenes/player.tscn` (`StatsComponent`, `PlayerEquipment` child nodes)
 - `scripts/player/player.gd`, `scripts/player/player_combat.gd`, `scripts/arena/main.gd`
@@ -34,5 +35,5 @@ Player (CharacterBody2D)
 2. `PlayerEquipment.equip(item)` replaces any existing item in `item.slot`, applies `item.stat_modifiers` to `StatsComponent`, and emits `equipment_changed(slot, new_item, old_item)`.
 3. `PlayerEquipment.unequip(slot)` removes the item and clears that slot's modifiers from `StatsComponent`.
 4. When `MAX_HP` changes, `Player` keeps current `hp` unchanged on equip, clamps `hp = mini(hp, new_max_hp)` on unequip, and emits `health_changed(hp, new_max_hp)` so the HUD updates immediately.
-5. When a `WeaponData` is equipped or unequipped, `PlayerCombat.set_weapon()` updates `WeaponSprite` texture/region and uses the weapon's `attack_duration`, `attack_cooldown`, and `swing_arc`.
+5. When a `WeaponData` is equipped or unequipped, `PlayerCombat.set_weapon()` updates `WeaponSprite` texture/region and resets the combo index. All `WeaponType.SWORD` weapons default to a 5-hit combo (`SLASH_CW` → `SLASH_CCW` → gap → `SLASH_CW` → `SLASH_CCW` → gap → forward-lunge `THRUST` finisher with `1.5x` damage and `2.2x` knockback).
 6. `Player.take_damage()` mitigates incoming damage using `maxi(1, amount - stats.get_defense())`.
