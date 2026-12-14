@@ -1,0 +1,23 @@
+# Feature Spec: Skills System & Skill Tree
+
+## Purpose
+Provides a data-driven active and passive skill system where the player spends **Skill Points (`SP`)** from `PlayerProgression` to learn/upgrade skills across a 3-branch Skill Tree and assigns unlocked active skills to a 4-slot HUD hotbar (`R`, `E`, `Q`, `F`). Migrates `Dash` from a hardcoded player action into Skill Slot 1 (`R`).
+
+## Key Files
+- `project.godot` — Input actions: `skill_slot_1` (`R`), `skill_slot_2` (`E`), `skill_slot_3` (`Q`), `skill_slot_4` (`F`), `toggle_skill_tree` (`K`).
+- `scripts/skills/skill_data.gd` (`SkillData`) — Resource schema (`id`, `display_name`, `short_code`, `kind`, `branch`, `tier`, `max_rank`, `required_level`, `prerequisite_id`, `prerequisite_rank`, `mp_cost`, `cooldown_by_rank`).
+- `scripts/skills/skill_database.gd` (`SkillDatabase`) — Registry of all 9 skills across `MOBILITY`, `BLADE_ARTS`, and `ARCANE_GRIT`.
+- `scripts/skills/skill_executor.gd` (`SkillExecutor`) — Active skill execution dispatch.
+- `scripts/skills/skill_aoe_ring.gd` (`SkillAoeRing`) — Expanding AoE ring VFX + optional enemy slow (`apply_slow`).
+- `scripts/skills/skill_projectile.gd` (`SkillProjectile`) — Directional raycasted projectile (`Arcane Bolt`, piercing `Shockwave Thrust`).
+- `scripts/player/player_skills.gd` (`PlayerSkills`) — Node attached to `Player` tracking `unlocked_ranks`, `assigned_slots`, `cooldowns`, SP spending, and `&"skills"` `StatModifier`s.
+- `scripts/player/player.gd` / `scenes/player.tscn` — `PlayerSkills` child node, `skill_slot_1..4` input handling, `execute_skill()`, `has_mp()` / `spend_mp()` / `restore_mp()`, and passive MP regeneration.
+- `scripts/enemy/enemy.gd` — Added `apply_slow(multiplier, duration)` for `Frost Nova`.
+- `scenes/ui/skill_hotbar.tscn` / `scripts/ui/skill_hotbar.gd` — Bottom-center 4-slot HUD hotbar.
+- `scenes/ui/skill_tree_ui.tscn` / `scripts/ui/skill_tree_ui.gd` — Toggleable `[K]` Skill Tree & hotbar assignment modal.
+- `scenes/main.tscn` / `scripts/arena/main.gd` — `SkillsButton`, `SkillHotbar`, `SkillTreeUI` wiring and `[K]` / `[I]` / `Esc` modal toggling.
+
+## Behavior
+- **Starting State:** `dash` starts unlocked at Rank 1 and assigned to Slot 1 (`R`), while `PlayerProgression` retains `1` starting `SP`.
+- **Passive Modifiers:** `Fleet Foot` (+SPD, -Cooldowns), `Weapon Mastery` (+ATK, +ASPD), and `Mana Flow` (+Max MP, +MP Regen) update `StatsComponent` under source `&"skills"` and `Player.get_max_mp()`.
+- **Hotbar Assignment:** Active skills can be assigned or swapped between `R`, `E`, `Q`, and `F` from `SkillTreeUI` at any time once Rank 1+ is learned.

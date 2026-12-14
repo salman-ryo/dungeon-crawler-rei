@@ -3,6 +3,8 @@ extends Node2D
 const PlayerScript = preload("res://scripts/player/player.gd")
 const EnemyScript = preload("res://scripts/enemy/enemy.gd")
 const InventoryUIScript = preload("res://scripts/ui/inventory_ui.gd")
+const SkillHotbarScript = preload("res://scripts/ui/skill_hotbar.gd")
+const SkillTreeUIScript = preload("res://scripts/ui/skill_tree_ui.gd")
 
 @onready var zone_container: Node2D = $CurrentZone
 @onready var player: PlayerScript = $Player
@@ -16,7 +18,10 @@ const InventoryUIScript = preload("res://scripts/ui/inventory_ui.gd")
 @onready var player_mp_label: Label = $UI/PlayerMPLabel
 @onready var player_points_label: Label = $UI/PlayerPointsLabel
 @onready var bag_button: Button = $UI/BagButton
+@onready var skills_button: Button = $UI/SkillsButton
+@onready var skill_hotbar: SkillHotbarScript = $UI/SkillHotbar
 @onready var inventory_ui: InventoryUIScript = $UI/InventoryUI
+@onready var skill_tree_ui: SkillTreeUIScript = $UI/SkillTreeUI
 @onready var iris_reveal: ColorRect = get_node_or_null("UI/IrisReveal") as ColorRect
 
 @export_file("*.tscn") var starting_zone_path: String = "res://scenes/zones/village/village.tscn"
@@ -37,6 +42,8 @@ func _ready() -> void:
 	retry_button.visible = false
 	retry_button.pressed.connect(_on_retry_button_pressed)
 	bag_button.pressed.connect(_on_bag_button_pressed)
+	if is_instance_valid(skills_button):
+		skills_button.pressed.connect(_on_skills_button_pressed)
 
 	if is_instance_valid(player):
 		player.health_changed.connect(_on_player_health_changed)
@@ -53,6 +60,11 @@ func _ready() -> void:
 		if is_instance_valid(inventory_ui):
 			inventory_ui.bind_player(player)
 			inventory_ui.visibility_toggled.connect(_on_inventory_visibility_toggled)
+		if is_instance_valid(skill_hotbar):
+			skill_hotbar.bind_player(player)
+		if is_instance_valid(skill_tree_ui):
+			skill_tree_ui.bind_player(player)
+			skill_tree_ui.visibility_toggled.connect(_on_skill_tree_visibility_toggled)
 		if is_instance_valid(iris_reveal) and iris_reveal.material is ShaderMaterial:
 			player.set_input_enabled(false)
 			iris_reveal.visible = true
@@ -67,11 +79,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(iris_reveal) and iris_reveal.visible:
 		return
 	if event.is_action_pressed("toggle_inventory") and is_instance_valid(inventory_ui):
+		if is_instance_valid(skill_tree_ui) and skill_tree_ui.visible:
+			skill_tree_ui.close()
 		inventory_ui.toggle()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_cancel") and is_instance_valid(inventory_ui) and inventory_ui.visible:
-		inventory_ui.close()
+	elif event.is_action_pressed("toggle_skill_tree") and is_instance_valid(skill_tree_ui):
+		if is_instance_valid(inventory_ui) and inventory_ui.visible:
+			inventory_ui.close()
+		skill_tree_ui.toggle()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel"):
+		if is_instance_valid(skill_tree_ui) and skill_tree_ui.visible:
+			skill_tree_ui.close()
+			get_viewport().set_input_as_handled()
+		elif is_instance_valid(inventory_ui) and inventory_ui.visible:
+			inventory_ui.close()
+			get_viewport().set_input_as_handled()
 
 
 func _physics_process(delta: float) -> void:
@@ -258,21 +281,42 @@ func _refresh_hud_progression() -> void:
 	if prog.attribute_points > 0:
 		player_points_label.text = "AP: %d  SP: %d  |  [I] Upgrade!" % [prog.attribute_points, prog.skill_points]
 		player_points_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35, 1.0))
+	elif prog.skill_points > 0:
+		player_points_label.text = "SP: %d  |  [K] Skills!" % prog.skill_points
+		player_points_label.add_theme_color_override("font_color", Color(0.55, 0.92, 1.0, 1.0))
 	else:
-		player_points_label.text = "SP: %d  |  [I] Bag" % prog.skill_points
+		player_points_label.text = "SP: %d  |  [K] Skills  [I] Bag" % prog.skill_points
 		player_points_label.add_theme_color_override("font_color", Color(0.92, 0.88, 0.72, 1.0))
 
 
 func _on_bag_button_pressed() -> void:
 	if _match_ended or (is_instance_valid(player) and player.is_dead()):
 		return
+	if is_instance_valid(skill_tree_ui) and skill_tree_ui.visible:
+		skill_tree_ui.close()
 	if is_instance_valid(inventory_ui):
 		inventory_ui.toggle()
 
 
+func _on_skills_button_pressed() -> void:
+	if _match_ended or (is_instance_valid(player) and player.is_dead()):
+		return
+	if is_instance_valid(inventory_ui) and inventory_ui.visible:
+		inventory_ui.close()
+	if is_instance_valid(skill_tree_ui):
+		skill_tree_ui.toggle()
+
+
 func _on_inventory_visibility_toggled(is_open: bool) -> void:
+	var any_open: bool = is_open or (is_instance_valid(skill_tree_ui) and skill_tree_ui.visible)
 	if is_instance_valid(player) and not player.is_dead() and not _match_ended:
-		player.set_input_enabled(not is_open)
+		player.set_input_enabled(not any_open)
+
+
+func _on_skill_tree_visibility_toggled(is_open: bool) -> void:
+	var any_open: bool = is_open or (is_instance_valid(inventory_ui) and inventory_ui.visible)
+	if is_instance_valid(player) and not player.is_dead() and not _match_ended:
+		player.set_input_enabled(not any_open)
 
 
 func _on_player_died() -> void:

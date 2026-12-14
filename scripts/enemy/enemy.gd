@@ -43,6 +43,8 @@ var visual: CanvasItem = null
 var hp: int = 0
 var _is_dead: bool = false
 var _base_color: Color = Color(1.0, 1.0, 1.0, 1.0)
+var _slow_timer: float = 0.0
+var _slow_multiplier: float = 1.0
 var _target: PlayerScript = null
 var _knockback_velocity: Vector2 = Vector2.ZERO
 var _hp_bar: ProgressBar = null
@@ -81,6 +83,10 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, knockback_decay * delta)
+	if _slow_timer > 0.0:
+		_slow_timer = maxf(0.0, _slow_timer - delta)
+		if _slow_timer <= 0.0:
+			_slow_multiplier = 1.0
 
 	if not _has_living_target():
 		_target = null
@@ -98,7 +104,7 @@ func _physics_process(delta: float) -> void:
 				if dist <= attack_range and dist > 0.0:
 					_enter_windup(to_target.normalized())
 				elif dist <= detection_radius and to_target != Vector2.ZERO:
-					move_velocity = to_target.normalized() * move_speed
+					move_velocity = to_target.normalized() * (move_speed * _slow_multiplier)
 			move_velocity += _compute_separation()
 		AttackState.WINDUP:
 			_state_timer -= delta
@@ -126,6 +132,13 @@ func _physics_process(delta: float) -> void:
 		_attack_dir,
 		attack_duration
 	)
+
+
+func apply_slow(multiplier: float, duration: float) -> void:
+	if _is_dead or hp <= 0:
+		return
+	_slow_multiplier = clampf(multiplier, 0.15, 1.0)
+	_slow_timer = maxf(_slow_timer, duration)
 
 
 func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO, knockback_multiplier: float = 1.0) -> void:

@@ -8,6 +8,8 @@ const PlayerCombat = preload("res://scripts/player/player_combat.gd")
 const PlayerEquipment = preload("res://scripts/player/player_equipment.gd")
 const PlayerInventory = preload("res://scripts/player/player_inventory.gd")
 const PlayerProgression = preload("res://scripts/player/player_progression.gd")
+const PlayerSkills = preload("res://scripts/player/player_skills.gd")
+const SkillExecutor = preload("res://scripts/skills/skill_executor.gd")
 const LevelUpRing = preload("res://scripts/vfx/level_up_ring.gd")
 const ItemData = preload("res://scripts/items/item_data.gd")
 const WeaponData = preload("res://scripts/items/weapon_data.gd")
@@ -55,6 +57,7 @@ signal died
 @onready var equipment: PlayerEquipment = $PlayerEquipment
 @onready var inventory: PlayerInventory = $PlayerInventory
 @onready var progression: PlayerProgression = $PlayerProgression
+@onready var skills: PlayerSkills = $PlayerSkills
 
 var facing_dir: Vector2 = Vector2.RIGHT
 var hp: int = 0
@@ -68,7 +71,9 @@ var _knockback_velocity: Vector2 = Vector2.ZERO
 var _is_dashing: bool = false
 var _dash_dir: Vector2 = Vector2.RIGHT
 var _dash_timer: float = 0.0
-var _dash_cooldown_timer: float = 0.0
+var _dash_speed_active: float = 320.0
+var _last_input_dir: Vector2 = Vector2.ZERO
+var _mp_regen_accum: float = 0.0
 const _SPIN_DIRS: Array[Vector2] = [Vector2.DOWN, Vector2.RIGHT, Vector2.UP, Vector2.LEFT]
 
 var _dash_ignored_bodies: Array[PhysicsBody2D] = []
@@ -91,6 +96,9 @@ func _ready() -> void:
 	equipment.setup(stats)
 	inventory.setup(equipment)
 	equipment.equipment_changed.connect(_on_equipment_changed)
+	if is_instance_valid(skills):
+		skills.setup(self, progression, stats)
+		skills.skills_changed.connect(_on_skills_changed)
 
 	hp = get_max_hp()
 	mp = get_max_mp()
@@ -131,19 +139,27 @@ func _physics_process(delta: float) -> void:
 	_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, hurt_knockback_decay * delta)
 
 	var input_dir: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	_last_input_dir = input_dir
 	if input_dir != Vector2.ZERO and not _is_dashing:
 		facing_dir = input_dir.normalized()
 
 	_combat.update(delta, facing_dir, stats.get_attack_damage(), stats.get_attack_speed())
 
-	if Input.is_action_just_pressed("dash") and not _is_dashing and _dash_cooldown_timer <= 0.0:
-		_start_dash(input_dir)
+	if is_instance_valid(skills):
+		if Input.is_action_just_pressed("skill_slot_1"):
+			skills.try_cast_slot(0)
+		elif Input.is_action_just_pressed("skill_slot_2"):
+			skills.try_cast_slot(1)
+		elif Input.is_action_just_pressed("skill_slot_3"):
+			skills.try_cast_slot(2)
+		elif Input.is_action_just_pressed("skill_slot_4"):
+			skills.try_cast_slot(3)
 
 	if Input.is_action_just_pressed("attack"):
 		_combat.request_attack(facing_dir, stats.get_attack_damage(), stats.get_attack_speed())
 
 	if _is_dashing:
-		velocity = _dash_dir * dash_speed
+		velocity = _dash_dir * _dash_speed_active
 	elif _combat.is_lunging():
 		velocity = _combat.get_lunge_velocity() + _knockback_velocity
 	else:
@@ -157,7 +173,39 @@ func get_max_hp() -> int:
 
 
 func get_max_mp() -> int:
-	return maxi(0, max_mp)
+	var bonus: int = skills.get_max_mp_bonus() if is_instance_valid(skills) else 0
+	return maxi(0, max_mp + bonus)
+
+
+func has_mp(amount: int) -> bool:
+	return mp >= amount
+
+
+func spend_mp(amount: int) -> void:
+	if amount <= 0:
+		return
+	mp = maxi(0, mp - amount)
+	mana_changed.emit(mp, get_max_mp())
+
+
+func restore_mp(amount: int) -> void:
+	if amount <= 0:
+		return
+	var cap: int = get_max_mp()
+	var next_mp: int = mini(cap, mp + amount)
+	if next_mp != mp:
+		mp = next_mp
+		mana_changed.emit(mp, cap)
+
+
+func execute_skill(skill_id: StringName, rank: int) -> bool:
+	if skill_id == &"dash":
+		if _is_dashing:
+			return false
+		var speed: float = dash_speed + float(maxi(0, rank - 1)) * 27.5
+		_start_dash(_last_input_dir, speed)
+		return true
+	return SkillExecutor.execute(self, skill_id, rank, _last_input_dir)
 
 
 func equip_item(item: ItemData) -> ItemData:
@@ -225,8 +273,17 @@ func _update_timers(delta: float) -> void:
 	if _invincibility_timer > 0.0:
 		_invincibility_timer = maxf(0.0, _invincibility_timer - delta)
 
-	if _dash_cooldown_timer > 0.0:
-		_dash_cooldown_timer = maxf(0.0, _dash_cooldown_timer - delta)
+	if is_instance_valid(skills):
+		skills.update_cooldowns(delta)
+		var current_max_mp: int = get_max_mp()
+		if mp < current_max_mp:
+			_mp_regen_accum += skills.get_mp_regen_per_second() * delta
+			if _mp_regen_accum >= 1.0:
+				var gained: int = int(_mp_regen_accum)
+				_mp_regen_accum -= float(gained)
+				restore_mp(gained)
+		else:
+			_mp_regen_accum = 0.0
 
 	if _is_dashing:
 		_dash_timer -= delta
@@ -236,15 +293,21 @@ func _update_timers(delta: float) -> void:
 			sprite.modulate = Color.WHITE
 
 
-func _start_dash(input_dir: Vector2) -> void:
+func _start_dash(input_dir: Vector2, speed_override: float = -1.0) -> void:
 	_is_dashing = true
 	_combat.reset_combo()
 	_dash_dir = input_dir.normalized() if input_dir != Vector2.ZERO else facing_dir
 	_dash_timer = dash_duration
-	_dash_cooldown_timer = dash_cooldown
+	_dash_speed_active = speed_override if speed_override > 0.0 else dash_speed
 	_enable_dash_pass_through()
 	AudioManager.play_sfx(&"player_dash")
 	sprite.modulate = Color(1.35, 1.5, 1.6, 1.0)
+
+
+func _on_skills_changed() -> void:
+	var cap: int = get_max_mp()
+	mp = mini(mp, cap)
+	mana_changed.emit(mp, cap)
 
 
 func _enable_dash_pass_through() -> void:

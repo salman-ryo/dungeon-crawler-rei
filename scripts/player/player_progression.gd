@@ -95,6 +95,14 @@ func allocate_attribute(attr: Attribute) -> bool:
 	return true
 
 
+func spend_skill_point(amount: int = 1) -> bool:
+	if amount <= 0 or skill_points < amount:
+		return false
+	skill_points -= amount
+	skill_points_changed.emit(skill_points)
+	return true
+
+
 func get_attribute(attr: Attribute) -> int:
 	match attr:
 		Attribute.STR:
