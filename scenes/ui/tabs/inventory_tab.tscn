@@ -1,0 +1,139 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/tabs/inventory_tab.gd" id="1_inv_tab"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_subpanel"]
+bg_color = Color(0.08, 0.08, 0.12, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.32, 0.42, 1)
+
+[node name="InventoryTab" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_inv_tab")
+
+[node name="Body" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="LeftCol" type="VBoxContainer" parent="Body"]
+custom_minimum_size = Vector2(182, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="EquipLabel" type="Label" parent="Body/LeftCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.76, 0.86, 1)
+theme_override_font_sizes/font_size = 8
+text = "EQUIPPED GEAR"
+
+[node name="EquipList" type="VBoxContainer" parent="Body/LeftCol"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="WeaponSlot" type="Button" parent="Body/LeftCol/EquipList"]
+custom_minimum_size = Vector2(182, 34)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "WPN: (Empty)"
+alignment = 0
+clip_text = true
+expand_icon = true
+
+[node name="ArmorSlot" type="Button" parent="Body/LeftCol/EquipList"]
+custom_minimum_size = Vector2(182, 34)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "ARM: (Empty)"
+alignment = 0
+clip_text = true
+expand_icon = true
+
+[node name="AccessorySlot" type="Button" parent="Body/LeftCol/EquipList"]
+custom_minimum_size = Vector2(182, 34)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "ACC: (Empty)"
+alignment = 0
+clip_text = true
+expand_icon = true
+
+[node name="EquipSummaryLabel" type="Label" parent="Body/LeftCol"]
+layout_mode = 2
+size_flags_vertical = 10
+theme_override_colors/font_color = Color(0.84, 0.9, 0.84, 1)
+theme_override_font_sizes/font_size = 8
+text = "ATK 10  |  DEF 2
+SPD 135  |  CRIT 0%"
+
+[node name="RightCol" type="VBoxContainer" parent="Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="BagLabel" type="Label" parent="Body/RightCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.76, 0.86, 1)
+theme_override_font_sizes/font_size = 8
+text = "INVENTORY (Click to inspect, 2x to equip)"
+
+[node name="BagGrid" type="GridContainer" parent="Body/RightCol"]
+layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 4
+
+[node name="DetailsPanel" type="PanelContainer" parent="Body/RightCol"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
+
+[node name="DetailsMargin" type="MarginContainer" parent="Body/RightCol/DetailsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 4
+
+[node name="DetailsVBox" type="VBoxContainer" parent="Body/RightCol/DetailsPanel/DetailsMargin"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="DetailsTop" type="HBoxContainer" parent="Body/RightCol/DetailsPanel/DetailsMargin/DetailsVBox"]
+layout_mode = 2
+
+[node name="DetailsTitle" type="Label" parent="Body/RightCol/DetailsPanel/DetailsMargin/DetailsVBox/DetailsTop"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 9
+text = "Select an item"
+
+[node name="ActionButton" type="Button" parent="Body/RightCol/DetailsPanel/DetailsMargin/DetailsVBox/DetailsTop"]
+visible = false
+custom_minimum_size = Vector2(48, 16)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "Equip"
+
+[node name="DetailsDesc" type="Label" parent="Body/RightCol/DetailsPanel/DetailsMargin/DetailsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.8, 0.86, 1)
+theme_override_font_sizes/font_size = 7
+text = "Click a bag item to inspect/equip."
+autowrap_mode = 3

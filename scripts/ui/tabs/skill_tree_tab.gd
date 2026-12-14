@@ -1,26 +1,18 @@
 extends Control
-class_name SkillTreeUI
-## Toggleable pixel-art Skill Tree and Hotbar Slot Assignment UI for 639x270 viewport.
+class_name SkillTreeTab
+## Skill Tree & Hotbar Slot Assignment tab for PlayerMenuUI.
 
 const PlayerScript = preload("res://scripts/player/player.gd")
-const PlayerProgression = preload("res://scripts/player/player_progression.gd")
-const PlayerSkills = preload("res://scripts/player/player_skills.gd")
-const SkillData = preload("res://scripts/skills/skill_data.gd")
-const SkillDatabase = preload("res://scripts/skills/skill_database.gd")
 
-signal visibility_toggled(is_open: bool)
+@onready var tree_scroll: ScrollContainer = $Body/TreePanel/TreeMargin/TreeScroll
+@onready var branches_row: HBoxContainer = $Body/TreePanel/TreeMargin/TreeScroll/BranchesRow
 
-@onready var sp_summary_label: Label = $Panel/Margin/RootVBox/Header/SPSummaryLabel
-@onready var close_button: Button = $Panel/Margin/RootVBox/Header/CloseButton
-@onready var tree_scroll: ScrollContainer = $Panel/Margin/RootVBox/Body/TreePanel/TreeMargin/TreeScroll
-@onready var branches_row: HBoxContainer = $Panel/Margin/RootVBox/Body/TreePanel/TreeMargin/TreeScroll/BranchesRow
-
-@onready var detail_title: Label = $Panel/Margin/RootVBox/Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailTitle
-@onready var detail_meta: Label = $Panel/Margin/RootVBox/Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailMeta
-@onready var detail_desc: Label = $Panel/Margin/RootVBox/Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailDesc
-@onready var learn_button: Button = $Panel/Margin/RootVBox/Body/DetailsPanel/DetailsMargin/DetailsVBox/LearnButton
-@onready var assign_label: Label = $Panel/Margin/RootVBox/Body/DetailsPanel/DetailsMargin/DetailsVBox/AssignLabel
-@onready var slot_grid: GridContainer = $Panel/Margin/RootVBox/Body/DetailsPanel/DetailsMargin/DetailsVBox/SlotGrid
+@onready var detail_title: Label = $Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailTitle
+@onready var detail_meta: Label = $Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailMeta
+@onready var detail_desc: Label = $Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailDesc
+@onready var learn_button: Button = $Body/DetailsPanel/DetailsMargin/DetailsVBox/LearnButton
+@onready var assign_label: Label = $Body/DetailsPanel/DetailsMargin/DetailsVBox/AssignLabel
+@onready var slot_grid: GridContainer = $Body/DetailsPanel/DetailsMargin/DetailsVBox/SlotGrid
 
 var _player: PlayerScript = null
 var _progression: PlayerProgression = null
@@ -33,8 +25,6 @@ var _selected_skill_id: StringName = &"dash"
 
 
 func _ready() -> void:
-	visible = false
-	close_button.pressed.connect(close)
 	learn_button.pressed.connect(_on_learn_pressed)
 	_build_tree_columns()
 	_build_slot_buttons()
@@ -49,29 +39,21 @@ func bind_player(player: PlayerScript) -> void:
 	_skills = _player.skills
 
 	if is_instance_valid(_progression):
-		_progression.skill_points_changed.connect(_on_state_changed)
-		_progression.level_up.connect(_on_level_up)
+		if not _progression.skill_points_changed.is_connected(_on_state_changed):
+			_progression.skill_points_changed.connect(_on_state_changed)
+		if not _progression.level_up.is_connected(_on_level_up):
+			_progression.level_up.connect(_on_level_up)
 	if is_instance_valid(_skills):
-		_skills.skills_changed.connect(refresh)
-		_skills.slots_changed.connect(refresh)
+		if not _skills.skills_changed.is_connected(refresh):
+			_skills.skills_changed.connect(refresh)
+		if not _skills.slots_changed.is_connected(refresh):
+			_skills.slots_changed.connect(refresh)
 
 	refresh()
 
 
-func toggle() -> void:
-	if visible:
-		close()
-	else:
-		open()
-
-
-func open() -> void:
-	if visible:
-		return
-	visible = true
-	refresh()
+func on_tab_selected() -> void:
 	call_deferred("_scroll_to_bottom")
-	visibility_toggled.emit(true)
 
 
 func _scroll_to_bottom() -> void:
@@ -81,21 +63,9 @@ func _scroll_to_bottom() -> void:
 			tree_scroll.scroll_vertical = int(v_bar.max_value)
 
 
-func close() -> void:
-	if not visible:
-		return
-	visible = false
-	visibility_toggled.emit(false)
-
-
 func refresh() -> void:
 	if not is_instance_valid(_player) or not is_instance_valid(_skills):
 		return
-
-	var lv: int = _progression.level if is_instance_valid(_progression) else 1
-	var sp: int = _progression.skill_points if is_instance_valid(_progression) else 0
-	sp_summary_label.text = "LV %d  |  SP: %d" % [lv, sp]
-
 	_refresh_tree_nodes()
 	_refresh_details()
 
@@ -143,7 +113,7 @@ func _build_tree_columns() -> void:
 					col.add_child(spacer)
 
 			var btn := Button.new()
-			btn.custom_minimum_size = Vector2(84, 38)
+			btn.custom_minimum_size = Vector2(88, 38)
 			btn.focus_mode = Control.FOCUS_NONE
 			btn.clip_text = true
 			btn.add_theme_font_size_override("font_size", 7)
@@ -178,7 +148,7 @@ func _build_slot_buttons() -> void:
 
 	for i in range(PlayerSkills.SLOT_COUNT):
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(86, 20)
+		btn.custom_minimum_size = Vector2(88, 20)
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.add_theme_font_size_override("font_size", 7)
 		btn.pressed.connect(_on_assign_slot_pressed.bind(i))
@@ -263,10 +233,10 @@ func _on_assign_slot_pressed(slot_index: int) -> void:
 
 
 func _on_state_changed(_val: int) -> void:
-	if visible:
+	if is_visible_in_tree():
 		refresh()
 
 
 func _on_level_up(_new_level: int, _sp: int, _ap: int) -> void:
-	if visible:
+	if is_visible_in_tree():
 		refresh()

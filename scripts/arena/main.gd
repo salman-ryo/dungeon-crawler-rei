@@ -2,9 +2,11 @@ extends Node2D
 
 const PlayerScript = preload("res://scripts/player/player.gd")
 const EnemyScript = preload("res://scripts/enemy/enemy.gd")
-const InventoryUIScript = preload("res://scripts/ui/inventory_ui.gd")
+const PlayerMenuUIScript = preload("res://scripts/ui/player_menu_ui.gd")
 const SkillHotbarScript = preload("res://scripts/ui/skill_hotbar.gd")
-const SkillTreeUIScript = preload("res://scripts/ui/skill_tree_ui.gd")
+const InventoryTabScene = preload("res://scenes/ui/tabs/inventory_tab.tscn")
+const AttributesTabScene = preload("res://scenes/ui/tabs/attributes_tab.tscn")
+const SkillTreeTabScene = preload("res://scenes/ui/tabs/skill_tree_tab.tscn")
 
 @onready var zone_container: Node2D = $CurrentZone
 @onready var player: PlayerScript = $Player
@@ -17,11 +19,11 @@ const SkillTreeUIScript = preload("res://scripts/ui/skill_tree_ui.gd")
 @onready var player_mp_bar: ProgressBar = $UI/PlayerMPBar
 @onready var player_mp_label: Label = $UI/PlayerMPLabel
 @onready var player_points_label: Label = $UI/PlayerPointsLabel
+@onready var stats_button: Button = $UI/StatsButton
 @onready var bag_button: Button = $UI/BagButton
 @onready var skills_button: Button = $UI/SkillsButton
 @onready var skill_hotbar: SkillHotbarScript = $UI/SkillHotbar
-@onready var inventory_ui: InventoryUIScript = $UI/InventoryUI
-@onready var skill_tree_ui: SkillTreeUIScript = $UI/SkillTreeUI
+@onready var player_menu: PlayerMenuUIScript = $UI/PlayerMenuUI
 @onready var iris_reveal: ColorRect = get_node_or_null("UI/IrisReveal") as ColorRect
 
 @export_file("*.tscn") var starting_zone_path: String = "res://scenes/zones/village/village.tscn"
@@ -41,9 +43,11 @@ func _ready() -> void:
 	win_label.visible = false
 	retry_button.visible = false
 	retry_button.pressed.connect(_on_retry_button_pressed)
-	bag_button.pressed.connect(_on_bag_button_pressed)
+	bag_button.pressed.connect(_on_menu_tab_button_pressed.bind(&"inventory"))
+	if is_instance_valid(stats_button):
+		stats_button.pressed.connect(_on_menu_tab_button_pressed.bind(&"attributes"))
 	if is_instance_valid(skills_button):
-		skills_button.pressed.connect(_on_skills_button_pressed)
+		skills_button.pressed.connect(_on_menu_tab_button_pressed.bind(&"skills"))
 
 	if is_instance_valid(player):
 		player.health_changed.connect(_on_player_health_changed)
@@ -57,14 +61,15 @@ func _ready() -> void:
 			player.progression.skill_points_changed.connect(_on_player_points_changed)
 			player.progression.attribute_points_changed.connect(_on_player_points_changed)
 			_refresh_hud_progression()
-		if is_instance_valid(inventory_ui):
-			inventory_ui.bind_player(player)
-			inventory_ui.visibility_toggled.connect(_on_inventory_visibility_toggled)
+		if is_instance_valid(player_menu):
+			player_menu.register_tab(&"inventory", "Bag", InventoryTabScene.instantiate() as Control, &"toggle_inventory", "I")
+			player_menu.register_tab(&"attributes", "Attributes", AttributesTabScene.instantiate() as Control, &"toggle_attributes", "C")
+			player_menu.register_tab(&"skills", "Skills", SkillTreeTabScene.instantiate() as Control, &"toggle_skill_tree", "K")
+			player_menu.set_shortcut_blocker(_is_menu_shortcut_blocked)
+			player_menu.bind_player(player)
+			player_menu.visibility_toggled.connect(_on_player_menu_visibility_toggled)
 		if is_instance_valid(skill_hotbar):
 			skill_hotbar.bind_player(player)
-		if is_instance_valid(skill_tree_ui):
-			skill_tree_ui.bind_player(player)
-			skill_tree_ui.visibility_toggled.connect(_on_skill_tree_visibility_toggled)
 		if is_instance_valid(iris_reveal) and iris_reveal.material is ShaderMaterial:
 			player.set_input_enabled(false)
 			iris_reveal.visible = true
@@ -73,28 +78,12 @@ func _ready() -> void:
 	load_zone(starting_zone_path)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _is_menu_shortcut_blocked() -> bool:
 	if _match_ended or (is_instance_valid(player) and player.is_dead()):
-		return
+		return true
 	if is_instance_valid(iris_reveal) and iris_reveal.visible:
-		return
-	if event.is_action_pressed("toggle_inventory") and is_instance_valid(inventory_ui):
-		if is_instance_valid(skill_tree_ui) and skill_tree_ui.visible:
-			skill_tree_ui.close()
-		inventory_ui.toggle()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("toggle_skill_tree") and is_instance_valid(skill_tree_ui):
-		if is_instance_valid(inventory_ui) and inventory_ui.visible:
-			inventory_ui.close()
-		skill_tree_ui.toggle()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_cancel"):
-		if is_instance_valid(skill_tree_ui) and skill_tree_ui.visible:
-			skill_tree_ui.close()
-			get_viewport().set_input_as_handled()
-		elif is_instance_valid(inventory_ui) and inventory_ui.visible:
-			inventory_ui.close()
-			get_viewport().set_input_as_handled()
+		return true
+	return false
 
 
 func _physics_process(delta: float) -> void:
@@ -279,44 +268,26 @@ func _refresh_hud_progression() -> void:
 	var prog := player.progression
 	player_level_label.text = "LV %d" % prog.level
 	if prog.attribute_points > 0:
-		player_points_label.text = "AP: %d  SP: %d  |  [I] Upgrade!" % [prog.attribute_points, prog.skill_points]
+		player_points_label.text = "AP: %d  SP: %d  |  [C] Upgrade!" % [prog.attribute_points, prog.skill_points]
 		player_points_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35, 1.0))
 	elif prog.skill_points > 0:
 		player_points_label.text = "SP: %d  |  [K] Skills!" % prog.skill_points
 		player_points_label.add_theme_color_override("font_color", Color(0.55, 0.92, 1.0, 1.0))
 	else:
-		player_points_label.text = "SP: %d  |  [K] Skills  [I] Bag" % prog.skill_points
+		player_points_label.text = "SP: %d  |  [I] Bag  [C] Stats  [K] Skills" % prog.skill_points
 		player_points_label.add_theme_color_override("font_color", Color(0.92, 0.88, 0.72, 1.0))
 
 
-func _on_bag_button_pressed() -> void:
-	if _match_ended or (is_instance_valid(player) and player.is_dead()):
+func _on_menu_tab_button_pressed(tab_id: StringName) -> void:
+	if _is_menu_shortcut_blocked():
 		return
-	if is_instance_valid(skill_tree_ui) and skill_tree_ui.visible:
-		skill_tree_ui.close()
-	if is_instance_valid(inventory_ui):
-		inventory_ui.toggle()
+	if is_instance_valid(player_menu):
+		player_menu.toggle_tab(tab_id)
 
 
-func _on_skills_button_pressed() -> void:
-	if _match_ended or (is_instance_valid(player) and player.is_dead()):
-		return
-	if is_instance_valid(inventory_ui) and inventory_ui.visible:
-		inventory_ui.close()
-	if is_instance_valid(skill_tree_ui):
-		skill_tree_ui.toggle()
-
-
-func _on_inventory_visibility_toggled(is_open: bool) -> void:
-	var any_open: bool = is_open or (is_instance_valid(skill_tree_ui) and skill_tree_ui.visible)
+func _on_player_menu_visibility_toggled(is_open: bool) -> void:
 	if is_instance_valid(player) and not player.is_dead() and not _match_ended:
-		player.set_input_enabled(not any_open)
-
-
-func _on_skill_tree_visibility_toggled(is_open: bool) -> void:
-	var any_open: bool = is_open or (is_instance_valid(inventory_ui) and inventory_ui.visible)
-	if is_instance_valid(player) and not player.is_dead() and not _match_ended:
-		player.set_input_enabled(not any_open)
+		player.set_input_enabled(not is_open)
 
 
 func _on_player_died() -> void:
