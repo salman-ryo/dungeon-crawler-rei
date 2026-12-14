@@ -35,6 +35,15 @@ signal died
 @export var starting_weapon: WeaponData
 @export var starting_inventory: Array[ItemData] = []
 
+@export_group("Level Up Skill")
+@export var level_up_spin_duration: float = 0.55
+@export var level_up_spin_step_interval: float = 0.06
+@export var level_up_glow_color: Color = Color(2.4, 2.0, 0.65, 1.0)
+@export var level_up_ring_radius: float = 120.0
+@export var level_up_ring_duration: float = 0.55
+@export var level_up_shake_intensity: float = 4.5
+@export var level_up_shake_duration: float = 0.42
+
 @onready var sprite: AnimatedSprite2D = $CharacterSprite
 @onready var melee_pivot: Node2D = $MeleePivot
 @onready var melee_hitbox: Area2D = $MeleePivot/MeleeHitbox
@@ -60,8 +69,14 @@ var _is_dashing: bool = false
 var _dash_dir: Vector2 = Vector2.RIGHT
 var _dash_timer: float = 0.0
 var _dash_cooldown_timer: float = 0.0
+const _SPIN_DIRS: Array[Vector2] = [Vector2.DOWN, Vector2.RIGHT, Vector2.UP, Vector2.LEFT]
+
 var _dash_ignored_bodies: Array[PhysicsBody2D] = []
 var _level_up_tween: Tween = null
+var _is_level_up_spinning: bool = false
+var _level_up_spin_timer: float = 0.0
+var _level_up_step_timer: float = 0.0
+var _level_up_dir_index: int = 0
 
 var _animator := PlayerAnimator.new()
 var _combat := PlayerCombat.new()
@@ -97,6 +112,13 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if _is_dead:
+		return
+
+	if _is_level_up_spinning:
+		_update_timers(delta)
+		_update_level_up_spin(delta)
+		velocity = Vector2.ZERO
+		move_and_slide()
 		return
 
 	if not _input_enabled:
@@ -176,11 +198,11 @@ func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
 	if hp <= 0:
 		_is_dead = true
 		_is_dashing = false
+		_is_level_up_spinning = false
 		_clear_dash_pass_through()
 		if _level_up_tween != null and _level_up_tween.is_valid():
 			_level_up_tween.kill()
 		if is_instance_valid(sprite):
-			sprite.rotation = 0.0
 			sprite.modulate = Color.WHITE
 		velocity = Vector2.ZERO
 		_combat.on_death()
@@ -260,31 +282,55 @@ func _on_equipment_changed(slot: ItemData.EquipSlot, new_item: ItemData, _old_it
 func _on_level_up(new_level: int, _sp_gained: int, _ap_gained: int) -> void:
 	AudioManager.play_sfx(&"level_up")
 
+	_is_dashing = false
+	_clear_dash_pass_through()
+	_knockback_velocity = Vector2.ZERO
+	velocity = Vector2.ZERO
+
+	_is_level_up_spinning = true
+	_level_up_spin_timer = maxf(0.1, level_up_spin_duration)
+	_level_up_step_timer = 0.0
+	_level_up_dir_index = 0
+	var start_dir: Vector2 = _SPIN_DIRS[_level_up_dir_index]
+	_combat.cancel_attack(start_dir)
+	_animator.force_pose(start_dir)
+
 	if is_instance_valid(sprite) and not _is_dead:
 		if _level_up_tween != null and _level_up_tween.is_valid():
 			_level_up_tween.kill()
-		sprite.rotation = 0.0
-		sprite.modulate = Color(2.4, 2.0, 0.75, 1.0)
+		sprite.modulate = level_up_glow_color
 		_level_up_tween = create_tween()
-		_level_up_tween.set_parallel(true)
-		_level_up_tween.tween_property(sprite, "rotation", TAU * 2.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		_level_up_tween.tween_property(sprite, "modulate", Color.WHITE, 0.50).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		_level_up_tween.set_parallel(false)
-		_level_up_tween.tween_callback(func() -> void:
-			if is_instance_valid(sprite):
-				sprite.rotation = 0.0
-		)
+		_level_up_tween.tween_property(sprite, "modulate", Color.WHITE, maxf(0.1, level_up_spin_duration)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 	var camera := get_viewport().get_camera_2d()
 	if camera != null:
-		HitFeedback.shake_camera_rumble(get_tree(), camera, 4.5, 0.42, 7)
+		HitFeedback.shake_camera_rumble(get_tree(), camera, level_up_shake_intensity, level_up_shake_duration, 7)
 
 	var shockwave_damage: int = maxi(8, (new_level * 6) + (stats.get_attack_damage() * 3))
 	var ring := LevelUpRing.new()
 	ring.global_position = global_position
-	ring.setup(shockwave_damage, 120.0, 0.55, 2.6)
+	ring.setup(shockwave_damage, level_up_ring_radius, level_up_ring_duration, 2.6)
 	var parent_node := get_parent()
 	if is_instance_valid(parent_node):
 		parent_node.add_child(ring)
 	else:
 		add_child(ring)
+
+
+func _update_level_up_spin(delta: float) -> void:
+	_level_up_spin_timer -= delta
+	_level_up_step_timer += delta
+	var interval: float = maxf(0.02, level_up_spin_step_interval)
+	while _level_up_step_timer >= interval:
+		_level_up_step_timer -= interval
+		_level_up_dir_index = (_level_up_dir_index + 1) % _SPIN_DIRS.size()
+		var spin_dir: Vector2 = _SPIN_DIRS[_level_up_dir_index]
+		_animator.force_pose(spin_dir)
+		_combat.sheathe(spin_dir)
+
+	if _level_up_spin_timer <= 0.0:
+		_is_level_up_spinning = false
+		if is_instance_valid(sprite):
+			sprite.modulate = Color.WHITE
+		_animator.force_pose(facing_dir)
+		_combat.sheathe(facing_dir)

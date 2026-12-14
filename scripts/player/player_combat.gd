@@ -253,6 +253,21 @@ func sheathe(facing_dir: Vector2) -> void:
 	_update_melee_order(facing_dir)
 
 
+func cancel_attack(facing_dir: Vector2) -> void:
+	_is_attacking = false
+	_attack_timer = 0.0
+	_lunge_timer = 0.0
+	_lunge_velocity = Vector2.ZERO
+	reset_combo()
+	_hit_targets.clear()
+	_melee_hitbox.set_deferred("monitoring", false)
+	_melee_shape.set_deferred("disabled", true)
+	_melee_visual.visible = false
+	_melee_visual.stop()
+	_weapon_sprite.visible = (_current_weapon != null)
+	sheathe(facing_dir)
+
+
 func on_death() -> void:
 	_is_attacking = false
 	_lunge_timer = 0.0

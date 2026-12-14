@@ -65,6 +65,22 @@ func update_movement(is_moving: bool, is_dashing: bool, facing_dir: Vector2, das
 			_sprite.frame = 0
 
 
+func force_pose(dir: Vector2) -> void:
+	if _is_dead or not is_instance_valid(_sprite):
+		return
+	var anim: StringName
+	if absf(dir.x) >= absf(dir.y):
+		anim = &"idle_left"
+		_sprite.flip_h = dir.x > 0.0
+	else:
+		_sprite.flip_h = false
+		anim = &"idle_up" if dir.y < 0.0 else &"idle_down"
+	_stop_after_loop = false
+	_sprite.animation = anim
+	_sprite.pause()
+	_sprite.frame = 0
+
+
 func play_death() -> void:
 	_is_dead = true
 	_stop_after_loop = false
