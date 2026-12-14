@@ -1,0 +1,193 @@
+extends CanvasLayer
+
+signal transition_started
+signal transition_finished
+
+@onready var curtain: ColorRect = $Curtain
+@onready var loading_panel: Control = $LoadingPanel
+@onready var spinner_container: Control = $LoadingPanel/HBox/SpinnerBox
+@onready var loading_label: Label = $LoadingPanel/HBox/TextCol/LoadingLabel
+@onready var progress_bar: ProgressBar = $LoadingPanel/HBox/TextCol/ProgressBar
+@onready var banner_panel: PanelContainer = $LocationBanner
+@onready var banner_label: Label = $LocationBanner/Margin/BannerLabel
+
+@export var loader_show_delay: float = 0.15
+@export var banner_hold_seconds: float = 1.6
+
+var _is_transitioning: bool = false
+var _fade_tween: Tween = null
+var _banner_tween: Tween = null
+var _spinner_angle: float = 0.0
+var _display_progress: float = 0.0
+var _target_progress: float = 0.0
+
+
+func _ready() -> void:
+	layer = 100
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if is_instance_valid(curtain):
+		curtain.color = Color(0.03, 0.03, 0.05, 0.0)
+		curtain.visible = false
+		curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if is_instance_valid(loading_panel):
+		loading_panel.visible = false
+		loading_panel.modulate.a = 0.0
+	if is_instance_valid(banner_panel):
+		banner_panel.visible = false
+		banner_panel.modulate.a = 0.0
+
+
+func _process(delta: float) -> void:
+	if is_instance_valid(loading_panel) and loading_panel.visible:
+		_spinner_angle += delta * 6.5
+		if is_instance_valid(spinner_container):
+			spinner_container.rotation = _spinner_angle
+		if is_instance_valid(progress_bar):
+			_display_progress = lerpf(_display_progress, _target_progress, clampf(delta * 14.0, 0.0, 1.0))
+			progress_bar.value = _display_progress
+
+
+func is_transitioning() -> bool:
+	return _is_transitioning
+
+
+func fade_out(duration: float = 0.2, loading_text: String = "Loading...") -> void:
+	_is_transitioning = true
+	transition_started.emit()
+
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
+	if is_instance_valid(banner_panel):
+		banner_panel.visible = false
+
+	_display_progress = 0.0
+	_target_progress = 0.0
+	if is_instance_valid(progress_bar):
+		progress_bar.value = 0.0
+	if is_instance_valid(loading_label):
+		loading_label.text = loading_text if not loading_text.is_empty() else "Loading..."
+	if is_instance_valid(loading_panel):
+		loading_panel.visible = false
+		loading_panel.modulate.a = 0.0
+
+	if not is_instance_valid(curtain):
+		return
+
+	curtain.visible = true
+	curtain.mouse_filter = Control.MOUSE_FILTER_STOP
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+
+	if duration <= 0.0:
+		curtain.color.a = 1.0
+		return
+
+	_fade_tween = create_tween()
+	_fade_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_fade_tween.tween_property(curtain, "color:a", 1.0, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await _fade_tween.finished
+
+
+func load_scene_async(scene_path: String) -> PackedScene:
+	if scene_path.is_empty():
+		return null
+
+	var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(scene_path)
+	if status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		var err: Error = ResourceLoader.load_threaded_request(scene_path, "PackedScene")
+		if err != OK:
+			push_warning("Threaded load request failed (%s), falling back to sync load: %s" % [err, scene_path])
+			return load(scene_path) as PackedScene
+
+	var elapsed: float = 0.0
+	var progress: Array = []
+	var tree: SceneTree = get_tree()
+
+	while true:
+		if not is_inside_tree() or tree == null:
+			return null
+
+		status = ResourceLoader.load_threaded_get_status(scene_path, progress)
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			_target_progress = 100.0
+			if is_instance_valid(loading_panel) and loading_panel.visible and is_instance_valid(progress_bar):
+				progress_bar.value = 100.0
+				await tree.process_frame
+			return ResourceLoader.load_threaded_get(scene_path) as PackedScene
+		elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			push_error("Threaded load failed for: " + scene_path)
+			return load(scene_path) as PackedScene
+
+		if not progress.is_empty():
+			_target_progress = maxf(_target_progress, float(progress[0]) * 100.0)
+
+		if elapsed >= loader_show_delay and is_instance_valid(loading_panel) and not loading_panel.visible:
+			_show_loading_panel()
+
+		await tree.process_frame
+		elapsed += get_process_delta_time()
+
+	return null
+
+
+func _show_loading_panel() -> void:
+	if not is_instance_valid(loading_panel):
+		return
+	loading_panel.visible = true
+	loading_panel.modulate.a = 0.0
+	var tween: Tween = create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(loading_panel, "modulate:a", 1.0, 0.12)
+
+
+func fade_in(duration: float = 0.25, location_title: String = "") -> void:
+	if is_instance_valid(loading_panel):
+		loading_panel.visible = false
+		loading_panel.modulate.a = 0.0
+
+	if is_instance_valid(curtain):
+		if _fade_tween != null and _fade_tween.is_valid():
+			_fade_tween.kill()
+
+		if duration <= 0.0:
+			curtain.color.a = 0.0
+			curtain.visible = false
+			curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		else:
+			_fade_tween = create_tween()
+			_fade_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			_fade_tween.tween_property(curtain, "color:a", 0.0, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			await _fade_tween.finished
+			if is_instance_valid(curtain):
+				curtain.visible = false
+				curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	_is_transitioning = false
+	transition_finished.emit()
+
+	if not location_title.is_empty():
+		show_location_banner(location_title)
+
+
+func show_location_banner(title: String) -> void:
+	if not is_instance_valid(banner_panel) or not is_instance_valid(banner_label) or title.is_empty():
+		return
+
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
+
+	banner_label.text = title
+	banner_panel.visible = true
+	banner_panel.modulate.a = 0.0
+
+	_banner_tween = create_tween()
+	_banner_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_banner_tween.tween_property(banner_panel, "modulate:a", 1.0, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_banner_tween.tween_interval(banner_hold_seconds)
+	_banner_tween.tween_property(banner_panel, "modulate:a", 0.0, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_banner_tween.tween_callback(_hide_banner)
+
+
+func _hide_banner() -> void:
+	if is_instance_valid(banner_panel):
+		banner_panel.visible = false

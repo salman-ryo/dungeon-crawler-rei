@@ -4,6 +4,7 @@ const PlayerScript = preload("res://scripts/player/player.gd")
 const EnemyScript = preload("res://scripts/enemy/enemy.gd")
 const PlayerMenuUIScript = preload("res://scripts/ui/player_menu_ui.gd")
 const SkillHotbarScript = preload("res://scripts/ui/skill_hotbar.gd")
+const TransitionOverlayScript = preload("res://scripts/ui/transition_overlay.gd")
 const InventoryTabScene = preload("res://scenes/ui/tabs/inventory_tab.tscn")
 const AttributesTabScene = preload("res://scenes/ui/tabs/attributes_tab.tscn")
 const SkillTreeTabScene = preload("res://scenes/ui/tabs/skill_tree_tab.tscn")
@@ -25,6 +26,7 @@ const SkillTreeTabScene = preload("res://scenes/ui/tabs/skill_tree_tab.tscn")
 @onready var skill_hotbar: SkillHotbarScript = $UI/SkillHotbar
 @onready var player_menu: PlayerMenuUIScript = $UI/PlayerMenuUI
 @onready var iris_reveal: ColorRect = get_node_or_null("UI/IrisReveal") as ColorRect
+@onready var transition_overlay: TransitionOverlayScript = get_node_or_null("TransitionOverlay") as TransitionOverlayScript
 
 @export_file("*.tscn") var starting_zone_path: String = "res://scenes/zones/village/village.tscn"
 @export var camera_follow_speed: float = 10.0
@@ -75,13 +77,19 @@ func _ready() -> void:
 			iris_reveal.visible = true
 			(iris_reveal.material as ShaderMaterial).set_shader_parameter("radius", 0.06)
 
-	load_zone(starting_zone_path)
+	if is_instance_valid(transition_overlay):
+		transition_overlay.transition_started.connect(_on_transition_started)
+		transition_overlay.transition_finished.connect(_on_transition_finished)
+
+	load_zone(starting_zone_path, "Default", false)
 
 
 func _is_menu_shortcut_blocked() -> bool:
 	if _match_ended or (is_instance_valid(player) and player.is_dead()):
 		return true
 	if is_instance_valid(iris_reveal) and iris_reveal.visible:
+		return true
+	if is_instance_valid(transition_overlay) and transition_overlay.is_transitioning():
 		return true
 	return false
 
@@ -95,25 +103,42 @@ func _physics_process(delta: float) -> void:
 		camera.global_position = _camera_pos.round()
 
 
-func load_zone(zone_path: String, spawn_name: String = "Default") -> void:
+func load_zone(zone_path: String, spawn_name: String = "Default", use_transition: bool = false) -> void:
+	var using_overlay: bool = use_transition and is_instance_valid(transition_overlay)
+	if using_overlay:
+		if is_instance_valid(player_menu) and player_menu.visible and player_menu.has_method("close"):
+			player_menu.close()
+		await transition_overlay.fade_out(0.24, _get_zone_loading_label(zone_path))
+
 	if is_instance_valid(_current_zone):
 		if _current_zone.get_parent() == zone_container:
 			zone_container.remove_child(_current_zone)
 		_current_zone.queue_free()
 		_current_zone = null
 
-	var packed_zone: PackedScene = load(zone_path) as PackedScene
+	var packed_zone: PackedScene = null
+	if using_overlay:
+		packed_zone = await transition_overlay.load_scene_async(zone_path)
+	else:
+		packed_zone = load(zone_path) as PackedScene
+
 	if packed_zone == null:
 		push_error("Could not load zone: " + zone_path)
+		if using_overlay:
+			await transition_overlay.fade_in(0.2)
 		return
 
 	_current_zone = packed_zone.instantiate() as Node2D
 	if _current_zone == null:
 		push_error("Zone root is not a Node2D: " + zone_path)
+		if using_overlay:
+			await transition_overlay.fade_in(0.2)
 		return
 
 	if _current_zone.has_method("set_spawn_name"):
 		_current_zone.set_spawn_name(spawn_name)
+	if _current_zone.has_method("set_transition_overlay") and is_instance_valid(transition_overlay):
+		_current_zone.set_transition_overlay(transition_overlay)
 
 	if _current_zone.has_signal("room_ready"):
 		_current_zone.connect("room_ready", _on_room_ready)
@@ -122,9 +147,49 @@ func load_zone(zone_path: String, spawn_name: String = "Default") -> void:
 
 	zone_container.add_child(_current_zone)
 
+	if using_overlay:
+		if _current_zone.has_signal("room_ready"):
+			await _current_zone.room_ready
+		var tree: SceneTree = get_tree()
+		if tree != null:
+			await tree.physics_frame
+			await tree.physics_frame
+		await transition_overlay.fade_in(0.28, _get_zone_title(zone_path))
+
 
 func _on_zone_exit_requested(target_zone_path: String, target_spawn_name: String = "Default") -> void:
-	call_deferred("load_zone", target_zone_path, target_spawn_name)
+	call_deferred("load_zone", target_zone_path, target_spawn_name, true)
+
+
+func _on_transition_started() -> void:
+	if is_instance_valid(player):
+		player.set_input_enabled(false)
+
+
+func _on_transition_finished() -> void:
+	if _match_ended or not is_instance_valid(player) or player.is_dead():
+		return
+	if is_instance_valid(iris_reveal) and iris_reveal.visible:
+		return
+	if is_instance_valid(player_menu) and player_menu.visible:
+		return
+	player.set_input_enabled(true)
+
+
+func _get_zone_loading_label(zone_path: String) -> String:
+	if zone_path.contains("dungeon"):
+		return "Entering Dungeon..."
+	if zone_path.contains("village"):
+		return "Returning to Village..."
+	return "Loading..."
+
+
+func _get_zone_title(zone_path: String) -> String:
+	if zone_path.contains("dungeon"):
+		return "Dungeon — Entry Hall"
+	if zone_path.contains("village"):
+		return "Oakhaven Village"
+	return ""
 
 
 func _on_room_ready(floor_layer: TileMapLayer, spawn_position: Vector2) -> void:
@@ -189,6 +254,8 @@ func _finish_intro_iris() -> void:
 		iris_reveal.visible = false
 	if is_instance_valid(player):
 		player.set_input_enabled(true)
+	if is_instance_valid(transition_overlay):
+		transition_overlay.show_location_banner("Oakhaven Village")
 
 
 func _connect_room_enemies() -> void:
