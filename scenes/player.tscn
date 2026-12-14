@@ -216,15 +216,17 @@ starting_weapon = ExtResource("7_sword")
 starting_inventory = Array[Resource]([ExtResource("10_axe"), ExtResource("11_vest"), ExtResource("12_ring")])
 
 [node name="CharacterSprite" type="AnimatedSprite2D" parent="." unique_id=601302584]
+position = Vector2(0, -14)
 scale = Vector2(0.8, 0.8)
 sprite_frames = SubResource("SpriteFrames_fjrip")
 animation = &"idle_down"
 
 [node name="BodyCollision" type="CollisionShape2D" parent="." unique_id=513464117]
-position = Vector2(0, 4.5)
+position = Vector2(0, -9.5)
 shape = SubResource("RectangleShape2D_body")
 
 [node name="MeleePivot" type="Node2D" parent="." unique_id=1670419541]
+position = Vector2(0, -14)
 
 [node name="MeleeHitbox" type="Area2D" parent="MeleePivot" unique_id=800210722]
 position = Vector2(20, 0)

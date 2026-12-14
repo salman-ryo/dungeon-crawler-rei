@@ -75,9 +75,6 @@ size = Vector2(118, 40)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bldg_84x32"]
 size = Vector2(84, 32)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_statue"]
-size = Vector2(44, 14)
-
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_well"]
 size = Vector2(28, 14)
 
@@ -415,25 +412,24 @@ position = Vector2(0, -16)
 shape = SubResource("RectangleShape2D_bldg_84x32")
 
 [node name="CatGodStatue" type="StaticBody2D" parent="Buildings" unique_id=848852102]
-position = Vector2(1061, 634)
+position = Vector2(1061, 620)
 
 [node name="SpriteShadow" type="Sprite2D" parent="Buildings/CatGodStatue" unique_id=1509433063]
 modulate = Color(0, 0, 0, 0.41960785)
 z_index = -1
-position = Vector2(20, -24)
+position = Vector2(20, -10)
 rotation = 0.2617994
 scale = Vector2(0.8, 0.45)
 skew = 0.61086524
 texture = ExtResource("20_bldg_8")
 
 [node name="Sprite2D" type="Sprite2D" parent="Buildings/CatGodStatue" unique_id=1216380728]
-position = Vector2(0, -40)
+position = Vector2(0, -26)
 scale = Vector2(1, 0.85)
 texture = ExtResource("20_bldg_8")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Buildings/CatGodStatue" unique_id=2017119682]
-position = Vector2(0, -7)
-shape = SubResource("RectangleShape2D_statue")
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Buildings/CatGodStatue" unique_id=2017119682]
+polygon = PackedVector2Array(0, -11, 16, -7, 28, 0, 16, 8, 4, 14, -4, 14, -16, 8, -28, 0, -16, -7)
 
 [node name="Props" type="Node2D" parent="." unique_id=1123649099]
 y_sort_enabled = true
