@@ -6,13 +6,17 @@ const StatsComponent = preload("res://scripts/components/stats_component.gd")
 const PlayerAnimator = preload("res://scripts/player/player_animator.gd")
 const PlayerCombat = preload("res://scripts/player/player_combat.gd")
 const PlayerEquipment = preload("res://scripts/player/player_equipment.gd")
+const PlayerInventory = preload("res://scripts/player/player_inventory.gd")
+const PlayerProgression = preload("res://scripts/player/player_progression.gd")
 const ItemData = preload("res://scripts/items/item_data.gd")
 const WeaponData = preload("res://scripts/items/weapon_data.gd")
 
 signal health_changed(current_hp: int, max_hp: int)
+signal mana_changed(current_mp: int, max_mp: int)
 signal died
 
 @export var max_hp: int = 5
+@export var max_mp: int = 20
 @export var defense: int = 0
 @export var invincibility_duration: float = 0.6
 @export var hurt_knockback_strength: float = 160.0
@@ -28,6 +32,7 @@ signal died
 @export var walk_anim_speed_scale: float = 2.0
 @export var dash_anim_speed_scale: float = 4.0
 @export var starting_weapon: WeaponData
+@export var starting_inventory: Array[ItemData] = []
 
 @onready var sprite: AnimatedSprite2D = $CharacterSprite
 @onready var melee_pivot: Node2D = $MeleePivot
@@ -38,9 +43,12 @@ signal died
 @onready var weapon_sprite: Sprite2D = $MeleePivot/Marker2D/WeaponSprite
 @onready var stats: StatsComponent = $StatsComponent
 @onready var equipment: PlayerEquipment = $PlayerEquipment
+@onready var inventory: PlayerInventory = $PlayerInventory
+@onready var progression: PlayerProgression = $PlayerProgression
 
 var facing_dir: Vector2 = Vector2.RIGHT
 var hp: int = 0
+var mp: int = 0
 
 var _is_dead: bool = false
 var _input_enabled: bool = true
@@ -61,16 +69,25 @@ func _ready() -> void:
 	motion_mode = MOTION_MODE_FLOATING
 	stats.set_base_stats(max_hp, attack_damage, move_speed, defense)
 	stats.max_hp_changed.connect(_on_max_hp_changed)
+	progression.setup(stats)
 	equipment.setup(stats)
+	inventory.setup(equipment)
 	equipment.equipment_changed.connect(_on_equipment_changed)
 
 	hp = get_max_hp()
+	mp = get_max_mp()
 	health_changed.emit(hp, get_max_hp())
+	mana_changed.emit(mp, get_max_mp())
 
 	_animator.setup(sprite, walk_anim_speed_scale, dash_anim_speed_scale)
 	_combat.setup(self, sprite, melee_pivot, melee_hitbox, melee_shape, melee_visual, weapon_marker, weapon_sprite)
 	if starting_weapon != null:
 		equip_item(starting_weapon)
+	else:
+		_combat.set_weapon(null)
+	for starter_item in starting_inventory:
+		if starter_item != null:
+			inventory.add_item(starter_item)
 	_combat.sheathe(facing_dir)
 	_animator.update_movement(false, false, facing_dir, _dash_dir)
 
@@ -114,12 +131,21 @@ func get_max_hp() -> int:
 	return stats.get_max_hp() if is_instance_valid(stats) else max_hp
 
 
+func get_max_mp() -> int:
+	return maxi(0, max_mp)
+
+
 func equip_item(item: ItemData) -> ItemData:
 	return equipment.equip(item) if is_instance_valid(equipment) else null
 
 
 func unequip_slot(slot: ItemData.EquipSlot) -> ItemData:
 	return equipment.unequip(slot) if is_instance_valid(equipment) else null
+
+
+func gain_exp(amount: int) -> void:
+	if is_instance_valid(progression):
+		progression.gain_exp(amount)
 
 
 func set_input_enabled(enabled: bool) -> void:
@@ -207,11 +233,17 @@ func _clear_dash_pass_through() -> void:
 	_dash_ignored_bodies.clear()
 
 
-func _on_max_hp_changed(new_max_hp: int, _old_max_hp: int) -> void:
-	hp = mini(hp, new_max_hp)
+func _on_max_hp_changed(new_max_hp: int, old_max_hp: int) -> void:
+	if new_max_hp > old_max_hp and hp > 0:
+		hp = mini(new_max_hp, hp + (new_max_hp - old_max_hp))
+	else:
+		hp = mini(hp, new_max_hp)
 	health_changed.emit(hp, new_max_hp)
 
 
 func _on_equipment_changed(slot: ItemData.EquipSlot, new_item: ItemData, _old_item: ItemData) -> void:
 	if slot == ItemData.EquipSlot.WEAPON:
 		_combat.set_weapon(new_item as WeaponData)
+		_combat.sheathe(facing_dir)
+	elif slot == ItemData.EquipSlot.ARMOR and is_instance_valid(sprite):
+		sprite.modulate = new_item.equip_tint if new_item != null else Color.WHITE

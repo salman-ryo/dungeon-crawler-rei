@@ -4,6 +4,10 @@
 [ext_resource type="Script" path="res://scripts/components/stat_modifier.gd" id="2_mod"]
 [ext_resource type="Texture2D" uid="uid://0qrh48tewbx3" path="res://assets/spritesheets/weapons/sword_axe_spear_e.png" id="3_tex"]
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
+atlas = ExtResource("3_tex")
+region = Rect2(64, 0, 64, 64)
+
 [sub_resource type="Resource" id="StatModifier_dmg"]
 script = ExtResource("2_mod")
 stat = 1
@@ -27,6 +31,7 @@ swing_arc = 3.0
 id = &"heavy_axe"
 display_name = "Heavy Axe"
 description = "Hits hard, swings slow. +4 Attack Damage, -15 Move Speed."
+icon = SubResource("AtlasTexture_icon")
 slot = 1
 rarity = 1
 stat_modifiers = Array[ExtResource("2_mod")]([SubResource("StatModifier_dmg"), SubResource("StatModifier_spd")])

@@ -1,0 +1,168 @@
+extends Node
+class_name PlayerProgression
+## Manages player level, EXP, skill points (for future skill tree), attribute points, and core RPG attributes.
+
+const StatsComponent = preload("res://scripts/components/stats_component.gd")
+const StatModifier = preload("res://scripts/components/stat_modifier.gd")
+
+enum Attribute {
+	STR,
+	AGI,
+	VIT,
+	INT,
+}
+
+signal exp_changed(current_exp: int, exp_to_next: int)
+signal level_up(new_level: int, skill_points_gained: int, attribute_points_gained: int)
+signal skill_points_changed(points: int)
+signal attribute_points_changed(points: int)
+signal attributes_changed
+
+@export var starting_level: int = 1
+@export var starting_skill_points: int = 1
+@export var starting_attribute_points: int = 0
+@export var skill_points_per_level: int = 1
+@export var attribute_points_per_level: int = 3
+@export var base_exp_to_level: int = 50
+
+var level: int = 1
+var current_exp: int = 0
+var exp_to_next_level: int = 50
+var skill_points: int = 1
+var attribute_points: int = 0
+
+var strength: int = 0
+var agility: int = 0
+var vitality: int = 0
+var intelligence: int = 0
+
+var _stats: StatsComponent = null
+var _initialized: bool = false
+
+
+func setup(stats_component: StatsComponent) -> void:
+	_stats = stats_component
+	if not _initialized:
+		_initialized = true
+		level = maxi(1, starting_level)
+		current_exp = 0
+		exp_to_next_level = _calc_exp_for_level(level)
+		skill_points = maxi(0, starting_skill_points)
+		attribute_points = maxi(0, starting_attribute_points)
+	_sync_stats()
+	exp_changed.emit(current_exp, exp_to_next_level)
+	skill_points_changed.emit(skill_points)
+	attribute_points_changed.emit(attribute_points)
+	attributes_changed.emit()
+
+
+func gain_exp(amount: int) -> void:
+	if amount <= 0:
+		return
+
+	current_exp += amount
+	while current_exp >= exp_to_next_level:
+		current_exp -= exp_to_next_level
+		level += 1
+		exp_to_next_level = _calc_exp_for_level(level)
+		skill_points += skill_points_per_level
+		attribute_points += attribute_points_per_level
+		level_up.emit(level, skill_points_per_level, attribute_points_per_level)
+		skill_points_changed.emit(skill_points)
+		attribute_points_changed.emit(attribute_points)
+
+	exp_changed.emit(current_exp, exp_to_next_level)
+
+
+func allocate_attribute(attr: Attribute) -> bool:
+	if attribute_points <= 0:
+		return false
+
+	attribute_points -= 1
+	match attr:
+		Attribute.STR:
+			strength += 1
+		Attribute.AGI:
+			agility += 1
+		Attribute.VIT:
+			vitality += 1
+		Attribute.INT:
+			intelligence += 1
+
+	_sync_stats()
+	attribute_points_changed.emit(attribute_points)
+	attributes_changed.emit()
+	return true
+
+
+func get_attribute(attr: Attribute) -> int:
+	match attr:
+		Attribute.STR:
+			return strength
+		Attribute.AGI:
+			return agility
+		Attribute.VIT:
+			return vitality
+		Attribute.INT:
+			return intelligence
+	return 0
+
+
+static func get_attribute_label(attr: Attribute) -> String:
+	match attr:
+		Attribute.STR:
+			return "STR"
+		Attribute.AGI:
+			return "AGI"
+		Attribute.VIT:
+			return "VIT"
+		Attribute.INT:
+			return "INT"
+	return ""
+
+
+static func get_attribute_hint(attr: Attribute) -> String:
+	match attr:
+		Attribute.STR:
+			return "+1 ATK"
+		Attribute.AGI:
+			return "+5 SPD, +5% ASPD, +2% CRIT"
+		Attribute.VIT:
+			return "+2 Max HP, +1 DEF / 2 pts"
+		Attribute.INT:
+			return "+1% CRIT (MP/Skills later)"
+	return ""
+
+
+func _calc_exp_for_level(lv: int) -> int:
+	return maxi(10, base_exp_to_level * lv)
+
+
+func _sync_stats() -> void:
+	if not is_instance_valid(_stats):
+		return
+
+	var mods: Array[StatModifier] = []
+	if strength > 0:
+		mods.append(_make_mod(StatModifier.Stat.ATTACK_DAMAGE, StatModifier.Op.FLAT, float(strength)))
+	if agility > 0:
+		mods.append(_make_mod(StatModifier.Stat.MOVE_SPEED, StatModifier.Op.FLAT, float(agility) * 5.0))
+		mods.append(_make_mod(StatModifier.Stat.ATTACK_SPEED, StatModifier.Op.PERCENT, float(agility) * 0.05))
+		mods.append(_make_mod(StatModifier.Stat.CRIT_CHANCE, StatModifier.Op.FLAT, float(agility) * 0.02))
+	if vitality > 0:
+		mods.append(_make_mod(StatModifier.Stat.MAX_HP, StatModifier.Op.FLAT, float(vitality) * 2.0))
+		var def_bonus: int = floori(float(vitality) / 2.0)
+		if def_bonus > 0:
+			mods.append(_make_mod(StatModifier.Stat.DEFENSE, StatModifier.Op.FLAT, float(def_bonus)))
+	if intelligence > 0:
+		mods.append(_make_mod(StatModifier.Stat.CRIT_CHANCE, StatModifier.Op.FLAT, float(intelligence) * 0.01))
+
+	_stats.set_modifiers(&"attributes", mods)
+
+
+func _make_mod(stat: StatModifier.Stat, op: StatModifier.Op, value: float) -> StatModifier:
+	var mod := StatModifier.new()
+	mod.stat = stat
+	mod.op = op
+	mod.value = value
+	return mod

@@ -12,6 +12,7 @@ enum AttackState { CHASE, WINDUP, ATTACK, COOLDOWN }
 
 @export var max_hp: int = 3
 @export var contact_damage: int = 1
+@export var exp_reward: int = 15
 @export var move_speed: float = 55.0
 @export var detection_radius: float = 120.0
 @export var attack_range: float = 28.0

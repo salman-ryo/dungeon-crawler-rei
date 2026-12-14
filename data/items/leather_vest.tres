@@ -20,6 +20,7 @@ script = ExtResource("1_item")
 id = &"leather_vest"
 display_name = "Leather Vest"
 description = "Sturdy protection. +1 Defense, +1 Max HP."
+icon_path = "res://assets/sprites/items/leather_vest.png"
 slot = 2
 rarity = 0
 stat_modifiers = Array[ExtResource("2_mod")]([SubResource("StatModifier_def"), SubResource("StatModifier_hp")])

@@ -66,7 +66,7 @@ func setup(
 	_melee_shape.disabled = true
 	_melee_visual.visible = false
 	_melee_visual.stop()
-	_weapon_sprite.visible = true
+	_weapon_sprite.visible = false
 	_melee_hitbox.body_entered.connect(_on_hitbox_body_entered)
 	_melee_hitbox.area_entered.connect(_on_hitbox_area_entered)
 
@@ -76,7 +76,12 @@ func set_weapon(weapon: WeaponDataScript) -> void:
 	reset_combo()
 	if _weapon_sprite == null:
 		return
-	if weapon != null and weapon.weapon_texture != null:
+	if weapon == null:
+		_weapon_sprite.visible = false
+		return
+
+	_weapon_sprite.visible = true
+	if weapon.weapon_texture != null:
 		_weapon_sprite.texture = weapon.weapon_texture
 		if weapon.weapon_region_rect.size != Vector2.ZERO:
 			_weapon_sprite.region_enabled = true

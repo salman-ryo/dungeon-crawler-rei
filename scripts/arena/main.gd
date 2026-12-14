@@ -2,14 +2,21 @@ extends Node2D
 
 const PlayerScript = preload("res://scripts/player/player.gd")
 const EnemyScript = preload("res://scripts/enemy/enemy.gd")
+const InventoryUIScript = preload("res://scripts/ui/inventory_ui.gd")
 
 @onready var zone_container: Node2D = $CurrentZone
 @onready var player: PlayerScript = $Player
 @onready var camera: Camera2D = $Camera2D
 @onready var win_label: Label = $UI/WinLabel
 @onready var retry_button: Button = $UI/RetryButton
+@onready var player_level_label: Label = $UI/PlayerLevelLabel
 @onready var player_hp_bar: ProgressBar = $UI/PlayerHPBar
 @onready var player_hp_label: Label = $UI/PlayerHPLabel
+@onready var player_mp_bar: ProgressBar = $UI/PlayerMPBar
+@onready var player_mp_label: Label = $UI/PlayerMPLabel
+@onready var player_points_label: Label = $UI/PlayerPointsLabel
+@onready var bag_button: Button = $UI/BagButton
+@onready var inventory_ui: InventoryUIScript = $UI/InventoryUI
 @onready var iris_reveal: ColorRect = get_node_or_null("UI/IrisReveal") as ColorRect
 
 @export_file("*.tscn") var starting_zone_path: String = "res://scenes/zones/village/village.tscn"
@@ -28,17 +35,42 @@ func _ready() -> void:
 	win_label.visible = false
 	retry_button.visible = false
 	retry_button.pressed.connect(_on_retry_button_pressed)
+	bag_button.pressed.connect(_on_bag_button_pressed)
 
 	if is_instance_valid(player):
 		player.health_changed.connect(_on_player_health_changed)
+		player.mana_changed.connect(_on_player_mana_changed)
 		player.died.connect(_on_player_died)
 		_on_player_health_changed(player.hp, player.get_max_hp())
+		_on_player_mana_changed(player.mp, player.get_max_mp())
+		if is_instance_valid(player.progression):
+			player.progression.exp_changed.connect(_on_player_exp_changed)
+			player.progression.level_up.connect(_on_player_level_up)
+			player.progression.skill_points_changed.connect(_on_player_points_changed)
+			player.progression.attribute_points_changed.connect(_on_player_points_changed)
+			_refresh_hud_progression()
+		if is_instance_valid(inventory_ui):
+			inventory_ui.bind_player(player)
+			inventory_ui.visibility_toggled.connect(_on_inventory_visibility_toggled)
 		if is_instance_valid(iris_reveal) and iris_reveal.material is ShaderMaterial:
 			player.set_input_enabled(false)
 			iris_reveal.visible = true
 			(iris_reveal.material as ShaderMaterial).set_shader_parameter("radius", 0.06)
 
 	load_zone(starting_zone_path)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _match_ended or (is_instance_valid(player) and player.is_dead()):
+		return
+	if is_instance_valid(iris_reveal) and iris_reveal.visible:
+		return
+	if event.is_action_pressed("toggle_inventory") and is_instance_valid(inventory_ui):
+		inventory_ui.toggle()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel") and is_instance_valid(inventory_ui) and inventory_ui.visible:
+		inventory_ui.close()
+		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
@@ -146,8 +178,9 @@ func _connect_room_enemies() -> void:
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy is EnemyScript:
 			var enemy_node: EnemyScript = enemy as EnemyScript
-			if not enemy_node.defeated.is_connected(_on_enemy_defeated):
-				enemy_node.defeated.connect(_on_enemy_defeated)
+			if not enemy_node.get_meta(&"main_defeated_connected", false):
+				enemy_node.set_meta(&"main_defeated_connected", true)
+				enemy_node.defeated.connect(_on_enemy_defeated.bind(enemy_node.exp_reward))
 
 
 func _apply_camera_limits(floor_layer: TileMapLayer) -> void:
@@ -175,6 +208,49 @@ func _on_player_health_changed(current_hp: int, max_hp: int) -> void:
 	player_hp_label.text = "HP %d/%d" % [current_hp, max_hp]
 
 
+func _on_player_mana_changed(current_mp: int, max_mp: int) -> void:
+	player_mp_bar.max_value = maxi(1, max_mp)
+	player_mp_bar.value = current_mp
+	player_mp_label.text = "MP %d/%d" % [current_mp, max_mp]
+
+
+func _on_player_exp_changed(_current_exp: int, _exp_to_next: int) -> void:
+	_refresh_hud_progression()
+
+
+func _on_player_level_up(_new_level: int, _sp_gained: int, _ap_gained: int) -> void:
+	_refresh_hud_progression()
+
+
+func _on_player_points_changed(_points: int) -> void:
+	_refresh_hud_progression()
+
+
+func _refresh_hud_progression() -> void:
+	if not is_instance_valid(player) or not is_instance_valid(player.progression):
+		return
+	var prog := player.progression
+	player_level_label.text = "LV %d" % prog.level
+	if prog.attribute_points > 0:
+		player_points_label.text = "AP: %d  SP: %d  |  [I] Upgrade!" % [prog.attribute_points, prog.skill_points]
+		player_points_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35, 1.0))
+	else:
+		player_points_label.text = "SP: %d  |  [I] Bag" % prog.skill_points
+		player_points_label.add_theme_color_override("font_color", Color(0.92, 0.88, 0.72, 1.0))
+
+
+func _on_bag_button_pressed() -> void:
+	if _match_ended or (is_instance_valid(player) and player.is_dead()):
+		return
+	if is_instance_valid(inventory_ui):
+		inventory_ui.toggle()
+
+
+func _on_inventory_visibility_toggled(is_open: bool) -> void:
+	if is_instance_valid(player) and not player.is_dead() and not _match_ended:
+		player.set_input_enabled(not is_open)
+
+
 func _on_player_died() -> void:
 	if _match_ended:
 		return
@@ -186,7 +262,9 @@ func _on_player_died() -> void:
 	retry_button.grab_focus()
 
 
-func _on_enemy_defeated() -> void:
+func _on_enemy_defeated(exp_reward: int = 0) -> void:
+	if is_instance_valid(player) and exp_reward > 0:
+		player.gain_exp(exp_reward)
 	if _match_ended:
 		return
 	if get_tree().get_nodes_in_group("enemies").is_empty():
