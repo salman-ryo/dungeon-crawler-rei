@@ -36,8 +36,8 @@ signal died
 @export var starting_inventory: Array[ItemData] = []
 
 @export_group("Level Up Skill")
-@export var level_up_spin_duration: float = 0.55
-@export var level_up_spin_step_interval: float = 0.06
+@export var level_up_spin_duration: float = 0.6
+@export var level_up_spin_step_interval: float = 0.04
 @export var level_up_glow_color: Color = Color(2.4, 2.0, 0.65, 1.0)
 @export var level_up_ring_radius: float = 120.0
 @export var level_up_ring_duration: float = 0.55
