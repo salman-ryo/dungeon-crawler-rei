@@ -9,7 +9,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/village/props/glow_portal.png" id="7_glow_portal"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_door"]
-size = Vector2(28, 20)
+size = Vector2(32, 24)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_portal"]
 size = Vector2(24, 24)
@@ -97,7 +97,7 @@ target_room_path = "res://scenes/zones/dungeon/room_1.tscn"
 target_spawn_name = "FromRoom2"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Doors/ExitDoor" unique_id=1216178933]
-position = Vector2(288, 68)
+position = Vector2(288, 80)
 shape = SubResource("RectangleShape2D_door")
 
 [node name="Portals" type="Node2D" parent="." unique_id=1800000001]
