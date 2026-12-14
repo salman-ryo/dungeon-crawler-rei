@@ -167,8 +167,9 @@ animations = [{
 "speed": 5.0
 }]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
-size = Vector2(14, 19)
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
+radius = 6.5
+height = 17.0
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_melee"]
 size = Vector2(22, 24)
@@ -223,7 +224,7 @@ animation = &"idle_down"
 
 [node name="BodyCollision" type="CollisionShape2D" parent="." unique_id=513464117]
 position = Vector2(0, -9.5)
-shape = SubResource("RectangleShape2D_body")
+shape = SubResource("CapsuleShape2D_body")
 
 [node name="MeleePivot" type="Node2D" parent="." unique_id=1670419541]
 position = Vector2(0, -14)

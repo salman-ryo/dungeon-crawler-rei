@@ -28,6 +28,7 @@ var _current_zone: Node2D = null
 var _match_ended: bool = false
 var _intro_played: bool = false
 var _intro_tween: Tween = null
+var _camera_pos: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -73,10 +74,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if is_instance_valid(player) and is_instance_valid(camera):
 		var weight: float = 1.0 - exp(-camera_follow_speed * delta)
-		camera.global_position = camera.global_position.lerp(player.global_position, weight)
+		_camera_pos = _camera_pos.lerp(player.global_position, weight)
+		if _camera_pos.distance_squared_to(player.global_position) < 0.04:
+			_camera_pos = player.global_position
+		camera.global_position = _camera_pos.round()
 
 
 func load_zone(zone_path: String, spawn_name: String = "Default") -> void:
@@ -118,7 +122,8 @@ func _on_room_ready(floor_layer: TileMapLayer, spawn_position: Vector2) -> void:
 		player.force_update_transform()
 		player.reset_physics_interpolation()
 		if is_instance_valid(camera):
-			camera.global_position = player.global_position
+			_camera_pos = player.global_position
+			camera.global_position = _camera_pos.round()
 			camera.reset_physics_interpolation()
 
 	_apply_camera_limits(floor_layer)
@@ -195,11 +200,30 @@ func _apply_camera_limits(floor_layer: TileMapLayer) -> void:
 	var top_left: Vector2 = floor_layer.to_global(floor_layer.map_to_local(used_rect.position) - tile_size * 0.5)
 	var bottom_right: Vector2 = floor_layer.to_global(floor_layer.map_to_local(used_rect.end - Vector2i.ONE) + tile_size * 0.5)
 
+	var left_lim: float = minf(top_left.x, bottom_right.x)
+	var right_lim: float = maxf(top_left.x, bottom_right.x)
+	var top_lim: float = minf(top_left.y, bottom_right.y)
+	var bottom_lim: float = maxf(top_left.y, bottom_right.y)
+
+	var vp_size: Vector2 = get_viewport_rect().size
+	var zoom_vec: Vector2 = camera.zoom if camera.zoom.x > 0.0 and camera.zoom.y > 0.0 else Vector2.ONE
+	var view_w: float = vp_size.x / zoom_vec.x
+	var view_h: float = vp_size.y / zoom_vec.y
+
+	if (right_lim - left_lim) < view_w:
+		var cx: float = (left_lim + right_lim) * 0.5
+		left_lim = cx - view_w * 0.5
+		right_lim = cx + view_w * 0.5
+	if (bottom_lim - top_lim) < view_h:
+		var cy: float = (top_lim + bottom_lim) * 0.5
+		top_lim = cy - view_h * 0.5
+		bottom_lim = cy + view_h * 0.5
+
 	camera.limit_enabled = true
-	camera.limit_left = int(minf(top_left.x, bottom_right.x))
-	camera.limit_right = int(maxf(top_left.x, bottom_right.x))
-	camera.limit_top = int(minf(top_left.y, bottom_right.y))
-	camera.limit_bottom = int(maxf(top_left.y, bottom_right.y))
+	camera.limit_left = floori(left_lim)
+	camera.limit_right = ceili(right_lim)
+	camera.limit_top = floori(top_lim)
+	camera.limit_bottom = ceili(bottom_lim)
 
 
 func _on_player_health_changed(current_hp: int, max_hp: int) -> void:
