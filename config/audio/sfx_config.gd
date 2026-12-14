@@ -11,7 +11,6 @@ const ENTRIES: Dictionary = {
 	&"sword_enemy_hit": {
 		"path": "res://assets/audio/sfx/weapons/sword/sword_enemy_hit.wav",
 		"category": AudioDefaults.SfxCategory.HIT_IMPACT,
-		"volume_db": -18.0,
 	},
 	&"player_dash": {
 		"path": "res://assets/audio/sfx/player/dash.wav",

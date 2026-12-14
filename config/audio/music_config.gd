@@ -9,6 +9,10 @@ const ENTRIES: Dictionary = {
 		"category": AudioDefaults.MusicCategory.TOWN,
 		"fade_in": 0.0,
 	},
+	&"dungeon": {
+		"path": "res://assets/audio/music/dungeon/dungeon_bgm_1.ogg",
+		"category": AudioDefaults.MusicCategory.DUNGEON,
+	},
 }
 
 

@@ -20,10 +20,12 @@ func set_spawn_name(spawn_name: String) -> void:
 
 
 func _ready() -> void:
+	AudioManager.play_music(&"dungeon")
 	call_deferred("load_room", starting_room_path, _starting_spawn_name)
 
 
 func _exit_tree() -> void:
+	AudioManager.stop_music(0.0)
 	for room in _room_instances.values():
 		if is_instance_valid(room) and not (room as Node).is_inside_tree():
 			(room as Node).queue_free()
@@ -132,4 +134,5 @@ func _on_portal_entered(target_zone_path: String, target_spawn_name: String) -> 
 	if _is_transitioning:
 		return
 	_is_transitioning = true
+	AudioManager.stop_music()
 	zone_exit_requested.emit(target_zone_path, target_spawn_name)

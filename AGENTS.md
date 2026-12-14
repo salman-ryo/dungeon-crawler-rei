@@ -22,6 +22,15 @@ Main instruction file for AI coding agents working in `dungeon-hack-slash` (Godo
 2. When writing GDScript callbacks/timers/tweens, avoid capturing `Object` references directly in lambdas when nodes can be `queue_free()`'d; capture `get_instance_id()` or use `is_instance_valid(...)` safely, and use real-time timers (`process_always = true`, `ignore_time_scale = true`) whenever modifying `Engine.time_scale`.
 3. After modifying scenes, scripts, or `project.godot`, verify via the `godot` MCP server (`run_project`, `get_debug_output`, `stop_project`) and ensure 0 errors.
 
+## Audio & Music Rules
+1. **Always use `AudioManager`:** Route all SFX and BGM through the `AudioManager` autoload (`systems/audio/audio_manager.gd`). Do not add standalone `AudioStreamPlayer` nodes or hardcode volumes in gameplay/zone scripts.
+2. **Register in Config & Inherit `AudioDefaults`:**
+   - Register SFX in `config/audio/sfx_config.gd` and BGM in `config/audio/music_config.gd`.
+   - Every entry **must** specify a category from `config/audio/audio_defaults.gd` so it inherits standard SFX vs. BGM levels:
+     - **SFX (`SFX_DEFAULTS`):** `WEAPON_SWING` (`0.0` dB, pitch `0.92–1.12`), `HIT_IMPACT` (`-18.0` dB, pitch `0.95–1.06`), `PLAYER_MOVEMENT` (`-4.0` dB, pitch `0.95–1.05`), `UI` (`-2.0` dB, pitch `1.0`).
+     - **BGM (`MUSIC_DEFAULTS`):** `TOWN` (`-8.0` dB), `DUNGEON` (`-8.0` dB), `BOSS` (`-6.0` dB), with `fade_in = 0.6`, `fade_out = 0.25`, `loop = true`.
+   - Only add per-entry overrides (e.g. `volume_db`, `fade_in`) when a specific asset needs balancing beyond its category default.
+
 ## Mandatory Rule: Maintain State, Feature Docs & Learning Guides
 Agents **MUST** keep project documentation in sync with the codebase on every meaningful change:
 1. **Update `docs/STATE_TRACKER.md`:** Whenever you add, modify, or fix a feature, scene, script, or configuration, update the **Current Project State**, **Implemented Features** table, and **Change & Decision Log** in `docs/STATE_TRACKER.md`.

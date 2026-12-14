@@ -149,7 +149,15 @@ func _get_stream(path: String) -> AudioStream:
 		return null
 	if _stream_cache.has(path):
 		return _stream_cache[path] as AudioStream
-	var loaded: AudioStream = load(path) as AudioStream
+	var loaded: AudioStream = null
+	if ResourceLoader.exists(path):
+		loaded = load(path) as AudioStream
+	if loaded == null:
+		var abs_path: String = ProjectSettings.globalize_path(path)
+		if path.ends_with(".ogg"):
+			loaded = AudioStreamOggVorbis.load_from_file(abs_path)
+		elif path.ends_with(".wav"):
+			loaded = AudioStreamWAV.load_from_file(abs_path)
 	if loaded == null:
 		push_warning("AudioManager: failed to load audio stream at '%s'" % path)
 		return null

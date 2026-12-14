@@ -1,11 +1,11 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://by8ffing62hn"]
 
-[ext_resource type="Texture2D" path="res://assets/tilesets/village/Floors_Tiles.png" id="1_floors"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/village/bg_tile1.png" id="2_bg"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/village/Wall_Variations.png" id="3_wallvar"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/village/Wall_Tiles.png" id="4_walls"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/village/Water_tiles.png" id="5_water"]
-[ext_resource type="Texture2D" path="res://assets/tilesets/village/Dungeon_Tiles.png" id="6_dungeon"]
+[ext_resource type="Texture2D" uid="uid://erjq552sgbsr" path="res://assets/tilesets/village/Floors_Tiles.png" id="1_floors"]
+[ext_resource type="Texture2D" uid="uid://dfbjrouj1my6s" path="res://assets/tilesets/village/bg_tile1.png" id="2_bg"]
+[ext_resource type="Texture2D" uid="uid://dw0o4cticxp3h" path="res://assets/tilesets/village/Wall_Variations.png" id="3_wallvar"]
+[ext_resource type="Texture2D" uid="uid://csogdmnwe4ot7" path="res://assets/tilesets/village/Wall_Tiles.png" id="4_walls"]
+[ext_resource type="Texture2D" uid="uid://d1dg6tx6k4iib" path="res://assets/tilesets/village/Water_tiles.png" id="5_water"]
+[ext_resource type="Texture2D" uid="uid://c3o3asqyhx3rx" path="res://assets/tilesets/village/Dungeon_Tiles.png" id="6_dungeon"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_floors"]
 texture = ExtResource("1_floors")
