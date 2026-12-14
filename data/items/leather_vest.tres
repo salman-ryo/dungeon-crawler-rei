@@ -1,18 +1,15 @@
-[gd_resource type="Resource" script_class="ItemData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://f2q61dmxvfhh"]
 
-[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_item"]
-[ext_resource type="Script" path="res://scripts/components/stat_modifier.gd" id="2_mod"]
+[ext_resource type="Script" uid="uid://2tb0rblf58xt" path="res://scripts/items/item_data.gd" id="1_item"]
+[ext_resource type="Script" uid="uid://ldlg500de0n7" path="res://scripts/components/stat_modifier.gd" id="2_mod"]
 
 [sub_resource type="Resource" id="StatModifier_def"]
 script = ExtResource("2_mod")
 stat = 3
-op = 0
 value = 1.0
 
 [sub_resource type="Resource" id="StatModifier_hp"]
 script = ExtResource("2_mod")
-stat = 0
-op = 0
 value = 1.0
 
 [resource]
@@ -22,5 +19,4 @@ display_name = "Leather Vest"
 description = "Sturdy protection. +1 Defense, +1 Max HP."
 icon_path = "res://assets/sprites/items/leather_vest.png"
 slot = 2
-rarity = 0
 stat_modifiers = Array[ExtResource("2_mod")]([SubResource("StatModifier_def"), SubResource("StatModifier_hp")])

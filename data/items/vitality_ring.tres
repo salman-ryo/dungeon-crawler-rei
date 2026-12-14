@@ -1,12 +1,10 @@
-[gd_resource type="Resource" script_class="ItemData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://x7my0qp8ijin"]
 
-[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_item"]
-[ext_resource type="Script" path="res://scripts/components/stat_modifier.gd" id="2_mod"]
+[ext_resource type="Script" uid="uid://2tb0rblf58xt" path="res://scripts/items/item_data.gd" id="1_item"]
+[ext_resource type="Script" uid="uid://ldlg500de0n7" path="res://scripts/components/stat_modifier.gd" id="2_mod"]
 
 [sub_resource type="Resource" id="StatModifier_hp"]
 script = ExtResource("2_mod")
-stat = 0
-op = 0
 value = 3.0
 
 [resource]
