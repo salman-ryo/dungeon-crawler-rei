@@ -16,9 +16,10 @@ var _weapon_sprite: Sprite2D
 var _default_weapon_texture: Texture2D
 var _default_region_enabled: bool = false
 var _default_region_rect: Rect2 = Rect2()
+var _default_hitbox_x: float = 20.0
 
 var _current_weapon: WeaponDataScript = null
-var _default_sword_combo: Array[AttackStep] = []
+var _unarmed_combo: Array[AttackStep] = []
 
 var _is_attacking: bool = false
 var _attack_timer: float = 0.0
@@ -60,7 +61,8 @@ func setup(
 	_default_weapon_texture = _weapon_sprite.texture
 	_default_region_enabled = _weapon_sprite.region_enabled
 	_default_region_rect = _weapon_sprite.region_rect
-	_default_sword_combo = WeaponDataScript.build_default_sword_combo()
+	_default_hitbox_x = _melee_hitbox.position.x
+	_unarmed_combo = WeaponDataScript.build_unarmed_combo()
 
 	_melee_hitbox.monitoring = false
 	_melee_shape.disabled = true
@@ -74,9 +76,11 @@ func setup(
 func set_weapon(weapon: WeaponDataScript) -> void:
 	_current_weapon = weapon
 	reset_combo()
+	if is_instance_valid(_melee_hitbox):
+		_melee_hitbox.position.x = 13.0 if _is_unarmed() else _default_hitbox_x
 	if _weapon_sprite == null:
 		return
-	if weapon == null:
+	if _is_unarmed():
 		_weapon_sprite.visible = false
 		return
 
@@ -193,10 +197,14 @@ func _start_next_step(facing_dir: Vector2, base_damage: int, attack_speed: float
 	_begin_strike(facing_dir, step_duration, step_duration + step_recovery, step_damage, step.swing_arc)
 
 
+func _is_unarmed() -> bool:
+	return _current_weapon == null or _current_weapon.weapon_type == WeaponDataScript.WeaponType.UNARMED
+
+
 func _get_active_combo_steps() -> Array[AttackStep]:
 	if _current_weapon != null:
 		return _current_weapon.get_combo_steps()
-	return _default_sword_combo
+	return _unarmed_combo
 
 
 func _begin_strike(facing_dir: Vector2, duration: float, cooldown: float, damage: int, swing_arc: float) -> void:
@@ -221,14 +229,19 @@ func _begin_strike(facing_dir: Vector2, duration: float, cooldown: float, damage
 
 	_melee_shape.disabled = false
 	_melee_hitbox.monitoring = true
-	if _active_motion == AttackStep.MotionType.THRUST:
+	var unarmed: bool = _is_unarmed()
+	_weapon_sprite.visible = not unarmed
+	if unarmed:
+		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 1.3, "pitch_max": 1.45, "volume_db": -6.0})
+		_melee_visual.visible = false
+		_melee_visual.stop()
+		_spawn_fist_vfx(facing_dir)
+	elif _active_motion == AttackStep.MotionType.THRUST:
 		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.85, "pitch_max": 0.95})
-	else:
-		AudioManager.play_sfx(&"sword_swing")
-	if _active_motion == AttackStep.MotionType.THRUST:
 		_melee_visual.visible = false
 		_melee_visual.stop()
 	else:
+		AudioManager.play_sfx(&"sword_swing")
 		_melee_visual.flip_v = (_active_motion == AttackStep.MotionType.SLASH_CCW)
 		_melee_visual.visible = true
 		if _melee_visual.sprite_frames != null and _melee_visual.sprite_frames.has_animation(&"sword_attack_effect"):
@@ -264,7 +277,7 @@ func cancel_attack(facing_dir: Vector2) -> void:
 	_melee_shape.set_deferred("disabled", true)
 	_melee_visual.visible = false
 	_melee_visual.stop()
-	_weapon_sprite.visible = (_current_weapon != null)
+	_weapon_sprite.visible = not _is_unarmed()
 	sheathe(facing_dir)
 
 
@@ -286,9 +299,39 @@ func _end_attack(facing_dir: Vector2) -> void:
 	_melee_shape.disabled = true
 	_melee_visual.visible = false
 	_melee_visual.stop()
-	_weapon_sprite.visible = true
+	_weapon_sprite.visible = not _is_unarmed()
 	sheathe(facing_dir)
 	_hit_targets.clear()
+
+
+func _spawn_fist_vfx(facing_dir: Vector2) -> void:
+	if not is_instance_valid(_owner):
+		return
+	var dir: Vector2 = facing_dir.normalized() if facing_dir != Vector2.ZERO else Vector2.RIGHT
+	var puff := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in range(10):
+		var a: float = (float(i) / 10.0) * TAU
+		pts.append(Vector2(cos(a) * 5.0, sin(a) * 4.0))
+	puff.polygon = pts
+	puff.color = Color(1.0, 0.94, 0.82, 0.85)
+	puff.z_index = 2
+	puff.global_position = _owner.global_position + Vector2(0, -12) + dir * 13.0
+	puff.rotation = dir.angle()
+	var parent_node := _owner.get_parent()
+	if is_instance_valid(parent_node):
+		parent_node.add_child(puff)
+	else:
+		_owner.add_child(puff)
+	var puff_id: int = puff.get_instance_id()
+	var tween := puff.create_tween()
+	tween.tween_property(puff, "scale", Vector2(1.5, 1.5), 0.11)
+	tween.parallel().tween_property(puff, "modulate:a", 0.0, 0.11)
+	tween.tween_callback(func() -> void:
+		var node := instance_from_id(puff_id) as Node
+		if is_instance_valid(node):
+			node.queue_free()
+	)
 
 
 func _update_melee_order(facing_dir: Vector2) -> void:

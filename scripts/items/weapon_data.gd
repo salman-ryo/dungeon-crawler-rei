@@ -30,6 +30,8 @@ func get_combo_steps() -> Array[AttackStep]:
 		return combo_steps
 	if weapon_type == WeaponType.SWORD:
 		return build_default_sword_combo()
+	if weapon_type == WeaponType.UNARMED:
+		return build_unarmed_combo()
 	return [
 		AttackStep.create_step(AttackStep.MotionType.SLASH_CW, attack_duration, attack_cooldown, swing_arc)
 	]
@@ -42,4 +44,11 @@ static func build_default_sword_combo() -> Array[AttackStep]:
 		AttackStep.create_step(AttackStep.MotionType.SLASH_CW, 0.18, 0.05, 2.7),
 		AttackStep.create_step(AttackStep.MotionType.SLASH_CCW, 0.18, 0.24, 2.7),
 		AttackStep.create_step(AttackStep.MotionType.THRUST, 0.3, 0.32, 0.0, 14.0, 240.0, 0.12, 1.5, 2.2, 0.45),
+	]
+
+
+static func build_unarmed_combo() -> Array[AttackStep]:
+	return [
+		AttackStep.create_step(AttackStep.MotionType.THRUST, 0.12, 0.14, 0.0, 8.0, 0.0, 0.0, 0.45, 0.4, 0.4),
+		AttackStep.create_step(AttackStep.MotionType.THRUST, 0.13, 0.22, 0.0, 10.0, 60.0, 0.06, 0.6, 0.6, 0.4),
 	]

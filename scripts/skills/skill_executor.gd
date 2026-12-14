@@ -76,6 +76,48 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 			)
 			return true
 
+		&"tempest_rush":
+			if player._is_dashing:
+				return false
+			player._start_dash(input_dir, 400.0)
+			var mult: float = 2.0 if rank == 1 else (2.5 if rank == 2 else 3.1)
+			var radius: float = 64.0 + float(maxi(0, rank - 1)) * 8.0
+			var dmg: int = int(roundf(float(atk) * mult))
+			var player_id: int = player.get_instance_id()
+			var timer := player.get_tree().create_timer(player.dash_duration)
+			timer.timeout.connect(func() -> void:
+				var p := instance_from_id(player_id) as Node2D
+				if not is_instance_valid(p) or (p.has_method("is_dead") and p.is_dead()):
+					return
+				var ring := SkillAoeRing.new()
+				ring.global_position = p.global_position + Vector2(0, -10)
+				ring.setup(dmg, radius, 0.3, Color(0.42, 0.95, 0.88, 1.0), 2.0)
+				_spawn_node(p, ring)
+				AudioManager.play_sfx(&"level_up")
+			)
+			return true
+
+		&"executioner":
+			var mult: float = 2.5 if rank == 1 else (3.0 if rank == 2 else 3.6)
+			var radius: float = 52.0 + float(maxi(0, rank - 1)) * 6.0
+			var ring := SkillAoeRing.new()
+			ring.global_position = player.global_position + Vector2(0, -10) + dir * 14.0
+			ring.setup(int(roundf(float(atk) * mult)), radius, 0.25, Color(1.0, 0.24, 0.28, 1.0), 2.4)
+			_spawn_node(player, ring)
+			AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.78, "pitch_max": 0.88})
+			return true
+
+		&"arcane_surge":
+			var base_dmg: int = 28 if rank == 1 else (38 if rank == 2 else 50)
+			var dmg: int = base_dmg + intl * (rank + 3)
+			var radius: float = 72.0 if rank == 1 else (80.0 if rank == 2 else 90.0)
+			var ring := SkillAoeRing.new()
+			ring.global_position = player.global_position + Vector2(0, -10)
+			ring.setup(dmg, radius, 0.4, Color(0.5, 0.72, 1.0, 1.0), 1.8)
+			_spawn_node(player, ring)
+			AudioManager.play_sfx(&"level_up")
+			return true
+
 	return false
 
 

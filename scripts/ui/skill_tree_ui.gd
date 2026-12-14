@@ -12,7 +12,8 @@ signal visibility_toggled(is_open: bool)
 
 @onready var sp_summary_label: Label = $Panel/Margin/RootVBox/Header/SPSummaryLabel
 @onready var close_button: Button = $Panel/Margin/RootVBox/Header/CloseButton
-@onready var branches_row: HBoxContainer = $Panel/Margin/RootVBox/Body/TreePanel/TreeMargin/BranchesRow
+@onready var tree_scroll: ScrollContainer = $Panel/Margin/RootVBox/Body/TreePanel/TreeMargin/TreeScroll
+@onready var branches_row: HBoxContainer = $Panel/Margin/RootVBox/Body/TreePanel/TreeMargin/TreeScroll/BranchesRow
 
 @onready var detail_title: Label = $Panel/Margin/RootVBox/Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailTitle
 @onready var detail_meta: Label = $Panel/Margin/RootVBox/Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailMeta
@@ -69,7 +70,15 @@ func open() -> void:
 		return
 	visible = true
 	refresh()
+	call_deferred("_scroll_to_bottom")
 	visibility_toggled.emit(true)
+
+
+func _scroll_to_bottom() -> void:
+	if is_instance_valid(tree_scroll):
+		var v_bar := tree_scroll.get_v_scroll_bar()
+		if v_bar != null:
+			tree_scroll.scroll_vertical = int(v_bar.max_value)
 
 
 func close() -> void:
@@ -116,15 +125,22 @@ func _build_tree_columns() -> void:
 		col.add_child(header)
 
 		var branch_skills: Array[SkillData] = SkillDatabase.get_skills_for_branch(branch)
+		branch_skills.reverse()
 		for idx in range(branch_skills.size()):
 			var skill: SkillData = branch_skills[idx]
 			if idx > 0:
-				var arrow := Label.new()
-				arrow.text = "▼"
-				arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				arrow.add_theme_font_size_override("font_size", 7)
-				arrow.add_theme_color_override("font_color", Color(0.5, 0.55, 0.68, 0.9))
-				col.add_child(arrow)
+				var upper_skill: SkillData = branch_skills[idx - 1]
+				if upper_skill.prerequisite_id == skill.id:
+					var arrow := Label.new()
+					arrow.text = "▲"
+					arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+					arrow.add_theme_font_size_override("font_size", 7)
+					arrow.add_theme_color_override("font_color", Color(0.5, 0.55, 0.68, 0.9))
+					col.add_child(arrow)
+				else:
+					var spacer := Control.new()
+					spacer.custom_minimum_size = Vector2(0, 10)
+					col.add_child(spacer)
 
 			var btn := Button.new()
 			btn.custom_minimum_size = Vector2(84, 38)

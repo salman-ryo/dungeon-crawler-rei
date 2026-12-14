@@ -259,6 +259,24 @@ func _sync_passive_modifiers() -> void:
 		mods.append(_make_mod(StatModifier.Stat.ATTACK_DAMAGE, StatModifier.Op.FLAT, atk_bonus))
 		mods.append(_make_mod(StatModifier.Stat.ATTACK_SPEED, StatModifier.Op.PERCENT, float(weapon_rank) * 0.05))
 
+	var shadow_rank: int = get_rank(&"shadow_step")
+	if shadow_rank > 0:
+		var crit_bonus: float = 0.03 if shadow_rank == 1 else (0.06 if shadow_rank == 2 else 0.10)
+		mods.append(_make_mod(StatModifier.Stat.MOVE_SPEED, StatModifier.Op.FLAT, float(shadow_rank) * 10.0))
+		mods.append(_make_mod(StatModifier.Stat.CRIT_CHANCE, StatModifier.Op.FLAT, crit_bonus))
+
+	var cry_rank: int = get_rank(&"battle_cry")
+	if cry_rank > 0:
+		var cry_atk: float = 5.0 if cry_rank == 1 else (10.0 if cry_rank == 2 else 16.0)
+		mods.append(_make_mod(StatModifier.Stat.ATTACK_DAMAGE, StatModifier.Op.FLAT, cry_atk))
+		mods.append(_make_mod(StatModifier.Stat.DEFENSE, StatModifier.Op.FLAT, float(cry_rank)))
+
+	var iron_rank: int = get_rank(&"iron_will")
+	if iron_rank > 0:
+		var hp_bonus: float = 20.0 if iron_rank == 1 else (40.0 if iron_rank == 2 else 70.0)
+		mods.append(_make_mod(StatModifier.Stat.MAX_HP, StatModifier.Op.FLAT, hp_bonus))
+		mods.append(_make_mod(StatModifier.Stat.DEFENSE, StatModifier.Op.FLAT, float(iron_rank) * 2.0))
+
 	_stats.set_modifiers(&"skills", mods)
 
 

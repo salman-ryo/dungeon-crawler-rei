@@ -26,7 +26,7 @@ static func _ensure_loaded() -> void:
 	_register(_make_skill(
 		&"fleet_foot", "Fleet Foot", "FLT",
 		"Passive: Increases Move Speed and reduces all active skill cooldowns.",
-		SkillDataScript.SkillKind.PASSIVE, SkillDataScript.Branch.MOBILITY, 2, 3, 2, &"dash", 1,
+		SkillDataScript.SkillKind.PASSIVE, SkillDataScript.Branch.MOBILITY, 2, 3, 2, &"", 0,
 		0, [], Color(0.45, 0.92, 0.72, 1.0),
 		[
 			"Rank 1: +8 SPD, -10% Skill CD.",
@@ -43,6 +43,28 @@ static func _ensure_loaded() -> void:
 			"Rank 1: Dash + 1.8x crit slash (4.0s CD).",
 			"Rank 2: Dash + 2.2x crit slash (3.4s CD).",
 			"Rank 3: Dash + 2.7x crit slash (2.8s CD).",
+		]
+	))
+	_register(_make_skill(
+		&"shadow_step", "Shadow Step", "SHD",
+		"Passive: Sharpens reflexes with bonus Move Speed and Crit Chance.",
+		SkillDataScript.SkillKind.PASSIVE, SkillDataScript.Branch.MOBILITY, 4, 3, 5, &"phantom_strike", 1,
+		0, [], Color(0.56, 0.48, 0.94, 1.0),
+		[
+			"Rank 1: +10 SPD, +3% CRIT.",
+			"Rank 2: +20 SPD, +6% CRIT.",
+			"Rank 3: +30 SPD, +10% CRIT.",
+		]
+	))
+	_register(_make_skill(
+		&"tempest_rush", "Tempest Rush", "TMP",
+		"High-speed gale dash that erupts in a wide wind shockwave.",
+		SkillDataScript.SkillKind.ACTIVE, SkillDataScript.Branch.MOBILITY, 5, 3, 7, &"shadow_step", 1,
+		18, [5.5, 4.8, 4.0], Color(0.42, 0.95, 0.88, 1.0),
+		[
+			"Rank 1: Gale dash + 64px burst, 2.0x ATK (5.5s CD).",
+			"Rank 2: Gale dash + 72px burst, 2.5x ATK (4.8s CD).",
+			"Rank 3: Gale dash + 80px burst, 3.1x ATK (4.0s CD).",
 		]
 	))
 
@@ -79,6 +101,28 @@ static func _ensure_loaded() -> void:
 			"Rank 3: Piercing wave, 2.7x ATK (3.5s CD).",
 		]
 	))
+	_register(_make_skill(
+		&"battle_cry", "Battle Cry", "CRY",
+		"Passive: Hardened combat spirit boosting Attack and Defense.",
+		SkillDataScript.SkillKind.PASSIVE, SkillDataScript.Branch.BLADE_ARTS, 4, 3, 5, &"", 0,
+		0, [], Color(0.95, 0.55, 0.25, 1.0),
+		[
+			"Rank 1: +5 ATK, +1 DEF.",
+			"Rank 2: +10 ATK, +2 DEF.",
+			"Rank 3: +16 ATK, +3 DEF.",
+		]
+	))
+	_register(_make_skill(
+		&"executioner", "Executioner", "EXE",
+		"Crushing close-range cleave dealing massive damage and knockback.",
+		SkillDataScript.SkillKind.ACTIVE, SkillDataScript.Branch.BLADE_ARTS, 5, 3, 7, &"battle_cry", 1,
+		20, [6.0, 5.2, 4.4], Color(1.0, 0.24, 0.28, 1.0),
+		[
+			"Rank 1: 52px cleave, 2.5x ATK (6.0s CD).",
+			"Rank 2: 58px cleave, 3.0x ATK (5.2s CD).",
+			"Rank 3: 64px cleave, 3.6x ATK (4.4s CD).",
+		]
+	))
 
 	_register(_make_skill(
 		&"arcane_bolt", "Arcane Bolt", "ARC",
@@ -111,6 +155,28 @@ static func _ensure_loaded() -> void:
 			"Rank 1: 58px frost burst + 2.0s slow (6.0s CD).",
 			"Rank 2: 66px frost burst + 2.5s slow (5.2s CD).",
 			"Rank 3: 74px frost burst + 3.0s slow (4.4s CD).",
+		]
+	))
+	_register(_make_skill(
+		&"iron_will", "Iron Will", "IRN",
+		"Passive: Fortifies body and mind with bonus Max HP and Defense.",
+		SkillDataScript.SkillKind.PASSIVE, SkillDataScript.Branch.ARCANE_GRIT, 4, 3, 3, &"", 0,
+		0, [], Color(0.52, 0.85, 0.56, 1.0),
+		[
+			"Rank 1: +20 Max HP, +2 DEF.",
+			"Rank 2: +40 Max HP, +4 DEF.",
+			"Rank 3: +70 Max HP, +6 DEF.",
+		]
+	))
+	_register(_make_skill(
+		&"arcane_surge", "Arcane Surge", "SRG",
+		"Detonate a massive arcane blast that scales strongly with INT.",
+		SkillDataScript.SkillKind.ACTIVE, SkillDataScript.Branch.ARCANE_GRIT, 5, 3, 7, &"iron_will", 1,
+		22, [7.0, 6.0, 5.0], Color(0.5, 0.72, 1.0, 1.0),
+		[
+			"Rank 1: 72px blast, 28 + INT*4 dmg (7.0s CD).",
+			"Rank 2: 80px blast, 38 + INT*5 dmg (6.0s CD).",
+			"Rank 3: 90px blast, 50 + INT*6 dmg (5.0s CD).",
 		]
 	))
 
