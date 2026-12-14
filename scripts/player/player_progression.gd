@@ -124,11 +124,11 @@ static func get_attribute_label(attr: Attribute) -> String:
 static func get_attribute_hint(attr: Attribute) -> String:
 	match attr:
 		Attribute.STR:
-			return "+1 ATK"
+			return "+2 ATK"
 		Attribute.AGI:
 			return "+5 SPD, +5% ASPD, +2% CRIT"
 		Attribute.VIT:
-			return "+2 Max HP, +1 DEF / 2 pts"
+			return "+10 Max HP, +1 DEF"
 		Attribute.INT:
 			return "+1% CRIT (MP/Skills later)"
 	return ""
@@ -144,16 +144,14 @@ func _sync_stats() -> void:
 
 	var mods: Array[StatModifier] = []
 	if strength > 0:
-		mods.append(_make_mod(StatModifier.Stat.ATTACK_DAMAGE, StatModifier.Op.FLAT, float(strength)))
+		mods.append(_make_mod(StatModifier.Stat.ATTACK_DAMAGE, StatModifier.Op.FLAT, float(strength) * 2.0))
 	if agility > 0:
 		mods.append(_make_mod(StatModifier.Stat.MOVE_SPEED, StatModifier.Op.FLAT, float(agility) * 5.0))
 		mods.append(_make_mod(StatModifier.Stat.ATTACK_SPEED, StatModifier.Op.PERCENT, float(agility) * 0.05))
 		mods.append(_make_mod(StatModifier.Stat.CRIT_CHANCE, StatModifier.Op.FLAT, float(agility) * 0.02))
 	if vitality > 0:
-		mods.append(_make_mod(StatModifier.Stat.MAX_HP, StatModifier.Op.FLAT, float(vitality) * 2.0))
-		var def_bonus: int = floori(float(vitality) / 2.0)
-		if def_bonus > 0:
-			mods.append(_make_mod(StatModifier.Stat.DEFENSE, StatModifier.Op.FLAT, float(def_bonus)))
+		mods.append(_make_mod(StatModifier.Stat.MAX_HP, StatModifier.Op.FLAT, float(vitality) * 10.0))
+		mods.append(_make_mod(StatModifier.Stat.DEFENSE, StatModifier.Op.FLAT, float(vitality)))
 	if intelligence > 0:
 		mods.append(_make_mod(StatModifier.Stat.CRIT_CHANCE, StatModifier.Op.FLAT, float(intelligence) * 0.01))
 

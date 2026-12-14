@@ -290,7 +290,7 @@ radius = 180.0
 
 [node name="Orc" type="CharacterBody2D" unique_id=1752740333]
 script = ExtResource("1_enemy")
-max_hp = 10
+max_hp = 100
 move_speed = 20.0
 attack_duration = 0.3
 hp_bar_offset = Vector2(-12, -23)

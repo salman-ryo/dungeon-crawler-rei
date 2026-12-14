@@ -23,6 +23,7 @@
 | Audio System & Config | [implement.md](features/audio-system/implement.md) | `config/audio/`, `systems/audio/audio_manager.gd`, `project.godot` | Done |
 
 ## Change & Decision Log
+- **2026-12-14 — RPG Stat Scale-Up:** Scaled player (`max_hp = 100`, `max_mp = 50`, `attack_damage = 10`, `defense = 2`, `move_speed = 135.0`), progression (`STR` `+2 ATK`, `VIT` `+10 Max HP / +1 DEF`), base enemy (`max_hp = 30`, `contact_damage = 10`, `exp_reward = 25`), enemy scene variants (`20–100` HP, `10–15` contact damage), and `DragonBoss` (`max_hp = 200`, `contact_damage = 18`, `projectile_damage = 12`) to better match RPG expectations.
 - **2026-11-30 — Project & Core Directories:** Configured `project.godot` for `480x270` pixel-art rendering, added `move_up`, `move_down`, `move_left`, `move_right`, `attack`, and `dash` input actions, and created `scenes/`, `scripts/`, `assets/`, and `data/`.
 - **2026-11-30 — Player Prototype:** Implemented `Player` (`CharacterBody2D`) with 8-way movement, cooldown-gated dash, and directional `MeleePivot/MeleeHitbox` (`Area2D`) passing outward knockback vectors to `take_damage`.
 - **2026-11-30 — Enemy Prototype:** Implemented `Enemy` (`CharacterBody2D`) with `max_hp = 3`, `DetectionArea` chase behavior, knockback decay, white hit-flash, real-time hit-stop (`Engine.time_scale`), subtle `Camera2D` shake, and `queue_free()` at `0` HP.

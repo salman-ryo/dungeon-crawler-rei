@@ -16,19 +16,19 @@ signal health_changed(current_hp: int, max_hp: int)
 signal mana_changed(current_mp: int, max_mp: int)
 signal died
 
-@export var max_hp: int = 5
-@export var max_mp: int = 20
-@export var defense: int = 0
+@export var max_hp: int = 100
+@export var max_mp: int = 50
+@export var defense: int = 2
 @export var invincibility_duration: float = 0.6
 @export var hurt_knockback_strength: float = 160.0
 @export var hurt_knockback_decay: float = 700.0
-@export var move_speed: float = 120.0
+@export var move_speed: float = 135.0
 @export var dash_speed: float = 320.0
 @export var dash_duration: float = 0.14
 @export var dash_cooldown: float = 0.45
 @export var attack_duration: float = 0.16
 @export var attack_cooldown: float = 0.28
-@export var attack_damage: int = 1
+@export var attack_damage: int = 10
 @export var weapon_swing_arc: float = 2.7
 @export var walk_anim_speed_scale: float = 2.0
 @export var dash_anim_speed_scale: float = 4.0

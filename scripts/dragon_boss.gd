@@ -3,7 +3,7 @@ extends Enemy
 const DragonProjectileScene = preload("res://scenes/dragon_projectile.tscn")
 
 @export var projectile_speed: float = 160.0
-@export var projectile_damage: int = 1
+@export var projectile_damage: int = 12
 
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 @onready var body_visual: Node2D = $EnemyVisual

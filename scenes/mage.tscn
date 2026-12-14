@@ -247,7 +247,7 @@ radius = 180.0
 
 [node name="Mage" type="CharacterBody2D" unique_id=1752740333]
 script = ExtResource("1_p0roq")
-max_hp = 10
+max_hp = 100
 attack_duration = 0.3
 hp_bar_offset = Vector2(-12, -23)
 hp_bar_size = Vector2(24, 4)

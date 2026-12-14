@@ -4,8 +4,8 @@
 [ext_resource type="SpriteFrames" path="res://data/enemies/sprite_frames/stag_beetle_amethyst.tres" id="2_frames"]
 
 [node name="StagBeetleAmethyst" instance=ExtResource("1_base")]
-max_hp = 5
-contact_damage = 2
+max_hp = 50
+contact_damage = 15
 move_speed = 48.0
 
 [node name="EnemyVisual" parent="." index="3"]

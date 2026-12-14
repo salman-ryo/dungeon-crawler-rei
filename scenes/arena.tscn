@@ -78,7 +78,7 @@ position = Vector2(330, 205)
 
 [node name="MiniBoss" parent="Entities" unique_id=1752740333 instance=ExtResource("3_olpmc")]
 position = Vector2(240, 75)
-max_hp = 3
+max_hp = 30
 move_speed = 55.0
 attack_duration = 0.14
 hp_bar_offset = Vector2(-10, -18)
@@ -89,7 +89,7 @@ position = Vector2(310, 44)
 
 [node name="Mage" parent="Entities" unique_id=124660630 instance=ExtResource("6_mage_scene")]
 position = Vector2(441, 37)
-max_hp = 7
+max_hp = 70
 
 [node name="MonsterShowcase" type="Node2D" parent="Entities" unique_id=904386306]
 y_sort_enabled = true

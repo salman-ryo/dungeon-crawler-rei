@@ -4,7 +4,7 @@
 [ext_resource type="SpriteFrames" path="res://data/enemies/sprite_frames/goblin_archer_desert.tres" id="2_frames"]
 
 [node name="GoblinArcherDesert" instance=ExtResource("1_base")]
-max_hp = 3
+max_hp = 30
 move_speed = 55.0
 
 [node name="EnemyVisual" parent="." index="3"]
