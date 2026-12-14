@@ -2,7 +2,7 @@
 
 ## What Was Built
 Instead of separate overlapping popups for Bag and Skill Tree, the player now has a single tabbed menu (`PlayerMenuUI`) with three tabs:
-1. **Bag (`[I]` / `Tab`)** — Equipped gear (`WPN`, `ARM`, `ACC`) on the left side with a quick stat summary, and the 16-slot bag + item inspector on the right.
+1. **Bag (`[I]` / `Tab`)** — Arcuz 2–style paperdoll equipment around the hero preview on the left (`ACC`, `WPN`, `ARM` active + `HLM`, `GLV`, `SHD`, `NCK`, `BTS`, `BLT` placeholders) with a quick stat summary, and the 16-slot bag + item inspector on the right.
 2. **Attributes (`[C]`)** — Character info (Level, EXP bar, HP/MP), `STR`/`AGI`/`VIT`/`INT` point allocation, full combat stats (`ATK`, `DEF`, `SPD`, `ASPD`, `CRIT`), and equipped gear summary.
 3. **Skills (`[K]`)** — The 3-branch skill tree and 4-slot hotbar assignment.
 
