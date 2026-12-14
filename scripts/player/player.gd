@@ -8,6 +8,7 @@ const PlayerCombat = preload("res://scripts/player/player_combat.gd")
 const PlayerEquipment = preload("res://scripts/player/player_equipment.gd")
 const PlayerInventory = preload("res://scripts/player/player_inventory.gd")
 const PlayerProgression = preload("res://scripts/player/player_progression.gd")
+const LevelUpRing = preload("res://scripts/vfx/level_up_ring.gd")
 const ItemData = preload("res://scripts/items/item_data.gd")
 const WeaponData = preload("res://scripts/items/weapon_data.gd")
 
@@ -60,6 +61,7 @@ var _dash_dir: Vector2 = Vector2.RIGHT
 var _dash_timer: float = 0.0
 var _dash_cooldown_timer: float = 0.0
 var _dash_ignored_bodies: Array[PhysicsBody2D] = []
+var _level_up_tween: Tween = null
 
 var _animator := PlayerAnimator.new()
 var _combat := PlayerCombat.new()
@@ -70,6 +72,7 @@ func _ready() -> void:
 	stats.set_base_stats(max_hp, attack_damage, move_speed, defense)
 	stats.max_hp_changed.connect(_on_max_hp_changed)
 	progression.setup(stats)
+	progression.level_up.connect(_on_level_up)
 	equipment.setup(stats)
 	inventory.setup(equipment)
 	equipment.equipment_changed.connect(_on_equipment_changed)
@@ -174,6 +177,11 @@ func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
 		_is_dead = true
 		_is_dashing = false
 		_clear_dash_pass_through()
+		if _level_up_tween != null and _level_up_tween.is_valid():
+			_level_up_tween.kill()
+		if is_instance_valid(sprite):
+			sprite.rotation = 0.0
+			sprite.modulate = Color.WHITE
 		velocity = Vector2.ZERO
 		_combat.on_death()
 		_animator.play_death()
@@ -247,3 +255,36 @@ func _on_equipment_changed(slot: ItemData.EquipSlot, new_item: ItemData, _old_it
 		_combat.sheathe(facing_dir)
 	elif slot == ItemData.EquipSlot.ARMOR and is_instance_valid(sprite):
 		sprite.modulate = new_item.equip_tint if new_item != null else Color.WHITE
+
+
+func _on_level_up(new_level: int, _sp_gained: int, _ap_gained: int) -> void:
+	AudioManager.play_sfx(&"level_up")
+
+	if is_instance_valid(sprite) and not _is_dead:
+		if _level_up_tween != null and _level_up_tween.is_valid():
+			_level_up_tween.kill()
+		sprite.rotation = 0.0
+		sprite.modulate = Color(2.4, 2.0, 0.75, 1.0)
+		_level_up_tween = create_tween()
+		_level_up_tween.set_parallel(true)
+		_level_up_tween.tween_property(sprite, "rotation", TAU * 2.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_level_up_tween.tween_property(sprite, "modulate", Color.WHITE, 0.50).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_level_up_tween.set_parallel(false)
+		_level_up_tween.tween_callback(func() -> void:
+			if is_instance_valid(sprite):
+				sprite.rotation = 0.0
+		)
+
+	var camera := get_viewport().get_camera_2d()
+	if camera != null:
+		HitFeedback.shake_camera_rumble(get_tree(), camera, 4.5, 0.42, 7)
+
+	var shockwave_damage: int = maxi(8, (new_level * 6) + (stats.get_attack_damage() * 3))
+	var ring := LevelUpRing.new()
+	ring.global_position = global_position
+	ring.setup(shockwave_damage, 120.0, 0.55, 2.6)
+	var parent_node := get_parent()
+	if is_instance_valid(parent_node):
+		parent_node.add_child(ring)
+	else:
+		add_child(ring)

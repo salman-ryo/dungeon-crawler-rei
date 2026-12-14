@@ -17,6 +17,10 @@ const ENTRIES: Dictionary = {
 		"path": "res://assets/audio/sfx/player/dash.wav",
 		"category": AudioDefaults.SfxCategory.PLAYER_MOVEMENT,
 	},
+	&"level_up": {
+		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+	},
 }
 
 

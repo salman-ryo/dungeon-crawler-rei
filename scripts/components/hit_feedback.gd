@@ -54,3 +54,35 @@ static func shake_camera(tree: SceneTree, camera: Camera2D, intensity: float, du
 	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.tween_property(camera, "offset", offset, duration * 0.4)
 	tween.tween_property(camera, "offset", Vector2.ZERO, duration * 0.6)
+
+
+static func shake_camera_rumble(
+	tree: SceneTree,
+	camera: Camera2D,
+	intensity: float,
+	duration: float,
+	steps: int = 7
+) -> void:
+	if tree == null or camera == null or intensity <= 0.0 or duration <= 0.0 or steps <= 0:
+		return
+
+	if camera.has_meta("_shake_tween"):
+		var prev_tween := camera.get_meta("_shake_tween") as Tween
+		if is_instance_valid(prev_tween):
+			prev_tween.kill()
+
+	var tween := tree.create_tween()
+	camera.set_meta("_shake_tween", tween)
+	tween.set_ignore_time_scale(true)
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+
+	var step_time: float = duration / float(steps + 1)
+	for i in range(steps):
+		var decay: float = 1.0 - (float(i) / float(steps))
+		var step_intensity: float = intensity * decay
+		var offset := Vector2(
+			randf_range(-step_intensity, step_intensity),
+			randf_range(-step_intensity, step_intensity)
+		)
+		tween.tween_property(camera, "offset", offset, step_time)
+	tween.tween_property(camera, "offset", Vector2.ZERO, step_time)
