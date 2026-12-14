@@ -6,12 +6,14 @@ const StatModifier = preload("res://scripts/components/stat_modifier.gd")
 
 signal stats_changed
 signal max_hp_changed(new_max_hp: int, old_max_hp: int)
+signal max_mp_changed(new_max_mp: int, old_max_mp: int)
 
-@export var base_max_hp: int = 5
-@export var base_attack_damage: int = 1
+@export var base_max_hp: int = 25
+@export var base_max_mp: int = 20
+@export var base_attack_damage: int = 0
 @export var base_move_speed: float = 120.0
 @export var base_defense: int = 0
-@export var base_attack_speed: float = 1.0
+@export var base_attack_speed: float = 0.90
 @export var base_crit_chance: float = 0.0
 
 var _modifiers_by_source: Dictionary = {}
@@ -28,9 +30,11 @@ func set_base_stats(
 	move_speed: float,
 	defense: int = 0,
 	attack_speed: float = 1.0,
-	crit_chance: float = 0.0
+	crit_chance: float = 0.0,
+	max_mp: int = 20
 ) -> void:
 	base_max_hp = max_hp
+	base_max_mp = max_mp
 	base_attack_damage = attack_damage
 	base_move_speed = move_speed
 	base_defense = defense
@@ -74,6 +78,10 @@ func get_max_hp() -> int:
 	return maxi(1, get_int_stat(StatModifier.Stat.MAX_HP))
 
 
+func get_max_mp() -> int:
+	return maxi(0, get_int_stat(StatModifier.Stat.MAX_MP))
+
+
 func get_attack_damage() -> int:
 	return maxi(1, get_int_stat(StatModifier.Stat.ATTACK_DAMAGE))
 
@@ -96,6 +104,7 @@ func get_crit_chance() -> float:
 
 func recalculate() -> void:
 	var old_max_hp: int = int(roundf(float(_effective_stats.get(StatModifier.Stat.MAX_HP, base_max_hp))))
+	var old_max_mp: int = int(roundf(float(_effective_stats.get(StatModifier.Stat.MAX_MP, base_max_mp))))
 	var flat_totals: Dictionary = {}
 	var percent_totals: Dictionary = {}
 
@@ -122,6 +131,9 @@ func recalculate() -> void:
 	var new_max_hp: int = get_max_hp()
 	if new_max_hp != old_max_hp:
 		max_hp_changed.emit(new_max_hp, old_max_hp)
+	var new_max_mp: int = get_max_mp()
+	if new_max_mp != old_max_mp:
+		max_mp_changed.emit(new_max_mp, old_max_mp)
 	stats_changed.emit()
 
 
@@ -139,4 +151,6 @@ func _get_base_stat(stat: StatModifier.Stat) -> float:
 			return base_attack_speed
 		StatModifier.Stat.CRIT_CHANCE:
 			return base_crit_chance
+		StatModifier.Stat.MAX_MP:
+			return float(base_max_mp)
 	return 0.0

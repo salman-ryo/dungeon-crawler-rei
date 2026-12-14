@@ -10,6 +10,7 @@ enum Stat {
 	DEFENSE,
 	ATTACK_SPEED,
 	CRIT_CHANCE,
+	MAX_MP,
 }
 
 enum Op {

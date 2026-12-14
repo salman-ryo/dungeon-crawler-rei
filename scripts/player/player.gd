@@ -18,19 +18,20 @@ signal health_changed(current_hp: int, max_hp: int)
 signal mana_changed(current_mp: int, max_mp: int)
 signal died
 
-@export var max_hp: int = 100
-@export var max_mp: int = 50
-@export var defense: int = 2
+@export var max_hp: int = 25
+@export var max_mp: int = 20
+@export var defense: int = 0
 @export var invincibility_duration: float = 0.6
 @export var hurt_knockback_strength: float = 160.0
 @export var hurt_knockback_decay: float = 700.0
-@export var move_speed: float = 135.0
+@export var move_speed: float = 120.0
 @export var dash_speed: float = 320.0
 @export var dash_duration: float = 0.14
 @export var dash_cooldown: float = 0.45
 @export var attack_duration: float = 0.16
 @export var attack_cooldown: float = 0.28
-@export var attack_damage: int = 10
+@export var attack_damage: int = 0
+@export var base_attack_speed: float = 0.90
 @export var weapon_swing_arc: float = 2.7
 @export var walk_anim_speed_scale: float = 2.0
 @export var dash_anim_speed_scale: float = 4.0
@@ -89,8 +90,9 @@ var _combat := PlayerCombat.new()
 
 func _ready() -> void:
 	motion_mode = MOTION_MODE_FLOATING
-	stats.set_base_stats(max_hp, attack_damage, move_speed, defense)
+	stats.set_base_stats(max_hp, attack_damage, move_speed, defense, base_attack_speed, 0.0, max_mp)
 	stats.max_hp_changed.connect(_on_max_hp_changed)
+	stats.max_mp_changed.connect(_on_max_mp_changed)
 	progression.setup(stats)
 	progression.level_up.connect(_on_level_up)
 	equipment.setup(stats)
@@ -173,8 +175,9 @@ func get_max_hp() -> int:
 
 
 func get_max_mp() -> int:
+	var base_val: int = stats.get_max_mp() if is_instance_valid(stats) else max_mp
 	var bonus: int = skills.get_max_mp_bonus() if is_instance_valid(skills) else 0
-	return maxi(0, max_mp + bonus)
+	return maxi(0, base_val + bonus)
 
 
 func has_mp(amount: int) -> bool:
@@ -332,6 +335,15 @@ func _on_max_hp_changed(new_max_hp: int, old_max_hp: int) -> void:
 	else:
 		hp = mini(hp, new_max_hp)
 	health_changed.emit(hp, new_max_hp)
+
+
+func _on_max_mp_changed(new_max_mp: int, old_max_mp: int) -> void:
+	var cap: int = get_max_mp()
+	if new_max_mp > old_max_mp and not _is_dead:
+		mp = mini(cap, mp + (new_max_mp - old_max_mp))
+	else:
+		mp = mini(mp, cap)
+	mana_changed.emit(mp, cap)
 
 
 func _on_equipment_changed(slot: ItemData.EquipSlot, new_item: ItemData, _old_item: ItemData) -> void:
