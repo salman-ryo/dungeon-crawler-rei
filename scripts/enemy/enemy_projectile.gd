@@ -6,6 +6,11 @@ const ElementType = preload("res://scripts/combat/element_type.gd")
 const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
 const DamagePacket = preload("res://scripts/combat/damage_packet.gd")
 const PlayerScript = preload("res://scripts/player/player.gd")
+const GlowShader = preload("res://assets/shaders/elemental_glow.gdshader")
+const ARROW_PATH: String = "res://assets/sprites/vfx/arrow_bolt.png"
+const AXE_PATH: String = "res://assets/sprites/vfx/thrown_axe.png"
+static var _arrow_tex: Texture2D = null
+static var _axe_tex: Texture2D = null
 
 enum Style {
 	ENERGY_ORB,
@@ -25,6 +30,35 @@ var lifetime: float = 2.2
 
 var _elapsed: float = 0.0
 var _spin_angle: float = 0.0
+var _sprite: Sprite2D = null
+
+static var _pixel_tex: ImageTexture = null
+
+
+static func _load_tex(path: String, is_arrow: bool) -> Texture2D:
+	var cached: Texture2D = _arrow_tex if is_arrow else _axe_tex
+	if cached != null:
+		return cached
+	var loaded: Texture2D = null
+	if ResourceLoader.exists(path):
+		loaded = load(path) as Texture2D
+	if loaded == null:
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img != null and not img.is_empty():
+			loaded = ImageTexture.create_from_image(img)
+	if is_arrow:
+		_arrow_tex = loaded
+	else:
+		_axe_tex = loaded
+	return loaded
+
+
+static func _get_pixel_texture() -> ImageTexture:
+	if _pixel_tex == null:
+		var img := Image.create(2, 2, false, Image.FORMAT_RGBA8)
+		img.fill(Color.WHITE)
+		_pixel_tex = ImageTexture.create_from_image(img)
+	return _pixel_tex
 
 
 func setup(
@@ -48,6 +82,33 @@ func setup(
 
 func _ready() -> void:
 	z_index = 2
+	var col: Color = ElementType.get_color(element)
+	if style == Style.ARROW or style == Style.THROWN_AXE:
+		var tex: Texture2D = _load_tex(ARROW_PATH, true) if style == Style.ARROW else _load_tex(AXE_PATH, false)
+		if tex != null:
+			_sprite = Sprite2D.new()
+			_sprite.texture = tex
+			if element != ElementType.Element.PHYSICAL:
+				var mat := ShaderMaterial.new()
+				mat.shader = GlowShader
+				mat.set_shader_parameter("glow_color", col)
+				mat.set_shader_parameter("glow_strength", 0.55)
+				_sprite.material = mat
+			add_child(_sprite)
+
+	if element != ElementType.Element.PHYSICAL or style == Style.ENERGY_ORB:
+		var trail := CPUParticles2D.new()
+		trail.texture = _get_pixel_texture()
+		trail.amount = 10
+		trail.lifetime = 0.25
+		trail.direction = -direction
+		trail.spread = 25.0
+		trail.gravity = Vector2.ZERO
+		trail.initial_velocity_min = 12.0
+		trail.initial_velocity_max = 28.0
+		trail.color = Color(col.r, col.g, col.b, 0.85)
+		add_child(trail)
+
 	queue_redraw()
 
 
@@ -59,7 +120,10 @@ func _physics_process(delta: float) -> void:
 
 	if style == Style.THROWN_AXE:
 		_spin_angle += delta * 16.0
-		queue_redraw()
+		if is_instance_valid(_sprite):
+			_sprite.rotation = _spin_angle
+		else:
+			queue_redraw()
 
 	var step: Vector2 = direction * speed * delta
 	var space_state := get_world_2d().direct_space_state
@@ -101,6 +165,8 @@ func _check_player_hit() -> void:
 
 
 func _draw() -> void:
+	if is_instance_valid(_sprite):
+		return
 	var col: Color = ElementType.get_color(element)
 	match style:
 		Style.ARROW:

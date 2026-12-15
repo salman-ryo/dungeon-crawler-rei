@@ -6,7 +6,10 @@ Implement the full monster roster behaviors, shader-based elemental variant/elit
 ## Key Files
 - **Variant Shader & Aura VFX:**
   - `assets/shaders/enemy_variant.gdshader` — Preserves dark pixel-art outlines while tinting midtones (`variant_tint`, `status_tint`, `hit_flash`, `freeze_overlay`).
+  - `assets/shaders/elemental_glow.gdshader` — Additive/rim pulse for elemental projectiles.
   - `scripts/vfx/elemental_aura.gd` (`ElementalAura`) — Ground `_draw()` pulsing ring + `CPUParticles2D` pixels scaled for Variant (`1`), Elite (`2`), and Mini-Boss (`3`).
+  - `scripts/vfx/attack_telegraph.gd` (`AttackTelegraph`) & `scripts/vfx/elemental_hit_burst.gd` (`ElementalHitBurst`) — Windup danger lines/AoE rings and 6-element hit particle bursts.
+  - Pixel-art sprites: `assets/sprites/vfx/arrow_bolt.png` (`16x16`), `assets/sprites/vfx/thrown_axe.png` (`16x16`), `assets/sprites/ui/mini_boss_crown.png` (`8x8`).
 - **Ranged/Hybrid AI & Projectiles:**
   - `scripts/enemy/enemy_projectile.gd` (`EnemyProjectile`) — Supports `ENERGY_ORB`, `ARROW`, and spinning `THROWN_AXE` styles with elemental `DamagePacket`s.
   - `scripts/enemy/enemy.gd` — Added `AttackMode` (`MELEE`, `RANGED`, `HYBRID`), `ranged_attack_range`, `preferred_min_range`, `projectile_speed`, `projectile_damage`, `projectile_style`, and `unlocked_extras` (`ranged_throw`, `spread_shot`, `shockwave_slam`, `death_nova`).

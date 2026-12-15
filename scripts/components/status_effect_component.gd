@@ -31,6 +31,17 @@ class ActiveStatus:
 
 var _statuses: Dictionary = {} # StatusProcData.StatusType -> ActiveStatus
 var _owner_node: Node = null
+var _status_particles: CPUParticles2D = null
+
+static var _pixel_tex: ImageTexture = null
+
+
+static func _get_pixel_texture() -> ImageTexture:
+	if _pixel_tex == null:
+		var img := Image.create(2, 2, false, Image.FORMAT_RGBA8)
+		img.fill(Color.WHITE)
+		_pixel_tex = ImageTexture.create_from_image(img)
+	return _pixel_tex
 
 
 func setup(owner_node: Node) -> void:
@@ -63,6 +74,8 @@ func _process(delta: float) -> void:
 	for key in to_remove:
 		_statuses.erase(key)
 		status_removed.emit(key)
+	if not to_remove.is_empty():
+		_refresh_particles()
 
 
 func apply_proc(proc: StatusProcData, immunities: Array[StatusProcData.StatusType] = []) -> void:
@@ -88,11 +101,13 @@ func apply_status(p_type: StatusProcData.StatusType, duration: float, potency: f
 		if existing.stacks < max_stacks:
 			existing.stacks += 1
 		status_applied.emit(p_type, existing.stacks, existing.remaining)
+		_refresh_particles()
 		return
 
 	var created := ActiveStatus.new(p_type, duration, potency)
 	_statuses[p_type] = created
 	status_applied.emit(p_type, created.stacks, created.remaining)
+	_refresh_particles()
 
 
 func try_detonate_arcane_mark(is_skill_or_finisher: bool) -> int:
@@ -170,6 +185,43 @@ func clear_all() -> void:
 	_statuses.clear()
 	for key in keys:
 		status_removed.emit(key as StatusProcData.StatusType)
+	_refresh_particles()
+
+
+func _refresh_particles() -> void:
+	if _statuses.is_empty():
+		if is_instance_valid(_status_particles):
+			_status_particles.emitting = false
+		return
+
+	var parent_2d := _owner_node as Node2D
+	if not is_instance_valid(parent_2d):
+		return
+	if not is_instance_valid(_status_particles):
+		_status_particles = CPUParticles2D.new()
+		_status_particles.name = "StatusParticles"
+		_status_particles.texture = _get_pixel_texture()
+		_status_particles.amount = 6
+		_status_particles.lifetime = 0.55
+		_status_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		_status_particles.emission_sphere_radius = 9.0
+		_status_particles.position = Vector2(0.0, -10.0)
+		_status_particles.z_index = 5
+		parent_2d.add_child(_status_particles)
+
+	var active: Array[StatusProcData.StatusType] = get_active_types()
+	var main_type: StatusProcData.StatusType = active[0]
+	var elem := StatusProcData.get_element_for_status(main_type)
+	_status_particles.color = ElementType.get_color(elem)
+	if main_type == StatusProcData.StatusType.POISON:
+		_status_particles.gravity = Vector2(0.0, 24.0)
+		_status_particles.initial_velocity_min = 4.0
+		_status_particles.initial_velocity_max = 10.0
+	else:
+		_status_particles.gravity = Vector2(0.0, -28.0)
+		_status_particles.initial_velocity_min = 6.0
+		_status_particles.initial_velocity_max = 14.0
+	_status_particles.emitting = true
 
 
 func _get_max_stacks(p_type: StatusProcData.StatusType) -> int:

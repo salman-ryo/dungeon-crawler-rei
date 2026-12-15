@@ -5,6 +5,8 @@ const EnemyScript = preload("res://scripts/enemy/enemy.gd")
 const PlayerMenuUIScript = preload("res://scripts/ui/player_menu_ui.gd")
 const SkillHotbarScript = preload("res://scripts/ui/skill_hotbar.gd")
 const TransitionOverlayScript = preload("res://scripts/ui/transition_overlay.gd")
+const ElementType = preload("res://scripts/combat/element_type.gd")
+const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
 const InventoryTabScene = preload("res://scenes/ui/tabs/inventory_tab.tscn")
 const AttributesTabScene = preload("res://scenes/ui/tabs/attributes_tab.tscn")
 const SkillTreeTabScene = preload("res://scenes/ui/tabs/skill_tree_tab.tscn")
@@ -38,6 +40,7 @@ var _match_ended: bool = false
 var _intro_played: bool = false
 var _intro_tween: Tween = null
 var _camera_pos: Vector2 = Vector2.ZERO
+var _player_status_strip: HBoxContainer = null
 
 
 func _ready() -> void:
@@ -72,6 +75,9 @@ func _ready() -> void:
 			player_menu.visibility_toggled.connect(_on_player_menu_visibility_toggled)
 		if is_instance_valid(skill_hotbar):
 			skill_hotbar.bind_player(player)
+		if is_instance_valid(player.status_effects):
+			player.status_effects.status_applied.connect(_on_player_status_changed)
+			player.status_effects.status_removed.connect(_on_player_status_removed)
 		if is_instance_valid(iris_reveal) and iris_reveal.material is ShaderMaterial:
 			player.set_input_enabled(false)
 			iris_reveal.visible = true
@@ -385,3 +391,36 @@ func _on_enemy_defeated(exp_reward: int = 0) -> void:
 func _on_retry_button_pressed() -> void:
 	Engine.time_scale = 1.0
 	get_tree().reload_current_scene()
+
+
+func _on_player_status_changed(_type: StatusProcData.StatusType, _stacks: int, _dur: float) -> void:
+	_refresh_player_status_hud()
+
+
+func _on_player_status_removed(_type: StatusProcData.StatusType) -> void:
+	_refresh_player_status_hud()
+
+
+func _refresh_player_status_hud() -> void:
+	if not is_instance_valid(player) or not is_instance_valid(player.status_effects):
+		return
+	if not is_instance_valid(_player_status_strip):
+		_player_status_strip = HBoxContainer.new()
+		_player_status_strip.name = "PlayerStatusStrip"
+		_player_status_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_player_status_strip.add_theme_constant_override("separation", 3)
+		_player_status_strip.position = Vector2(8.0, 56.0)
+		$UI.add_child(_player_status_strip)
+
+	for child in _player_status_strip.get_children():
+		child.queue_free()
+
+	for st in player.status_effects.get_active_types():
+		var elem := StatusProcData.get_element_for_status(st)
+		var lbl := Label.new()
+		lbl.text = ElementType.get_short_tag(elem)
+		lbl.add_theme_font_size_override("font_size", 7)
+		lbl.add_theme_color_override("font_color", ElementType.get_color(elem))
+		lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.08, 0.95))
+		lbl.add_theme_constant_override("outline_size", 2)
+		_player_status_strip.add_child(lbl)

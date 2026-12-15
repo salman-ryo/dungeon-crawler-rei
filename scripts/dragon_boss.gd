@@ -1,4 +1,4 @@
-extends Enemy
+extends "res://scripts/enemy/enemy.gd"
 
 const DragonProjectileScene = preload("res://scenes/dragon_projectile.tscn")
 

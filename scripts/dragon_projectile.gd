@@ -15,10 +15,31 @@ const DamagePacket = preload("res://scripts/combat/damage_packet.gd")
 var direction: Vector2 = Vector2.RIGHT
 var _elapsed: float = 0.0
 
+static var _pixel_tex: ImageTexture = null
+
+
+static func _get_pixel_texture() -> ImageTexture:
+	if _pixel_tex == null:
+		var img := Image.create(2, 2, false, Image.FORMAT_RGBA8)
+		img.fill(Color.WHITE)
+		_pixel_tex = ImageTexture.create_from_image(img)
+	return _pixel_tex
+
 
 func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	rotation = direction.angle()
+	var trail := CPUParticles2D.new()
+	trail.texture = _get_pixel_texture()
+	trail.amount = 12
+	trail.lifetime = 0.3
+	trail.direction = Vector2.LEFT
+	trail.spread = 30.0
+	trail.gravity = Vector2(0.0, -40.0)
+	trail.initial_velocity_min = 15.0
+	trail.initial_velocity_max = 35.0
+	trail.color = ElementType.get_color(element)
+	add_child(trail)
 
 
 func _physics_process(delta: float) -> void:

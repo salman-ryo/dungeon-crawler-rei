@@ -20,6 +20,24 @@ const ENTRIES: Dictionary = {
 		"path": "res://assets/audio/sfx/player/level_up.wav",
 		"category": AudioDefaults.SfxCategory.UI,
 	},
+	&"crit_hit": {
+		"path": "res://assets/audio/sfx/weapons/sword/sword_enemy_hit.wav",
+		"category": AudioDefaults.SfxCategory.HIT_IMPACT,
+		"pitch_min": 1.25,
+		"pitch_max": 1.4,
+	},
+	&"elemental_hit": {
+		"path": "res://assets/audio/sfx/weapons/sword/sword_enemy_hit.wav",
+		"category": AudioDefaults.SfxCategory.HIT_IMPACT,
+		"pitch_min": 1.08,
+		"pitch_max": 1.22,
+	},
+	&"status_proc": {
+		"path": "res://assets/audio/sfx/player/dash.wav",
+		"category": AudioDefaults.SfxCategory.HIT_IMPACT,
+		"pitch_min": 1.2,
+		"pitch_max": 1.35,
+	},
 }
 
 

@@ -5,7 +5,10 @@ const HitFeedback = preload("res://scripts/components/hit_feedback.gd")
 const EnemyAnimator = preload("res://scripts/enemy/enemy_animator.gd")
 const EnemyHPBar = preload("res://scripts/enemy/enemy_hp_bar.gd")
 const FloatingDamageNumber = preload("res://scripts/vfx/floating_damage_number.gd")
+const AttackTelegraph = preload("res://scripts/vfx/attack_telegraph.gd")
+const ElementalHitBurst = preload("res://scripts/vfx/elemental_hit_burst.gd")
 const ElementType = preload("res://scripts/combat/element_type.gd")
+const VariantShader = preload("res://assets/shaders/enemy_variant.gdshader")
 const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
 const DamagePacket = preload("res://scripts/combat/damage_packet.gd")
 const DamageResult = preload("res://scripts/combat/damage_result.gd")
@@ -75,6 +78,7 @@ var _attack_dir: Vector2 = Vector2.RIGHT
 var _has_hit_player: bool = false
 var _pending_ranged: bool = false
 var _ranged_fired: bool = false
+var _telegraph: AttackTelegraph = null
 var _animator := EnemyAnimator.new()
 
 
@@ -88,6 +92,10 @@ func _ready() -> void:
 		visual = get_node_or_null("AnimatedSprite2D") as CanvasItem
 	if is_instance_valid(visual):
 		_base_color = visual.modulate
+		if visual.material == null:
+			var mat := ShaderMaterial.new()
+			mat.shader = VariantShader
+			visual.material = mat
 	_animator.setup(self, visual, _base_color, hurt_color)
 
 	_hp_bar = EnemyHPBar.create_or_get(self, hp_bar_offset, hp_bar_size, max_hp)
@@ -104,6 +112,11 @@ func _ready() -> void:
 	status_effects.setup(self)
 	status_effects.status_applied.connect(_on_status_changed)
 	status_effects.status_removed.connect(_on_status_removed)
+
+	_telegraph = AttackTelegraph.new()
+	_telegraph.name = "AttackTelegraph"
+	_telegraph.visible = false
+	add_child(_telegraph)
 
 	var circle := detection_shape.shape as CircleShape2D
 	if circle != null:
@@ -207,7 +220,9 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 		return DamageResult.new()
 
 	var resists: Dictionary = elemental_profile.get_resistances_map() if elemental_profile != null else {}
-	var immunities: Array[StatusProcData.StatusType] = elemental_profile.status_immunities if elemental_profile != null else []
+	var immunities: Array[StatusProcData.StatusType] = []
+	if elemental_profile != null:
+		immunities = elemental_profile.status_immunities
 	var taken_mult: float = status_effects.get_damage_taken_multiplier() if is_instance_valid(status_effects) else 1.0
 	var result: DamageResult = DamageResolver.resolve(packet, defense, resists, immunities, taken_mult)
 
@@ -223,6 +238,12 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 	EnemyHPBar.update_value(_hp_bar, hp, max_hp)
 	var popup_parent: Node = get_parent() if is_instance_valid(get_parent()) else self
 	FloatingDamageNumber.spawn(popup_parent, global_position, result)
+	if not packet.is_dot and result.total_damage > 0:
+		ElementalHitBurst.spawn(popup_parent, global_position, result.primary_element, result.was_crit)
+		if result.was_crit:
+			AudioManager.play_sfx(&"crit_hit")
+		elif result.primary_element != ElementType.Element.PHYSICAL:
+			AudioManager.play_sfx(&"elemental_hit")
 
 	if packet.knockback_dir != Vector2.ZERO and packet.knockback_multiplier > 0.0:
 		_knockback_velocity = packet.knockback_dir.normalized() * knockback_strength * packet.knockback_multiplier
@@ -258,17 +279,34 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 
 
 func _on_status_changed(_type: StatusProcData.StatusType, _stacks: int, _dur: float) -> void:
-	if is_instance_valid(status_effects):
-		EnemyHPBar.update_statuses(_hp_bar, status_effects.get_active_types())
+	_sync_status_visuals()
 
 
 func _on_status_removed(_type: StatusProcData.StatusType) -> void:
-	if is_instance_valid(status_effects):
-		EnemyHPBar.update_statuses(_hp_bar, status_effects.get_active_types())
+	_sync_status_visuals()
+
+
+func _sync_status_visuals() -> void:
+	if not is_instance_valid(status_effects):
+		return
+	var active := status_effects.get_active_types()
+	EnemyHPBar.update_statuses(_hp_bar, active)
+	if is_instance_valid(visual) and visual.material is ShaderMaterial:
+		var mat := visual.material as ShaderMaterial
+		if active.is_empty():
+			mat.set_shader_parameter("status_strength", 0.0)
+			mat.set_shader_parameter("freeze_overlay", 0.0)
+		else:
+			var elem := StatusProcData.get_element_for_status(active[0])
+			mat.set_shader_parameter("status_tint", ElementType.get_color(elem))
+			mat.set_shader_parameter("status_strength", 0.45)
+			mat.set_shader_parameter("freeze_overlay", 1.0 if status_effects.is_stunned() else 0.0)
 
 
 func _handle_death() -> void:
 	_is_dead = true
+	if is_instance_valid(_telegraph):
+		_telegraph.hide_telegraph()
 	if &"death_nova" in unlocked_extras:
 		_trigger_elemental_burst(44.0, maxi(6, int(roundf(float(contact_damage) * 0.9))))
 	if is_instance_valid(status_effects):
@@ -312,9 +350,18 @@ func _enter_windup(dir: Vector2) -> void:
 	_attack_dir = dir
 	_has_hit_player = false
 	_animator.pick_attack_animation()
+	if is_instance_valid(_telegraph):
+		var elem: ElementType.Element = elemental_profile.innate_attack_element if elemental_profile != null else ElementType.Element.PHYSICAL
+		if not _pending_ranged and (&"shockwave_slam" in unlocked_extras):
+			_telegraph.show_aoe(48.0, windup_duration, elem)
+		else:
+			var warn_len: float = ranged_attack_range * 0.65 if _pending_ranged else attack_range + 12.0
+			_telegraph.show_line(dir, warn_len, windup_duration, elem)
 
 
 func _enter_attack() -> void:
+	if is_instance_valid(_telegraph):
+		_telegraph.hide_telegraph()
 	_state = AttackState.ATTACK
 	_state_timer = 0.08 if _pending_ranged else attack_duration
 	_has_hit_player = false
@@ -387,6 +434,8 @@ func _trigger_elemental_burst(radius: float, burst_dmg: int) -> void:
 
 
 func _enter_cooldown(duration: float = -1.0) -> void:
+	if is_instance_valid(_telegraph):
+		_telegraph.hide_telegraph()
 	_state = AttackState.COOLDOWN
 	_state_timer = duration if duration >= 0.0 else attack_cooldown
 	if is_instance_valid(visual):

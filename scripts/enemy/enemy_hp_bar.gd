@@ -2,6 +2,8 @@
 
 const ElementType = preload("res://scripts/combat/element_type.gd")
 const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
+const CROWN_PATH: String = "res://assets/sprites/ui/mini_boss_crown.png"
+static var _crown_tex: Texture2D = null
 
 
 static func create_or_get(parent: Node, offset: Vector2, size: Vector2, max_hp: int) -> ProgressBar:
@@ -46,19 +48,35 @@ static func update_value(bar: ProgressBar, current_hp: int, max_hp: int) -> void
 static func set_mini_boss_badge(bar: ProgressBar, enabled: bool, badge_color: Color = Color(1.0, 0.85, 0.25, 1.0)) -> void:
 	if not is_instance_valid(bar):
 		return
-	var badge := bar.get_node_or_null("MiniBossBadge") as ColorRect
+	var badge := bar.get_node_or_null("MiniBossBadge") as TextureRect
 	if not enabled:
 		if is_instance_valid(badge):
 			badge.queue_free()
 		return
 	if badge == null:
-		badge = ColorRect.new()
+		badge = TextureRect.new()
 		badge.name = "MiniBossBadge"
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.size = Vector2(4.0, 4.0)
-		badge.position = Vector2(-6.0, -0.5)
+		badge.texture = _get_crown_texture()
+		badge.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		badge.size = Vector2(8.0, 8.0)
+		badge.position = Vector2(-9.0, -3.0)
 		bar.add_child(badge)
-	badge.color = badge_color
+	badge.modulate = badge_color
+
+
+static func _get_crown_texture() -> Texture2D:
+	if _crown_tex != null:
+		return _crown_tex
+	if ResourceLoader.exists(CROWN_PATH):
+		var loaded := load(CROWN_PATH) as Texture2D
+		if loaded != null:
+			_crown_tex = loaded
+			return _crown_tex
+	var img := Image.load_from_file(ProjectSettings.globalize_path(CROWN_PATH))
+	if img != null and not img.is_empty():
+		_crown_tex = ImageTexture.create_from_image(img)
+	return _crown_tex
 
 
 static func update_statuses(bar: ProgressBar, active_statuses: Array[StatusProcData.StatusType]) -> void:

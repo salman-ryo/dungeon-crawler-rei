@@ -1,4 +1,4 @@
-extends Enemy
+extends "res://scripts/enemy/enemy.gd"
 
 
 func _ready() -> void:

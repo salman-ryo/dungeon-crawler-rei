@@ -3,6 +3,9 @@ class_name InventoryTab
 ## Modern Arcuz 2–inspired Paperdoll Equipment + 16-slot Bag tab for PlayerMenuUI.
 
 const PlayerScript = preload("res://scripts/player/player.gd")
+const WeaponData = preload("res://scripts/items/weapon_data.gd")
+const ElementType = preload("res://scripts/combat/element_type.gd")
+const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
 
 @onready var weapon_slot_btn: Button = $Body/LeftCol/PaperdollPanel/PaperdollCanvas/WeaponSlot
 @onready var armor_slot_btn: Button = $Body/LeftCol/PaperdollPanel/PaperdollCanvas/ArmorSlot
@@ -228,7 +231,15 @@ func _refresh_details() -> void:
 
 	details_title.text = "%s [%s]" % [item.display_name, _slot_label(item.slot)]
 	details_title.add_theme_color_override("font_color", _rarity_color(item.rarity))
-	details_desc.text = item.description if not item.description.is_empty() else "No description."
+	var desc_text: String = item.description if not item.description.is_empty() else "No description."
+	if item is WeaponData:
+		var wpn := item as WeaponData
+		if wpn.attack_element != ElementType.Element.PHYSICAL or wpn.elemental_bonus_damage > 0:
+			desc_text += "\nElement: %s (+%d DMG)" % [ElementType.get_label(wpn.attack_element), wpn.elemental_bonus_damage]
+		for proc in wpn.on_hit_procs:
+			if proc != null and proc.status_type != StatusProcData.StatusType.NONE:
+				desc_text += "\nOn Hit: %d%% %s (%.1fs)" % [int(roundf(proc.chance * 100.0)), StatusProcData.get_label(proc.status_type), proc.duration]
+	details_desc.text = desc_text
 
 	if is_equipped_view:
 		details_action_btn.visible = true
