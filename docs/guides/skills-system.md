@@ -6,7 +6,7 @@
 3. **Dash Migration (`R`):** `Dash` is now an active skill pre-unlocked at Rank 1 in Slot 1 (`R`). Pressing `R` triggers `PlayerSkills.try_cast_slot(0)` -> `Player.execute_skill(&"dash", rank)`.
 4. **HUD Hotbar & Skill Tree UI:**
    - `SkillHotbar` (`scenes/ui/skill_hotbar.tscn`) sits at the bottom-center of `Main/UI` and shows `R`, `E`, `Q`, `F` slots, MP cost, and live cooldown overlays.
-   - `SkillTreeUI` (`scenes/ui/skill_tree_ui.tscn`, opened with `K` or `[K] Skills`) lets you spend `SP` to learn/upgrade skills and assign unlocked active skills to any hotbar slot.
+   - `SkillTreeTab` (`scenes/ui/tabs/skill_tree_tab.tscn`, inside `PlayerMenuUI` opened with `K`) renders each skill as a `40x40` Arcuz-2-style icon tile (using `skill.icon` when available or `short_code` as fallback) with corner badges for hotbar key, passive (`P`), and rank (`1/3`), while `DetailsPanel` shows a `28x28` icon preview alongside the text description, SP learn/upgrade button, and hotbar slot assignment.
 
 ## How the Godot Patterns Work
 - **Source-Keyed Passive Stats:** `PlayerSkills._sync_passive_modifiers()` pushes passive bonuses into `StatsComponent.set_modifiers(&"skills", mods)`, keeping skill bonuses cleanly separated from `&"attributes"` and `&"equipment"`.
@@ -14,6 +14,10 @@
 - **Safe Delayed Callbacks:** `Phantom Strike` uses `player.get_instance_id()` and `instance_from_id(player_id)` inside its `SceneTreeTimer` callback so it never holds a freed `Object` reference if the scene reloads.
 
 ## How to Extend or Customize
+- **Add Pixel-Art Icons for More Skills:**
+  1. Create a `16x16` or `24x24` transparent PNG in `assets/sprites/ui/skills/<skill_id>.png` (for example `assets/sprites/ui/skills/dash.png`).
+  2. Pass `"res://assets/sprites/ui/skills/<skill_id>.png"` as the `icon_path` argument at the end of `_make_skill(...)` in `scripts/skills/skill_database.gd`.
+  3. Both `SkillTreeTab` (tree tile + details preview) and `SkillHotbar` automatically switch from the `short_code` text fallback to the sprite!
 - **Add a New Skill:**
   1. Add a `_register(_make_skill(...))` entry in `scripts/skills/skill_database.gd`.
   2. If it is `ACTIVE`, add a `match skill_id:` case in `scripts/skills/skill_executor.gd`.

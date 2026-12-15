@@ -21,7 +21,8 @@ static func _ensure_loaded() -> void:
 			"Rank 1: 320 speed dash, 0.45s CD.",
 			"Rank 2: 345 speed dash, 0.35s CD.",
 			"Rank 3: 375 speed dash, 0.25s CD.",
-		]
+		],
+		"res://assets/sprites/ui/skills/dash.png"
 	))
 	_register(_make_skill(
 		&"fleet_foot", "Fleet Foot", "FLT",
@@ -201,7 +202,8 @@ static func _make_skill(
 	mp_cost: int,
 	cooldowns: Array[float],
 	accent_color: Color,
-	rank_descs: Array[String]
+	rank_descs: Array[String],
+	icon_path: String = ""
 ) -> SkillDataScript:
 	var s := SkillDataScript.new()
 	s.id = id
@@ -219,6 +221,8 @@ static func _make_skill(
 	s.cooldown_by_rank = cooldowns
 	s.accent_color = accent_color
 	s.rank_descriptions = rank_descs
+	if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+		s.icon = load(icon_path) as Texture2D
 	return s
 
 

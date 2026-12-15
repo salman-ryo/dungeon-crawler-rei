@@ -10,6 +10,18 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.3, 0.32, 0.42, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_icon_box"]
+bg_color = Color(0.12, 0.13, 0.19, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.35, 0.37, 0.48, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [node name="SkillTreeTab" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -69,11 +81,33 @@ theme_override_constants/margin_bottom = 5
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="DetailTitle" type="Label" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
+[node name="DetailHeader" type="HBoxContainer" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
 layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DetailIconBox" type="PanelContainer" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailHeader"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_icon_box")
+
+[node name="DetailIcon" type="TextureRect" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailHeader/DetailIconBox"]
+layout_mode = 2
+stretch_mode = 5
+
+[node name="DetailIconCode" type="Label" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailHeader/DetailIconBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 7
+text = "DSH"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DetailTitle" type="Label" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
 theme_override_font_sizes/font_size = 9
 text = "Dash (Active)"
+vertical_alignment = 1
 
 [node name="DetailMeta" type="Label" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
 layout_mode = 2
