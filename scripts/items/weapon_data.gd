@@ -10,11 +10,13 @@ const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
 enum WeaponType {
 	SWORD,
 	AXE,
+	FALCHION,
 	SPEAR,
 	UNARMED,
 }
 
 @export var weapon_type: WeaponType = WeaponType.SWORD
+@export var is_one_handed: bool = true
 @export var weapon_texture: Texture2D
 @export var weapon_region_rect: Rect2 = Rect2(0, 0, 0, 0)
 @export var attack_duration: float = 0.16
@@ -34,7 +36,7 @@ func _init() -> void:
 func get_combo_steps() -> Array[AttackStep]:
 	if not combo_steps.is_empty():
 		return combo_steps
-	if weapon_type == WeaponType.SWORD:
+	if weapon_type == WeaponType.SWORD or weapon_type == WeaponType.FALCHION:
 		return build_default_sword_combo()
 	if weapon_type == WeaponType.UNARMED:
 		return build_unarmed_combo()

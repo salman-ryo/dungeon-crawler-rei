@@ -79,6 +79,7 @@ var _dash_timer: float = 0.0
 var _dash_speed_active: float = 320.0
 var _last_input_dir: Vector2 = Vector2.ZERO
 var _mp_regen_accum: float = 0.0
+var _hp_regen_accum: float = 0.0
 const _SPIN_DIRS: Array[Vector2] = [Vector2.DOWN, Vector2.RIGHT, Vector2.UP, Vector2.LEFT]
 
 var _dash_ignored_bodies: Array[PhysicsBody2D] = []
@@ -169,7 +170,14 @@ func _physics_process(delta: float) -> void:
 		elif Input.is_action_just_pressed("skill_slot_4"):
 			skills.try_cast_slot(3)
 
-	if Input.is_action_just_pressed("attack"):
+	if is_instance_valid(skills) and skills.get_rank(&"charge_slash") > 0:
+		if Input.is_action_just_pressed("attack"):
+			_combat.begin_charge()
+		elif Input.is_action_pressed("attack"):
+			_combat.update_charge(delta)
+		elif Input.is_action_just_released("attack"):
+			_combat.release_charge(facing_dir, stats.get_attack_damage(), stats.get_attack_speed())
+	elif Input.is_action_just_pressed("attack"):
 		_combat.request_attack(facing_dir, stats.get_attack_damage(), stats.get_attack_speed())
 
 	if _is_dashing:
@@ -202,6 +210,16 @@ func spend_mp(amount: int) -> void:
 		return
 	mp = maxi(0, mp - amount)
 	mana_changed.emit(mp, get_max_mp())
+
+
+func restore_hp(amount: int) -> void:
+	if amount <= 0 or _is_dead:
+		return
+	var cap: int = get_max_hp()
+	var next_hp: int = mini(cap, hp + amount)
+	if next_hp != hp:
+		hp = next_hp
+		health_changed.emit(hp, cap)
 
 
 func restore_mp(amount: int) -> void:
@@ -265,6 +283,53 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 	if result.total_damage <= 0:
 		return result
 
+	if is_instance_valid(skills) and not packet.is_dot:
+		# 1. Deflection Stance (Perfect Block or HP->MP redirect)
+		if skills.has_buff(&"deflection"):
+			var def_data: Dictionary = skills.get_buff_data(&"deflection")
+			var pb_end: float = float(def_data.get("perfect_until", 0.0))
+			var now_sec: float = float(Time.get_ticks_msec()) * 0.001
+			if now_sec <= pb_end:
+				restore_hp(maxi(2, int(roundf(float(result.total_damage) * 0.5))))
+				restore_mp(maxi(4, int(roundf(float(result.total_damage) * 0.5))))
+				AudioManager.play_sfx(&"level_up", {"pitch_min": 1.3, "pitch_max": 1.45, "volume_db": -6.0})
+				if is_instance_valid(packet.source) and packet.source.has_method("apply_slow"):
+					packet.source.apply_slow(0.25, 1.5)
+				result.total_damage = 0
+				return result
+			elif mp > 0:
+				var mp_needed: int = maxi(1, int(ceil(float(result.total_damage) * 0.5)))
+				var mp_used: int = mini(mp, mp_needed)
+				spend_mp(mp_used)
+				result.total_damage = maxi(0, result.total_damage - mp_used * 2)
+				if result.total_damage <= 0:
+					return result
+
+		# 2. Guardian Barrier absorption
+		if skills.has_buff(&"guardian"):
+			var g_data: Dictionary = skills.get_buff_data(&"guardian")
+			var shield_hp: int = int(g_data.get("shield_hp", 0))
+			if shield_hp > 0:
+				var absorbed: int = mini(shield_hp, result.total_damage)
+				shield_hp -= absorbed
+				g_data["shield_hp"] = shield_hp
+				result.total_damage -= absorbed
+				if shield_hp <= 0:
+					skills.remove_buff(&"guardian")
+				if result.total_damage <= 0:
+					return result
+
+		# 3. Damage Reflection passive
+		var refl_rank: int = skills.get_rank(&"damage_reflection")
+		if refl_rank > 0 and packet.primary_element == DamagePacket.ElementType.Element.PHYSICAL:
+			if is_instance_valid(packet.source) and packet.source.has_method("take_damage"):
+				var chance: float = 0.10 + 0.15 * float(refl_rank)
+				if randf() < chance:
+					var pct: float = 0.15 + 0.25 * float(refl_rank)
+					var refl_dmg: int = maxi(1, int(roundf(float(result.total_damage) * pct)))
+					var push_dir: Vector2 = ((packet.source as Node2D).global_position - global_position).normalized() if packet.source is Node2D else Vector2.ZERO
+					packet.source.take_damage(refl_dmg, push_dir)
+
 	var current_max_hp: int = get_max_hp()
 	hp = maxi(0, hp - result.total_damage)
 	health_changed.emit(hp, current_max_hp)
@@ -323,6 +388,17 @@ func _update_timers(delta: float) -> void:
 				restore_mp(gained)
 		else:
 			_mp_regen_accum = 0.0
+
+		var current_max_hp: int = get_max_hp()
+		var hp_regen: float = skills.get_hp_regen_per_second()
+		if hp < current_max_hp and hp_regen > 0.0:
+			_hp_regen_accum += hp_regen * delta
+			if _hp_regen_accum >= 1.0:
+				var gained_hp: int = int(_hp_regen_accum)
+				_hp_regen_accum -= float(gained_hp)
+				restore_hp(gained_hp)
+		else:
+			_hp_regen_accum = 0.0
 
 	if _is_dashing:
 		_dash_timer -= delta
@@ -388,6 +464,8 @@ func _on_equipment_changed(slot: ItemData.EquipSlot, new_item: ItemData, _old_it
 		_combat.sheathe(facing_dir)
 	elif slot == ItemData.EquipSlot.ARMOR and is_instance_valid(sprite):
 		sprite.modulate = new_item.equip_tint if new_item != null else Color.WHITE
+	if is_instance_valid(skills) and is_instance_valid(equipment):
+		skills.sync_set_bonuses(equipment.get_active_set_bonus_skills())
 
 
 func _on_level_up(new_level: int, _sp_gained: int, _ap_gained: int) -> void:

@@ -28,6 +28,7 @@ enum Rarity {
 @export var rarity: Rarity = Rarity.COMMON
 @export var max_stack: int = 1
 @export var equip_tint: Color = Color.WHITE
+@export var set_id: StringName = &""
 @export var stat_modifiers: Array[StatModifier] = []
 
 var _cached_fallback_icon: Texture2D = null

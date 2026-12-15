@@ -18,8 +18,10 @@ signal skill_cast(slot_index: int, skill_id: StringName, rank: int)
 
 var unlocked_ranks: Dictionary = {}
 var assigned_slots: Array[StringName] = [&"", &"", &"", &""]
+var active_set_skills: Array[StringName] = []
 
 var _cooldowns: Dictionary = {}
+var _active_buffs: Dictionary = {}
 var _player: Node = null
 var _progression: PlayerProgression = null
 var _stats: StatsComponent = null
@@ -42,6 +44,7 @@ func setup(player_node: Node, progression_node: PlayerProgression, stats_node: S
 
 
 func update_cooldowns(delta: float) -> void:
+	tick_buffs(delta)
 	if _cooldowns.is_empty():
 		return
 
@@ -63,7 +66,38 @@ func update_cooldowns(delta: float) -> void:
 
 
 func get_rank(skill_id: StringName) -> int:
+	if skill_id in active_set_skills:
+		return 1
 	return int(unlocked_ranks.get(skill_id, 0))
+
+
+func sync_set_bonuses(set_skills: Array[StringName]) -> void:
+	if active_set_skills == set_skills:
+		return
+	active_set_skills = set_skills.duplicate()
+	skills_changed.emit()
+
+
+func is_weapon_requirement_met(skill_id: StringName) -> bool:
+	var skill: SkillData = SkillDatabase.get_skill(skill_id)
+	if skill == null or skill.required_weapon_type == SkillData.WeaponReq.ANY:
+		return true
+	if not is_instance_valid(_player) or _player.get("equipment") == null:
+		return true
+	var eq = _player.equipment
+	var wpn = eq.get_equipped_weapon()
+	match skill.required_weapon_type:
+		SkillData.WeaponReq.SWORD:
+			return wpn != null and wpn.weapon_type == 0 # WeaponData.WeaponType.SWORD
+		SkillData.WeaponReq.AXE:
+			return wpn != null and wpn.weapon_type == 1 # WeaponData.WeaponType.AXE
+		SkillData.WeaponReq.FALCHION:
+			return wpn != null and wpn.weapon_type == 2 # WeaponData.WeaponType.FALCHION
+		SkillData.WeaponReq.DUAL_WIELD:
+			return is_unlocked(&"dual_wield") and eq.has_method("is_dual_wielding") and eq.is_dual_wielding()
+		SkillData.WeaponReq.SHIELD:
+			return true # Soft-gated until dedicated off-hand shields are added
+	return true
 
 
 func is_unlocked(skill_id: StringName) -> bool:
@@ -98,32 +132,32 @@ func get_effective_cooldown(skill_id: StringName) -> float:
 
 
 func get_cooldown_reduction() -> float:
-	var fleet_rank: int = get_rank(&"fleet_foot")
-	return float(fleet_rank) * 0.10
+	return 0.0
 
 
 func get_max_mp_bonus() -> int:
-	var mana_rank: int = get_rank(&"mana_flow")
-	match mana_rank:
-		1:
-			return 15
-		2:
-			return 30
-		3:
-			return 50
 	return 0
 
 
+func get_hp_regen_per_second() -> float:
+	var rank: int = get_rank(&"inner_strength")
+	if rank <= 0:
+		return 0.0
+	return float(rank) * 0.8
+
+
 func get_mp_regen_per_second() -> float:
-	var mana_rank: int = get_rank(&"mana_flow")
-	match mana_rank:
-		1:
-			return 1.5
-		2:
-			return 3.0
-		3:
-			return 5.0
-	return 0.5
+	var rank: int = get_rank(&"inner_strength")
+	return 0.5 + float(rank) * 1.2
+
+
+func get_inventory_bonus_slots() -> int:
+	var rank: int = get_rank(&"heroic_stamina")
+	return rank * 4
+
+
+func get_enlightenment_bonus() -> int:
+	return get_rank(&"enlightenment") * 5
 
 
 func can_learn_skill(skill_id: StringName) -> Dictionary:
@@ -188,7 +222,7 @@ func assign_slot(slot_index: int, skill_id: StringName) -> bool:
 		return true
 
 	var skill: SkillData = SkillDatabase.get_skill(skill_id)
-	if skill == null or skill.kind != SkillData.SkillKind.ACTIVE or not is_unlocked(skill_id):
+	if skill == null or (skill.kind != SkillData.SkillKind.ACTIVE and skill.kind != SkillData.SkillKind.SET_BONUS) or not is_unlocked(skill_id):
 		return false
 
 	var existing_slot: int = get_slot_for_skill(skill_id)
@@ -208,7 +242,9 @@ func can_cast_slot(slot_index: int) -> bool:
 	if skill_id == &"":
 		return false
 	var skill: SkillData = SkillDatabase.get_skill(skill_id)
-	if skill == null or skill.kind != SkillData.SkillKind.ACTIVE:
+	if skill == null or (skill.kind != SkillData.SkillKind.ACTIVE and skill.kind != SkillData.SkillKind.SET_BONUS):
+		return false
+	if not is_weapon_requirement_met(skill_id):
 		return false
 	if get_cooldown_remaining(skill_id) > 0.0:
 		return false
@@ -243,39 +279,81 @@ func try_cast_slot(slot_index: int) -> bool:
 	return true
 
 
+func apply_buff(buff_id: StringName, duration: float, data: Dictionary = {}) -> void:
+	_active_buffs[buff_id] = {
+		"remaining": maxf(0.05, duration),
+		"data": data,
+	}
+	_sync_buff_modifiers()
+
+
+func remove_buff(buff_id: StringName) -> void:
+	if _active_buffs.erase(buff_id):
+		_sync_buff_modifiers()
+
+
+func has_buff(buff_id: StringName) -> bool:
+	return _active_buffs.has(buff_id)
+
+
+func get_buff_data(buff_id: StringName) -> Dictionary:
+	var entry: Dictionary = _active_buffs.get(buff_id, {})
+	return entry.get("data", {})
+
+
+func tick_buffs(delta: float) -> void:
+	if _active_buffs.is_empty():
+		return
+	var expired: Array[StringName] = []
+	for buff_id in _active_buffs.keys():
+		var entry: Dictionary = _active_buffs[buff_id]
+		var rem: float = float(entry.get("remaining", 0.0)) - delta
+		if rem <= 0.0:
+			expired.append(buff_id)
+		else:
+			entry["remaining"] = rem
+	if not expired.is_empty():
+		for buff_id in expired:
+			_active_buffs.erase(buff_id)
+		_sync_buff_modifiers()
+
+
+func _sync_buff_modifiers() -> void:
+	if not is_instance_valid(_stats):
+		return
+	var mods: Array[StatModifier] = []
+
+	if _active_buffs.has(&"sprint"):
+		var d: Dictionary = get_buff_data(&"sprint")
+		mods.append(_make_mod(StatModifier.Stat.MOVE_SPEED, StatModifier.Op.PERCENT, float(d.get("move_pct", 0.25))))
+		mods.append(_make_mod(StatModifier.Stat.ATTACK_SPEED, StatModifier.Op.PERCENT, float(d.get("aspd_pct", 0.15))))
+
+	if _active_buffs.has(&"battle_frenzy"):
+		var d: Dictionary = get_buff_data(&"battle_frenzy")
+		mods.append(_make_mod(StatModifier.Stat.ATTACK_SPEED, StatModifier.Op.PERCENT, float(d.get("aspd_pct", 0.25))))
+		mods.append(_make_mod(StatModifier.Stat.ATTACK_DAMAGE, StatModifier.Op.PERCENT, float(d.get("atk_pct", 0.20))))
+
+	if _active_buffs.has(&"berserk"):
+		var d: Dictionary = get_buff_data(&"berserk")
+		mods.append(_make_mod(StatModifier.Stat.ATTACK_DAMAGE, StatModifier.Op.PERCENT, float(d.get("atk_pct", 1.0))))
+		mods.append(_make_mod(StatModifier.Stat.DEFENSE, StatModifier.Op.PERCENT, float(d.get("def_pct", -0.50))))
+
+	_stats.set_modifiers(&"skill_buffs", mods)
+
+
 func _sync_passive_modifiers() -> void:
+	if is_instance_valid(_progression) and _progression.has_method("set_external_attribute_bonus"):
+		_progression.set_external_attribute_bonus(get_enlightenment_bonus())
+
 	if not is_instance_valid(_stats):
 		return
 
 	var mods: Array[StatModifier] = []
 
-	var fleet_rank: int = get_rank(&"fleet_foot")
-	if fleet_rank > 0:
-		mods.append(_make_mod(StatModifier.Stat.MOVE_SPEED, StatModifier.Op.FLAT, float(fleet_rank) * 8.0))
-
-	var weapon_rank: int = get_rank(&"weapon_mastery")
-	if weapon_rank > 0:
-		var atk_bonus: float = 3.0 if weapon_rank == 1 else (6.0 if weapon_rank == 2 else 10.0)
-		mods.append(_make_mod(StatModifier.Stat.ATTACK_DAMAGE, StatModifier.Op.FLAT, atk_bonus))
-		mods.append(_make_mod(StatModifier.Stat.ATTACK_SPEED, StatModifier.Op.PERCENT, float(weapon_rank) * 0.05))
-
-	var shadow_rank: int = get_rank(&"shadow_step")
-	if shadow_rank > 0:
-		var crit_bonus: float = 0.03 if shadow_rank == 1 else (0.06 if shadow_rank == 2 else 0.10)
-		mods.append(_make_mod(StatModifier.Stat.MOVE_SPEED, StatModifier.Op.FLAT, float(shadow_rank) * 10.0))
-		mods.append(_make_mod(StatModifier.Stat.CRIT_CHANCE, StatModifier.Op.FLAT, crit_bonus))
-
-	var cry_rank: int = get_rank(&"battle_cry")
-	if cry_rank > 0:
-		var cry_atk: float = 5.0 if cry_rank == 1 else (10.0 if cry_rank == 2 else 16.0)
-		mods.append(_make_mod(StatModifier.Stat.ATTACK_DAMAGE, StatModifier.Op.FLAT, cry_atk))
-		mods.append(_make_mod(StatModifier.Stat.DEFENSE, StatModifier.Op.FLAT, float(cry_rank)))
-
-	var iron_rank: int = get_rank(&"iron_will")
-	if iron_rank > 0:
-		var hp_bonus: float = 20.0 if iron_rank == 1 else (40.0 if iron_rank == 2 else 70.0)
-		mods.append(_make_mod(StatModifier.Stat.MAX_HP, StatModifier.Op.FLAT, hp_bonus))
-		mods.append(_make_mod(StatModifier.Stat.DEFENSE, StatModifier.Op.FLAT, float(iron_rank) * 2.0))
+	var dw_rank: int = get_rank(&"dual_wield")
+	if dw_rank > 0:
+		mods.append(_make_mod(StatModifier.Stat.ATTACK_SPEED, StatModifier.Op.PERCENT, 0.10 + float(dw_rank - 1) * 0.05))
+		mods.append(_make_mod(StatModifier.Stat.DEFENSE, StatModifier.Op.PERCENT, -0.15))
 
 	_stats.set_modifiers(&"skills", mods)
 

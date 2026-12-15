@@ -8,12 +8,24 @@ const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
 enum SkillKind {
 	ACTIVE,
 	PASSIVE,
+	SET_BONUS,
 }
 
 enum Branch {
 	MOBILITY,
-	BLADE_ARTS,
-	ARCANE_GRIT,
+	COMBAT,
+	WEAPONRY,
+	ARCANE,
+	SET_BONUS,
+}
+
+enum WeaponReq {
+	ANY,
+	SWORD,
+	AXE,
+	FALCHION,
+	DUAL_WIELD,
+	SHIELD,
 }
 
 @export var id: StringName = &""
@@ -29,6 +41,8 @@ enum Branch {
 @export var required_level: int = 1
 @export var prerequisite_id: StringName = &""
 @export var prerequisite_rank: int = 1
+@export var required_weapon_type: WeaponReq = WeaponReq.ANY
+@export var chain_skill_id: StringName = &""
 @export var mp_cost: int = 0
 @export var cooldown_by_rank: Array[float] = [1.0]
 @export var rank_descriptions: Array[String] = []
@@ -54,8 +68,29 @@ static func get_branch_label(branch_value: Branch) -> String:
 	match branch_value:
 		Branch.MOBILITY:
 			return "Mobility"
-		Branch.BLADE_ARTS:
-			return "Blade Arts"
-		Branch.ARCANE_GRIT:
+		Branch.COMBAT:
+			return "Combat"
+		Branch.WEAPONRY:
+			return "Weaponry"
+		Branch.ARCANE:
 			return "Arcane"
+		Branch.SET_BONUS:
+			return "Set Skills"
 	return ""
+
+
+static func get_weapon_req_label(req: WeaponReq) -> String:
+	match req:
+		WeaponReq.ANY:
+			return "ANY"
+		WeaponReq.SWORD:
+			return "SWORD"
+		WeaponReq.AXE:
+			return "AXE"
+		WeaponReq.FALCHION:
+			return "FALCHION"
+		WeaponReq.DUAL_WIELD:
+			return "DUAL WIELD"
+		WeaponReq.SHIELD:
+			return "SHIELD"
+	return "ANY"

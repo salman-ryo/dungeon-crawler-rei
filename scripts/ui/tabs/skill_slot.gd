@@ -96,7 +96,7 @@ func _init() -> void:
 func setup(skill: SkillData, placeholder_active: Texture2D, placeholder_passive: Texture2D) -> void:
 	skill_data = skill
 	tooltip_text = skill.display_name
-	_kind_badge.text = "P" if skill.kind == SkillData.SkillKind.PASSIVE else ""
+	_kind_badge.text = "P" if skill.kind == SkillData.SkillKind.PASSIVE else ("S" if skill.kind == SkillData.SkillKind.SET_BONUS else "")
 
 	if skill.icon != null:
 		_icon_rect.texture = skill.icon

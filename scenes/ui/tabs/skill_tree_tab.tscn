@@ -103,12 +103,13 @@ theme_override_constants/margin_bottom = 5
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-horizontal_scroll_mode = 0
+horizontal_scroll_mode = 1
 vertical_scroll_mode = 1
 
 [node name="TreeCanvas" type="Control" parent="Body/TreePanel/TreeMargin/TreeScroll"]
 layout_mode = 2
-size_flags_horizontal = 3
+size_flags_horizontal = 0
+size_flags_vertical = 0
 script = ExtResource("2_tree_canvas")
 
 [node name="BranchesRow" type="HBoxContainer" parent="Body/TreePanel/TreeMargin/TreeScroll/TreeCanvas"]
@@ -118,7 +119,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 10
 
 [node name="DetailsPanel" type="PanelContainer" parent="Body"]
 custom_minimum_size = Vector2(210, 0)

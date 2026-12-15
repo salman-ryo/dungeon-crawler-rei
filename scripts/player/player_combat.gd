@@ -6,6 +6,7 @@ const ElementType = preload("res://scripts/combat/element_type.gd")
 const DamagePacket = preload("res://scripts/combat/damage_packet.gd")
 
 const ATTACK_BUFFER_WINDOW: float = 0.14
+const CHARGE_THRESHOLD: float = 0.42
 
 var _owner: Node2D
 var _sprite: AnimatedSprite2D
@@ -40,6 +41,12 @@ var _active_thrust_distance: float = 14.0
 var _active_knockback_mult: float = 1.0
 var _lunge_velocity: Vector2 = Vector2.ZERO
 var _lunge_timer: float = 0.0
+
+var _is_charging: bool = false
+var _charge_time: float = 0.0
+var _charge_ready: bool = false
+var _active_armor_shred: float = 0.0
+var _active_bonus_crit: float = 0.0
 
 
 func setup(
@@ -122,6 +129,76 @@ func reset_combo() -> void:
 	_attack_buffer_timer = 0.0
 
 
+func begin_charge() -> void:
+	_is_charging = true
+	_charge_time = 0.0
+	_charge_ready = false
+
+
+func update_charge(delta: float) -> void:
+	if not _is_charging:
+		return
+	if can_attack():
+		_charge_time += delta
+		if not _charge_ready and _charge_time >= CHARGE_THRESHOLD:
+			_charge_ready = true
+			if is_instance_valid(_sprite):
+				_sprite.modulate = Color(1.6, 1.45, 0.75, 1.0)
+			AudioManager.play_sfx(&"level_up", {"pitch_min": 1.35, "pitch_max": 1.45, "volume_db": -10.0})
+
+
+func release_charge(facing_dir: Vector2, base_damage: int, attack_speed: float = 1.0) -> void:
+	if not _is_charging:
+		return
+	var was_ready: bool = _charge_ready
+	_is_charging = false
+	_charge_time = 0.0
+	_charge_ready = false
+	if is_instance_valid(_sprite):
+		_sprite.modulate = Color.WHITE
+
+	if was_ready and can_attack():
+		_execute_charge_slash(facing_dir, base_damage, attack_speed)
+	else:
+		request_attack(facing_dir, base_damage, attack_speed)
+
+
+func _execute_charge_slash(facing_dir: Vector2, base_damage: int, attack_speed: float) -> void:
+	var skills = _owner.get("skills") if is_instance_valid(_owner) else null
+	var rank: int = skills.get_rank(&"charge_slash") if is_instance_valid(skills) else 1
+	var mult: float = 1.8 if rank <= 1 else 2.4
+	var shred: float = 0.40 if rank <= 1 else 0.70
+	var dmg: int = maxi(2, int(roundf(float(base_damage) * mult)))
+
+	_active_motion = AttackStep.MotionType.SLASH_CW
+	_active_knockback_mult = 2.0
+	_active_armor_shred = shred
+	_active_bonus_crit = 0.15 * float(rank)
+	_lunge_velocity = facing_dir.normalized() * 140.0
+	_lunge_timer = 0.10
+	var speed_mult: float = maxf(0.1, attack_speed)
+	_begin_strike(facing_dir, 0.24 / speed_mult, 0.34 / speed_mult, dmg, 3.1)
+	AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.72, "pitch_max": 0.82})
+
+
+func trigger_final_blow_chain(skill_id: StringName, facing_dir: Vector2, base_damage: int, attack_speed: float = 1.0) -> void:
+	var skills = _owner.get("skills") if is_instance_valid(_owner) else null
+	var rank: int = skills.get_rank(skill_id) if is_instance_valid(skills) else 0
+	if rank <= 0:
+		return
+	var mult: float = 1.6 + float(rank - 1) * 0.35
+	var dmg: int = maxi(2, int(roundf(float(base_damage) * mult)))
+	_active_motion = AttackStep.MotionType.THRUST if skill_id == &"sword_final_blow" else AttackStep.MotionType.SLASH_CW
+	_active_thrust_distance = 18.0
+	_active_knockback_mult = 1.6
+	_active_armor_shred = 0.25
+	_active_bonus_crit = 0.10 * float(rank)
+	_lunge_velocity = facing_dir.normalized() * 180.0
+	_lunge_timer = 0.10
+	var speed_mult: float = maxf(0.1, attack_speed)
+	_begin_strike(facing_dir, 0.18 / speed_mult, 0.22 / speed_mult, dmg, 2.8)
+
+
 func request_attack(facing_dir: Vector2, base_damage: int, attack_speed: float = 1.0) -> void:
 	if can_attack():
 		_attack_buffer_timer = 0.0
@@ -177,15 +254,54 @@ func _start_next_step(facing_dir: Vector2, base_damage: int, attack_speed: float
 		_combo_index = 0
 
 	var step: AttackStep = steps[_combo_index]
-	var speed_mult: float = maxf(0.1, attack_speed)
+	var skills = _owner.get("skills") if is_instance_valid(_owner) else null
+	var prof_dmg_mult: float = 1.0
+	var prof_aspd_bonus: float = 0.0
+	var final_blow_mult: float = 1.0
+
+	if is_instance_valid(skills) and _current_weapon != null:
+		match _current_weapon.weapon_type:
+			WeaponDataScript.WeaponType.SWORD:
+				var sw_rank: int = skills.get_rank(&"sword_proficiency")
+				if sw_rank > 0:
+					prof_dmg_mult += [0.0, 0.10, 0.20, 0.32][mini(sw_rank, 3)]
+					prof_aspd_bonus += 0.06 * float(sw_rank)
+				var sw_fb: int = skills.get_rank(&"sword_final_blow")
+				if sw_fb > 0 and randf() < (0.06 + 0.09 * float(sw_fb)):
+					final_blow_mult = 1.45 + 0.35 * float(sw_fb)
+			WeaponDataScript.WeaponType.AXE:
+				var ax_rank: int = skills.get_rank(&"axe_proficiency")
+				if ax_rank > 0:
+					prof_dmg_mult += [0.0, 0.12, 0.24, 0.38][mini(ax_rank, 3)]
+					prof_aspd_bonus += 0.05 * float(ax_rank)
+				var ax_fb: int = skills.get_rank(&"axe_final_blow")
+				if ax_fb > 0 and randf() < (0.06 + 0.09 * float(ax_fb)):
+					final_blow_mult = 1.60 + 0.40 * float(ax_fb)
+			WeaponDataScript.WeaponType.FALCHION:
+				var fl_rank: int = skills.get_rank(&"falchion_proficiency")
+				if fl_rank > 0:
+					prof_dmg_mult += [0.0, 0.10, 0.20, 0.30][mini(fl_rank, 3)]
+					prof_aspd_bonus += 0.08 * float(fl_rank)
+				var fl_fb: int = skills.get_rank(&"falchion_final_blow")
+				if fl_fb > 0 and randf() < (0.08 + 0.10 * float(fl_fb)):
+					final_blow_mult = 1.50 + 0.30 * float(fl_fb)
+
+		if skills.is_weapon_requirement_met(&"cross_slash"):
+			var cs_rank: int = skills.get_rank(&"cross_slash")
+			if cs_rank > 0 and randf() < (0.10 + 0.10 * float(cs_rank)):
+				final_blow_mult = maxf(final_blow_mult, 1.2 + 0.4 * float(cs_rank))
+
+	var speed_mult: float = maxf(0.1, attack_speed + prof_aspd_bonus)
 	var step_duration: float = step.duration / speed_mult
 	var step_recovery: float = step.recovery_delay / speed_mult
 
 	_active_motion = step.motion_type
 	_active_thrust_distance = step.thrust_distance
 	_active_knockback_mult = step.knockback_multiplier
+	_active_armor_shred = 0.0
+	_active_bonus_crit = 0.0
 
-	var step_damage: int = maxi(1, int(roundf(float(base_damage) * step.damage_multiplier)))
+	var step_damage: int = maxi(1, int(roundf(float(base_damage) * step.damage_multiplier * prof_dmg_mult * final_blow_mult)))
 	_combo_reset_timer = step_duration + step_recovery + step.combo_window
 	_combo_index = (_combo_index + 1) % steps.size()
 
@@ -373,19 +489,48 @@ func _try_hit_target(target: Node) -> void:
 			if delta_pos != Vector2.ZERO:
 				knockback_dir = delta_pos.normalized()
 		if damage_target.has_method("take_damage_packet"):
-			var packet := _build_melee_packet(knockback_dir)
+			var packet := _build_melee_packet(knockback_dir, damage_target)
 			damage_target.take_damage_packet(packet)
 		elif _active_knockback_mult != 1.0:
 			damage_target.take_damage(_attack_damage, knockback_dir, _active_knockback_mult)
 		else:
 			damage_target.take_damage(_attack_damage, knockback_dir)
 
+		var skills = _owner.get("skills") if is_instance_valid(_owner) else null
+		if is_instance_valid(skills):
+			var bf_rank: int = skills.get_rank(&"battle_frenzy")
+			if bf_rank > 0 and randf() < (0.06 + 0.12 * float(bf_rank)):
+				skills.apply_buff(&"battle_frenzy", 3.0 + float(bf_rank), {
+					"aspd_pct": 0.10 + 0.10 * float(bf_rank),
+					"atk_pct": 0.05 + 0.10 * float(bf_rank),
+				})
 
-func _build_melee_packet(knockback_dir: Vector2) -> DamagePacket:
-	var packet := DamagePacket.create_physical(_attack_damage, knockback_dir, _active_knockback_mult, _owner)
+
+func _build_melee_packet(knockback_dir: Vector2, target_node: Node = null) -> DamagePacket:
+	var dmg: int = _attack_damage
+	var bonus_crit: float = _active_bonus_crit
+	var shred: float = _active_armor_shred
+
+	var skills = _owner.get("skills") if is_instance_valid(_owner) else null
+	if is_instance_valid(skills):
+		var asn_rank: int = skills.get_rank(&"assassin")
+		if asn_rank > 0 and is_instance_valid(target_node):
+			var t_facing = target_node.get("facing_dir")
+			if t_facing is Vector2 and (t_facing as Vector2) != Vector2.ZERO:
+				if _attack_facing.dot((t_facing as Vector2).normalized()) > 0.25:
+					dmg = int(roundf(float(dmg) * (1.0 + [0.0, 0.35, 0.60, 0.90][mini(asn_rank, 3)])))
+					bonus_crit += 0.10 * float(asn_rank)
+
+		if skills.has_buff(&"divine_blessing"):
+			var db_data: Dictionary = skills.get_buff_data(&"divine_blessing")
+			bonus_crit = 1.0
+			shred = maxf(shred, float(db_data.get("armor_shred", 0.30)))
+
+	var packet := DamagePacket.create_physical(dmg, knockback_dir, _active_knockback_mult, _owner)
+	packet.armor_shred_pct = shred
 	if is_instance_valid(_owner) and _owner.get("stats") != null:
 		var owner_stats = _owner.get("stats")
-		packet.crit_chance = owner_stats.get_crit_chance()
+		packet.crit_chance = clampf(owner_stats.get_crit_chance() + bonus_crit, 0.0, 1.0)
 		for elem in ElementType.ELEMENTAL_ONLY:
 			var bonus_dmg: int = owner_stats.get_elemental_damage(elem)
 			if bonus_dmg > 0:

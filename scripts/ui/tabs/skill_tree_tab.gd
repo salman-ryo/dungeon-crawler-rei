@@ -1,12 +1,17 @@
 extends Control
 class_name SkillTreeTab
-## Arcuz-2-inspired Skill Tree & Hotbar Slot Assignment tab for PlayerMenuUI.
+## Arcuz-2-inspired Unified Scrollable Skill Tree & Hotbar Slot Assignment tab for PlayerMenuUI.
 
 const PlayerScript = preload("res://scripts/player/player.gd")
 const SkillSlotScript = preload("res://scripts/ui/tabs/skill_slot.gd")
 const SkillTreeCanvasScript = preload("res://scripts/ui/tabs/skill_tree_canvas.gd")
 const PLACEHOLDER_ACTIVE_PATH := "res://assets/sprites/ui/skills/placeholder_active.png"
 const PLACEHOLDER_PASSIVE_PATH := "res://assets/sprites/ui/skills/placeholder_passive.png"
+
+const MAX_TIER: int = 6
+const NODE_SIZE := Vector2(36, 36)
+const ROW_SEP: int = 12
+const SUBCOL_SEP: int = 8
 
 @onready var tree_scroll: ScrollContainer = $Body/TreePanel/TreeMargin/TreeScroll
 @onready var tree_canvas: SkillTreeCanvasScript = $Body/TreePanel/TreeMargin/TreeScroll/TreeCanvas
@@ -32,14 +37,33 @@ var _selected_skill_id: StringName = &"dash"
 var _placeholder_active_icon: Texture2D = null
 var _placeholder_passive_icon: Texture2D = null
 
+var _is_panning: bool = false
+var _pan_last_pos: Vector2 = Vector2.ZERO
+
 
 func _ready() -> void:
 	_placeholder_active_icon = _load_icon_texture(PLACEHOLDER_ACTIVE_PATH)
 	_placeholder_passive_icon = _load_icon_texture(PLACEHOLDER_PASSIVE_PATH)
 	learn_button.pressed.connect(_on_learn_pressed)
 	branches_row.sort_children.connect(_on_branches_sorted)
+	tree_scroll.gui_input.connect(_on_tree_scroll_gui_input)
+	tree_canvas.gui_input.connect(_on_tree_scroll_gui_input)
 	_build_tree_columns()
 	_build_slot_buttons()
+
+
+func _on_tree_scroll_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_MIDDLE:
+			_is_panning = mb.pressed
+			_pan_last_pos = mb.global_position
+	elif event is InputEventMouseMotion and _is_panning:
+		var mm := event as InputEventMouseMotion
+		var delta: Vector2 = mm.global_position - _pan_last_pos
+		_pan_last_pos = mm.global_position
+		tree_scroll.scroll_horizontal -= int(roundf(delta.x))
+		tree_scroll.scroll_vertical -= int(roundf(delta.y))
 
 
 func _load_icon_texture(res_path: String) -> Texture2D:
@@ -100,10 +124,11 @@ func _build_tree_columns() -> void:
 		child.queue_free()
 	_node_slots.clear()
 
-	# Leftmost vertical tier indicator rail (T5 at top -> T1 at bottom).
+	# Leftmost vertical tier indicator rail (T6 at top -> T1 at bottom + SET row).
 	var tier_rail := VBoxContainer.new()
-	tier_rail.custom_minimum_size = Vector2(18, 0)
-	tier_rail.add_theme_constant_override("separation", 14)
+	tier_rail.custom_minimum_size = Vector2(22, 0)
+	tier_rail.add_theme_constant_override("separation", ROW_SEP)
+	tier_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var rail_header := Label.new()
 	rail_header.custom_minimum_size = Vector2(0, 12)
@@ -114,49 +139,113 @@ func _build_tree_columns() -> void:
 	rail_header.add_theme_color_override("font_color", Color(0.5, 0.54, 0.68, 0.85))
 	tier_rail.add_child(rail_header)
 
-	for t in range(5, 0, -1):
+	for t in range(MAX_TIER, 0, -1):
 		var tier_lbl := Label.new()
-		tier_lbl.custom_minimum_size = Vector2(18, 36)
+		tier_lbl.custom_minimum_size = Vector2(22, NODE_SIZE.y)
 		tier_lbl.text = "T%d" % t
 		tier_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tier_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		tier_lbl.add_theme_font_size_override("font_size", 7)
 		tier_lbl.add_theme_color_override("font_color", Color(0.58, 0.64, 0.78, 0.9))
 		tier_rail.add_child(tier_lbl)
+
+	var set_lbl := Label.new()
+	set_lbl.custom_minimum_size = Vector2(22, NODE_SIZE.y)
+	set_lbl.text = "SET"
+	set_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	set_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	set_lbl.add_theme_font_size_override("font_size", 7)
+	set_lbl.add_theme_color_override("font_color", Color(0.52, 0.92, 0.65, 0.95))
+	tier_rail.add_child(set_lbl)
 	branches_row.add_child(tier_rail)
 
-	var branches: Array[int] = [
-		SkillData.Branch.MOBILITY,
-		SkillData.Branch.BLADE_ARTS,
-		SkillData.Branch.ARCANE_GRIT,
-	]
+	# 4 Main Branches (each with explicit sub-columns mapped by tier T6..T1).
+	_add_branch_group("MOBILITY", [
+		{1: &"dash", 2: &"sprint", 5: &"deflection", 6: &"damage_reflection"},
+		{2: &"inner_strength", 3: &"heroic_stamina", 4: &"enlightenment"},
+	], [&"poison_orbs", &"chain_lightning"])
 
-	for branch in branches:
-		var col := VBoxContainer.new()
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_theme_constant_override("separation", 14)
+	_add_branch_group("COMBAT", [
+		{1: &"charge_slash", 2: &"assassin", 3: &"backstab", 4: &"battle_frenzy", 5: &"berserk", 6: &"divine_blessing"},
+	])
 
-		var header := Label.new()
-		header.custom_minimum_size = Vector2(0, 12)
-		header.text = SkillData.get_branch_label(branch).to_upper()
-		header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		header.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		header.add_theme_font_size_override("font_size", 7)
-		header.add_theme_color_override("font_color", Color(0.88, 0.9, 1.0, 1.0))
-		col.add_child(header)
+	_add_branch_group("WEAPONRY", [
+		{1: &"sword_proficiency", 2: &"sword_lunge", 3: &"sword_final_blow"},
+		{1: &"axe_proficiency", 2: &"axe_reaper", 3: &"axe_final_blow"},
+		{1: &"falchion_proficiency", 2: &"falchion_flurry", 3: &"falchion_final_blow"},
+		{4: &"dual_wield", 5: &"cross_slash"},
+		{4: &"hurricane", 6: &"blade_storm"},
+	])
 
-		var branch_skills: Array[SkillData] = SkillDatabase.get_skills_for_branch(branch)
-		branch_skills.reverse()
-		for skill in branch_skills:
-			var slot := SkillSlotScript.new()
-			slot.setup(skill, _placeholder_active_icon, _placeholder_passive_icon)
-			slot.pressed.connect(_on_skill_node_pressed.bind(skill.id))
-			col.add_child(slot)
-			_node_slots[skill.id] = slot
-
-		branches_row.add_child(col)
+	_add_branch_group("ARCANE", [
+		{1: &"force_wave", 2: &"force_globe", 3: &"elemental_wave", 4: &"fire_elemental", 5: &"summon_storm", 6: &"guardian"},
+	])
 
 	call_deferred("_sync_canvas_connections")
+
+
+func _add_branch_group(title: String, sub_columns: Array[Dictionary], set_row_ids: Array[StringName] = []) -> void:
+	var group_vbox := VBoxContainer.new()
+	group_vbox.add_theme_constant_override("separation", ROW_SEP)
+	group_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var header := Label.new()
+	header.custom_minimum_size = Vector2(0, 12)
+	header.text = title
+	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	header.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	header.add_theme_font_size_override("font_size", 7)
+	header.add_theme_color_override("font_color", Color(0.88, 0.9, 1.0, 1.0))
+	group_vbox.add_child(header)
+
+	var cols_hbox := HBoxContainer.new()
+	cols_hbox.add_theme_constant_override("separation", SUBCOL_SEP)
+	cols_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	for col_map in sub_columns:
+		var col_vbox := VBoxContainer.new()
+		col_vbox.add_theme_constant_override("separation", ROW_SEP)
+		col_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for t in range(MAX_TIER, 0, -1):
+			var skill_id: StringName = col_map.get(t, &"")
+			if skill_id != &"":
+				var skill: SkillData = SkillDatabase.get_skill(skill_id)
+				if skill != null:
+					var slot := SkillSlotScript.new()
+					slot.setup(skill, _placeholder_active_icon, _placeholder_passive_icon)
+					slot.pressed.connect(_on_skill_node_pressed.bind(skill.id))
+					col_vbox.add_child(slot)
+					_node_slots[skill.id] = slot
+					continue
+			var spacer := Control.new()
+			spacer.custom_minimum_size = NODE_SIZE
+			spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			col_vbox.add_child(spacer)
+		cols_hbox.add_child(col_vbox)
+
+	group_vbox.add_child(cols_hbox)
+
+	# Optional Set Bonus row aligned below T1
+	var set_hbox := HBoxContainer.new()
+	set_hbox.add_theme_constant_override("separation", SUBCOL_SEP)
+	set_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if set_row_ids.is_empty():
+		var empty_set := Control.new()
+		empty_set.custom_minimum_size = NODE_SIZE
+		empty_set.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_hbox.add_child(empty_set)
+	else:
+		for s_id in set_row_ids:
+			var skill: SkillData = SkillDatabase.get_skill(s_id)
+			if skill != null:
+				var slot := SkillSlotScript.new()
+				slot.setup(skill, _placeholder_active_icon, _placeholder_passive_icon)
+				slot.pressed.connect(_on_skill_node_pressed.bind(skill.id))
+				set_hbox.add_child(slot)
+				_node_slots[skill.id] = slot
+	group_vbox.add_child(set_hbox)
+
+	branches_row.add_child(group_vbox)
 
 
 func _build_slot_buttons() -> void:
@@ -214,7 +303,7 @@ func _sync_canvas_connections() -> void:
 		return
 
 	var min_sz: Vector2 = branches_row.get_combined_minimum_size()
-	tree_canvas.custom_minimum_size = Vector2(0.0, min_sz.y + 4.0)
+	tree_canvas.custom_minimum_size = Vector2(min_sz.x + 12.0, min_sz.y + 8.0)
 
 	var connections: Array[Dictionary] = []
 	for skill in SkillDatabase.get_all_skills():
@@ -240,7 +329,11 @@ func _refresh_details() -> void:
 		return
 
 	var rank: int = _skills.get_rank(skill.id)
-	var kind_str: String = "Active" if skill.kind == SkillData.SkillKind.ACTIVE else "Passive"
+	var kind_str: String = "Active"
+	if skill.kind == SkillData.SkillKind.PASSIVE:
+		kind_str = "Passive"
+	elif skill.kind == SkillData.SkillKind.SET_BONUS:
+		kind_str = "Set Bonus"
 	detail_title.text = skill.display_name
 	detail_rank_tag.text = "%s • Rank %d/%d" % [kind_str, rank, skill.max_rank]
 
@@ -255,13 +348,22 @@ func _refresh_details() -> void:
 	if icon_box_style != null:
 		icon_box_style.border_color = skill.accent_color
 
-	if skill.kind == SkillData.SkillKind.ACTIVE:
+	var wpn_tag: String = ""
+	if skill.required_weapon_type != SkillData.WeaponReq.ANY:
+		var req_label: String = SkillData.get_weapon_req_label(skill.required_weapon_type)
+		var met: bool = _skills.is_weapon_requirement_met(skill.id)
+		var wpn_col: String = "#9ce8a8" if met else "#ff8888"
+		wpn_tag = "   [color=%s]WPN: %s[/color]" % [wpn_col, req_label]
+
+	if skill.kind == SkillData.SkillKind.ACTIVE or skill.kind == SkillData.SkillKind.SET_BONUS:
 		var eff_cd: float = _skills.get_effective_cooldown(skill.id)
-		detail_meta.text = "[color=#6ad4ff]MP: %d[/color]   [color=#ffd966]CD: %.2fs[/color]   [color=#b8c4e0]REQ LV: %d[/color]" % [
-			skill.mp_cost, eff_cd, skill.required_level
+		detail_meta.text = "[color=#6ad4ff]MP: %d[/color]   [color=#ffd966]CD: %.2fs[/color]   [color=#b8c4e0]REQ LV: %d[/color]%s" % [
+			skill.mp_cost, eff_cd, skill.required_level, wpn_tag
 		]
 	else:
-		detail_meta.text = "[color=#7ee8a6]PASSIVE[/color]   [color=#b8c4e0]REQ LV: %d[/color]" % skill.required_level
+		detail_meta.text = "[color=#7ee8a6]PASSIVE[/color]   [color=#b8c4e0]REQ LV: %d[/color]%s" % [
+			skill.required_level, wpn_tag
+		]
 
 	var desc_bbcode: String = skill.description
 	if rank > 0 and rank < skill.max_rank:
@@ -275,12 +377,22 @@ func _refresh_details() -> void:
 		desc_bbcode += "\n\n[color=#85e8a8]Unlock (Rank 1):[/color] %s" % skill.get_rank_summary(1)
 	detail_desc.text = desc_bbcode
 
-	var check: Dictionary = _skills.can_learn_skill(skill.id)
-	learn_button.disabled = not bool(check.get("ok", false))
-	learn_button.text = String(check.get("reason", "Learn"))
+	if skill.kind == SkillData.SkillKind.SET_BONUS:
+		learn_button.disabled = true
+		learn_button.text = "Set Bonus (Active)" if rank > 0 else "Requires Full Gear Set"
+	else:
+		var check: Dictionary = _skills.can_learn_skill(skill.id)
+		learn_button.disabled = not bool(check.get("ok", false))
+		learn_button.text = String(check.get("reason", "Learn"))
 
-	var can_assign: bool = skill.kind == SkillData.SkillKind.ACTIVE and rank > 0
-	assign_label.text = "Assign to Hotbar:" if can_assign else ("Passive (Always Active)" if skill.kind == SkillData.SkillKind.PASSIVE else "Learn Rank 1 to assign")
+	var can_assign: bool = (skill.kind == SkillData.SkillKind.ACTIVE or skill.kind == SkillData.SkillKind.SET_BONUS) and rank > 0
+	if skill.kind == SkillData.SkillKind.PASSIVE:
+		assign_label.text = "Passive (Always Active)"
+	elif can_assign:
+		assign_label.text = "Assign to Hotbar:"
+	else:
+		assign_label.text = "Learn Rank 1 to assign" if skill.kind == SkillData.SkillKind.ACTIVE else "Equip Full Set to assign"
+
 	for i in range(PlayerSkills.SLOT_COUNT):
 		var slot_btn: Button = _slot_buttons[i]
 		var current_id: StringName = _skills.get_slot_skill(i)

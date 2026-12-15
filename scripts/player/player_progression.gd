@@ -46,6 +46,7 @@ var strength: int = 5
 var agility: int = 5
 var vitality: int = 5
 var intelligence: int = 5
+var external_all_attr_bonus: int = 0
 
 var _stats: StatsComponent = null
 var _initialized: bool = false
@@ -123,16 +124,25 @@ func spend_skill_point(amount: int = 1) -> bool:
 	return true
 
 
+func set_external_attribute_bonus(bonus: int) -> void:
+	var clamped: int = maxi(0, bonus)
+	if external_all_attr_bonus == clamped:
+		return
+	external_all_attr_bonus = clamped
+	_sync_stats()
+	attributes_changed.emit()
+
+
 func get_attribute(attr: Attribute) -> int:
 	match attr:
 		Attribute.STR:
-			return strength
+			return strength + external_all_attr_bonus
 		Attribute.AGI:
-			return agility
+			return agility + external_all_attr_bonus
 		Attribute.VIT:
-			return vitality
+			return vitality + external_all_attr_bonus
 		Attribute.INT:
-			return intelligence
+			return intelligence + external_all_attr_bonus
 	return 0
 
 
@@ -180,18 +190,23 @@ func _sync_stats() -> void:
 		if level_atk_growth > 0:
 			mods.append(_make_mod(StatModifier.Stat.ATTACK_DAMAGE, StatModifier.Op.FLAT, float(lv_bonus * level_atk_growth)))
 
-	if strength > 0:
-		mods.append(_make_mod(StatModifier.Stat.ATTACK_DAMAGE, StatModifier.Op.FLAT, float(strength) * 2.0))
-	if agility > 0:
-		mods.append(_make_mod(StatModifier.Stat.MOVE_SPEED, StatModifier.Op.FLAT, float(agility) * 3.0))
-		mods.append(_make_mod(StatModifier.Stat.ATTACK_SPEED, StatModifier.Op.PERCENT, float(agility) * 0.02))
-		mods.append(_make_mod(StatModifier.Stat.CRIT_CHANCE, StatModifier.Op.FLAT, float(agility) * 0.01))
-	if vitality > 0:
-		mods.append(_make_mod(StatModifier.Stat.MAX_HP, StatModifier.Op.FLAT, float(vitality) * 15.0))
-		mods.append(_make_mod(StatModifier.Stat.DEFENSE, StatModifier.Op.FLAT, float(vitality)))
-	if intelligence > 0:
-		mods.append(_make_mod(StatModifier.Stat.MAX_MP, StatModifier.Op.FLAT, float(intelligence) * 6.0))
-		mods.append(_make_mod(StatModifier.Stat.CRIT_CHANCE, StatModifier.Op.FLAT, float(intelligence) * 0.01))
+	var eff_str: int = strength + external_all_attr_bonus
+	var eff_agi: int = agility + external_all_attr_bonus
+	var eff_vit: int = vitality + external_all_attr_bonus
+	var eff_int: int = intelligence + external_all_attr_bonus
+
+	if eff_str > 0:
+		mods.append(_make_mod(StatModifier.Stat.ATTACK_DAMAGE, StatModifier.Op.FLAT, float(eff_str) * 2.0))
+	if eff_agi > 0:
+		mods.append(_make_mod(StatModifier.Stat.MOVE_SPEED, StatModifier.Op.FLAT, float(eff_agi) * 3.0))
+		mods.append(_make_mod(StatModifier.Stat.ATTACK_SPEED, StatModifier.Op.PERCENT, float(eff_agi) * 0.02))
+		mods.append(_make_mod(StatModifier.Stat.CRIT_CHANCE, StatModifier.Op.FLAT, float(eff_agi) * 0.01))
+	if eff_vit > 0:
+		mods.append(_make_mod(StatModifier.Stat.MAX_HP, StatModifier.Op.FLAT, float(eff_vit) * 15.0))
+		mods.append(_make_mod(StatModifier.Stat.DEFENSE, StatModifier.Op.FLAT, float(eff_vit)))
+	if eff_int > 0:
+		mods.append(_make_mod(StatModifier.Stat.MAX_MP, StatModifier.Op.FLAT, float(eff_int) * 6.0))
+		mods.append(_make_mod(StatModifier.Stat.CRIT_CHANCE, StatModifier.Op.FLAT, float(eff_int) * 0.01))
 
 	_stats.set_modifiers(&"attributes", mods)
 

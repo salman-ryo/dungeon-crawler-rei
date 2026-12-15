@@ -17,6 +17,7 @@ var source: Node = null
 var is_skill: bool = false
 var is_dot: bool = false
 var trigger_hit_stop: bool = true
+var armor_shred_pct: float = 0.0
 
 
 static func create_physical(
