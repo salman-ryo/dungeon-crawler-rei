@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ElementalProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/elemental_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://scripts/combat/status_proc_data.gd" id="2_proc"]
+
+[sub_resource type="Resource" id="StatusProc_poison"]
+script = ExtResource("2_proc")
+status_type = 5
+chance = 0.35
+potency = 2.5
+duration = 4.5
+
+[resource]
+script = ExtResource("1_profile")
+profile_name = "Poison Affinity"
+resistances = {
+1: -0.4,
+4: 0.5
+}
+status_immunities = Array[int]([5])
+innate_attack_element = 4
+innate_proc = SubResource("StatusProc_poison")

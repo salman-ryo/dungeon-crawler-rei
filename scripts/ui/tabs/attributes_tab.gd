@@ -3,6 +3,7 @@ class_name AttributesTab
 ## Character Info, Core Attributes allocation, and Combat Stats tab for PlayerMenuUI.
 
 const PlayerScript = preload("res://scripts/player/player.gd")
+const ElementType = preload("res://scripts/combat/element_type.gd")
 
 @onready var level_label: Label = $Body/LeftCol/InfoPanel/InfoMargin/InfoVBox/TopInfoRow/LevelLabel
 @onready var next_lv_label: Label = $Body/LeftCol/InfoPanel/InfoMargin/InfoVBox/TopInfoRow/NextLvLabel
@@ -142,13 +143,21 @@ func _refresh_combat_stats() -> void:
 		combat_stats_label.text = ""
 		return
 	var crit_pct: int = int(roundf(_stats.get_crit_chance() * 100.0))
+	var elem_parts: Array[String] = []
+	for elem in ElementType.ELEMENTAL_ONLY:
+		var dmg_val: int = _stats.get_elemental_damage(elem)
+		var res_pct: int = int(roundf(_stats.get_elemental_resistance(elem) * 100.0))
+		if dmg_val > 0 or res_pct != 0:
+			elem_parts.append("%s: +%d DMG / %d%% RES" % [ElementType.get_short_tag(elem), dmg_val, res_pct])
+	var elem_line: String = ("\n" + "\n".join(elem_parts)) if not elem_parts.is_empty() else ""
 	combat_stats_label.text = (
 		"Attack Damage:  %d\n" +
 		"Defense:        %d\n" +
 		"Move Speed:     %d\n" +
 		"Attack Speed:   %.2fx\n" +
 		"Crit Chance:    %d%%\n" +
-		"Max HP / MP:    %d / %d"
+		"Max HP / MP:    %d / %d" +
+		"%s"
 	) % [
 		_stats.get_attack_damage(),
 		_stats.get_defense(),
@@ -157,6 +166,7 @@ func _refresh_combat_stats() -> void:
 		crit_pct,
 		_player.get_max_hp(),
 		_player.get_max_mp(),
+		elem_line,
 	]
 
 

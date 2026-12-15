@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/weapon_data.gd" id="1_weapon"]
+[ext_resource type="Script" path="res://scripts/components/stat_modifier.gd" id="2_mod"]
+[ext_resource type="Script" path="res://scripts/combat/status_proc_data.gd" id="3_proc"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/weapons/sword_axe_spear_e.png" id="4_tex"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
+atlas = ExtResource("4_tex")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="Resource" id="StatModifier_dmg"]
+script = ExtResource("2_mod")
+stat = 1
+value = 3.0
+
+[sub_resource type="Resource" id="StatusProc_chill"]
+script = ExtResource("3_proc")
+status_type = 2
+chance = 0.45
+potency = 0.35
+duration = 2.5
+
+[resource]
+script = ExtResource("1_weapon")
+weapon_texture = ExtResource("4_tex")
+weapon_region_rect = Rect2(0, 0, 64, 64)
+attack_element = 2
+elemental_bonus_damage = 4
+on_hit_procs = Array[ExtResource("3_proc")]([SubResource("StatusProc_chill")])
+id = &"frostbrand"
+display_name = "Frostbrand"
+description = "A glacial blade. +3 ATK, +4 Ice DMG, 45% Chill chance."
+icon = SubResource("AtlasTexture_icon")
+slot = 1
+rarity = 2
+equip_tint = Color(0.55, 0.9, 1.0, 1.0)
+stat_modifiers = Array[ExtResource("2_mod")]([SubResource("StatModifier_dmg")])

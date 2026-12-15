@@ -2,6 +2,10 @@ extends Node2D
 class_name SkillProjectile
 ## Lightweight directional projectile for active skills (Arcane Bolt, Shockwave Thrust).
 
+const ElementType = preload("res://scripts/combat/element_type.gd")
+const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
+const DamagePacket = preload("res://scripts/combat/damage_packet.gd")
+
 var direction: Vector2 = Vector2.RIGHT
 var speed: float = 240.0
 var damage: int = 14
@@ -10,6 +14,10 @@ var hit_radius: float = 12.0
 var lifetime: float = 1.1
 var piercing: bool = false
 var projectile_color: Color = Color(0.4, 0.72, 1.0, 1.0)
+var element: ElementType.Element = ElementType.Element.PHYSICAL
+var crit_chance: float = 0.0
+var status_procs: Array[StatusProcData] = []
+var source_node: Node = null
 
 var _elapsed: float = 0.0
 var _hit_enemy_ids: Array[int] = []
@@ -79,7 +87,13 @@ func _check_enemy_hits() -> void:
 		var enemy_node := node as Node2D
 		if enemy_node.global_position.distance_to(global_position) <= hit_radius:
 			_hit_enemy_ids.append(enemy_id)
-			if enemy_node.has_method("take_damage"):
+			if enemy_node.has_method("take_damage_packet"):
+				var packet := DamagePacket.create_elemental(element, damage, direction, knockback_multiplier, source_node, true)
+				packet.crit_chance = crit_chance
+				for proc in status_procs:
+					packet.add_proc(proc)
+				enemy_node.take_damage_packet(packet)
+			elif enemy_node.has_method("take_damage"):
 				enemy_node.take_damage(damage, direction, knockback_multiplier)
 			if not piercing:
 				queue_free()

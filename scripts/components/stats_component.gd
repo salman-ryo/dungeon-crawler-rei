@@ -3,6 +3,7 @@ class_name StatsComponent
 ## Manages base attributes and source-keyed modifiers to compute effective stats.
 
 const StatModifier = preload("res://scripts/components/stat_modifier.gd")
+const ElementType = preload("res://scripts/combat/element_type.gd")
 
 signal stats_changed
 signal max_hp_changed(new_max_hp: int, old_max_hp: int)
@@ -100,6 +101,49 @@ func get_attack_speed() -> float:
 
 func get_crit_chance() -> float:
 	return clampf(get_stat(StatModifier.Stat.CRIT_CHANCE), 0.0, 1.0)
+
+
+func get_elemental_damage(element: ElementType.Element) -> int:
+	match element:
+		ElementType.Element.FIRE:
+			return maxi(0, get_int_stat(StatModifier.Stat.FIRE_DAMAGE))
+		ElementType.Element.ICE:
+			return maxi(0, get_int_stat(StatModifier.Stat.ICE_DAMAGE))
+		ElementType.Element.LIGHTNING:
+			return maxi(0, get_int_stat(StatModifier.Stat.LIGHTNING_DAMAGE))
+		ElementType.Element.POISON:
+			return maxi(0, get_int_stat(StatModifier.Stat.POISON_DAMAGE))
+		ElementType.Element.ARCANE:
+			return maxi(0, get_int_stat(StatModifier.Stat.ARCANE_DAMAGE))
+	return 0
+
+
+func get_elemental_resistance(element: ElementType.Element) -> float:
+	var all_res: float = get_stat(StatModifier.Stat.ALL_RESIST)
+	var specific: float = 0.0
+	match element:
+		ElementType.Element.FIRE:
+			specific = get_stat(StatModifier.Stat.FIRE_RESIST)
+		ElementType.Element.ICE:
+			specific = get_stat(StatModifier.Stat.ICE_RESIST)
+		ElementType.Element.LIGHTNING:
+			specific = get_stat(StatModifier.Stat.LIGHTNING_RESIST)
+		ElementType.Element.POISON:
+			specific = get_stat(StatModifier.Stat.POISON_RESIST)
+		ElementType.Element.ARCANE:
+			specific = get_stat(StatModifier.Stat.ARCANE_RESIST)
+		ElementType.Element.PHYSICAL:
+			return 0.0
+	return clampf(all_res + specific, -1.0, 0.9)
+
+
+func get_all_resistances() -> Dictionary:
+	var map: Dictionary = {}
+	for elem in ElementType.ELEMENTAL_ONLY:
+		var res: float = get_elemental_resistance(elem)
+		if absf(res) > 0.001:
+			map[elem] = res
+	return map
 
 
 func recalculate() -> void:

@@ -1,5 +1,8 @@
 ## Creates and updates the overhead ProgressBar for enemies.
 
+const ElementType = preload("res://scripts/combat/element_type.gd")
+const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
+
 
 static func create_or_get(parent: Node, offset: Vector2, size: Vector2, max_hp: int) -> ProgressBar:
 	var bar := parent.get_node_or_null("HPBar") as ProgressBar
@@ -38,3 +41,28 @@ static func update_value(bar: ProgressBar, current_hp: int, max_hp: int) -> void
 	if is_instance_valid(bar):
 		bar.max_value = max_hp
 		bar.value = current_hp
+
+
+static func update_statuses(bar: ProgressBar, active_statuses: Array[StatusProcData.StatusType]) -> void:
+	if not is_instance_valid(bar):
+		return
+	var strip := bar.get_node_or_null("StatusStrip") as HBoxContainer
+	if strip == null:
+		strip = HBoxContainer.new()
+		strip.name = "StatusStrip"
+		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		strip.add_theme_constant_override("separation", 2)
+		strip.position = Vector2(0.0, -5.0)
+		strip.size = Vector2(bar.size.x, 4.0)
+		bar.add_child(strip)
+
+	for child in strip.get_children():
+		child.queue_free()
+
+	for st in active_statuses:
+		var dot := ColorRect.new()
+		dot.custom_minimum_size = Vector2(3.0, 3.0)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var elem := StatusProcData.get_element_for_status(st)
+		dot.color = ElementType.get_color(elem)
+		strip.add_child(dot)

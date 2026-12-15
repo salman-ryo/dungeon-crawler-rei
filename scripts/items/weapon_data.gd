@@ -4,6 +4,8 @@ class_name WeaponData
 ## Equippable weapon resource with sprite/region visuals, weapon type, and combo pattern.
 
 const AttackStep = preload("res://scripts/items/attack_step_data.gd")
+const ElementType = preload("res://scripts/combat/element_type.gd")
+const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
 
 enum WeaponType {
 	SWORD,
@@ -19,6 +21,10 @@ enum WeaponType {
 @export var attack_cooldown: float = 0.28
 @export var swing_arc: float = 2.7
 @export var combo_steps: Array[AttackStep] = []
+@export_group("Elemental")
+@export var attack_element: ElementType.Element = ElementType.Element.PHYSICAL
+@export var elemental_bonus_damage: int = 0
+@export var on_hit_procs: Array[StatusProcData] = []
 
 
 func _init() -> void:

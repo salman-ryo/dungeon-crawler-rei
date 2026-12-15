@@ -3,6 +3,10 @@ class_name Player
 
 const HitFeedback = preload("res://scripts/components/hit_feedback.gd")
 const StatsComponent = preload("res://scripts/components/stats_component.gd")
+const StatusEffectComponent = preload("res://scripts/components/status_effect_component.gd")
+const DamagePacket = preload("res://scripts/combat/damage_packet.gd")
+const DamageResult = preload("res://scripts/combat/damage_result.gd")
+const DamageResolver = preload("res://scripts/combat/damage_resolver.gd")
 const PlayerAnimator = preload("res://scripts/player/player_animator.gd")
 const PlayerCombat = preload("res://scripts/player/player_combat.gd")
 const PlayerEquipment = preload("res://scripts/player/player_equipment.gd")
@@ -86,6 +90,7 @@ var _level_up_dir_index: int = 0
 
 var _animator := PlayerAnimator.new()
 var _combat := PlayerCombat.new()
+var status_effects: StatusEffectComponent = null
 
 
 func _ready() -> void:
@@ -109,6 +114,12 @@ func _ready() -> void:
 
 	_animator.setup(sprite, walk_anim_speed_scale, dash_anim_speed_scale)
 	_combat.setup(self, sprite, melee_pivot, melee_hitbox, melee_shape, melee_visual, weapon_marker, weapon_sprite)
+	status_effects = get_node_or_null("StatusEffectComponent") as StatusEffectComponent
+	if status_effects == null:
+		status_effects = StatusEffectComponent.new()
+		status_effects.name = "StatusEffectComponent"
+		add_child(status_effects)
+	status_effects.setup(self)
 	if starting_weapon != null:
 		equip_item(starting_weapon)
 	else:
@@ -165,7 +176,8 @@ func _physics_process(delta: float) -> void:
 	elif _combat.is_lunging():
 		velocity = _combat.get_lunge_velocity() + _knockback_velocity
 	else:
-		velocity = input_dir * stats.get_move_speed() + _knockback_velocity
+		var move_mult: float = status_effects.get_move_speed_multiplier() if is_instance_valid(status_effects) else 1.0
+		velocity = input_dir * (stats.get_move_speed() * move_mult) + _knockback_velocity
 	move_and_slide()
 	_animator.update_movement(input_dir != Vector2.ZERO or _is_dashing, _is_dashing, facing_dir, _dash_dir)
 
@@ -235,19 +247,35 @@ func is_dead() -> bool:
 
 
 func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
-	if _is_dead or _is_dashing or _invincibility_timer > 0.0 or hp <= 0:
-		return
+	var packet := DamagePacket.create_physical(amount, knockback_dir)
+	take_damage_packet(packet)
 
-	var effective_damage: int = maxi(1, amount - stats.get_defense())
+
+func take_damage_packet(packet: DamagePacket) -> DamageResult:
+	if _is_dead or hp <= 0 or packet == null:
+		return DamageResult.new()
+	if not packet.is_dot and (_is_dashing or _invincibility_timer > 0.0):
+		return DamageResult.new()
+
+	var def_val: int = stats.get_defense() if is_instance_valid(stats) else defense
+	var resists: Dictionary = stats.get_all_resistances() if is_instance_valid(stats) else {}
+	var taken_mult: float = status_effects.get_damage_taken_multiplier() if is_instance_valid(status_effects) else 1.0
+	var result: DamageResult = DamageResolver.resolve(packet, def_val, resists, [], taken_mult)
+	if result.total_damage <= 0:
+		return result
+
 	var current_max_hp: int = get_max_hp()
-	hp = maxi(0, hp - effective_damage)
+	hp = maxi(0, hp - result.total_damage)
 	health_changed.emit(hp, current_max_hp)
 
-	if knockback_dir != Vector2.ZERO:
-		_knockback_velocity = knockback_dir.normalized() * hurt_knockback_strength
+	if packet.knockback_dir != Vector2.ZERO and packet.knockback_multiplier > 0.0:
+		_knockback_velocity = packet.knockback_dir.normalized() * hurt_knockback_strength * packet.knockback_multiplier
 
 	if hp <= 0:
+		result.target_killed = true
 		_is_dead = true
+		if is_instance_valid(status_effects):
+			status_effects.clear_all()
 		_is_dashing = false
 		_is_level_up_spinning = false
 		_clear_dash_pass_through()
@@ -259,17 +287,24 @@ func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
 		_combat.on_death()
 		_animator.play_death()
 		died.emit()
-		return
+		return result
 
-	_invincibility_timer = invincibility_duration
-	HitFeedback.flash_node(
-		get_tree(),
-		sprite,
-		Color(1.8, 0.45, 0.45, 1.0),
-		Color.WHITE,
-		0.12,
-		func() -> bool: return not _is_dead
-	)
+	if is_instance_valid(status_effects) and not result.applied_statuses.is_empty():
+		for proc in result.applied_statuses:
+			status_effects.apply_proc(proc)
+
+	if not packet.is_dot:
+		_invincibility_timer = invincibility_duration
+		HitFeedback.flash_node(
+			get_tree(),
+			sprite,
+			Color(1.8, 0.45, 0.45, 1.0),
+			Color.WHITE,
+			0.12,
+			func() -> bool: return not _is_dead
+		)
+
+	return result
 
 
 func _update_timers(delta: float) -> void:

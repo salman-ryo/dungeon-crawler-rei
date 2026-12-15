@@ -2,6 +2,10 @@ extends Node2D
 class_name SkillAoeRing
 ## Expanding AoE ring VFX for active skills (Whirlwind Slash, Frost Nova, Phantom Strike).
 
+const ElementType = preload("res://scripts/combat/element_type.gd")
+const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
+const DamagePacket = preload("res://scripts/combat/damage_packet.gd")
+
 var max_radius: float = 48.0
 var duration: float = 0.28
 var damage: int = 12
@@ -9,6 +13,10 @@ var knockback_multiplier: float = 1.4
 var ring_color: Color = Color(1.0, 0.65, 0.25, 1.0)
 var slow_multiplier: float = 1.0
 var slow_duration: float = 0.0
+var element: ElementType.Element = ElementType.Element.PHYSICAL
+var crit_chance: float = 0.0
+var status_procs: Array[StatusProcData] = []
+var source_node: Node = null
 
 var _elapsed: float = 0.0
 var _current_radius: float = 8.0
@@ -69,10 +77,18 @@ func _hit_enemies_in_radius(radius: float) -> void:
 		if to_enemy.length() <= radius:
 			_hit_enemy_ids.append(enemy_id)
 			var push_dir: Vector2 = to_enemy.normalized() if to_enemy.length_squared() > 0.001 else Vector2.RIGHT
-			if enemy_node.has_method("take_damage"):
+			if enemy_node.has_method("take_damage_packet"):
+				var packet := DamagePacket.create_elemental(element, damage, push_dir, knockback_multiplier, source_node, true)
+				packet.crit_chance = crit_chance
+				for proc in status_procs:
+					packet.add_proc(proc)
+				if slow_duration > 0.0:
+					packet.add_proc(StatusProcData.create_proc(StatusProcData.StatusType.CHILL, 1.0, 1.0 - slow_multiplier, slow_duration))
+				enemy_node.take_damage_packet(packet)
+			elif enemy_node.has_method("take_damage"):
 				enemy_node.take_damage(damage, push_dir, knockback_multiplier)
-			if slow_duration > 0.0 and enemy_node.has_method("apply_slow"):
-				enemy_node.apply_slow(slow_multiplier, slow_duration)
+				if slow_duration > 0.0 and enemy_node.has_method("apply_slow"):
+					enemy_node.apply_slow(slow_multiplier, slow_duration)
 
 
 func _draw() -> void:

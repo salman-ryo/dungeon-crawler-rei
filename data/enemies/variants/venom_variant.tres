@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyVariantData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy/enemy_variant_data.gd" id="1_var"]
+[ext_resource type="Resource" path="res://data/combat/profiles/poison_affinity.tres" id="2_prof"]
+
+[resource]
+script = ExtResource("1_var")
+variant_id = &"venom"
+prefix_name = "Venomous"
+tint_color = Color(0.68, 1.0, 0.65, 1.0)
+scale_multiplier = 1.05
+hp_multiplier = 1.35
+damage_multiplier = 1.1
+speed_multiplier = 1.05
+exp_multiplier = 1.5
+elemental_profile = ExtResource("2_prof")

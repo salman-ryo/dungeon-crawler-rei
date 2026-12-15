@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ElementalProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/elemental_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://scripts/combat/status_proc_data.gd" id="2_proc"]
+
+[sub_resource type="Resource" id="StatusProc_shock"]
+script = ExtResource("2_proc")
+status_type = 4
+chance = 0.25
+potency = 0.15
+duration = 3.0
+
+[resource]
+script = ExtResource("1_profile")
+profile_name = "Lightning Affinity"
+resistances = {
+3: 0.5,
+4: -0.35
+}
+status_immunities = Array[int]([4])
+innate_attack_element = 3
+innate_proc = SubResource("StatusProc_shock")

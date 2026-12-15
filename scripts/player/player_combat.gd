@@ -2,6 +2,8 @@
 
 const WeaponDataScript = preload("res://scripts/items/weapon_data.gd")
 const AttackStep = preload("res://scripts/items/attack_step_data.gd")
+const ElementType = preload("res://scripts/combat/element_type.gd")
+const DamagePacket = preload("res://scripts/combat/damage_packet.gd")
 
 const ATTACK_BUFFER_WINDOW: float = 0.14
 
@@ -370,7 +372,29 @@ func _try_hit_target(target: Node) -> void:
 			var delta_pos: Vector2 = (damage_target as Node2D).global_position - _owner.global_position
 			if delta_pos != Vector2.ZERO:
 				knockback_dir = delta_pos.normalized()
-		if _active_knockback_mult != 1.0:
+		if damage_target.has_method("take_damage_packet"):
+			var packet := _build_melee_packet(knockback_dir)
+			damage_target.take_damage_packet(packet)
+		elif _active_knockback_mult != 1.0:
 			damage_target.take_damage(_attack_damage, knockback_dir, _active_knockback_mult)
 		else:
 			damage_target.take_damage(_attack_damage, knockback_dir)
+
+
+func _build_melee_packet(knockback_dir: Vector2) -> DamagePacket:
+	var packet := DamagePacket.create_physical(_attack_damage, knockback_dir, _active_knockback_mult, _owner)
+	if is_instance_valid(_owner) and _owner.get("stats") != null:
+		var owner_stats = _owner.get("stats")
+		packet.crit_chance = owner_stats.get_crit_chance()
+		for elem in ElementType.ELEMENTAL_ONLY:
+			var bonus_dmg: int = owner_stats.get_elemental_damage(elem)
+			if bonus_dmg > 0:
+				packet.add_elemental(elem, bonus_dmg)
+
+	if _current_weapon != null:
+		if _current_weapon.attack_element != ElementType.Element.PHYSICAL and _current_weapon.elemental_bonus_damage > 0:
+			packet.add_elemental(_current_weapon.attack_element, _current_weapon.elemental_bonus_damage)
+			packet.primary_element = _current_weapon.attack_element
+		for proc in _current_weapon.on_hit_procs:
+			packet.add_proc(proc)
+	return packet

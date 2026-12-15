@@ -4,6 +4,8 @@ class_name SkillExecutor
 
 const SkillAoeRing = preload("res://scripts/skills/skill_aoe_ring.gd")
 const SkillProjectile = preload("res://scripts/skills/skill_projectile.gd")
+const ElementType = preload("res://scripts/combat/element_type.gd")
+const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
 
 
 static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: Vector2) -> bool:
@@ -11,7 +13,13 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 		return false
 
 	var atk: int = player.stats.get_attack_damage() if is_instance_valid(player.stats) else 10
+	var crit: float = player.stats.get_crit_chance() if is_instance_valid(player.stats) else 0.0
 	var intl: int = player.progression.intelligence if is_instance_valid(player.progression) else 0
+	var weapon_elem: ElementType.Element = ElementType.Element.PHYSICAL
+	if player.get("equipment") != null and is_instance_valid(player.equipment):
+		var wpn = player.equipment.get_equipped(ItemData.EquipSlot.WEAPON) as WeaponData
+		if wpn != null and wpn.attack_element != ElementType.Element.PHYSICAL:
+			weapon_elem = wpn.attack_element
 	var dir: Vector2 = input_dir.normalized() if input_dir != Vector2.ZERO else player.facing_dir
 
 	match skill_id:
@@ -21,6 +29,9 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 			var ring := SkillAoeRing.new()
 			ring.global_position = player.global_position + Vector2(0, -10)
 			ring.setup(int(roundf(float(atk) * mult)), radius, 0.28, Color(1.0, 0.62, 0.28, 1.0), 1.6)
+			ring.element = weapon_elem
+			ring.crit_chance = crit
+			ring.source_node = player
 			_spawn_node(player, ring)
 			AudioManager.play_sfx(&"sword_swing")
 			return true
@@ -30,7 +41,11 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 			var dmg: int = base_dmg + intl * (rank + 1)
 			var proj := SkillProjectile.new()
 			proj.global_position = player.global_position + Vector2(0, -12) + dir * 10.0
-			proj.setup(dir, 240.0, dmg, Color(0.38, 0.68, 1.0, 1.0), false, 12.0, 0.8, 1.1)
+			proj.setup(dir, 240.0, dmg, Color(0.68, 0.48, 1.0, 1.0), false, 12.0, 0.8, 1.1)
+			proj.element = ElementType.Element.ARCANE
+			proj.crit_chance = crit
+			proj.source_node = player
+			proj.status_procs = [StatusProcData.create_proc(StatusProcData.StatusType.ARCANE_MARK, 0.45, float(8 + intl), 4.0)]
 			_spawn_node(player, proj)
 			AudioManager.play_sfx(&"player_dash")
 			return true
@@ -41,6 +56,9 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 			var wave := SkillProjectile.new()
 			wave.global_position = player.global_position + Vector2(0, -12) + dir * 12.0
 			wave.setup(dir, 210.0, dmg, Color(1.0, 0.36, 0.36, 1.0), true, 16.0, 1.7, 0.85)
+			wave.element = weapon_elem
+			wave.crit_chance = crit
+			wave.source_node = player
 			_spawn_node(player, wave)
 			AudioManager.play_sfx(&"sword_swing")
 			return true
@@ -52,6 +70,10 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 			var ring := SkillAoeRing.new()
 			ring.global_position = player.global_position + Vector2(0, -10)
 			ring.setup(dmg, radius, 0.36, Color(0.55, 0.92, 1.0, 1.0), 1.2, 0.45, slow_dur)
+			ring.element = ElementType.Element.ICE
+			ring.crit_chance = crit
+			ring.source_node = player
+			ring.status_procs = [StatusProcData.create_proc(StatusProcData.StatusType.FREEZE, 0.35 + float(rank - 1) * 0.1, 1.0, 1.0)]
 			_spawn_node(player, ring)
 			AudioManager.play_sfx(&"level_up")
 			return true
@@ -91,7 +113,10 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 					return
 				var ring := SkillAoeRing.new()
 				ring.global_position = p.global_position + Vector2(0, -10)
-				ring.setup(dmg, radius, 0.3, Color(0.42, 0.95, 0.88, 1.0), 2.0)
+				ring.setup(dmg, radius, 0.3, Color(1.0, 0.88, 0.28, 1.0), 2.0)
+				ring.element = ElementType.Element.LIGHTNING
+				ring.source_node = p
+				ring.status_procs = [StatusProcData.create_proc(StatusProcData.StatusType.SHOCK, 0.65, 0.15, 3.0)]
 				_spawn_node(p, ring)
 				AudioManager.play_sfx(&"level_up")
 			)
@@ -113,7 +138,11 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 			var radius: float = 72.0 if rank == 1 else (80.0 if rank == 2 else 90.0)
 			var ring := SkillAoeRing.new()
 			ring.global_position = player.global_position + Vector2(0, -10)
-			ring.setup(dmg, radius, 0.4, Color(0.5, 0.72, 1.0, 1.0), 1.8)
+			ring.setup(dmg, radius, 0.4, Color(0.75, 0.45, 1.0, 1.0), 1.8)
+			ring.element = ElementType.Element.ARCANE
+			ring.crit_chance = crit
+			ring.source_node = player
+			ring.status_procs = [StatusProcData.create_proc(StatusProcData.StatusType.ARCANE_MARK, 0.75, float(12 + intl * 2), 4.0)]
 			_spawn_node(player, ring)
 			AudioManager.play_sfx(&"level_up")
 			return true

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyVariantData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy/enemy_variant_data.gd" id="1_var"]
+[ext_resource type="Resource" path="res://data/combat/profiles/arcane_affinity.tres" id="2_prof"]
+
+[resource]
+script = ExtResource("1_var")
+variant_id = &"arcane"
+prefix_name = "Arcane"
+tint_color = Color(0.85, 0.62, 1.0, 1.0)
+scale_multiplier = 1.1
+hp_multiplier = 1.4
+damage_multiplier = 1.2
+speed_multiplier = 1.05
+exp_multiplier = 1.6
+elemental_profile = ExtResource("2_prof")

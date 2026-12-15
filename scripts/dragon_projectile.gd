@@ -1,8 +1,16 @@
 extends Area2D
 
+const ElementType = preload("res://scripts/combat/element_type.gd")
+const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
+const DamagePacket = preload("res://scripts/combat/damage_packet.gd")
+
 @export var speed: float = 160.0
 @export var damage: int = 1
 @export var lifetime: float = 3.0
+@export var element: ElementType.Element = ElementType.Element.FIRE
+@export var burn_chance: float = 0.35
+@export var burn_potency: float = 4.0
+@export var burn_duration: float = 3.0
 
 var direction: Vector2 = Vector2.RIGHT
 var _elapsed: float = 0.0
@@ -23,7 +31,13 @@ func _physics_process(delta: float) -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if body is Enemy:
 		return
-	if body.has_method("take_damage"):
+	if body.has_method("take_damage_packet"):
+		var packet := DamagePacket.create_elemental(element, damage, direction, 1.0, self)
+		if burn_chance > 0.0:
+			packet.add_proc(StatusProcData.create_proc(StatusProcData.StatusType.BURN, burn_chance, burn_potency, burn_duration))
+		body.take_damage_packet(packet)
+		queue_free()
+	elif body.has_method("take_damage"):
 		body.take_damage(damage, direction)
 		queue_free()
 	elif body is StaticBody2D or body is TileMapLayer:

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyVariantData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy/enemy_variant_data.gd" id="1_var"]
+[ext_resource type="Resource" path="res://data/combat/profiles/fire_affinity.tres" id="2_prof"]
+
+[resource]
+script = ExtResource("1_var")
+variant_id = &"ember"
+prefix_name = "Blazing"
+tint_color = Color(1.0, 0.72, 0.52, 1.0)
+scale_multiplier = 1.08
+hp_multiplier = 1.35
+damage_multiplier = 1.15
+speed_multiplier = 1.05
+exp_multiplier = 1.5
+elemental_profile = ExtResource("2_prof")

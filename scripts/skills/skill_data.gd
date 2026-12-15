@@ -2,6 +2,9 @@ extends Resource
 class_name SkillData
 ## Data definition for an active or passive skill in the skill tree.
 
+const ElementType = preload("res://scripts/combat/element_type.gd")
+const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
+
 enum SkillKind {
 	ACTIVE,
 	PASSIVE,
@@ -29,6 +32,8 @@ enum Branch {
 @export var mp_cost: int = 0
 @export var cooldown_by_rank: Array[float] = [1.0]
 @export var rank_descriptions: Array[String] = []
+@export var element: ElementType.Element = ElementType.Element.PHYSICAL
+@export var status_procs: Array[StatusProcData] = []
 
 
 func get_cooldown(rank: int) -> float:

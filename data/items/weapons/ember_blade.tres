@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/weapon_data.gd" id="1_weapon"]
+[ext_resource type="Script" path="res://scripts/components/stat_modifier.gd" id="2_mod"]
+[ext_resource type="Script" path="res://scripts/combat/status_proc_data.gd" id="3_proc"]
+[ext_resource type="Texture2D" path="res://assets/spritesheets/weapons/sword_axe_spear_e.png" id="4_tex"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
+atlas = ExtResource("4_tex")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="Resource" id="StatModifier_dmg"]
+script = ExtResource("2_mod")
+stat = 1
+value = 3.0
+
+[sub_resource type="Resource" id="StatusProc_burn"]
+script = ExtResource("3_proc")
+status_type = 1
+chance = 0.35
+potency = 4.0
+duration = 3.0
+
+[resource]
+script = ExtResource("1_weapon")
+weapon_texture = ExtResource("4_tex")
+weapon_region_rect = Rect2(0, 0, 64, 64)
+attack_element = 1
+elemental_bonus_damage = 5
+on_hit_procs = Array[ExtResource("3_proc")]([SubResource("StatusProc_burn")])
+id = &"ember_blade"
+display_name = "Ember Blade"
+description = "A fire-forged sword. +3 ATK, +5 Fire DMG, 35% Burn chance."
+icon = SubResource("AtlasTexture_icon")
+slot = 1
+rarity = 2
+equip_tint = Color(1.0, 0.68, 0.45, 1.0)
+stat_modifiers = Array[ExtResource("2_mod")]([SubResource("StatModifier_dmg")])
