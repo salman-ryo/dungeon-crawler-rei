@@ -6,7 +6,7 @@
 3. **Dash Migration (`R`):** `Dash` is now an active skill pre-unlocked at Rank 1 in Slot 1 (`R`). Pressing `R` triggers `PlayerSkills.try_cast_slot(0)` -> `Player.execute_skill(&"dash", rank)`.
 4. **HUD Hotbar & Skill Tree UI:**
    - `SkillHotbar` (`scenes/ui/skill_hotbar.tscn`) sits at the bottom-center of `Main/UI` and shows `R`, `E`, `Q`, `F` slots, MP cost, and live cooldown overlays.
-   - `SkillTreeTab` (`scenes/ui/tabs/skill_tree_tab.tscn`, inside `PlayerMenuUI` opened with `K`) renders each skill as a `40x40` Arcuz-2-style icon tile (using `skill.icon` when available or `short_code` as fallback) with corner badges for hotbar key, passive (`P`), and rank (`1/3`), while `DetailsPanel` shows a `28x28` icon preview alongside the text description, SP learn/upgrade button, and hotbar slot assignment.
+   - `SkillTreeTab` (`scenes/ui/tabs/skill_tree_tab.tscn`, inside `PlayerMenuUI` opened with `K`) uses `SkillTreeCanvas` (`scripts/ui/tabs/skill_tree_canvas.gd`) to draw 2px prerequisite connector lines behind `SkillSlot` (`scripts/ui/tabs/skill_slot.gd`) icon tiles and a `T5`–`T1` tier rail. Skills without a custom icon yet display styled active/passive placeholder sprites (`placeholder_active.png` / `placeholder_passive.png`) tinted by `accent_color`, while `DetailsPanel` shows a `34x34` framed icon, color-coded stat tags, and Current vs. Next rank comparison.
 
 ## How the Godot Patterns Work
 - **Source-Keyed Passive Stats:** `PlayerSkills._sync_passive_modifiers()` pushes passive bonuses into `StatsComponent.set_modifiers(&"skills", mods)`, keeping skill bonuses cleanly separated from `&"attributes"` and `&"equipment"`.
