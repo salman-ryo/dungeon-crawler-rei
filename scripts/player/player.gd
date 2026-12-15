@@ -95,6 +95,7 @@ var status_effects: StatusEffectComponent = null
 
 func _ready() -> void:
 	motion_mode = MOTION_MODE_FLOATING
+	add_to_group("player")
 	stats.set_base_stats(max_hp, attack_damage, move_speed, defense, base_attack_speed, 0.0, max_mp)
 	stats.max_hp_changed.connect(_on_max_hp_changed)
 	stats.max_mp_changed.connect(_on_max_mp_changed)

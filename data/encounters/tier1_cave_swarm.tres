@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EncounterGroupData" format=3]
+
+[ext_resource type="Script" path="res://scripts/arena/encounter_group_data.gd" id="1_group"]
+[ext_resource type="Script" path="res://scripts/arena/encounter_slot.gd" id="2_slot"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/bat/bat_cave.tscn" id="3_bat"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/slime/slime_honey.tscn" id="4_slime"]
+
+[sub_resource type="Resource" id="Slot_bats"]
+script = ExtResource("2_slot")
+enemy_scene = ExtResource("3_bat")
+role_tag = 1
+min_count = 2
+max_count = 2
+
+[sub_resource type="Resource" id="Slot_slimes"]
+script = ExtResource("2_slot")
+enemy_scene = ExtResource("4_slime")
+role_tag = 1
+min_count = 1
+max_count = 2
+
+[resource]
+script = ExtResource("1_group")
+group_id = &"tier1_cave_swarm"
+min_floor = 1
+max_floor = 2
+biome_tags = Array[StringName]([&"cavern", &"crypt"])
+slots = Array[ExtResource("2_slot")]([SubResource("Slot_bats"), SubResource("Slot_slimes")])
+mini_boss_rule = 0

@@ -2,9 +2,6 @@ extends Enemy
 
 const DragonProjectileScene = preload("res://scenes/dragon_projectile.tscn")
 
-@export var projectile_speed: float = 160.0
-@export var projectile_damage: int = 12
-
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 @onready var body_visual: Node2D = $EnemyVisual
 @onready var east_visual: Node2D = $EnemyVisual/EastVisual
@@ -15,6 +12,10 @@ var _facing_dir: String = "east"
 
 
 func _ready() -> void:
+	projectile_speed = 160.0
+	projectile_damage = 12
+	if elemental_profile == null:
+		elemental_profile = load("res://data/combat/profiles/dragon_boss_profile.tres")
 	super._ready()
 	attack_range = 110.0
 	attack_lunge_speed = 0.0

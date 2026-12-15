@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="EncounterGroupData" format=3]
+
+[ext_resource type="Script" path="res://scripts/arena/encounter_group_data.gd" id="1_group"]
+[ext_resource type="Script" path="res://scripts/arena/encounter_slot.gd" id="2_slot"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/stag_beetle/stag_beetle_amethyst.tscn" id="3_stag"]
+[ext_resource type="PackedScene" path="res://scenes/mage.tscn" id="4_mage"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/goblin_archer/goblin_archer_dusk.tscn" id="5_arch"]
+
+[sub_resource type="Resource" id="Slot_stag"]
+script = ExtResource("2_slot")
+enemy_scene = ExtResource("3_stag")
+role_tag = 0
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="Slot_mage"]
+script = ExtResource("2_slot")
+enemy_scene = ExtResource("4_mage")
+role_tag = 2
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="Slot_arch"]
+script = ExtResource("2_slot")
+enemy_scene = ExtResource("5_arch")
+role_tag = 2
+min_count = 2
+max_count = 2
+
+[resource]
+script = ExtResource("1_group")
+group_id = &"tier3_arcane_squad"
+min_floor = 6
+max_floor = 8
+biome_tags = Array[StringName]([&"arcane_sanctum", &"crypt"])
+slots = Array[ExtResource("2_slot")]([SubResource("Slot_stag"), SubResource("Slot_mage"), SubResource("Slot_arch")])
+mini_boss_rule = 1

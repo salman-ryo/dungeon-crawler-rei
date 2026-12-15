@@ -43,6 +43,24 @@ static func update_value(bar: ProgressBar, current_hp: int, max_hp: int) -> void
 		bar.value = current_hp
 
 
+static func set_mini_boss_badge(bar: ProgressBar, enabled: bool, badge_color: Color = Color(1.0, 0.85, 0.25, 1.0)) -> void:
+	if not is_instance_valid(bar):
+		return
+	var badge := bar.get_node_or_null("MiniBossBadge") as ColorRect
+	if not enabled:
+		if is_instance_valid(badge):
+			badge.queue_free()
+		return
+	if badge == null:
+		badge = ColorRect.new()
+		badge.name = "MiniBossBadge"
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.size = Vector2(4.0, 4.0)
+		badge.position = Vector2(-6.0, -0.5)
+		bar.add_child(badge)
+	badge.color = badge_color
+
+
 static func update_statuses(bar: ProgressBar, active_statuses: Array[StatusProcData.StatusType]) -> void:
 	if not is_instance_valid(bar):
 		return

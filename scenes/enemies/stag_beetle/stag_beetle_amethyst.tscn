@@ -1,9 +1,11 @@
-[gd_scene format=3]
+﻿[gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/enemies/monster_base.tscn" id="1_base"]
 [ext_resource type="SpriteFrames" path="res://data/enemies/sprite_frames/stag_beetle_amethyst.tres" id="2_frames"]
 
+[ext_resource type="Resource" path="res://data/combat/profiles/arcane_affinity.tres" id="3_profile"]
 [node name="StagBeetleAmethyst" instance=ExtResource("1_base")]
+elemental_profile = ExtResource("3_profile")
 max_hp = 50
 contact_damage = 15
 move_speed = 48.0

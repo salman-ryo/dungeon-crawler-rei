@@ -13,11 +13,14 @@ const DamageResolver = preload("res://scripts/combat/damage_resolver.gd")
 const ElementalProfile = preload("res://scripts/combat/elemental_profile.gd")
 const StatusEffectComponent = preload("res://scripts/components/status_effect_component.gd")
 const EnemyVariantData = preload("res://scripts/enemy/enemy_variant_data.gd")
+const EnemyVariantApplier = preload("res://scripts/enemy/enemy_variant_applier.gd")
+const EnemyProjectile = preload("res://scripts/enemy/enemy_projectile.gd")
 const PlayerScript = preload("res://scripts/player/player.gd")
 
 signal defeated
 
 enum AttackState { CHASE, WINDUP, ATTACK, COOLDOWN }
+enum AttackMode { MELEE, RANGED, HYBRID }
 
 @export var max_hp: int = 30
 @export var defense: int = 0
@@ -29,6 +32,13 @@ enum AttackState { CHASE, WINDUP, ATTACK, COOLDOWN }
 @export var detection_radius: float = 120.0
 @export var attack_range: float = 28.0
 @export var attack_hit_radius: float = 26.0
+@export var attack_mode: AttackMode = AttackMode.MELEE
+@export var ranged_attack_range: float = 115.0
+@export var preferred_min_range: float = 52.0
+@export var projectile_speed: float = 155.0
+@export var projectile_damage: int = 10
+@export var projectile_style: EnemyProjectile.Style = EnemyProjectile.Style.ENERGY_ORB
+@export var unlocked_extras: Array[StringName] = []
 @export var attack_lunge_speed: float = 110.0
 @export var windup_duration: float = 0.4
 @export var attack_duration: float = 0.14
@@ -63,6 +73,8 @@ var _state: AttackState = AttackState.CHASE
 var _state_timer: float = 0.0
 var _attack_dir: Vector2 = Vector2.RIGHT
 var _has_hit_player: bool = false
+var _pending_ranged: bool = false
+var _ranged_fired: bool = false
 var _animator := EnemyAnimator.new()
 
 
@@ -125,8 +137,15 @@ func _physics_process(delta: float) -> void:
 				if _has_living_target():
 					var to_target: Vector2 = _target.global_position - global_position
 					var dist: float = to_target.length()
-					if dist <= attack_range and dist > 0.0:
+					var can_ranged: bool = (attack_mode == AttackMode.RANGED or attack_mode == AttackMode.HYBRID or (&"ranged_throw" in unlocked_extras) or (&"spread_shot" in unlocked_extras))
+					if attack_mode != AttackMode.RANGED and dist <= attack_range and dist > 0.0:
+						_pending_ranged = false
 						_enter_windup(to_target.normalized())
+					elif can_ranged and dist <= ranged_attack_range and (attack_mode == AttackMode.RANGED or dist > attack_range * 1.15):
+						_pending_ranged = true
+						_enter_windup(to_target.normalized())
+					elif attack_mode == AttackMode.RANGED and dist < preferred_min_range and dist > 0.0:
+						move_velocity = -to_target.normalized() * (move_speed * 0.75 * speed_mult)
 					elif dist <= detection_radius and to_target != Vector2.ZERO:
 						move_velocity = to_target.normalized() * (move_speed * speed_mult)
 				move_velocity += _compute_separation()
@@ -135,8 +154,13 @@ func _physics_process(delta: float) -> void:
 				if _state_timer <= 0.0:
 					_enter_attack()
 			AttackState.ATTACK:
-				move_velocity = _attack_dir * attack_lunge_speed
-				_try_hit_player()
+				if _pending_ranged:
+					if not _ranged_fired:
+						_ranged_fired = true
+						_fire_ranged_attack()
+				else:
+					move_velocity = _attack_dir * attack_lunge_speed
+					_try_hit_player()
 				_state_timer -= delta
 				if _state_timer <= 0.0:
 					_enter_cooldown()
@@ -162,27 +186,7 @@ func apply_variant(variant: EnemyVariantData) -> void:
 	if variant == null:
 		return
 	variant_data = variant
-	max_hp = maxi(1, int(roundf(float(max_hp) * variant.hp_multiplier)))
-	hp = max_hp
-	contact_damage = maxi(1, int(roundf(float(contact_damage) * variant.damage_multiplier)))
-	move_speed *= variant.speed_multiplier
-	exp_reward = maxi(1, int(roundf(float(exp_reward) * variant.exp_multiplier)))
-	if variant.grant_super_armor:
-		stagger_on_hit = false
-	if variant.elemental_profile != null:
-		elemental_profile = variant.elemental_profile
-	if variant.tint_color != Color.WHITE and is_instance_valid(visual):
-		_base_color = variant.tint_color
-		visual.modulate = _base_color
-		_animator.setup(self, visual, _base_color, hurt_color)
-	if variant.scale_multiplier != 1.0:
-		if is_instance_valid(visual):
-			visual.scale *= variant.scale_multiplier
-		hp_bar_offset.y *= variant.scale_multiplier
-		separation_radius *= variant.scale_multiplier
-		if is_instance_valid(_hp_bar):
-			_hp_bar.position = hp_bar_offset
-	EnemyHPBar.update_value(_hp_bar, hp, max_hp)
+	EnemyVariantApplier.apply(self, variant)
 
 
 func apply_slow(multiplier: float, duration: float) -> void:
@@ -265,6 +269,8 @@ func _on_status_removed(_type: StatusProcData.StatusType) -> void:
 
 func _handle_death() -> void:
 	_is_dead = true
+	if &"death_nova" in unlocked_extras:
+		_trigger_elemental_burst(44.0, maxi(6, int(roundf(float(contact_damage) * 0.9))))
 	if is_instance_valid(status_effects):
 		status_effects.clear_all()
 	remove_from_group("enemies")
@@ -310,10 +316,74 @@ func _enter_windup(dir: Vector2) -> void:
 
 func _enter_attack() -> void:
 	_state = AttackState.ATTACK
-	_state_timer = attack_duration
+	_state_timer = 0.08 if _pending_ranged else attack_duration
 	_has_hit_player = false
+	_ranged_fired = false
+	if not _pending_ranged and (&"shockwave_slam" in unlocked_extras) and randf() < 0.35:
+		_trigger_elemental_burst(48.0, maxi(8, int(roundf(float(contact_damage) * 1.15))))
 	if is_instance_valid(visual):
 		visual.modulate = _base_color
+
+
+func _fire_ranged_attack() -> void:
+	var dir: Vector2 = _attack_dir
+	if _has_living_target():
+		dir = (_target.global_position - global_position).normalized()
+	if dir == Vector2.ZERO:
+		dir = Vector2.RIGHT
+
+	var elem: ElementType.Element = elemental_profile.innate_attack_element if elemental_profile != null else ElementType.Element.PHYSICAL
+	var procs: Array[StatusProcData] = []
+	if elemental_profile != null and elemental_profile.innate_proc != null:
+		procs.append(elemental_profile.innate_proc)
+
+	var angles: Array[float] = [0.0]
+	if &"spread_shot" in unlocked_extras:
+		angles = [-0.26, 0.0, 0.26]
+
+	var style_to_use: EnemyProjectile.Style = projectile_style
+	if &"ranged_throw" in unlocked_extras and attack_mode == AttackMode.MELEE:
+		style_to_use = EnemyProjectile.Style.THROWN_AXE
+
+	var parent_node: Node = get_parent() if is_instance_valid(get_parent()) else self
+	for ang in angles:
+		var proj := EnemyProjectile.new()
+		proj.global_position = global_position + Vector2(0.0, -8.0) + dir.rotated(ang) * 10.0
+		proj.setup(dir.rotated(ang), projectile_speed, projectile_damage, elem, style_to_use, procs, self)
+		parent_node.add_child(proj)
+
+
+func _trigger_elemental_burst(radius: float, burst_dmg: int) -> void:
+	var elem: ElementType.Element = elemental_profile.innate_attack_element if elemental_profile != null else ElementType.Element.PHYSICAL
+	var col: Color = ElementType.get_color(elem)
+	var ring := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in range(20):
+		var a: float = (float(i) / 20.0) * TAU
+		pts.append(Vector2(cos(a) * radius, sin(a) * radius))
+	ring.polygon = pts
+	ring.color = Color(col.r, col.g, col.b, 0.45)
+	ring.global_position = global_position
+	ring.scale = Vector2(0.2, 0.2)
+	var parent_node: Node = get_parent() if is_instance_valid(get_parent()) else self
+	parent_node.add_child(ring)
+	var ring_id: int = ring.get_instance_id()
+	var tw := ring.create_tween()
+	tw.tween_property(ring, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(ring, "modulate:a", 0.0, 0.26)
+	tw.tween_callback(func() -> void:
+		var n := instance_from_id(ring_id) as Node
+		if is_instance_valid(n):
+			n.queue_free()
+	)
+
+	if _has_living_target() and global_position.distance_to(_target.global_position) <= radius:
+		var push_dir: Vector2 = (_target.global_position - global_position).normalized()
+		var packet := DamagePacket.create_elemental(elem, burst_dmg, push_dir, 1.4, self)
+		if elemental_profile != null and elemental_profile.innate_proc != null:
+			packet.add_proc(elemental_profile.innate_proc)
+		if _target.has_method("take_damage_packet"):
+			_target.take_damage_packet(packet)
 
 
 func _enter_cooldown(duration: float = -1.0) -> void:

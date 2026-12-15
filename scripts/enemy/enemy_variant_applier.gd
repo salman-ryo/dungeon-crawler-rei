@@ -1,0 +1,136 @@
+extends RefCounted
+class_name EnemyVariantApplier
+## Applies Elemental Variant, Elite, and Elemental Mini-Boss modifiers (shader tint, scale, aura, stats, extra attacks).
+
+const EnemyVariantData = preload("res://scripts/enemy/enemy_variant_data.gd")
+const ElementalAura = preload("res://scripts/vfx/elemental_aura.gd")
+const ElementType = preload("res://scripts/combat/element_type.gd")
+const EnemyHPBar = preload("res://scripts/enemy/enemy_hp_bar.gd")
+const VariantShader = preload("res://assets/shaders/enemy_variant.gdshader")
+
+const INFUSION_PATHS: Array[String] = [
+	"res://data/enemies/variants/ember_variant.tres",
+	"res://data/enemies/variants/frost_variant.tres",
+	"res://data/enemies/variants/storm_variant.tres",
+	"res://data/enemies/variants/venom_variant.tres",
+	"res://data/enemies/variants/arcane_variant.tres",
+]
+
+
+static func roll_tier(floor_depth: int = 1) -> EnemyVariantData.Tier:
+	var roll: float = randf()
+	if floor_depth <= 2:
+		return EnemyVariantData.Tier.ELEMENTAL_VARIANT if roll < 0.05 else EnemyVariantData.Tier.NORMAL
+	elif floor_depth <= 5:
+		if roll < 0.02:
+			return EnemyVariantData.Tier.MINI_BOSS
+		if roll < 0.08:
+			return EnemyVariantData.Tier.ELITE
+		if roll < 0.20:
+			return EnemyVariantData.Tier.ELEMENTAL_VARIANT
+		return EnemyVariantData.Tier.NORMAL
+	else:
+		if roll < 0.06:
+			return EnemyVariantData.Tier.MINI_BOSS
+		if roll < 0.22:
+			return EnemyVariantData.Tier.ELITE
+		if roll < 0.45:
+			return EnemyVariantData.Tier.ELEMENTAL_VARIANT
+		return EnemyVariantData.Tier.NORMAL
+
+
+static func roll_and_apply(enemy: Node, floor_depth: int = 1, forced_tier: int = -1) -> void:
+	if not is_instance_valid(enemy):
+		return
+	var tier: EnemyVariantData.Tier = forced_tier as EnemyVariantData.Tier if forced_tier >= 0 else roll_tier(floor_depth)
+	if tier == EnemyVariantData.Tier.NORMAL:
+		return
+
+	var base_path: String = INFUSION_PATHS[randi() % INFUSION_PATHS.size()]
+	var base_var := load(base_path) as EnemyVariantData
+	if base_var == null:
+		return
+
+	var runtime_var := base_var.duplicate() as EnemyVariantData
+	runtime_var.tier = tier
+	if tier == EnemyVariantData.Tier.ELITE:
+		runtime_var.scale_multiplier = 1.20
+		runtime_var.hp_multiplier = 2.0
+		runtime_var.damage_multiplier = 1.35
+		runtime_var.speed_multiplier = 1.12
+		runtime_var.exp_multiplier = 2.5
+		runtime_var.unlocked_extras = _pick_extras_for_enemy(enemy, false)
+	elif tier == EnemyVariantData.Tier.MINI_BOSS:
+		runtime_var.scale_multiplier = 1.40
+		runtime_var.hp_multiplier = 3.5
+		runtime_var.damage_multiplier = 1.60
+		runtime_var.speed_multiplier = 1.18
+		runtime_var.exp_multiplier = 5.0
+		runtime_var.grant_super_armor = true
+		runtime_var.unlocked_extras = _pick_extras_for_enemy(enemy, true)
+
+	apply(enemy, runtime_var)
+
+
+static func apply(enemy: Node, variant: EnemyVariantData) -> void:
+	if not is_instance_valid(enemy) or variant == null:
+		return
+
+	enemy.max_hp = maxi(1, int(roundf(float(enemy.max_hp) * variant.hp_multiplier)))
+	enemy.hp = enemy.max_hp
+	enemy.contact_damage = maxi(1, int(roundf(float(enemy.contact_damage) * variant.damage_multiplier)))
+	enemy.projectile_damage = maxi(1, int(roundf(float(enemy.projectile_damage) * variant.damage_multiplier)))
+	enemy.move_speed *= variant.speed_multiplier
+	enemy.exp_reward = maxi(1, int(roundf(float(enemy.exp_reward) * variant.exp_multiplier)))
+
+	if variant.grant_super_armor:
+		enemy.stagger_on_hit = false
+	if variant.elemental_profile != null:
+		enemy.elemental_profile = variant.elemental_profile
+
+	for extra in variant.unlocked_extras:
+		if not (extra in enemy.unlocked_extras):
+			enemy.unlocked_extras.append(extra)
+
+	var elem: ElementType.Element = enemy.elemental_profile.innate_attack_element if enemy.elemental_profile != null else ElementType.Element.PHYSICAL
+	var visual: CanvasItem = enemy.visual as CanvasItem
+	if is_instance_valid(visual) and variant.tint_color != Color.WHITE:
+		var mat := ShaderMaterial.new()
+		mat.shader = VariantShader
+		mat.set_shader_parameter("variant_tint", variant.tint_color)
+		mat.set_shader_parameter("tint_strength", variant.tint_strength)
+		visual.material = mat
+
+	if variant.scale_multiplier != 1.0:
+		if is_instance_valid(visual):
+			visual.scale *= variant.scale_multiplier
+		enemy.hp_bar_offset.y *= variant.scale_multiplier
+		enemy.separation_radius *= variant.scale_multiplier
+		if is_instance_valid(enemy._hp_bar):
+			enemy._hp_bar.position = enemy.hp_bar_offset
+
+	var aura_tier: int = 1 if variant.tier == EnemyVariantData.Tier.ELEMENTAL_VARIANT else (2 if variant.tier == EnemyVariantData.Tier.ELITE else 3)
+	var aura := enemy.get_node_or_null("ElementalAura") as ElementalAura
+	if aura == null:
+		aura = ElementalAura.new()
+		aura.name = "ElementalAura"
+		enemy.add_child(aura)
+	aura.setup(elem, aura_tier, variant.scale_multiplier)
+
+	EnemyHPBar.update_value(enemy._hp_bar, enemy.hp, enemy.max_hp)
+	EnemyHPBar.set_mini_boss_badge(enemy._hp_bar, variant.tier == EnemyVariantData.Tier.MINI_BOSS, ElementType.get_color(elem))
+
+
+static func _pick_extras_for_enemy(enemy: Node, is_mini_boss: bool) -> Array[StringName]:
+	var extras: Array[StringName] = []
+	if enemy.attack_mode == 1: # RANGED
+		extras.append(&"spread_shot")
+	elif enemy.max_hp >= 40:
+		extras.append(&"ranged_throw")
+		if is_mini_boss:
+			extras.append(&"shockwave_slam")
+	else:
+		extras.append(&"death_nova")
+		if is_mini_boss:
+			extras.append(&"shockwave_slam")
+	return extras
