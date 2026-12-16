@@ -416,19 +416,16 @@ func _on_player_died() -> void:
 func _on_enemy_defeated(exp_reward: int = 0) -> void:
 	if is_instance_valid(player) and exp_reward > 0:
 		player.gain_exp(exp_reward)
-	if _match_ended:
-		return
-	if get_tree().get_nodes_in_group("enemies").is_empty():
-		_match_ended = true
-		win_label.text = "You win!"
-		win_label.modulate = Color.WHITE
-		win_label.visible = true
-		retry_button.visible = true
-		retry_button.grab_focus()
 
 
 func _on_retry_button_pressed() -> void:
 	Engine.time_scale = 1.0
+	if is_instance_valid(DungeonManager) and DungeonManager.is_in_dungeon:
+		DungeonManager.set_boss_fight_active(false)
+		DungeonManager.is_in_dungeon = false
+		DungeonManager.active_zone = null
+		DungeonManager.subzone_graph.clear()
+		DungeonManager.current_grid_pos = Vector2i.ZERO
 	get_tree().reload_current_scene()
 
 

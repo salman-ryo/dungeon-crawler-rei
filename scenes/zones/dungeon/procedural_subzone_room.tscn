@@ -10,11 +10,13 @@ script = ExtResource("1_room")
 
 [node name="FloorLayer" type="TileMapLayer" parent="."]
 z_index = -10
+collision_enabled = false
 
 [node name="WallLayer" type="TileMapLayer" parent="."]
 
 [node name="FloorDecorNI" type="TileMapLayer" parent="."]
 z_index = -5
+collision_enabled = false
 
 [node name="Props" type="Node2D" parent="."]
 y_sort_enabled = true

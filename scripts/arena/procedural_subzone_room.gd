@@ -19,8 +19,21 @@ const FallbackBossScene = preload("res://scenes/orc.tscn")
 const ENCOUNTERS_DIR := "res://data/encounters/"
 
 const TILE_SIZE: int = 16
-const DEFAULT_FLOOR_COORDS: Array[Vector2i] = [Vector2i(7, 8), Vector2i(8, 8), Vector2i(9, 8)]
-const DEFAULT_WALL_COORDS: Array[Vector2i] = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)]
+const DEFAULT_FLOOR_SOURCE_ID: int = 1
+const DEFAULT_WALL_SOURCE_ID: int = 1
+const DEFAULT_FLOOR_COORDS: Array[Vector2i] = [
+	Vector2i(1, 1),
+	Vector2i(2, 1),
+	Vector2i(3, 1),
+	Vector2i(1, 2),
+	Vector2i(2, 2),
+	Vector2i(3, 2),
+]
+const DEFAULT_WALL_COORDS: Array[Vector2i] = [
+	Vector2i(1, 0),
+	Vector2i(2, 0),
+	Vector2i(3, 0),
+]
 
 enum Cell {
 	VOID = 0,
@@ -332,8 +345,10 @@ func _place_interior_obstacles(rng: RandomNumberGenerator) -> void:
 
 
 func _try_place_pillar_block(x0: int, y0: int, w: int, h: int) -> void:
-	for y in range(y0 - 1, y0 + h + 1):
-		for x in range(x0 - 1, x0 + w + 1):
+	# Enforce a 2-tile walkable clearance around every interior obstacle so
+	# narrow ways never pinch below 2 tiles (32px) or trap the player.
+	for y in range(y0 - 2, y0 + h + 2):
+		for x in range(x0 - 2, x0 + w + 2):
 			var c := Vector2i(x, y)
 			if _protected_cells.has(c) or _get_cell(x, y) != Cell.FLOOR:
 				return
@@ -395,13 +410,17 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 	floor_layer.tile_set = ts
 	wall_layer.tile_set = ts
 	floor_decor_layer.tile_set = ts
+	floor_layer.collision_enabled = false
+	floor_decor_layer.collision_enabled = false
 
-	var floor_src: int = _zone.floor_source_id if _zone != null else 0
-	var wall_src: int = _zone.wall_source_id if _zone != null else 0
-	var accent_src: int = _zone.accent_source_id if _zone != null else 0
+	var use_custom_floor: bool = (_zone != null and not _zone.floor_atlas_coords.is_empty())
+	var use_custom_wall: bool = (_zone != null and not _zone.wall_atlas_coords.is_empty())
+	var floor_src: int = _zone.floor_source_id if use_custom_floor else DEFAULT_FLOOR_SOURCE_ID
+	var wall_src: int = _zone.wall_source_id if use_custom_wall else DEFAULT_WALL_SOURCE_ID
+	var accent_src: int = _zone.accent_source_id if _zone != null else DEFAULT_FLOOR_SOURCE_ID
 
-	var floor_pool: Array[Vector2i] = _zone.floor_atlas_coords if (_zone != null and not _zone.floor_atlas_coords.is_empty()) else DEFAULT_FLOOR_COORDS
-	var wall_pool: Array[Vector2i] = _zone.wall_atlas_coords if (_zone != null and not _zone.wall_atlas_coords.is_empty()) else DEFAULT_WALL_COORDS
+	var floor_pool: Array[Vector2i] = _zone.floor_atlas_coords if use_custom_floor else DEFAULT_FLOOR_COORDS
+	var wall_pool: Array[Vector2i] = _zone.wall_atlas_coords if use_custom_wall else DEFAULT_WALL_COORDS
 	var accent_pool: Array[Vector2i] = _zone.hazard_or_accent_coords if _zone != null else []
 
 	for y in range(_height):
