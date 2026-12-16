@@ -13,6 +13,7 @@ enum WeaponType {
 	FALCHION,
 	SPEAR,
 	UNARMED,
+	GREATSWORD,
 }
 
 @export var weapon_type: WeaponType = WeaponType.SWORD
@@ -38,6 +39,10 @@ func get_combo_steps() -> Array[AttackStep]:
 		return combo_steps
 	if weapon_type == WeaponType.SWORD or weapon_type == WeaponType.FALCHION:
 		return build_default_sword_combo()
+	if weapon_type == WeaponType.AXE:
+		return build_default_axe_combo()
+	if weapon_type == WeaponType.GREATSWORD:
+		return build_default_greatsword_combo()
 	if weapon_type == WeaponType.UNARMED:
 		return build_unarmed_combo()
 	return [
@@ -52,6 +57,23 @@ static func build_default_sword_combo() -> Array[AttackStep]:
 		AttackStep.create_step(AttackStep.MotionType.SLASH_CW, 0.18, 0.05, 2.7),
 		AttackStep.create_step(AttackStep.MotionType.SLASH_CCW, 0.18, 0.24, 2.7),
 		AttackStep.create_step(AttackStep.MotionType.THRUST, 0.3, 0.32, 0.0, 14.0, 240.0, 0.12, 1.5, 2.2, 0.45),
+	]
+
+
+static func build_default_axe_combo() -> Array[AttackStep]:
+	return [
+		AttackStep.create_step(AttackStep.MotionType.SLASH_CW, 0.22, 0.05, 2.6, 14.0, 0.0, 0.0, 1.0, 1.1),
+		AttackStep.create_step(AttackStep.MotionType.SLASH_CCW, 0.22, 0.16, 2.6, 14.0, 0.0, 0.0, 1.05, 1.1),
+		AttackStep.create_step(AttackStep.MotionType.SLASH_CW, 0.20, 0.08, 2.8, 14.0, 0.0, 0.0, 1.15, 1.2),
+		AttackStep.create_step(AttackStep.MotionType.JUMP_SLAM, 0.42, 0.34, 2.8, 0.0, 95.0, 0.30, 1.75, 3.2, 0.50, 24.0, 58.0),
+	]
+
+
+static func build_default_greatsword_combo() -> Array[AttackStep]:
+	return [
+		AttackStep.create_step(AttackStep.MotionType.SLASH_CW, 0.34, 0.14, 3.0, 0.0, 0.0, 0.0, 1.65, 1.5, 0.70),
+		AttackStep.create_step(AttackStep.MotionType.SLASH_CCW, 0.34, 0.16, 3.1, 0.0, 0.0, 0.0, 1.85, 1.7, 0.70),
+		AttackStep.create_step(AttackStep.MotionType.SLASH_CW, 0.40, 0.32, 3.4, 0.0, 110.0, 0.12, 2.4, 2.3, 0.65),
 	]
 
 

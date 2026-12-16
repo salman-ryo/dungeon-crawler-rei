@@ -4,6 +4,8 @@ const WeaponDataScript = preload("res://scripts/items/weapon_data.gd")
 const AttackStep = preload("res://scripts/items/attack_step_data.gd")
 const ElementType = preload("res://scripts/combat/element_type.gd")
 const DamagePacket = preload("res://scripts/combat/damage_packet.gd")
+const SkillAoeRing = preload("res://scripts/skills/skill_aoe_ring.gd")
+const HitFeedback = preload("res://scripts/components/hit_feedback.gd")
 
 const ATTACK_BUFFER_WINDOW: float = 0.14
 const CHARGE_THRESHOLD: float = 0.42
@@ -20,6 +22,8 @@ var _default_weapon_texture: Texture2D
 var _default_region_enabled: bool = false
 var _default_region_rect: Rect2 = Rect2()
 var _default_hitbox_x: float = 20.0
+var _default_sprite_y: float = -14.0
+var _default_pivot_y: float = -14.0
 
 var _current_weapon: WeaponDataScript = null
 var _unarmed_combo: Array[AttackStep] = []
@@ -47,6 +51,9 @@ var _charge_time: float = 0.0
 var _charge_ready: bool = false
 var _active_armor_shred: float = 0.0
 var _active_bonus_crit: float = 0.0
+var _active_jump_height: float = 24.0
+var _active_slam_radius: float = 52.0
+var _slam_impacted: bool = false
 
 
 func setup(
@@ -71,6 +78,8 @@ func setup(
 	_default_region_enabled = _weapon_sprite.region_enabled
 	_default_region_rect = _weapon_sprite.region_rect
 	_default_hitbox_x = _melee_hitbox.position.x
+	_default_sprite_y = _sprite.position.y
+	_default_pivot_y = _melee_pivot.position.y
 	_unarmed_combo = WeaponDataScript.build_unarmed_combo()
 
 	_melee_hitbox.monitoring = false
@@ -223,7 +232,15 @@ func update(delta: float, facing_dir: Vector2, base_damage: int = 1, attack_spee
 		_attack_timer -= delta
 		var t: float = clampf(1.0 - (_attack_timer / maxf(_attack_duration, 0.001)), 0.0, 1.0)
 		var eased_t: float = 1.0 - pow(1.0 - t, 3.0)
-		if _active_motion == AttackStep.MotionType.THRUST:
+		if _active_motion == AttackStep.MotionType.JUMP_SLAM:
+			var jump_arc: float = sin(t * PI)
+			_sprite.position.y = _default_sprite_y - _active_jump_height * jump_arc
+			_melee_pivot.position.y = _default_pivot_y - _active_jump_height * jump_arc
+			_weapon_marker.position = Vector2(6.0, 0.0)
+			_weapon_marker.rotation = lerpf(-PI * 0.85, PI * 0.28, eased_t)
+			if t >= 0.85 and not _slam_impacted:
+				_trigger_slam_impact()
+		elif _active_motion == AttackStep.MotionType.THRUST:
 			var poke_t: float = sin(t * PI)
 			_weapon_marker.position = Vector2(6.0 + _active_thrust_distance * poke_t, 0.0)
 			_weapon_marker.rotation = 0.0
@@ -261,7 +278,7 @@ func _start_next_step(facing_dir: Vector2, base_damage: int, attack_speed: float
 
 	if is_instance_valid(skills) and _current_weapon != null:
 		match _current_weapon.weapon_type:
-			WeaponDataScript.WeaponType.SWORD:
+			WeaponDataScript.WeaponType.SWORD, WeaponDataScript.WeaponType.GREATSWORD:
 				var sw_rank: int = skills.get_rank(&"sword_proficiency")
 				if sw_rank > 0:
 					prof_dmg_mult += [0.0, 0.10, 0.20, 0.32][mini(sw_rank, 3)]
@@ -298,6 +315,8 @@ func _start_next_step(facing_dir: Vector2, base_damage: int, attack_speed: float
 	_active_motion = step.motion_type
 	_active_thrust_distance = step.thrust_distance
 	_active_knockback_mult = step.knockback_multiplier
+	_active_jump_height = step.jump_height
+	_active_slam_radius = step.slam_radius
 	_active_armor_shred = 0.0
 	_active_bonus_crit = 0.0
 
@@ -333,10 +352,14 @@ func _begin_strike(facing_dir: Vector2, duration: float, cooldown: float, damage
 	_attack_damage = damage
 	_swing_arc = swing_arc
 	_attack_facing = facing_dir
+	_slam_impacted = false
 	_hit_targets.clear()
 
 	_melee_pivot.rotation = facing_dir.angle()
-	if _active_motion == AttackStep.MotionType.THRUST:
+	if _active_motion == AttackStep.MotionType.JUMP_SLAM:
+		_weapon_marker.position = Vector2(6.0, 0.0)
+		_weapon_marker.rotation = -PI * 0.85
+	elif _active_motion == AttackStep.MotionType.THRUST:
 		_weapon_marker.position = Vector2(6.0, 0.0)
 		_weapon_marker.rotation = 0.0
 	else:
@@ -345,8 +368,9 @@ func _begin_strike(facing_dir: Vector2, duration: float, cooldown: float, damage
 		_weapon_marker.rotation = half_arc if _active_motion == AttackStep.MotionType.SLASH_CCW else -half_arc
 	_update_melee_order(facing_dir)
 
-	_melee_shape.disabled = false
-	_melee_hitbox.monitoring = true
+	var is_jump_slam: bool = (_active_motion == AttackStep.MotionType.JUMP_SLAM)
+	_melee_shape.disabled = is_jump_slam
+	_melee_hitbox.monitoring = not is_jump_slam
 	var unarmed: bool = _is_unarmed()
 	_weapon_sprite.visible = not unarmed
 	if unarmed:
@@ -354,6 +378,10 @@ func _begin_strike(facing_dir: Vector2, duration: float, cooldown: float, damage
 		_melee_visual.visible = false
 		_melee_visual.stop()
 		_spawn_fist_vfx(facing_dir)
+	elif is_jump_slam:
+		AudioManager.play_sfx(&"player_dash", {"pitch_min": 1.15, "pitch_max": 1.28, "volume_db": -6.0})
+		_melee_visual.visible = false
+		_melee_visual.stop()
 	elif _active_motion == AttackStep.MotionType.THRUST:
 		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.85, "pitch_max": 0.95})
 		_melee_visual.visible = false
@@ -389,6 +417,8 @@ func cancel_attack(facing_dir: Vector2) -> void:
 	_attack_timer = 0.0
 	_lunge_timer = 0.0
 	_lunge_velocity = Vector2.ZERO
+	_slam_impacted = false
+	_restore_jump_offsets()
 	reset_combo()
 	_hit_targets.clear()
 	_melee_hitbox.set_deferred("monitoring", false)
@@ -403,6 +433,8 @@ func on_death() -> void:
 	_is_attacking = false
 	_lunge_timer = 0.0
 	_lunge_velocity = Vector2.ZERO
+	_slam_impacted = false
+	_restore_jump_offsets()
 	reset_combo()
 	_melee_hitbox.set_deferred("monitoring", false)
 	_melee_shape.set_deferred("disabled", true)
@@ -412,6 +444,9 @@ func on_death() -> void:
 
 
 func _end_attack(facing_dir: Vector2) -> void:
+	if _active_motion == AttackStep.MotionType.JUMP_SLAM and not _slam_impacted:
+		_trigger_slam_impact()
+	_restore_jump_offsets()
 	_is_attacking = false
 	_melee_hitbox.monitoring = false
 	_melee_shape.disabled = true
@@ -420,6 +455,44 @@ func _end_attack(facing_dir: Vector2) -> void:
 	_weapon_sprite.visible = not _is_unarmed()
 	sheathe(facing_dir)
 	_hit_targets.clear()
+
+
+func _restore_jump_offsets() -> void:
+	if is_instance_valid(_sprite):
+		_sprite.position.y = _default_sprite_y
+	if is_instance_valid(_melee_pivot):
+		_melee_pivot.position.y = _default_pivot_y
+
+
+func _trigger_slam_impact() -> void:
+	_slam_impacted = true
+	_restore_jump_offsets()
+	if not is_instance_valid(_owner):
+		return
+
+	var base_packet := _build_melee_packet(Vector2.RIGHT, null)
+	var ring := SkillAoeRing.new()
+	ring.global_position = _owner.global_position
+	ring.source_node = _owner
+	ring.crit_chance = base_packet.crit_chance
+	var ring_dmg: int = _attack_damage
+	if _current_weapon != null:
+		ring.element = _current_weapon.attack_element
+		ring.status_procs = _current_weapon.on_hit_procs.duplicate()
+		if _current_weapon.attack_element != ElementType.Element.PHYSICAL:
+			ring_dmg += _current_weapon.elemental_bonus_damage
+	ring.setup(ring_dmg, _active_slam_radius, 0.26, Color(1.0, 0.72, 0.30, 1.0), _active_knockback_mult)
+
+	var parent_node := _owner.get_parent()
+	if is_instance_valid(parent_node):
+		parent_node.add_child(ring)
+	else:
+		_owner.add_child(ring)
+
+	AudioManager.play_sfx(&"sword_enemy_hit", {"pitch_min": 0.62, "pitch_max": 0.74, "volume_db": -10.0})
+	var camera := _owner.get_viewport().get_camera_2d() if _owner.get_viewport() != null else null
+	if camera != null:
+		HitFeedback.shake_camera_rumble(_owner.get_tree(), camera, 3.0, 0.18, 4)
 
 
 func _spawn_fist_vfx(facing_dir: Vector2) -> void:

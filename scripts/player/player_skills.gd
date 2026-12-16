@@ -88,7 +88,7 @@ func is_weapon_requirement_met(skill_id: StringName) -> bool:
 	var wpn = eq.get_equipped_weapon()
 	match skill.required_weapon_type:
 		SkillData.WeaponReq.SWORD:
-			return wpn != null and wpn.weapon_type == 0 # WeaponData.WeaponType.SWORD
+			return wpn != null and (wpn.weapon_type == 0 or wpn.weapon_type == 5) # SWORD or GREATSWORD
 		SkillData.WeaponReq.AXE:
 			return wpn != null and wpn.weapon_type == 1 # WeaponData.WeaponType.AXE
 		SkillData.WeaponReq.FALCHION:

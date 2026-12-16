@@ -7,7 +7,7 @@
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
 atlas = ExtResource("3_tex")
-region = Rect2(64, 0, 64, 64)
+region = Rect2(0, 64, 64, 64)
 
 [sub_resource type="Resource" id="StatModifier_dmg"]
 script = ExtResource("2_mod")
@@ -23,7 +23,7 @@ value = -15.0
 script = ExtResource("1_weapon")
 weapon_type = 1
 weapon_texture = ExtResource("3_tex")
-weapon_region_rect = Rect2(64, 0, 64, 64)
+weapon_region_rect = Rect2(0, 64, 64, 64)
 attack_duration = 0.22
 attack_cooldown = 0.4
 swing_arc = 3.0

@@ -7,6 +7,7 @@ enum MotionType {
 	SLASH_CW,
 	SLASH_CCW,
 	THRUST,
+	JUMP_SLAM,
 }
 
 @export var motion_type: MotionType = MotionType.SLASH_CW
@@ -19,6 +20,8 @@ enum MotionType {
 @export var lunge_duration: float = 0.0
 @export var damage_multiplier: float = 1.0
 @export var knockback_multiplier: float = 1.0
+@export var jump_height: float = 24.0
+@export var slam_radius: float = 52.0
 
 
 static func create_step(
@@ -31,7 +34,9 @@ static func create_step(
 	p_lunge_duration: float = 0.0,
 	p_dmg_mult: float = 1.0,
 	p_kb_mult: float = 1.0,
-	p_combo_window: float = 0.55
+	p_combo_window: float = 0.55,
+	p_jump_height: float = 24.0,
+	p_slam_radius: float = 52.0
 ) -> AttackStepData:
 	var step := new()
 	step.motion_type = p_motion
@@ -44,4 +49,6 @@ static func create_step(
 	step.damage_multiplier = p_dmg_mult
 	step.knockback_multiplier = p_kb_mult
 	step.combo_window = p_combo_window
+	step.jump_height = p_jump_height
+	step.slam_radius = p_slam_radius
 	return step

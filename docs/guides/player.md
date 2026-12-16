@@ -40,3 +40,10 @@ This guide explains the Godot concepts behind the `Player` feature so you can re
 - `Player` has `max_hp = 5` and `invincibility_duration = 0.6`.
 - When an enemy's attack lands, `take_damage(amount, knockback_dir)` subtracts HP, emits `health_changed(hp, max_hp)` so the HUD updates automatically, and grants brief invincibility frames (`_invincibility_timer`), while dashing (`_is_dashing`) also grants i-frames and temporarily ignores `"enemies"` body collisions (`add_collision_exception_with()`) so you can dash out of crowds while still stopping at walls.
 - At `0` HP, `Player` plays the `death` animation once (stopping on the last frame in `_on_sprite_animation_looped()`), emits `died`, and stops processing movement/attacks.
+
+## Weapon Combos & Jump-Slam Finisher
+- Each `WeaponData` (`scripts/items/weapon_data.gd`) defines a `weapon_type` (`SWORD`, `AXE`, `GREATSWORD`, `FALCHION`, `SPEAR`, `UNARMED`) and returns an array of `AttackStepData` (`scripts/items/attack_step_data.gd`) from `get_combo_steps()`.
+  - **Sword (`build_default_sword_combo`):** 4 fast alternating slashes + a lunging thrust finisher.
+  - **Axe (`build_default_axe_combo`):** 3 sword-style slashes followed by a `JUMP_SLAM` finisher where the player leaps into the air (`jump_height`) and slams down, spawning a circular `SkillAoeRing` (`slam_radius`) that damages and knocks back all nearby enemies.
+  - **Greatsword (`build_default_greatsword_combo`):** 3 slow, wide, high-damage swings with strong knockback.
+- To customize any weapon's combo in the Godot Inspector, populate its `combo_steps` array on the `.tres` resource (leaving `combo_steps` empty uses the weapon type's default combo).
