@@ -257,6 +257,7 @@ func _maybe_play_talk_sfx() -> void:
 
 func _populate_choices(choices: Array[DialogueChoiceScript]) -> void:
 	choices_box.visible = true
+	var first_enabled: Button = null
 	for i in choices.size():
 		var choice: DialogueChoiceScript = choices[i]
 		if choice == null:
@@ -265,12 +266,19 @@ func _populate_choices(choices: Array[DialogueChoiceScript]) -> void:
 		btn.text = "> " + choice.label
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.add_theme_font_size_override("font_size", 9)
-		btn.pressed.connect(_on_choice_pressed.bind(choice.next_node_id, choice.action_id))
+		btn.disabled = choice.disabled
+		if choice.disabled:
+			btn.focus_mode = Control.FOCUS_NONE
+			btn.modulate = Color(0.6, 0.6, 0.65, 0.72)
+		else:
+			if first_enabled == null:
+				first_enabled = btn
+			btn.pressed.connect(_on_choice_pressed.bind(choice.next_node_id, choice.action_id))
 		choices_box.add_child(btn)
 		_choice_buttons.append(btn)
 
-	if not _choice_buttons.is_empty():
-		_choice_buttons[0].grab_focus()
+	if first_enabled != null:
+		first_enabled.grab_focus()
 
 
 func _clear_choices() -> void:
@@ -286,11 +294,19 @@ func _move_choice_focus(step: int) -> void:
 		return
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	var current_idx: int = _choice_buttons.find(focused as Button)
+	var count: int = _choice_buttons.size()
 	if current_idx < 0:
-		_choice_buttons[0].grab_focus()
+		for btn in _choice_buttons:
+			if is_instance_valid(btn) and not btn.disabled:
+				btn.grab_focus()
+				return
 		return
-	var next_idx: int = wrapi(current_idx + step, 0, _choice_buttons.size())
-	_choice_buttons[next_idx].grab_focus()
+	for offset in range(1, count + 1):
+		var next_idx: int = wrapi(current_idx + step * offset, 0, count)
+		var candidate: Button = _choice_buttons[next_idx]
+		if is_instance_valid(candidate) and not candidate.disabled:
+			candidate.grab_focus()
+			return
 
 
 func _on_choice_pressed(next_node_id: StringName, action_id: StringName = &"") -> void:

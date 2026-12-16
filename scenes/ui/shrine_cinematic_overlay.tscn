@@ -1,7 +1,7 @@
 [gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/shrine_cinematic_overlay.gd" id="1_shrine_overlay"]
-[ext_resource type="Shader" path="res://assets/shaders/npc_intro_spotlight.gdshader" id="2_spotlight_shader"]
+[ext_resource type="Shader" path="res://assets/shaders/cinematic_spotlight.gdshader" id="2_spotlight_shader"]
 [ext_resource type="Texture2D" path="res://assets/sprites/village/props/glow_warm.png" id="3_glow_tex"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_shrine_spotlight"]

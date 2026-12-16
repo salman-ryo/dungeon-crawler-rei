@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DialogueData" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="DialogueData" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_data"]
 [ext_resource type="Script" path="res://scripts/dialogue/dialogue_node.gd" id="2_node"]
@@ -18,7 +18,13 @@ next_node_id = &"farewell"
 [sub_resource type="Resource" id="DialogueNode_check_in"]
 script = ExtResource("2_node")
 node_id = &"check_in"
-text = "What are you still doing here, strategist? Get in that dungeon before they realize our budget ran out!"
+text = "What are you still doing here, strategist?"
+next_node_id = &"check_in_2"
+
+[sub_resource type="Resource" id="DialogueNode_check_in_2"]
+script = ExtResource("2_node")
+node_id = &"check_in_2"
+text = "Get in that dungeon before they realize our budget ran out!"
 choices = Array[ExtResource("3_choice")]([SubResource("DialogueChoice_tips"), SubResource("DialogueChoice_bye")])
 
 [sub_resource type="Resource" id="DialogueNode_combat_tip"]
@@ -37,4 +43,4 @@ speaker_name = "Sir Kidnot"
 portrait = ExtResource("4_portrait")
 talk_sfx_id = &"npc_talk"
 start_node_id = &"check_in"
-nodes = Array[ExtResource("2_node")]([SubResource("DialogueNode_check_in"), SubResource("DialogueNode_combat_tip"), SubResource("DialogueNode_farewell")])
+nodes = Array[ExtResource("2_node")]([SubResource("DialogueNode_check_in"), SubResource("DialogueNode_check_in_2"), SubResource("DialogueNode_combat_tip"), SubResource("DialogueNode_farewell")])

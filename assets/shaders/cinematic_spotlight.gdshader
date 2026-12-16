@@ -1,14 +1,14 @@
 shader_type canvas_item;
 
-uniform vec4 backdrop_color : source_color = vec4(0.015, 0.02, 0.048, 0.94);
-uniform vec4 spotlight_color : source_color = vec4(1.0, 0.90, 0.65, 1.0);
+uniform vec4 backdrop_color : source_color = vec4(0.01, 0.012, 0.032, 1.0);
+uniform vec4 spotlight_color : source_color = vec4(1.0, 0.90, 0.62, 1.0);
 uniform vec2 center_uv = vec2(0.5, 0.44);
-uniform float spotlight_radius : hint_range(0.0, 1.0) = 0.24;
+uniform float spotlight_radius : hint_range(0.0, 1.0) = 0.26;
 uniform float spotlight_softness : hint_range(0.01, 0.5) = 0.16;
-uniform float spotlight_intensity : hint_range(0.0, 1.5) = 0.85;
-uniform float cone_spread : hint_range(0.05, 0.8) = 0.22;
+uniform float spotlight_intensity : hint_range(0.0, 1.5) = 0.95;
+uniform float cone_spread : hint_range(0.05, 0.8) = 0.23;
 uniform float aspect_ratio = 2.366;
-uniform float min_spotlight_alpha : hint_range(0.0, 1.0) = 0.38;
+uniform float min_spotlight_alpha : hint_range(0.0, 1.0) = 1.0;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -19,10 +19,10 @@ void fragment() {
 	vec2 corrected = vec2(delta.x * aspect_ratio, delta.y);
 	float dist = length(corrected);
 
-	// Radial spotlight pool around the centered NPC
+	// Radial spotlight pool around the centered subject
 	float pool = 1.0 - smoothstep(spotlight_radius * 0.45, spotlight_radius + spotlight_softness, dist);
 
-	// Overhead theatrical cone beam from top-center down to the NPC
+	// Overhead theatrical cone beam from top-center down to the subject
 	float top_t = clamp(UV.y / max(0.001, center_uv.y + 0.14), 0.0, 1.0);
 	float half_width = mix(0.03, cone_spread, top_t);
 	float x_dist = abs(UV.x - center_uv.x);
