@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://resources/quests/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/quests/interact_objective.gd" id="2_interact"]
+[ext_resource type="Script" path="res://resources/quests/xp_reward.gd" id="3_xp"]
+[ext_resource type="Script" path="res://resources/quests/gold_reward.gd" id="4_gold"]
+
+[sub_resource type="Resource" id="InteractObjective_shrine"]
+script = ExtResource("2_interact")
+object_id = &"cat_god_shrine"
+id = &"pray_shrine"
+description = "Pray at the Cat God Statue"
+target_count = 1
+
+[sub_resource type="Resource" id="XPReward_main"]
+script = ExtResource("3_xp")
+amount = 50
+
+[sub_resource type="Resource" id="GoldReward_main"]
+script = ExtResource("4_gold")
+amount = 25
+
+[resource]
+script = ExtResource("1_quest")
+quest_id = &"main_cat_god_blessing"
+title = "Blessing of the Cat God"
+description = "Visit the Cat God Statue on the southern island and pray for its blessing before braving the dungeon."
+category = 0
+auto_accept = true
+rejection_behavior = 0
+objectives = Array[Resource]([SubResource("InteractObjective_shrine")])
+rewards = Array[Resource]([SubResource("XPReward_main"), SubResource("GoldReward_main")])
+giver_npc_id = &"sir_kidnot"
+turn_in_npc_id = &"sir_kidnot"

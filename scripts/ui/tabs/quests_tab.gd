@@ -1,0 +1,218 @@
+extends Control
+class_name QuestsTab
+## [Q] Quests journal tab inside PlayerMenuUI showing Active Quests by default,
+## a collapsible Completed Quests section (collapsed by default), and HUD tracking pins.
+
+const QuestDataScript = preload("res://resources/quests/quest_data.gd")
+
+@onready var active_header: Label = $Scroll/ContentVBox/ActiveHeader
+@onready var active_empty_label: Label = $Scroll/ContentVBox/ActiveEmptyLabel
+@onready var active_list: VBoxContainer = $Scroll/ContentVBox/ActiveList
+@onready var completed_toggle_btn: Button = $Scroll/ContentVBox/CompletedToggleButton
+@onready var completed_list: VBoxContainer = $Scroll/ContentVBox/CompletedList
+
+var _completed_expanded: bool = false
+
+
+func _ready() -> void:
+	if is_instance_valid(completed_toggle_btn):
+		completed_toggle_btn.pressed.connect(_on_completed_toggle_pressed)
+	if is_instance_valid(completed_list):
+		completed_list.visible = false
+
+	var qm := _get_qm()
+	if is_instance_valid(qm):
+		qm.quest_started.connect(_on_quests_changed)
+		qm.quest_updated.connect(_on_quests_changed)
+		qm.quest_ready_to_turn_in.connect(_on_quests_changed)
+		qm.quest_completed.connect(_on_quests_changed)
+		qm.tracked_quest_changed.connect(_on_quests_changed)
+	refresh()
+
+
+func bind_player(_player: Node) -> void:
+	refresh()
+
+
+func refresh() -> void:
+	var qm := _get_qm()
+	if not is_instance_valid(qm):
+		return
+
+	_clear_container(active_list)
+	_clear_container(completed_list)
+
+	var active_quests: Array = qm.get_active_quests()
+	var completed_quests: Array = qm.get_completed_quests()
+	var tracked_id: StringName = qm.get_tracked_quest_id()
+
+	if is_instance_valid(active_header):
+		active_header.text = "ACTIVE QUESTS (%d)" % active_quests.size()
+	if is_instance_valid(active_empty_label):
+		active_empty_label.visible = active_quests.is_empty()
+
+	for q_var in active_quests:
+		var q := q_var as QuestDataScript
+		if q != null:
+			active_list.add_child(_build_quest_card(q, false, q.quest_id == tracked_id))
+
+	if is_instance_valid(completed_toggle_btn):
+		var arrow: String = "▼" if _completed_expanded else "▶"
+		completed_toggle_btn.text = "%s Completed Quests (%d)" % [arrow, completed_quests.size()]
+
+	if is_instance_valid(completed_list):
+		completed_list.visible = _completed_expanded
+		if _completed_expanded:
+			if completed_quests.is_empty():
+				var empty_lbl := Label.new()
+				empty_lbl.text = "No completed quests yet."
+				empty_lbl.add_theme_font_size_override("font_size", 7)
+				empty_lbl.add_theme_color_override("font_color", Color(0.55, 0.58, 0.68, 1.0))
+				completed_list.add_child(empty_lbl)
+			else:
+				for q_var in completed_quests:
+					var q := q_var as QuestDataScript
+					if q != null:
+						completed_list.add_child(_build_quest_card(q, true, false))
+
+
+func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: bool) -> PanelContainer:
+	var qm := _get_qm()
+	var q_state: int = int(qm.get_quest_state(quest.quest_id)) if is_instance_valid(qm) else 0
+	var is_ready: bool = (q_state == 2) # READY_TO_TURN_IN
+
+	var card := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.07, 0.09, 0.16, 0.96) if not is_completed else Color(0.06, 0.07, 0.11, 0.85)
+	style.border_width_left = 1
+	style.border_width_top = 1
+	style.border_width_right = 1
+	style.border_width_bottom = 1
+	if is_ready:
+		style.border_color = Color(0.98, 0.85, 0.35, 1.0)
+	elif is_tracked:
+		style.border_color = Color(0.84, 0.71, 0.42, 0.95)
+	else:
+		style.border_color = Color(0.32, 0.36, 0.50, 1.0)
+	style.corner_radius_top_left = 2
+	style.corner_radius_top_right = 2
+	style.corner_radius_bottom_right = 2
+	style.corner_radius_bottom_left = 2
+	style.content_margin_left = 6
+	style.content_margin_right = 6
+	style.content_margin_top = 5
+	style.content_margin_bottom = 5
+	card.add_theme_stylebox_override("panel", style)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 3)
+	card.add_child(vbox)
+
+	# Header row: badge + title + pin button
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 5)
+	vbox.add_child(header)
+
+	var badge := Label.new()
+	var is_main: bool = (quest.category == QuestDataScript.Category.MAIN)
+	badge.text = "[MAIN]" if is_main else "[SIDE]"
+	badge.add_theme_font_size_override("font_size", 7)
+	badge.add_theme_color_override(
+		"font_color",
+		Color(1.0, 0.86, 0.25, 1.0) if is_main else Color(0.88, 0.62, 0.28, 1.0)
+	)
+	header.add_child(badge)
+
+	var title_lbl := Label.new()
+	title_lbl.text = quest.title
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.add_theme_font_size_override("font_size", 8)
+	title_lbl.add_theme_color_override(
+		"font_color",
+		Color(0.96, 0.94, 0.86, 1.0) if not is_completed else Color(0.68, 0.72, 0.80, 1.0)
+	)
+	header.add_child(title_lbl)
+
+	if not is_completed:
+		if is_ready:
+			var ready_lbl := Label.new()
+			ready_lbl.text = "TURN IN"
+			ready_lbl.add_theme_font_size_override("font_size", 7)
+			ready_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.35, 1.0))
+			header.add_child(ready_lbl)
+
+		var pin_btn := Button.new()
+		pin_btn.focus_mode = Control.FOCUS_NONE
+		pin_btn.text = "Pinned" if is_tracked else "Pin"
+		pin_btn.add_theme_font_size_override("font_size", 7)
+		pin_btn.custom_minimum_size = Vector2(36, 14)
+		pin_btn.pressed.connect(_on_pin_pressed.bind(quest.quest_id, is_tracked))
+		header.add_child(pin_btn)
+
+	if not quest.description.is_empty():
+		var desc_lbl := Label.new()
+		desc_lbl.text = quest.description
+		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc_lbl.add_theme_font_size_override("font_size", 7)
+		desc_lbl.add_theme_color_override("font_color", Color(0.76, 0.80, 0.90, 1.0))
+		vbox.add_child(desc_lbl)
+
+	# Objectives
+	for obj in quest.objectives:
+		if obj == null:
+			continue
+		var cur: int = int(qm.get_objective_progress(quest.quest_id, obj.id)) if is_instance_valid(qm) else 0
+		if is_completed:
+			cur = obj.target_count
+		var obj_lbl := Label.new()
+		var done: bool = obj.is_complete(cur)
+		obj_lbl.text = ("✓ " if done else "• ") + obj.get_progress_text(cur)
+		obj_lbl.add_theme_font_size_override("font_size", 7)
+		obj_lbl.add_theme_color_override(
+			"font_color",
+			Color(0.55, 0.90, 0.62, 1.0) if done else Color(0.90, 0.92, 0.98, 1.0)
+		)
+		vbox.add_child(obj_lbl)
+
+	# Reward preview
+	var reward_texts: Array[String] = []
+	for rew in quest.rewards:
+		if rew != null:
+			var t: String = rew.get_display_text()
+			if not t.is_empty():
+				reward_texts.append(t)
+	if not reward_texts.is_empty():
+		var rew_lbl := Label.new()
+		rew_lbl.text = "Rewards: " + ", ".join(reward_texts)
+		rew_lbl.add_theme_font_size_override("font_size", 7)
+		rew_lbl.add_theme_color_override("font_color", Color(0.94, 0.82, 0.44, 1.0))
+		vbox.add_child(rew_lbl)
+
+	return card
+
+
+func _on_pin_pressed(quest_id: StringName, currently_tracked: bool) -> void:
+	var qm := _get_qm()
+	if not is_instance_valid(qm):
+		return
+	qm.set_tracked_quest(&"" if currently_tracked else quest_id)
+
+
+func _on_completed_toggle_pressed() -> void:
+	_completed_expanded = not _completed_expanded
+	refresh()
+
+
+func _on_quests_changed(_quest_id: StringName) -> void:
+	refresh()
+
+
+func _clear_container(box: Control) -> void:
+	if not is_instance_valid(box):
+		return
+	for child in box.get_children():
+		child.queue_free()
+
+
+func _get_qm() -> Node:
+	return get_node_or_null("/root/QuestManager")

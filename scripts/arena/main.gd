@@ -13,6 +13,8 @@ const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
 const InventoryTabScene = preload("res://scenes/ui/tabs/inventory_tab.tscn")
 const AttributesTabScene = preload("res://scenes/ui/tabs/attributes_tab.tscn")
 const SkillTreeTabScene = preload("res://scenes/ui/tabs/skill_tree_tab.tscn")
+const QuestsTabScene = preload("res://scenes/ui/tabs/quests_tab.tscn")
+const QuestTrackerHUDScript = preload("res://scripts/ui/quest_tracker_hud.gd")
 
 @onready var zone_container: Node2D = $CurrentZone
 @onready var player: PlayerScript = $Player
@@ -28,6 +30,8 @@ const SkillTreeTabScene = preload("res://scenes/ui/tabs/skill_tree_tab.tscn")
 @onready var stats_button: Button = $UI/StatsButton
 @onready var bag_button: Button = $UI/BagButton
 @onready var skills_button: Button = $UI/SkillsButton
+@onready var quests_button: Button = get_node_or_null("UI/QuestsButton") as Button
+@onready var quest_tracker_hud: QuestTrackerHUDScript = get_node_or_null("UI/QuestTrackerHUD") as QuestTrackerHUDScript
 @onready var skill_hotbar: SkillHotbarScript = $UI/SkillHotbar
 @onready var player_menu: PlayerMenuUIScript = $UI/PlayerMenuUI
 @onready var dialogue_ui: DialogueUIScript = get_node_or_null("UI/DialogueUI") as DialogueUIScript
@@ -59,6 +63,8 @@ func _ready() -> void:
 		stats_button.pressed.connect(_on_menu_tab_button_pressed.bind(&"attributes"))
 	if is_instance_valid(skills_button):
 		skills_button.pressed.connect(_on_menu_tab_button_pressed.bind(&"skills"))
+	if is_instance_valid(quests_button):
+		quests_button.pressed.connect(_on_menu_tab_button_pressed.bind(&"quests"))
 
 	if is_instance_valid(player):
 		player.health_changed.connect(_on_player_health_changed)
@@ -76,6 +82,7 @@ func _ready() -> void:
 			player_menu.register_tab(&"inventory", "Bag", InventoryTabScene.instantiate() as Control, &"toggle_inventory", "I")
 			player_menu.register_tab(&"attributes", "Attributes", AttributesTabScene.instantiate() as Control, &"toggle_attributes", "C")
 			player_menu.register_tab(&"skills", "Skills", SkillTreeTabScene.instantiate() as Control, &"toggle_skill_tree", "K")
+			player_menu.register_tab(&"quests", "Quests", QuestsTabScene.instantiate() as Control, &"toggle_quests", "Q")
 			player_menu.set_shortcut_blocker(_is_menu_shortcut_blocked)
 			player_menu.bind_player(player)
 			player_menu.visibility_toggled.connect(_on_player_menu_visibility_toggled)
@@ -449,9 +456,13 @@ func _refresh_player_status_hud() -> void:
 func _on_dialogue_started(_dialogue: Resource) -> void:
 	if is_instance_valid(skill_hotbar):
 		skill_hotbar.visible = false
+	if is_instance_valid(quest_tracker_hud):
+		quest_tracker_hud.set_dialogue_hidden(true)
 
 
 func _on_dialogue_finished(_dialogue: Resource) -> void:
+	if is_instance_valid(quest_tracker_hud):
+		quest_tracker_hud.set_dialogue_hidden(false)
 	if is_instance_valid(skill_hotbar):
 		skill_hotbar.modulate.a = 0.0
 		skill_hotbar.visible = true

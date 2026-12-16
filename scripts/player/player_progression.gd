@@ -17,6 +17,7 @@ signal level_up(new_level: int, skill_points_gained: int, attribute_points_gaine
 signal skill_points_changed(points: int)
 signal attribute_points_changed(points: int)
 signal attributes_changed
+signal gold_changed(gold: int)
 
 @export var starting_level: int = 1
 @export var starting_skill_points: int = 1
@@ -41,6 +42,7 @@ var current_exp: int = 0
 var exp_to_next_level: int = 50
 var skill_points: int = 1
 var attribute_points: int = 0
+var gold: int = 0
 
 var strength: int = 5
 var agility: int = 5
@@ -70,6 +72,7 @@ func setup(stats_component: StatsComponent) -> void:
 	skill_points_changed.emit(skill_points)
 	attribute_points_changed.emit(attribute_points)
 	attributes_changed.emit()
+	gold_changed.emit(gold)
 
 
 func gain_exp(amount: int) -> void:
@@ -121,6 +124,28 @@ func spend_skill_point(amount: int = 1) -> bool:
 		return false
 	skill_points -= amount
 	skill_points_changed.emit(skill_points)
+	return true
+
+
+func add_skill_points(amount: int) -> void:
+	if amount <= 0:
+		return
+	skill_points += amount
+	skill_points_changed.emit(skill_points)
+
+
+func add_gold(amount: int) -> void:
+	if amount <= 0:
+		return
+	gold += amount
+	gold_changed.emit(gold)
+
+
+func spend_gold(amount: int) -> bool:
+	if amount <= 0 or gold < amount:
+		return false
+	gold -= amount
+	gold_changed.emit(gold)
 	return true
 
 

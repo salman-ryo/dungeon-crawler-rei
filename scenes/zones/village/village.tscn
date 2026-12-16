@@ -277,6 +277,7 @@ y_sort_enabled = true
 
 [node name="SirKidnot" parent="NPCs" instance=ExtResource("50_npc_base")]
 position = Vector2(496, 356)
+npc_id = &"sir_kidnot"
 npc_name = "Sir Kidnot"
 intro_dialogue = ExtResource("51_kidnot_intro")
 repeat_dialogue = ExtResource("52_kidnot_repeat")

@@ -12,6 +12,7 @@ const NPCIntroOverlayScript = preload("res://scripts/ui/npc_intro_overlay.gd")
 const ShrineCinematicOverlayScript = preload("res://scripts/ui/shrine_cinematic_overlay.gd")
 
 @export var prompt_text: String = "[G / Space] Pray"
+@export var object_id: StringName = &"cat_god_shrine"
 @export var shrine_dialogue: DialogueDataScript
 @export var shrine_title: String = "CAT GOD STATUE"
 @export var shrine_subtitle: String = "Shrine of Mystic Restoration"
@@ -80,6 +81,9 @@ func _on_dialogue_choice_selected(action_id: StringName) -> void:
 		return
 	_awaiting_choice = false
 	if action_id == &"pray":
+		var qm := get_node_or_null("/root/QuestManager")
+		if is_instance_valid(qm) and qm.has_method("report_object_interacted") and object_id != &"":
+			qm.report_object_interacted(object_id)
 		var cinematic: ShrineCinematicOverlayScript = _get_shrine_cinematic()
 		if is_instance_valid(cinematic):
 			var tex: Texture2D = statue_texture if statue_texture != null else (sprite.texture if is_instance_valid(sprite) else null)

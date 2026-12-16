@@ -26,6 +26,7 @@ enum AttackState { CHASE, WINDUP, ATTACK, COOLDOWN }
 enum AttackMode { MELEE, RANGED, HYBRID }
 
 @export var max_hp: int = 30
+@export var enemy_id: StringName = &""
 @export var defense: int = 0
 @export var elemental_profile: ElementalProfile = null
 @export var variant_data: EnemyVariantData = null
@@ -303,6 +304,14 @@ func _sync_status_visuals() -> void:
 			mat.set_shader_parameter("freeze_overlay", 1.0 if status_effects.is_stunned() else 0.0)
 
 
+func get_enemy_id() -> StringName:
+	if enemy_id != &"":
+		return enemy_id
+	if not scene_file_path.is_empty():
+		return StringName(scene_file_path.get_file().get_basename())
+	return StringName(name.to_snake_case())
+
+
 func _handle_death() -> void:
 	_is_dead = true
 	if is_instance_valid(_telegraph):
@@ -313,6 +322,9 @@ func _handle_death() -> void:
 		status_effects.clear_all()
 	remove_from_group("enemies")
 	defeated.emit()
+	var qm := get_node_or_null("/root/QuestManager")
+	if is_instance_valid(qm) and qm.has_method("report_enemy_killed"):
+		qm.report_enemy_killed(get_enemy_id())
 	if is_instance_valid(visual):
 		visual.modulate = _base_color
 

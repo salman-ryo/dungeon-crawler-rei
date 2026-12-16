@@ -1,7 +1,8 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/npc/npc_base.gd" id="1_npc_base"]
 [ext_resource type="Texture2D" path="res://assets/sprites/npcs/placeholder_npc.png" id="2_npc_sprite"]
+[ext_resource type="PackedScene" path="res://scenes/npc/quest_marker.tscn" id="3_quest_marker"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
 radius = 6.0
@@ -79,4 +80,7 @@ theme_override_colors/font_color = Color(0.960784, 0.827451, 0.470588, 1)
 theme_override_font_sizes/font_size = 7
 text = "[G / Space] Talk"
 horizontal_alignment = 1
+
+[node name="QuestMarker" parent="." instance=ExtResource("3_quest_marker")]
+position = Vector2(0, -34)
 vertical_alignment = 1

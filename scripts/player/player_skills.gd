@@ -9,7 +9,7 @@ const StatsComponent = preload("res://scripts/components/stats_component.gd")
 const StatModifier = preload("res://scripts/components/stat_modifier.gd")
 
 const SLOT_COUNT: int = 4
-const SLOT_KEYS: Array[String] = ["R", "E", "Q", "F"]
+const SLOT_KEYS: Array[String] = ["1", "2", "3", "4"]
 
 signal skills_changed
 signal slots_changed

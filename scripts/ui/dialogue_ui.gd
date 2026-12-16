@@ -526,7 +526,14 @@ func _grant_gifts(gifts: Array[DialogueGiftScript]) -> void:
 		granted_names.append(label_text)
 
 	if not granted_names.is_empty():
-		gift_toast_label.text = "★ Received: " + ", ".join(granted_names)
+		show_reward_toast(granted_names)
+
+
+func show_reward_toast(reward_labels: Array[String]) -> void:
+	if reward_labels.is_empty():
+		return
+	if is_instance_valid(gift_toast_label) and is_instance_valid(gift_toast_badge):
+		gift_toast_label.text = "★ Received: " + ", ".join(reward_labels)
 		gift_toast_badge.visible = true
 
 

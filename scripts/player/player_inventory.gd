@@ -55,6 +55,7 @@ func add_item(item: ItemData, quantity: int = 1) -> int:
 					remaining -= add_now
 					if remaining <= 0:
 						inventory_changed.emit()
+						_notify_quest_item_collected(item, quantity)
 						return 0
 
 	for i in range(_slots.size()):
@@ -64,10 +65,12 @@ func add_item(item: ItemData, quantity: int = 1) -> int:
 			remaining -= add_now
 			if remaining <= 0:
 				inventory_changed.emit()
+				_notify_quest_item_collected(item, quantity)
 				return 0
 
 	if remaining != quantity:
 		inventory_changed.emit()
+		_notify_quest_item_collected(item, quantity - remaining)
 	return remaining
 
 
@@ -152,6 +155,43 @@ func has_empty_slot() -> bool:
 	return _find_first_empty_slot() != -1
 
 
+func get_item_count(item_id: StringName) -> int:
+	if item_id == &"":
+		return 0
+	_ensure_slot_capacity()
+	var total: int = 0
+	for slot_data in _slots:
+		var item: ItemData = slot_data.get("item", null) as ItemData
+		if item != null and item.id == item_id:
+			total += int(slot_data.get("quantity", 0))
+	return total
+
+
+func consume_item(item_id: StringName, count: int = 1) -> bool:
+	if item_id == &"" or count <= 0:
+		return false
+	if get_item_count(item_id) < count:
+		return false
+	var remaining: int = count
+	for i in range(_slots.size()):
+		var slot_data: Dictionary = _slots[i]
+		var item: ItemData = slot_data.get("item", null) as ItemData
+		if item == null or item.id != item_id:
+			continue
+		var qty: int = int(slot_data.get("quantity", 0))
+		var take: int = mini(remaining, qty)
+		var next_qty: int = qty - take
+		if next_qty <= 0:
+			_slots[i] = {"item": null, "quantity": 0}
+		else:
+			slot_data["quantity"] = next_qty
+		remaining -= take
+		if remaining <= 0:
+			break
+	inventory_changed.emit()
+	return true
+
+
 func _find_first_empty_slot() -> int:
 	_ensure_slot_capacity()
 	for i in range(_slots.size()):
@@ -166,3 +206,11 @@ func _ensure_slot_capacity() -> void:
 		_slots.append({"item": null, "quantity": 0})
 	if _slots.size() > target_size:
 		_slots.resize(target_size)
+
+
+func _notify_quest_item_collected(item: ItemData, count: int) -> void:
+	if item == null or item.id == &"" or count <= 0:
+		return
+	var qm := get_node_or_null("/root/QuestManager")
+	if is_instance_valid(qm) and qm.has_method("report_item_collected"):
+		qm.report_item_collected(item.id, count)

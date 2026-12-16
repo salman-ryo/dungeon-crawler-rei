@@ -1,0 +1,54 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/tabs/quests_tab.gd" id="1_quests_tab"]
+
+[node name="QuestsTab" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_quests_tab")
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ContentVBox" type="VBoxContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="ActiveHeader" type="Label" parent="Scroll/ContentVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.83, 0.47, 1)
+theme_override_font_sizes/font_size = 8
+text = "ACTIVE QUESTS (0)"
+
+[node name="ActiveEmptyLabel" type="Label" parent="Scroll/ContentVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.66, 0.76, 1)
+theme_override_font_sizes/font_size = 7
+text = "No active quests. Speak to villagers to find tasks."
+
+[node name="ActiveList" type="VBoxContainer" parent="Scroll/ContentVBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="CompletedToggleButton" type="Button" parent="Scroll/ContentVBox"]
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.78, 0.82, 0.92, 1)
+theme_override_font_sizes/font_size = 8
+text = "▶ Completed Quests (0)"
+alignment = 0
+
+[node name="CompletedList" type="VBoxContainer" parent="Scroll/ContentVBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 4

@@ -5,10 +5,14 @@ class_name NPCBase
 
 const PlayerScript = preload("res://scripts/player/player.gd")
 const DialogueDataScript = preload("res://scripts/dialogue/dialogue_data.gd")
+const DialogueNodeScript = preload("res://scripts/dialogue/dialogue_node.gd")
+const DialogueChoiceScript = preload("res://scripts/dialogue/dialogue_choice.gd")
 const DialogueUIScript = preload("res://scripts/ui/dialogue_ui.gd")
 const NPCIntroDataScript = preload("res://scripts/npc/npc_intro_data.gd")
 const NPCIntroOverlayScript = preload("res://scripts/ui/npc_intro_overlay.gd")
+const QuestDataScript = preload("res://resources/quests/quest_data.gd")
 
+@export var npc_id: StringName = &""
 @export var npc_name: String = "Villager"
 @export var prompt_text: String = "[G / Space] Talk"
 @export var sprite_texture: Texture2D
@@ -24,10 +28,13 @@ const NPCIntroOverlayScript = preload("res://scripts/ui/npc_intro_overlay.gd")
 @onready var prompt_panel: PanelContainer = $PromptPivot/PromptPanel
 @onready var prompt_label: Label = $PromptPivot/PromptPanel/PromptLabel
 @onready var interaction_area: Area2D = $InteractionArea
+@onready var quest_marker: Node2D = get_node_or_null("QuestMarker") as Node2D
 
 var _player_in_range: bool = false
 var _prompt_base_y: float = 0.0
 var _bob_time: float = 0.0
+var _pending_quest: QuestDataScript = null
+var _pending_quest_state: int = -1
 
 
 func _ready() -> void:
@@ -47,6 +54,9 @@ func _ready() -> void:
 		interaction_area.collision_mask = 2
 		interaction_area.body_entered.connect(_on_body_entered)
 		interaction_area.body_exited.connect(_on_body_exited)
+
+	if is_instance_valid(quest_marker) and quest_marker.has_method("set_npc_id"):
+		quest_marker.set_npc_id(npc_id)
 
 
 func _process(delta: float) -> void:
@@ -74,9 +84,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(intro_overlay) and intro_overlay.is_open():
 		return
 
+	var qm := _get_quest_manager()
+	if is_instance_valid(qm) and npc_id != &"":
+		qm.report_npc_talked(npc_id)
+
 	var chosen_dialogue: DialogueDataScript = _pick_dialogue()
 	if chosen_dialogue == null:
 		return
+
+	_connect_dialogue_signals(dialogue_ui)
 
 	get_viewport().set_input_as_handled()
 	if _should_play_cinematic_intro(intro_overlay):
@@ -117,9 +133,143 @@ func _get_intro_overlay() -> NPCIntroOverlayScript:
 
 
 func _pick_dialogue() -> DialogueDataScript:
+	_pending_quest = null
+	_pending_quest_state = -1
+
+	var intro_pending: bool = completed_flag != &"" and not StoryFlags.has_flag(completed_flag)
+	if not intro_pending and npc_id != &"":
+		var qm := _get_quest_manager()
+		if is_instance_valid(qm):
+			var info: Dictionary = qm.get_priority_quest_for_npc(npc_id)
+			if not info.is_empty():
+				var quest: QuestDataScript = info.get("quest") as QuestDataScript
+				var q_state: int = int(info.get("state", -1))
+				if quest != null:
+					_pending_quest = quest
+					_pending_quest_state = q_state
+					return _build_quest_dialogue(quest, q_state)
+
 	if completed_flag != &"" and StoryFlags.has_flag(completed_flag) and repeat_dialogue != null:
 		return repeat_dialogue
 	return intro_dialogue if intro_dialogue != null else repeat_dialogue
+
+
+func _build_quest_dialogue(quest: QuestDataScript, q_state: int) -> DialogueDataScript:
+	var qm := _get_quest_manager()
+	# QuestManager.QuestState: NOT_STARTED=0, ACTIVE=1, READY_TO_TURN_IN=2, COMPLETED=3
+	match q_state:
+		2:
+			if quest.ready_dialogue != null:
+				return quest.ready_dialogue
+			return _make_simple_dialogue(
+				"Well done! You completed \"%s\"." % quest.title
+			)
+		1:
+			if quest.in_progress_dialogue != null:
+				return quest.in_progress_dialogue
+			var lines: Array[String] = ["Still working on \"%s\"?" % quest.title]
+			for obj in quest.objectives:
+				if obj != null and is_instance_valid(qm):
+					var cur: int = qm.get_objective_progress(quest.quest_id, obj.id)
+					lines.append(obj.get_progress_text(cur))
+			return _make_simple_dialogue("\n".join(lines))
+		0:
+			var dlg: DialogueDataScript = quest.offer_dialogue
+			if dlg == null:
+				var body: String = "[%s] %s" % [quest.title, quest.description]
+				dlg = _make_simple_dialogue(body)
+			if not quest.auto_accept:
+				return _inject_accept_decline_choices(dlg)
+			return dlg
+		3:
+			if quest.completed_dialogue != null:
+				return quest.completed_dialogue
+			if repeat_dialogue != null:
+				return repeat_dialogue
+			return _make_simple_dialogue("Thank you again for your help with \"%s\"." % quest.title)
+	return repeat_dialogue if repeat_dialogue != null else intro_dialogue
+
+
+func _make_simple_dialogue(text_body: String) -> DialogueDataScript:
+	var dlg := DialogueDataScript.new()
+	dlg.speaker_name = npc_name
+	dlg.portrait = sprite.texture if is_instance_valid(sprite) else sprite_texture
+	dlg.start_node_id = &"start"
+	var node := DialogueNodeScript.new()
+	node.node_id = &"start"
+	node.text = text_body
+	dlg.nodes = [node]
+	return dlg
+
+
+func _inject_accept_decline_choices(base_dlg: DialogueDataScript) -> DialogueDataScript:
+	if base_dlg == null or base_dlg.nodes.is_empty():
+		return base_dlg
+	var cloned: DialogueDataScript = base_dlg.duplicate(true) as DialogueDataScript
+	if cloned == null:
+		return base_dlg
+	# Find terminal node (no next_node_id and no choices) to attach Accept/Decline.
+	var target_node: DialogueNodeScript = null
+	for n in cloned.nodes:
+		if n != null and n.next_node_id == &"" and n.choices.is_empty():
+			target_node = n
+			break
+	if target_node == null:
+		target_node = cloned.nodes[cloned.nodes.size() - 1]
+	if target_node != null and target_node.choices.is_empty():
+		var accept := DialogueChoiceScript.new()
+		accept.label = "Accept Quest"
+		accept.action_id = &"quest_accept"
+		var decline := DialogueChoiceScript.new()
+		decline.label = "Decline"
+		decline.action_id = &"quest_decline"
+		target_node.choices = [accept, decline]
+	return cloned
+
+
+func _connect_dialogue_signals(dialogue_ui: DialogueUIScript) -> void:
+	if not is_instance_valid(dialogue_ui):
+		return
+	if not dialogue_ui.choice_selected.is_connected(_on_dialogue_choice_selected):
+		dialogue_ui.choice_selected.connect(_on_dialogue_choice_selected)
+	if not dialogue_ui.dialogue_finished.is_connected(_on_dialogue_finished):
+		dialogue_ui.dialogue_finished.connect(_on_dialogue_finished)
+
+
+func _on_dialogue_choice_selected(action_id: StringName) -> void:
+	if _pending_quest == null:
+		return
+	var qm := _get_quest_manager()
+	if not is_instance_valid(qm):
+		return
+	if action_id == &"quest_accept":
+		qm.start_quest(_pending_quest.quest_id)
+		_pending_quest = null
+		_pending_quest_state = -1
+	elif action_id == &"quest_decline":
+		qm.decline_quest(_pending_quest.quest_id)
+		_pending_quest = null
+		_pending_quest_state = -1
+
+
+func _on_dialogue_finished(_dialogue: DialogueDataScript) -> void:
+	if _pending_quest == null:
+		return
+	var quest := _pending_quest
+	var q_state := _pending_quest_state
+	_pending_quest = null
+	_pending_quest_state = -1
+	var qm := _get_quest_manager()
+	if not is_instance_valid(qm):
+		return
+	if q_state == 0 and quest.auto_accept:
+		qm.start_quest(quest.quest_id)
+	elif q_state == 2:
+		qm.turn_in_quest(quest.quest_id)
+
+
+func _get_quest_manager() -> Node:
+	return get_node_or_null("/root/QuestManager")
 
 
 func _get_dialogue_ui() -> DialogueUIScript:

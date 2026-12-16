@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://resources/quests/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://resources/quests/kill_objective.gd" id="2_kill"]
+[ext_resource type="Script" path="res://resources/quests/xp_reward.gd" id="3_xp"]
+[ext_resource type="Script" path="res://resources/quests/gold_reward.gd" id="4_gold"]
+[ext_resource type="Script" path="res://resources/quests/item_reward.gd" id="5_item"]
+[ext_resource type="Script" path="res://resources/quests/skill_point_reward.gd" id="6_sp"]
+[ext_resource type="Resource" path="res://data/quests/side_cull_dungeon_beasts_fallback.tres" id="7_fallback"]
+
+[sub_resource type="Resource" id="KillObjective_hard"]
+script = ExtResource("2_kill")
+enemy_id = &""
+id = &"kill_any_hard"
+description = "Defeat Dungeon Monsters"
+target_count = 5
+
+[sub_resource type="Resource" id="XPReward_hard"]
+script = ExtResource("3_xp")
+amount = 90
+
+[sub_resource type="Resource" id="GoldReward_hard"]
+script = ExtResource("4_gold")
+amount = 50
+
+[sub_resource type="Resource" id="ItemReward_hard"]
+script = ExtResource("5_item")
+item_id = &"ruby_ring"
+quantity = 1
+
+[sub_resource type="Resource" id="SkillPointReward_hard"]
+script = ExtResource("6_sp")
+amount = 1
+
+[resource]
+script = ExtResource("1_quest")
+quest_id = &"side_cull_dungeon_beasts"
+title = "Cull the Dungeon Beasts"
+description = "Enter the dungeon northeast of Oakhaven and defeat 5 monsters for a generous bounty."
+category = 1
+auto_accept = false
+rejection_behavior = 1
+fallback_quest = ExtResource("7_fallback")
+objectives = Array[Resource]([SubResource("KillObjective_hard")])
+rewards = Array[Resource]([SubResource("XPReward_hard"), SubResource("GoldReward_hard"), SubResource("ItemReward_hard"), SubResource("SkillPointReward_hard")])
+giver_npc_id = &"sir_kidnot"
+turn_in_npc_id = &"sir_kidnot"

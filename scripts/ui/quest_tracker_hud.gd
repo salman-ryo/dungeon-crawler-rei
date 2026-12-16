@@ -1,0 +1,115 @@
+extends Control
+class_name QuestTrackerHUD
+## Compact right-side HUD tracker displaying the currently pinned quest's title
+## and live objective counts, plus a brief reward toast on quest completion.
+
+const QuestDataScript = preload("res://resources/quests/quest_data.gd")
+
+@onready var tracker_panel: PanelContainer = $TrackerPanel
+@onready var title_label: Label = $TrackerPanel/Margin/VBox/TitleLabel
+@onready var objectives_box: VBoxContainer = $TrackerPanel/Margin/VBox/ObjectivesBox
+@onready var toast_panel: PanelContainer = $ToastPanel
+@onready var toast_label: Label = $ToastPanel/Margin/ToastLabel
+
+var _dialogue_hidden: bool = false
+var _toast_timer: float = 0.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if is_instance_valid(toast_panel):
+		toast_panel.visible = false
+	var qm := _get_qm()
+	if is_instance_valid(qm):
+		qm.quest_started.connect(_on_quest_changed)
+		qm.quest_updated.connect(_on_quest_changed)
+		qm.quest_ready_to_turn_in.connect(_on_quest_changed)
+		qm.quest_completed.connect(_on_quest_changed)
+		qm.tracked_quest_changed.connect(_on_quest_changed)
+		if qm.has_signal("reward_toast_requested"):
+			qm.reward_toast_requested.connect(_on_reward_toast_requested)
+	refresh()
+
+
+func _process(delta: float) -> void:
+	if _toast_timer > 0.0:
+		_toast_timer -= delta
+		if _toast_timer <= 0.0 and is_instance_valid(toast_panel):
+			toast_panel.visible = false
+
+
+func set_dialogue_hidden(hidden: bool) -> void:
+	_dialogue_hidden = hidden
+	refresh()
+
+
+func refresh() -> void:
+	if not is_instance_valid(tracker_panel):
+		return
+	if _dialogue_hidden:
+		tracker_panel.visible = false
+		return
+
+	var qm := _get_qm()
+	if not is_instance_valid(qm):
+		tracker_panel.visible = false
+		return
+
+	var tracked_id: StringName = qm.get_tracked_quest_id()
+	if tracked_id == &"":
+		tracker_panel.visible = false
+		return
+
+	var quest: QuestDataScript = qm.get_quest(tracked_id) as QuestDataScript
+	var q_state: int = int(qm.get_quest_state(tracked_id))
+	if quest == null or (q_state != 1 and q_state != 2):
+		tracker_panel.visible = false
+		return
+
+	tracker_panel.visible = true
+	title_label.text = quest.title
+	title_label.add_theme_color_override(
+		"font_color",
+		Color(1.0, 0.90, 0.35, 1.0) if q_state == 2 else Color(0.96, 0.83, 0.47, 1.0)
+	)
+
+	for child in objectives_box.get_children():
+		child.queue_free()
+
+	if q_state == 2:
+		var ready_lbl := Label.new()
+		ready_lbl.text = "✓ Ready to turn in!"
+		ready_lbl.add_theme_font_size_override("font_size", 7)
+		ready_lbl.add_theme_color_override("font_color", Color(0.62, 0.94, 0.65, 1.0))
+		objectives_box.add_child(ready_lbl)
+		return
+
+	for obj in quest.objectives:
+		if obj == null:
+			continue
+		var cur: int = int(qm.get_objective_progress(tracked_id, obj.id))
+		var lbl := Label.new()
+		var done: bool = obj.is_complete(cur)
+		lbl.text = ("✓ " if done else "• ") + obj.get_progress_text(cur)
+		lbl.add_theme_font_size_override("font_size", 7)
+		lbl.add_theme_color_override(
+			"font_color",
+			Color(0.55, 0.90, 0.62, 1.0) if done else Color(0.88, 0.91, 0.98, 1.0)
+		)
+		objectives_box.add_child(lbl)
+
+
+func _on_quest_changed(_quest_id: StringName) -> void:
+	refresh()
+
+
+func _on_reward_toast_requested(reward_labels: Array[String]) -> void:
+	if reward_labels.is_empty() or not is_instance_valid(toast_panel) or not is_instance_valid(toast_label):
+		return
+	toast_label.text = "★ Quest Complete! " + ", ".join(reward_labels)
+	toast_panel.visible = true
+	_toast_timer = 3.5
+
+
+func _get_qm() -> Node:
+	return get_node_or_null("/root/QuestManager")

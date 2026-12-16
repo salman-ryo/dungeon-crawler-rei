@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_ui.tscn" id="8_dialogue_ui"]
 [ext_resource type="PackedScene" path="res://scenes/ui/npc_intro_overlay.tscn" id="9_npc_intro_overlay"]
 [ext_resource type="PackedScene" path="res://scenes/ui/shrine_cinematic_overlay.tscn" id="10_shrine_overlay"]
+[ext_resource type="PackedScene" path="res://scenes/ui/quest_tracker_hud.tscn" id="11_quest_tracker"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_hp_bg"]
 bg_color = Color(0.12, 0.1, 0.16, 0.9)
@@ -118,6 +119,15 @@ theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 8
 text = "SP: 1  |  [I] Bag"
 
+[node name="QuestsButton" type="Button" parent="UI"]
+offset_left = 365.0
+offset_top = 8.0
+offset_right = 435.0
+offset_bottom = 27.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 9
+text = "[Q] Quests"
+
 [node name="StatsButton" type="Button" parent="UI"]
 offset_left = 439.0
 offset_top = 8.0
@@ -144,6 +154,8 @@ offset_bottom = 27.0
 focus_mode = 0
 theme_override_font_sizes/font_size = 9
 text = "[I] Bag"
+
+[node name="QuestTrackerHUD" parent="UI" instance=ExtResource("11_quest_tracker")]
 
 [node name="SkillHotbar" parent="UI" instance=ExtResource("6_skill_hotbar")]
 
