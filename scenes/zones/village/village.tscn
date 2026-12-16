@@ -11,6 +11,9 @@
 [ext_resource type="Texture2D" uid="uid://c6uhjemqoenum" path="res://assets/sprites/village/props/waterfall.png" id="9_waterfall"]
 [ext_resource type="Texture2D" uid="uid://b3um3obit0ji3" path="res://assets/sprites/village/props/glow_warm.png" id="10_glow_warm"]
 [ext_resource type="Texture2D" uid="uid://cg6a7ux07num7" path="res://assets/sprites/village/props/glow_portal.png" id="11_glow_portal"]
+[ext_resource type="PackedScene" path="res://scenes/npc/npc_base.tscn" id="50_npc_base"]
+[ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_intro.tres" id="51_kidnot_intro"]
+[ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_repeat.tres" id="52_kidnot_repeat"]
 [ext_resource type="Texture2D" uid="uid://cvp7tcolqfipr" path="res://assets/sprites/village/buildings/spr_old_building_5.png" id="20_bldg_0"]
 [ext_resource type="Texture2D" uid="uid://dnsu8v3eqwkyf" path="res://assets/sprites/village/buildings/spr_old_building_4.png" id="20_bldg_1"]
 [ext_resource type="Texture2D" uid="uid://cs6x1bcu2gy77" path="res://assets/sprites/village/buildings/housefix1-export.png" id="20_bldg_2"]
@@ -221,6 +224,7 @@ collision_layer = 0
 collision_mask = 2
 script = ExtResource("3_portal")
 target_zone_path = "res://scenes/zones/dungeon/dungeon.tscn"
+required_flag = &"received_starter_gear"
 
 [node name="Glow" type="Sprite2D" parent="Portals/DungeonPortal" unique_id=1256997021]
 modulate = Color(1, 1, 1, 0.85)
@@ -246,6 +250,16 @@ horizontal_alignment = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Portals/DungeonPortal" unique_id=155293341]
 shape = SubResource("RectangleShape2D_portal")
+
+[node name="NPCs" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="SirKidnot" parent="NPCs" instance=ExtResource("50_npc_base")]
+position = Vector2(496, 356)
+npc_name = "Sir Kidnot"
+intro_dialogue = ExtResource("51_kidnot_intro")
+repeat_dialogue = ExtResource("52_kidnot_repeat")
+completed_flag = &"received_starter_gear"
 
 [node name="Buildings" type="Node2D" parent="." unique_id=892751443]
 y_sort_enabled = true

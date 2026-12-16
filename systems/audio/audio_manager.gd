@@ -98,6 +98,10 @@ func play_music(id: StringName, overrides: Dictionary = {}) -> void:
 		_music_player.play()
 
 
+func get_current_music_id() -> StringName:
+	return _current_music_id
+
+
 func stop_music(fade_out_seconds: float = -1.0) -> void:
 	if _current_music_id == &"" and not _music_player.playing:
 		return

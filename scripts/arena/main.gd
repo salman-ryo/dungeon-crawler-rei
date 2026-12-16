@@ -5,6 +5,7 @@ const EnemyScript = preload("res://scripts/enemy/enemy.gd")
 const PlayerMenuUIScript = preload("res://scripts/ui/player_menu_ui.gd")
 const SkillHotbarScript = preload("res://scripts/ui/skill_hotbar.gd")
 const TransitionOverlayScript = preload("res://scripts/ui/transition_overlay.gd")
+const DialogueUIScript = preload("res://scripts/ui/dialogue_ui.gd")
 const ElementType = preload("res://scripts/combat/element_type.gd")
 const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
 const InventoryTabScene = preload("res://scenes/ui/tabs/inventory_tab.tscn")
@@ -27,6 +28,7 @@ const SkillTreeTabScene = preload("res://scenes/ui/tabs/skill_tree_tab.tscn")
 @onready var skills_button: Button = $UI/SkillsButton
 @onready var skill_hotbar: SkillHotbarScript = $UI/SkillHotbar
 @onready var player_menu: PlayerMenuUIScript = $UI/PlayerMenuUI
+@onready var dialogue_ui: DialogueUIScript = get_node_or_null("UI/DialogueUI") as DialogueUIScript
 @onready var iris_reveal: ColorRect = get_node_or_null("UI/IrisReveal") as ColorRect
 @onready var transition_overlay: TransitionOverlayScript = get_node_or_null("TransitionOverlay") as TransitionOverlayScript
 
@@ -75,6 +77,8 @@ func _ready() -> void:
 			player_menu.visibility_toggled.connect(_on_player_menu_visibility_toggled)
 		if is_instance_valid(skill_hotbar):
 			skill_hotbar.bind_player(player)
+		if is_instance_valid(dialogue_ui):
+			dialogue_ui.bind_player(player)
 		if is_instance_valid(player.status_effects):
 			player.status_effects.status_applied.connect(_on_player_status_changed)
 			player.status_effects.status_removed.connect(_on_player_status_removed)
@@ -96,6 +100,8 @@ func _is_menu_shortcut_blocked() -> bool:
 	if is_instance_valid(iris_reveal) and iris_reveal.visible:
 		return true
 	if is_instance_valid(transition_overlay) and transition_overlay.is_transitioning():
+		return true
+	if is_instance_valid(dialogue_ui) and dialogue_ui.is_open():
 		return true
 	return false
 

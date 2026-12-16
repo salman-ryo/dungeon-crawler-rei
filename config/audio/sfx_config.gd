@@ -38,6 +38,14 @@ const ENTRIES: Dictionary = {
 		"pitch_min": 1.2,
 		"pitch_max": 1.35,
 	},
+	&"npc_talk": {
+		"path": "res://assets/audio/sfx/npcs/default_voice.wav",
+		"category": AudioDefaults.SfxCategory.NPC_VOICE,
+	},
+	&"npc_talk_female": {
+		"path": "res://assets/audio/sfx/npcs/female_voice.wav",
+		"category": AudioDefaults.SfxCategory.NPC_VOICE,
+	},
 }
 
 

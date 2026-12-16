@@ -6,6 +6,7 @@ enum SfxCategory {
 	HIT_IMPACT,
 	PLAYER_MOVEMENT,
 	UI,
+	NPC_VOICE,
 }
 
 enum MusicCategory {
@@ -37,6 +38,12 @@ const SFX_DEFAULTS: Dictionary = {
 		"volume_db": -2.0,
 		"pitch_min": 1.0,
 		"pitch_max": 1.0,
+		"bus": &"Master",
+	},
+	SfxCategory.NPC_VOICE: {
+		"volume_db": -10.0,
+		"pitch_min": 0.92,
+		"pitch_max": 1.12,
 		"bus": &"Master",
 	},
 }

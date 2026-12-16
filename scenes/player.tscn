@@ -215,8 +215,6 @@ animations = [{
 [node name="Player" type="CharacterBody2D" unique_id=2102723987]
 collision_layer = 3
 script = ExtResource("1_player")
-starting_weapon = ExtResource("7_sword")
-starting_inventory = Array[ExtResource("3_jej6c")]([ExtResource("10_axe"), ExtResource("11_vest"), ExtResource("12_ring")])
 
 [node name="CharacterSprite" type="AnimatedSprite2D" parent="." unique_id=601302584]
 position = Vector2(0, -14)
