@@ -18,15 +18,16 @@ signal choice_selected(action_id: StringName)
 @export var talk_sfx_interval: float = 0.068
 
 @onready var box_panel: PanelContainer = $DialogueBox
-@onready var portrait_rect: TextureRect = $DialogueBox/Margin/Row/PortraitFrame/PortraitRect
-@onready var portrait_fallback: Label = $DialogueBox/Margin/Row/PortraitFrame/PortraitFallback
+@onready var portrait_rect: TextureRect = $PortraitFrame/PortraitRect
+@onready var portrait_fallback: Label = $PortraitFrame/PortraitFallback
 @onready var speaker_badge: PanelContainer = $SpeakerBadge
 @onready var speaker_label: Label = $SpeakerBadge/Margin/SpeakerLabel
 @onready var gift_toast_badge: PanelContainer = $GiftToastBadge
 @onready var gift_toast_label: Label = $GiftToastBadge/Margin/GiftToastLabel
-@onready var body_text: RichTextLabel = $DialogueBox/Margin/Row/Content/BodyText
-@onready var cancel_button: Button = $DialogueBox/Margin/Row/Content/FooterRow/CancelButton
-@onready var continue_hint: Label = $DialogueBox/Margin/Row/Content/FooterRow/ContinueHint
+@onready var body_text: RichTextLabel = $DialogueBox/Margin/Content/TextContainer/BodyText
+@onready var choice_hint_label: Label = $DialogueBox/Margin/Content/FooterRow/ChoiceHintLabel
+@onready var cancel_button: Button = $DialogueBox/Margin/Content/FooterRow/CancelButton
+@onready var continue_hint: Label = $DialogueBox/Margin/Content/FooterRow/ContinueHint
 @onready var choices_panel: PanelContainer = $ChoicesPanel
 @onready var choices_scroll: ScrollContainer = $ChoicesPanel/Margin/ChoicesScroll
 @onready var choices_box: VBoxContainer = $ChoicesPanel/Margin/ChoicesScroll/ChoicesBox
@@ -47,6 +48,8 @@ var _choice_labels: Array[String] = []
 var _hint_pulse_time: float = 0.0
 var _just_opened_frame: bool = false
 var _talk_sfx_override: StringName = &""
+var _pages: Array[String] = []
+var _page_index: int = 0
 
 var _choice_style_normal: StyleBoxFlat
 var _choice_style_focus: StyleBoxFlat
@@ -211,6 +214,11 @@ func _handle_advance_or_select() -> void:
 		_finish_typing()
 		return
 
+	if _page_index + 1 < _pages.size():
+		_page_index += 1
+		_show_current_page()
+		return
+
 	if not _choice_buttons.is_empty():
 		var focused: Control = get_viewport().gui_get_focus_owner()
 		if focused is Button and _choice_buttons.has(focused):
@@ -258,7 +266,14 @@ func _enter_node(node: DialogueNodeScript) -> void:
 	if not node.gifts.is_empty():
 		_grant_gifts(node.gifts)
 
-	body_text.text = node.text
+	_pages = _paginate_text(node.text, 2)
+	_page_index = 0
+	_show_current_page()
+
+
+func _show_current_page() -> void:
+	var page_text: String = _pages[_page_index] if _page_index < _pages.size() else ""
+	body_text.text = page_text
 	body_text.visible_characters = 0
 	_total_chars = body_text.get_total_character_count()
 	_revealed_chars = 0.0
@@ -276,12 +291,78 @@ func _finish_typing() -> void:
 	body_text.visible_characters = -1
 	_last_visible_int = _total_chars
 
-	if _current_node != null and not _current_node.choices.is_empty():
+	var has_more_pages: bool = (_page_index + 1 < _pages.size())
+	if not has_more_pages and _current_node != null and not _current_node.choices.is_empty():
 		continue_hint.visible = false
 		_populate_choices(_current_node.choices)
 	else:
 		continue_hint.visible = true
 		_hint_pulse_time = 0.0
+
+
+func _paginate_text(full_text: String, max_lines: int = 2) -> Array[String]:
+	if full_text.is_empty():
+		return [""]
+	if body_text.size.x <= 1.0:
+		body_text.size.x = 447.0
+	body_text.text = full_text
+	if body_text.get_line_count() <= max_lines:
+		return [full_text]
+
+	var tokens: Array[String] = _tokenize_preserving_newlines(full_text)
+	var pages: Array[String] = []
+	var start: int = 0
+	while start < tokens.size():
+		if tokens[start] == "\n":
+			start += 1
+			continue
+		var lo: int = 1
+		var hi: int = tokens.size() - start
+		var best: int = 1
+		while lo <= hi:
+			var mid: int = (lo + hi) >> 1
+			body_text.text = _join_tokens(tokens, start, start + mid)
+			if body_text.get_line_count() <= max_lines:
+				best = mid
+				lo = mid + 1
+			else:
+				hi = mid - 1
+		var page_text: String = _join_tokens(tokens, start, start + best).strip_edges()
+		if not page_text.is_empty():
+			pages.append(page_text)
+		start += best
+
+	if pages.is_empty():
+		pages.append(full_text)
+	return pages
+
+
+func _tokenize_preserving_newlines(text: String) -> Array[String]:
+	var tokens: Array[String] = []
+	var paragraphs: PackedStringArray = text.split("\n")
+	for p_idx in paragraphs.size():
+		if p_idx > 0:
+			tokens.append("\n")
+		var words: PackedStringArray = paragraphs[p_idx].split(" ", false)
+		for w in words:
+			tokens.append(w)
+	return tokens
+
+
+func _join_tokens(tokens: Array[String], from_idx: int, to_idx: int) -> String:
+	var result: String = ""
+	var need_space: bool = false
+	for i in range(from_idx, mini(to_idx, tokens.size())):
+		var tok: String = tokens[i]
+		if tok == "\n":
+			result += "\n"
+			need_space = false
+		else:
+			if need_space:
+				result += " "
+			result += tok
+			need_space = true
+	return result
 
 
 func _maybe_play_talk_sfx() -> void:
@@ -305,6 +386,10 @@ func _maybe_play_talk_sfx() -> void:
 func _populate_choices(choices: Array[DialogueChoiceScript]) -> void:
 	choices_panel.visible = true
 	choices_scroll.scroll_vertical = 0
+	if is_instance_valid(cancel_button):
+		cancel_button.visible = false
+	if is_instance_valid(choice_hint_label):
+		choice_hint_label.visible = true
 	var first_enabled: Button = null
 	var valid_count: int = 0
 
@@ -376,6 +461,10 @@ func _clear_choices() -> void:
 	_choice_buttons.clear()
 	_choice_labels.clear()
 	choices_panel.visible = false
+	if is_instance_valid(choice_hint_label):
+		choice_hint_label.visible = false
+	if is_instance_valid(cancel_button):
+		cancel_button.visible = true
 
 
 func _move_choice_focus(step: int) -> void:
@@ -448,6 +537,8 @@ func _close_dialogue() -> void:
 	_clear_choices()
 	_active_dialogue = null
 	_current_node = null
+	_pages.clear()
+	_page_index = 0
 	_is_open = false
 	_is_typing = false
 	visible = false

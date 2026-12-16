@@ -83,6 +83,8 @@ func _ready() -> void:
 			skill_hotbar.bind_player(player)
 		if is_instance_valid(dialogue_ui):
 			dialogue_ui.bind_player(player)
+			dialogue_ui.dialogue_started.connect(_on_dialogue_started)
+			dialogue_ui.dialogue_finished.connect(_on_dialogue_finished)
 		if is_instance_valid(npc_intro_overlay):
 			npc_intro_overlay.bind_player(player)
 		if is_instance_valid(shrine_cinematic_overlay):
@@ -442,3 +444,16 @@ func _refresh_player_status_hud() -> void:
 		lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.08, 0.95))
 		lbl.add_theme_constant_override("outline_size", 2)
 		_player_status_strip.add_child(lbl)
+
+
+func _on_dialogue_started(_dialogue: Resource) -> void:
+	if is_instance_valid(skill_hotbar):
+		skill_hotbar.visible = false
+
+
+func _on_dialogue_finished(_dialogue: Resource) -> void:
+	if is_instance_valid(skill_hotbar):
+		skill_hotbar.modulate.a = 0.0
+		skill_hotbar.visible = true
+		var tween := skill_hotbar.create_tween()
+		tween.tween_property(skill_hotbar, "modulate:a", 1.0, 0.15)
