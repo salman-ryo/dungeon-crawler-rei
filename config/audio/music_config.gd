@@ -13,6 +13,18 @@ const ENTRIES: Dictionary = {
 		"path": "res://assets/audio/music/dungeon/dungeon_bgm_1.ogg",
 		"category": AudioDefaults.MusicCategory.DUNGEON,
 	},
+	&"npc_intro_default": {
+		"path": "res://assets/audio/music/npcs/default_npc_intro.wav",
+		"category": AudioDefaults.MusicCategory.TOWN,
+		"fade_in": 0.35,
+		"fade_out": 0.25,
+	},
+	&"npc_talk_bgm_default": {
+		"path": "res://assets/audio/music/npcs/default_npc_talk.wav",
+		"category": AudioDefaults.MusicCategory.TOWN,
+		"fade_in": 0.35,
+		"fade_out": 0.25,
+	},
 }
 
 

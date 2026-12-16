@@ -6,6 +6,8 @@ class_name NPCBase
 const PlayerScript = preload("res://scripts/player/player.gd")
 const DialogueDataScript = preload("res://scripts/dialogue/dialogue_data.gd")
 const DialogueUIScript = preload("res://scripts/ui/dialogue_ui.gd")
+const NPCIntroDataScript = preload("res://scripts/npc/npc_intro_data.gd")
+const NPCIntroOverlayScript = preload("res://scripts/ui/npc_intro_overlay.gd")
 
 @export var npc_name: String = "Villager"
 @export var prompt_text: String = "[G / Space] Talk"
@@ -14,6 +16,8 @@ const DialogueUIScript = preload("res://scripts/ui/dialogue_ui.gd")
 @export var intro_dialogue: DialogueDataScript
 @export var repeat_dialogue: DialogueDataScript
 @export var completed_flag: StringName = &""
+@export var cinematic_intro: NPCIntroDataScript
+@export var talk_bgm_id_override: StringName = &""
 @export var talk_sfx_id_override: StringName = &""
 
 @onready var sprite: Sprite2D = $Sprite2D
@@ -49,8 +53,9 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(prompt_panel):
 		return
 	var dialogue_ui: DialogueUIScript = _get_dialogue_ui()
-	var dialogue_open: bool = is_instance_valid(dialogue_ui) and dialogue_ui.is_open()
-	var should_show: bool = _player_in_range and not dialogue_open
+	var intro_overlay: NPCIntroOverlayScript = _get_intro_overlay()
+	var ui_open: bool = (is_instance_valid(dialogue_ui) and dialogue_ui.is_open()) or (is_instance_valid(intro_overlay) and intro_overlay.is_open())
+	var should_show: bool = _player_in_range and not ui_open
 	prompt_panel.visible = should_show
 	if should_show:
 		_bob_time += delta * 4.5
@@ -63,7 +68,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed(&"interact"):
 		return
 	var dialogue_ui: DialogueUIScript = _get_dialogue_ui()
+	var intro_overlay: NPCIntroOverlayScript = _get_intro_overlay()
 	if not is_instance_valid(dialogue_ui) or dialogue_ui.is_open():
+		return
+	if is_instance_valid(intro_overlay) and intro_overlay.is_open():
 		return
 
 	var chosen_dialogue: DialogueDataScript = _pick_dialogue()
@@ -71,7 +79,41 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	get_viewport().set_input_as_handled()
-	dialogue_ui.start_dialogue(chosen_dialogue, talk_sfx_id_override)
+	if _should_play_cinematic_intro(intro_overlay):
+		var npc_talk_bgm: StringName = talk_bgm_id_override if talk_bgm_id_override != &"" else chosen_dialogue.bgm_id
+		var npc_talk_sfx: StringName = talk_sfx_id_override if talk_sfx_id_override != &"" else chosen_dialogue.talk_sfx_id
+		var fallback_tex: Texture2D = sprite.texture if is_instance_valid(sprite) else sprite_texture
+		var dialogue_id: int = dialogue_ui.get_instance_id()
+		var sfx_ov: StringName = talk_sfx_id_override
+		var bgm_ov: StringName = talk_bgm_id_override
+		intro_overlay.start_intro(
+			cinematic_intro,
+			fallback_tex,
+			npc_talk_bgm,
+			npc_talk_sfx,
+			func(prev_music: StringName) -> void:
+				var ui_inst: Object = instance_from_id(dialogue_id)
+				if is_instance_valid(ui_inst):
+					(ui_inst as DialogueUIScript).start_dialogue(chosen_dialogue, sfx_ov, bgm_ov, prev_music)
+		)
+		return
+
+	dialogue_ui.start_dialogue(chosen_dialogue, talk_sfx_id_override, talk_bgm_id_override)
+
+
+func _should_play_cinematic_intro(intro_overlay: NPCIntroOverlayScript) -> bool:
+	if not is_instance_valid(intro_overlay) or cinematic_intro == null or not cinematic_intro.enabled:
+		return false
+	if cinematic_intro.seen_flag != &"" and StoryFlags.has_flag(cinematic_intro.seen_flag):
+		return false
+	return true
+
+
+func _get_intro_overlay() -> NPCIntroOverlayScript:
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return null
+	return tree.get_first_node_in_group(&"npc_intro_overlay") as NPCIntroOverlayScript
 
 
 func _pick_dialogue() -> DialogueDataScript:

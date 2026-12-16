@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://scenes/npc/npc_base.tscn" id="50_npc_base"]
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_intro.tres" id="51_kidnot_intro"]
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_repeat.tres" id="52_kidnot_repeat"]
+[ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_cinematic_intro.tres" id="53_kidnot_cinematic"]
 [ext_resource type="Texture2D" uid="uid://cvp7tcolqfipr" path="res://assets/sprites/village/buildings/spr_old_building_5.png" id="20_bldg_0"]
 [ext_resource type="Texture2D" uid="uid://dnsu8v3eqwkyf" path="res://assets/sprites/village/buildings/spr_old_building_4.png" id="20_bldg_1"]
 [ext_resource type="Texture2D" uid="uid://cs6x1bcu2gy77" path="res://assets/sprites/village/buildings/housefix1-export.png" id="20_bldg_2"]
@@ -260,6 +261,7 @@ npc_name = "Sir Kidnot"
 intro_dialogue = ExtResource("51_kidnot_intro")
 repeat_dialogue = ExtResource("52_kidnot_repeat")
 completed_flag = &"received_starter_gear"
+cinematic_intro = ExtResource("53_kidnot_cinematic")
 
 [node name="Buildings" type="Node2D" parent="." unique_id=892751443]
 y_sort_enabled = true

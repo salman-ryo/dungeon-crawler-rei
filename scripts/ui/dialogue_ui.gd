@@ -61,7 +61,12 @@ func is_open() -> bool:
 	return _is_open
 
 
-func start_dialogue(dialogue: DialogueDataScript, talk_sfx_override: StringName = &"") -> void:
+func start_dialogue(
+	dialogue: DialogueDataScript,
+	talk_sfx_override: StringName = &"",
+	talk_bgm_override: StringName = &"",
+	previous_music_override: StringName = &"__USE_CURRENT__"
+) -> void:
 	if dialogue == null:
 		return
 	var start_node: DialogueNodeScript = dialogue.get_node_by_id(dialogue.start_node_id)
@@ -79,11 +84,17 @@ func start_dialogue(dialogue: DialogueDataScript, talk_sfx_override: StringName 
 	if is_instance_valid(_player) and _player.has_method("set_input_enabled"):
 		_player.set_input_enabled(false)
 
-	_previous_music_id = AudioManager.get_current_music_id()
+	_previous_music_id = AudioManager.get_current_music_id() if previous_music_override == &"__USE_CURRENT__" else previous_music_override
 	_overrode_music = false
-	if dialogue.bgm_id != &"" and dialogue.bgm_id != _previous_music_id:
-		AudioManager.play_music(dialogue.bgm_id)
-		_overrode_music = true
+	var target_bgm: StringName = talk_bgm_override
+	if target_bgm == &"":
+		target_bgm = dialogue.bgm_id
+	if target_bgm == &"":
+		target_bgm = &"npc_talk_bgm_default"
+	if target_bgm != &"__NONE__":
+		if target_bgm != AudioManager.get_current_music_id():
+			AudioManager.play_music(target_bgm)
+		_overrode_music = (target_bgm != _previous_music_id)
 
 	dialogue_started.emit(dialogue)
 	_enter_node(start_node)
@@ -99,7 +110,7 @@ func show_notice(speaker: String, text: String, portrait: Texture2D = null) -> v
 	node.node_id = &"notice"
 	node.text = text
 	notice.nodes = [node]
-	start_dialogue(notice)
+	start_dialogue(notice, &"", &"__NONE__")
 
 
 func _process(delta: float) -> void:
