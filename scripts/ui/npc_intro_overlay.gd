@@ -11,8 +11,8 @@ const NPCIntroDataScript = preload("res://scripts/npc/npc_intro_data.gd")
 @onready var center_sprite: TextureRect = $VBox/SpriteBox/CenterSprite
 @onready var title_label: Label = $VBox/TitleLabel
 @onready var subtitle_label: Label = $VBox/SubtitleLabel
-@onready var monologue_text: RichTextLabel = $VBox/MonologuePanel/Margin/VBox/MonologueText
-@onready var continue_hint: Label = $VBox/MonologuePanel/Margin/VBox/ContinueHint
+@onready var monologue_text: RichTextLabel = $MonologuePanel/Margin/VBox/MonologueText
+@onready var continue_hint: Label = $MonologuePanel/Margin/VBox/ContinueHint
 
 var _intro_data: NPCIntroDataScript = null
 var _line_index: int = 0
