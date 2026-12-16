@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ZoneBiomeData" format=3]
+
+[ext_resource type="Script" path="res://resources/dungeon/zone_biome_data.gd" id="1_zone"]
+[ext_resource type="Resource" path="res://data/encounters/tier3_arcane_squad.tres" id="2_enc3"]
+[ext_resource type="Resource" path="res://data/encounters/tier4_miniboss_escort.tres" id="3_enc4"]
+[ext_resource type="Resource" path="res://data/enemies/variants/ember_variant.tres" id="4_ember"]
+[ext_resource type="Resource" path="res://data/enemies/variants/storm_variant.tres" id="5_storm"]
+[ext_resource type="Resource" path="res://data/enemies/variants/arcane_variant.tres" id="6_arcane"]
+[ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://scenes/orc.tscn" id="7_orc"]
+[ext_resource type="PackedScene" uid="uid://cpiphmbod6e48" path="res://scenes/dragon_boss.tscn" id="8_dragon"]
+
+[resource]
+script = ExtResource("1_zone")
+zone_id = &"hell"
+display_name = "Hell"
+zone_order = 3
+biome_tags = Array[StringName]([&"volcanic", &"arcane_sanctum"])
+min_subzones = 3
+max_subzones = 5
+ambient_modulate = Color(1, 0.78, 0.72, 1)
+encounter_groups = Array[Resource]([ExtResource("2_enc3"), ExtResource("3_enc4")])
+primary_variants = Array[Resource]([ExtResource("4_ember")])
+mixed_variants = Array[Resource]([ExtResource("5_storm"), ExtResource("6_arcane")])
+allow_mixed_elements = true
+variant_apply_chance = 0.35
+enlarged_elite_chance = 0.2
+miniboss_spawn_chance = 0.12
+miniboss_scenes = Array[PackedScene]([ExtResource("7_orc")])
+boss_scene = ExtResource("8_dragon")

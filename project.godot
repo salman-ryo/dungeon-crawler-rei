@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 AudioManager="*res://systems/audio/audio_manager.gd"
 StoryFlags="*res://systems/story/story_flags.gd"
 QuestManager="*res://systems/quests/quest_manager.gd"
+DungeonManager="*res://systems/dungeon/dungeon_manager.gd"
 
 [display]
 

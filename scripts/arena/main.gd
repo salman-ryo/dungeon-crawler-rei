@@ -15,6 +15,8 @@ const AttributesTabScene = preload("res://scenes/ui/tabs/attributes_tab.tscn")
 const SkillTreeTabScene = preload("res://scenes/ui/tabs/skill_tree_tab.tscn")
 const QuestsTabScene = preload("res://scenes/ui/tabs/quests_tab.tscn")
 const QuestTrackerHUDScript = preload("res://scripts/ui/quest_tracker_hud.gd")
+const DungeonMinimapScript = preload("res://scripts/ui/dungeon_minimap.gd")
+const ZoneSelectUIScript = preload("res://scripts/ui/zone_select_ui.gd")
 
 @onready var zone_container: Node2D = $CurrentZone
 @onready var player: PlayerScript = $Player
@@ -32,6 +34,8 @@ const QuestTrackerHUDScript = preload("res://scripts/ui/quest_tracker_hud.gd")
 @onready var skills_button: Button = $UI/SkillsButton
 @onready var quests_button: Button = get_node_or_null("UI/QuestsButton") as Button
 @onready var quest_tracker_hud: QuestTrackerHUDScript = get_node_or_null("UI/QuestTrackerHUD") as QuestTrackerHUDScript
+@onready var dungeon_minimap: DungeonMinimapScript = get_node_or_null("UI/DungeonMinimap") as DungeonMinimapScript
+@onready var zone_select_ui: ZoneSelectUIScript = get_node_or_null("UI/ZoneSelectUI") as ZoneSelectUIScript
 @onready var skill_hotbar: SkillHotbarScript = $UI/SkillHotbar
 @onready var player_menu: PlayerMenuUIScript = $UI/PlayerMenuUI
 @onready var dialogue_ui: DialogueUIScript = get_node_or_null("UI/DialogueUI") as DialogueUIScript
@@ -96,6 +100,8 @@ func _ready() -> void:
 			npc_intro_overlay.bind_player(player)
 		if is_instance_valid(shrine_cinematic_overlay):
 			shrine_cinematic_overlay.bind_player(player)
+		if is_instance_valid(zone_select_ui):
+			zone_select_ui.bind_player(player)
 		if is_instance_valid(player.status_effects):
 			player.status_effects.status_applied.connect(_on_player_status_changed)
 			player.status_effects.status_removed.connect(_on_player_status_removed)
@@ -123,6 +129,8 @@ func _is_menu_shortcut_blocked() -> bool:
 	if is_instance_valid(npc_intro_overlay) and npc_intro_overlay.is_open():
 		return true
 	if is_instance_valid(shrine_cinematic_overlay) and shrine_cinematic_overlay.is_open():
+		return true
+	if is_instance_valid(zone_select_ui) and zone_select_ui.is_open():
 		return true
 	return false
 
@@ -210,6 +218,8 @@ func _on_transition_finished() -> void:
 
 
 func _get_zone_loading_label(zone_path: String) -> String:
+	if zone_path.contains("procedural_dungeon") and DungeonManager.active_zone != null:
+		return "Entering %s..." % DungeonManager.active_zone.display_name
 	if zone_path.contains("dungeon"):
 		return "Entering Dungeon..."
 	if zone_path.contains("village"):
@@ -218,6 +228,8 @@ func _get_zone_loading_label(zone_path: String) -> String:
 
 
 func _get_zone_title(zone_path: String) -> String:
+	if zone_path.contains("procedural_dungeon"):
+		return DungeonManager.get_hud_title()
 	if zone_path.contains("dungeon"):
 		return "Dungeon — Entry Hall"
 	if zone_path.contains("village"):
@@ -458,11 +470,15 @@ func _on_dialogue_started(_dialogue: Resource) -> void:
 		skill_hotbar.visible = false
 	if is_instance_valid(quest_tracker_hud):
 		quest_tracker_hud.set_dialogue_hidden(true)
+	if is_instance_valid(dungeon_minimap):
+		dungeon_minimap.set_dialogue_hidden(true)
 
 
 func _on_dialogue_finished(_dialogue: Resource) -> void:
 	if is_instance_valid(quest_tracker_hud):
 		quest_tracker_hud.set_dialogue_hidden(false)
+	if is_instance_valid(dungeon_minimap):
+		dungeon_minimap.set_dialogue_hidden(false)
 	if is_instance_valid(skill_hotbar):
 		skill_hotbar.modulate.a = 0.0
 		skill_hotbar.visible = true

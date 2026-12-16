@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ZoneBiomeData" format=3]
+
+[ext_resource type="Script" path="res://resources/dungeon/zone_biome_data.gd" id="1_zone"]
+[ext_resource type="Resource" path="res://data/encounters/tier1_cave_swarm.tres" id="2_enc1"]
+[ext_resource type="Resource" path="res://data/enemies/variants/frost_variant.tres" id="3_frost"]
+[ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://scenes/orc.tscn" id="4_orc"]
+[ext_resource type="Resource" path="res://data/zones/zone_2_venom_thicket.tres" id="5_next"]
+
+[resource]
+script = ExtResource("1_zone")
+zone_id = &"cavern"
+display_name = "Cavern"
+zone_order = 1
+biome_tags = Array[StringName]([&"cavern", &"crypt"])
+min_subzones = 2
+max_subzones = 4
+next_zone = ExtResource("5_next")
+ambient_modulate = Color(0.84, 0.9, 1, 1)
+encounter_groups = Array[Resource]([ExtResource("2_enc1")])
+primary_variants = Array[Resource]([ExtResource("3_frost")])
+allow_mixed_elements = false
+variant_apply_chance = 0.15
+enlarged_elite_chance = 0.0
+miniboss_spawn_chance = 0.0
+boss_scene = ExtResource("4_orc")

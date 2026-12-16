@@ -51,6 +51,54 @@ static func roll_and_apply(enemy: Node, floor_depth: int = 1, forced_tier: int =
 	if base_var == null:
 		return
 
+	apply_tier_and_variant(enemy, base_var, tier)
+
+
+static func roll_tier_for_zone(zone_data: Resource, rng: RandomNumberGenerator = null) -> EnemyVariantData.Tier:
+	if zone_data == null:
+		return EnemyVariantData.Tier.NORMAL
+	var roll: float = rng.randf() if rng != null else randf()
+	var mb_chance: float = float(zone_data.get("miniboss_spawn_chance"))
+	var elite_chance: float = float(zone_data.get("enlarged_elite_chance"))
+	var var_chance: float = float(zone_data.get("variant_apply_chance"))
+
+	if roll < mb_chance:
+		return EnemyVariantData.Tier.MINI_BOSS
+	if roll < mb_chance + elite_chance:
+		return EnemyVariantData.Tier.ELITE
+	if roll < mb_chance + elite_chance + var_chance:
+		return EnemyVariantData.Tier.ELEMENTAL_VARIANT
+	return EnemyVariantData.Tier.NORMAL
+
+
+static func pick_variant_for_zone(zone_data: Resource, rng: RandomNumberGenerator = null) -> EnemyVariantData:
+	var pool: Array[EnemyVariantData] = []
+	if zone_data != null:
+		var primary: Variant = zone_data.get("primary_variants")
+		if primary is Array:
+			for v in primary:
+				if v is EnemyVariantData:
+					pool.append(v as EnemyVariantData)
+		var allow_mixed: bool = bool(zone_data.get("allow_mixed_elements"))
+		if allow_mixed:
+			var mixed: Variant = zone_data.get("mixed_variants")
+			if mixed is Array:
+				for v in mixed:
+					if v is EnemyVariantData and not (v in pool):
+						pool.append(v as EnemyVariantData)
+	if not pool.is_empty():
+		var idx: int = rng.randi_range(0, pool.size() - 1) if rng != null else (randi() % pool.size())
+		return pool[idx]
+	var fallback_path: String = INFUSION_PATHS[rng.randi_range(0, INFUSION_PATHS.size() - 1) if rng != null else (randi() % INFUSION_PATHS.size())]
+	return load(fallback_path) as EnemyVariantData
+
+
+static func apply_tier_and_variant(enemy: Node, base_var: EnemyVariantData, tier: EnemyVariantData.Tier) -> void:
+	if not is_instance_valid(enemy) or tier == EnemyVariantData.Tier.NORMAL:
+		return
+	if base_var == null:
+		return
+
 	var runtime_var := base_var.duplicate() as EnemyVariantData
 	runtime_var.tier = tier
 	if tier == EnemyVariantData.Tier.ELITE:

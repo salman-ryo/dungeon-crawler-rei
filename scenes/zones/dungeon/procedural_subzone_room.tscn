@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/arena/procedural_subzone_room.gd" id="1_room"]
+
+[node name="ProceduralSubzoneRoom" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_room")
+
+[node name="AmbientModulate" type="CanvasModulate" parent="."]
+
+[node name="FloorLayer" type="TileMapLayer" parent="."]
+z_index = -10
+
+[node name="WallLayer" type="TileMapLayer" parent="."]
+
+[node name="FloorDecorNI" type="TileMapLayer" parent="."]
+z_index = -5
+
+[node name="Props" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="DoorBarriers" type="Node2D" parent="."]
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="Entities" type="Node2D" parent="."]
+y_sort_enabled = true

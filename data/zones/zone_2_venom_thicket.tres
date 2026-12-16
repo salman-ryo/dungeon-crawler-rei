@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ZoneBiomeData" format=3]
+
+[ext_resource type="Script" path="res://resources/dungeon/zone_biome_data.gd" id="1_zone"]
+[ext_resource type="Resource" path="res://data/encounters/tier2_venom_thicket.tres" id="2_enc2"]
+[ext_resource type="Resource" path="res://data/enemies/variants/venom_variant.tres" id="3_venom"]
+[ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://scenes/orc.tscn" id="4_orc"]
+[ext_resource type="Resource" path="res://data/zones/zone_3_hell.tres" id="5_next"]
+
+[resource]
+script = ExtResource("1_zone")
+zone_id = &"venom_thicket"
+display_name = "Venom Thicket"
+zone_order = 2
+biome_tags = Array[StringName]([&"forest_ruin"])
+min_subzones = 2
+max_subzones = 5
+next_zone = ExtResource("5_next")
+ambient_modulate = Color(0.82, 0.98, 0.84, 1)
+encounter_groups = Array[Resource]([ExtResource("2_enc2")])
+primary_variants = Array[Resource]([ExtResource("3_venom")])
+allow_mixed_elements = false
+variant_apply_chance = 0.25
+enlarged_elite_chance = 0.12
+miniboss_spawn_chance = 0.05
+miniboss_scenes = Array[PackedScene]([ExtResource("4_orc")])
+boss_scene = ExtResource("4_orc")

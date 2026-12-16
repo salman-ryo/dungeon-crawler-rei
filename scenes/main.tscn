@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/npc_intro_overlay.tscn" id="9_npc_intro_overlay"]
 [ext_resource type="PackedScene" path="res://scenes/ui/shrine_cinematic_overlay.tscn" id="10_shrine_overlay"]
 [ext_resource type="PackedScene" path="res://scenes/ui/quest_tracker_hud.tscn" id="11_quest_tracker"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dungeon_minimap.tscn" id="12_dungeon_minimap"]
+[ext_resource type="PackedScene" path="res://scenes/ui/zone_select_ui.tscn" id="13_zone_select"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_hp_bg"]
 bg_color = Color(0.12, 0.1, 0.16, 0.9)
@@ -157,6 +159,8 @@ text = "[I] Bag"
 
 [node name="QuestTrackerHUD" parent="UI" instance=ExtResource("11_quest_tracker")]
 
+[node name="DungeonMinimap" parent="UI" instance=ExtResource("12_dungeon_minimap")]
+
 [node name="SkillHotbar" parent="UI" instance=ExtResource("6_skill_hotbar")]
 
 [node name="WinLabel" type="Label" parent="UI" unique_id=760667950]
@@ -188,6 +192,8 @@ text = "Retry"
 [node name="NPCIntroOverlay" parent="UI" instance=ExtResource("9_npc_intro_overlay")]
 
 [node name="ShrineCinematicOverlay" parent="UI" instance=ExtResource("10_shrine_overlay")]
+
+[node name="ZoneSelectUI" parent="UI" instance=ExtResource("13_zone_select")]
 
 [node name="IrisReveal" type="ColorRect" parent="UI" unique_id=2200000001]
 anchors_preset = 15

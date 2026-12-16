@@ -16,6 +16,9 @@
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_repeat.tres" id="52_kidnot_repeat"]
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_cinematic_intro.tres" id="53_kidnot_cinematic"]
 [ext_resource type="Script" path="res://scripts/arena/cat_god_shrine.gd" id="54_cat_god_shrine"]
+[ext_resource type="Resource" path="res://data/zones/zone_1_cavern.tres" id="55_zone1"]
+[ext_resource type="Resource" path="res://data/zones/zone_2_venom_thicket.tres" id="56_zone2"]
+[ext_resource type="Resource" path="res://data/zones/zone_3_hell.tres" id="57_zone3"]
 [ext_resource type="Texture2D" uid="uid://cvp7tcolqfipr" path="res://assets/sprites/village/buildings/spr_old_building_5.png" id="20_bldg_0"]
 [ext_resource type="Texture2D" uid="uid://dnsu8v3eqwkyf" path="res://assets/sprites/village/buildings/spr_old_building_4.png" id="20_bldg_1"]
 [ext_resource type="Texture2D" uid="uid://cs6x1bcu2gy77" path="res://assets/sprites/village/buildings/housefix1-export.png" id="20_bldg_2"]
@@ -246,6 +249,8 @@ collision_mask = 2
 script = ExtResource("3_portal")
 target_zone_path = "res://scenes/zones/dungeon/dungeon.tscn"
 required_flag = &"received_starter_gear"
+use_procedural_dungeon = true
+procedural_zones = Array[Resource]([ExtResource("55_zone1"), ExtResource("56_zone2"), ExtResource("57_zone3")])
 
 [node name="Glow" type="Sprite2D" parent="Portals/DungeonPortal" unique_id=1256997021]
 modulate = Color(1, 1, 1, 0.85)

@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/arena/procedural_dungeon.gd" id="1_proc_dungeon"]
+
+[node name="ProceduralDungeon" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_proc_dungeon")
+
+[node name="CurrentRoom" type="Node2D" parent="."]
+y_sort_enabled = true
