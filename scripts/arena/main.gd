@@ -7,6 +7,7 @@ const SkillHotbarScript = preload("res://scripts/ui/skill_hotbar.gd")
 const TransitionOverlayScript = preload("res://scripts/ui/transition_overlay.gd")
 const DialogueUIScript = preload("res://scripts/ui/dialogue_ui.gd")
 const NPCIntroOverlayScript = preload("res://scripts/ui/npc_intro_overlay.gd")
+const ShrineCinematicOverlayScript = preload("res://scripts/ui/shrine_cinematic_overlay.gd")
 const ElementType = preload("res://scripts/combat/element_type.gd")
 const StatusProcData = preload("res://scripts/combat/status_proc_data.gd")
 const InventoryTabScene = preload("res://scenes/ui/tabs/inventory_tab.tscn")
@@ -31,6 +32,7 @@ const SkillTreeTabScene = preload("res://scenes/ui/tabs/skill_tree_tab.tscn")
 @onready var player_menu: PlayerMenuUIScript = $UI/PlayerMenuUI
 @onready var dialogue_ui: DialogueUIScript = get_node_or_null("UI/DialogueUI") as DialogueUIScript
 @onready var npc_intro_overlay: NPCIntroOverlayScript = get_node_or_null("UI/NPCIntroOverlay") as NPCIntroOverlayScript
+@onready var shrine_cinematic_overlay: ShrineCinematicOverlayScript = get_node_or_null("UI/ShrineCinematicOverlay") as ShrineCinematicOverlayScript
 @onready var iris_reveal: ColorRect = get_node_or_null("UI/IrisReveal") as ColorRect
 @onready var transition_overlay: TransitionOverlayScript = get_node_or_null("TransitionOverlay") as TransitionOverlayScript
 
@@ -83,6 +85,8 @@ func _ready() -> void:
 			dialogue_ui.bind_player(player)
 		if is_instance_valid(npc_intro_overlay):
 			npc_intro_overlay.bind_player(player)
+		if is_instance_valid(shrine_cinematic_overlay):
+			shrine_cinematic_overlay.bind_player(player)
 		if is_instance_valid(player.status_effects):
 			player.status_effects.status_applied.connect(_on_player_status_changed)
 			player.status_effects.status_removed.connect(_on_player_status_removed)
@@ -108,6 +112,8 @@ func _is_menu_shortcut_blocked() -> bool:
 	if is_instance_valid(dialogue_ui) and dialogue_ui.is_open():
 		return true
 	if is_instance_valid(npc_intro_overlay) and npc_intro_overlay.is_open():
+		return true
+	if is_instance_valid(shrine_cinematic_overlay) and shrine_cinematic_overlay.is_open():
 		return true
 	return false
 

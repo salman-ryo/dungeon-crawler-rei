@@ -11,6 +11,7 @@ const ItemDataScript = preload("res://scripts/items/item_data.gd")
 
 signal dialogue_started(dialogue: DialogueDataScript)
 signal dialogue_finished(dialogue: DialogueDataScript)
+signal choice_selected(action_id: StringName)
 
 @export var chars_per_second: float = 42.0
 @export var talk_sfx_interval: float = 0.068
@@ -264,7 +265,7 @@ func _populate_choices(choices: Array[DialogueChoiceScript]) -> void:
 		btn.text = "> " + choice.label
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.add_theme_font_size_override("font_size", 9)
-		btn.pressed.connect(_on_choice_pressed.bind(choice.next_node_id))
+		btn.pressed.connect(_on_choice_pressed.bind(choice.next_node_id, choice.action_id))
 		choices_box.add_child(btn)
 		_choice_buttons.append(btn)
 
@@ -292,9 +293,11 @@ func _move_choice_focus(step: int) -> void:
 	_choice_buttons[next_idx].grab_focus()
 
 
-func _on_choice_pressed(next_node_id: StringName) -> void:
+func _on_choice_pressed(next_node_id: StringName, action_id: StringName = &"") -> void:
 	if not _is_open or _active_dialogue == null:
 		return
+	if action_id != &"":
+		choice_selected.emit(action_id)
 	if next_node_id == &"":
 		_close_dialogue()
 		return
@@ -348,7 +351,9 @@ func _close_dialogue() -> void:
 			AudioManager.stop_music()
 	_overrode_music = false
 
-	if is_instance_valid(_player) and _player.has_method("set_input_enabled"):
+	var shrine_overlay: Node = get_tree().get_first_node_in_group(&"shrine_cinematic_overlay") if get_tree() != null else null
+	var shrine_open: bool = is_instance_valid(shrine_overlay) and shrine_overlay.has_method("is_open") and bool(shrine_overlay.is_open())
+	if not shrine_open and is_instance_valid(_player) and _player.has_method("set_input_enabled"):
 		_player.set_input_enabled(true)
 
 	dialogue_finished.emit(finished_dialogue)

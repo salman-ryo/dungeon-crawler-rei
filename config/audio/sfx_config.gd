@@ -46,6 +46,12 @@ const ENTRIES: Dictionary = {
 		"path": "res://assets/audio/sfx/npcs/female_voice.wav",
 		"category": AudioDefaults.SfxCategory.NPC_VOICE,
 	},
+	&"cat_god_meow": {
+		"path": "res://assets/audio/sfx/npcs/cat_god/mystic_meow.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"pitch_min": 0.98,
+		"pitch_max": 1.02,
+	},
 }
 
 

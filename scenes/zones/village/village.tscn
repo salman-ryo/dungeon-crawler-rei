@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_intro.tres" id="51_kidnot_intro"]
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_repeat.tres" id="52_kidnot_repeat"]
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_cinematic_intro.tres" id="53_kidnot_cinematic"]
+[ext_resource type="Script" path="res://scripts/arena/cat_god_shrine.gd" id="54_cat_god_shrine"]
 [ext_resource type="Texture2D" uid="uid://cvp7tcolqfipr" path="res://assets/sprites/village/buildings/spr_old_building_5.png" id="20_bldg_0"]
 [ext_resource type="Texture2D" uid="uid://dnsu8v3eqwkyf" path="res://assets/sprites/village/buildings/spr_old_building_4.png" id="20_bldg_1"]
 [ext_resource type="Texture2D" uid="uid://cs6x1bcu2gy77" path="res://assets/sprites/village/buildings/housefix1-export.png" id="20_bldg_2"]
@@ -108,6 +109,25 @@ size = Vector2(18, 10)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tree"]
 size = Vector2(14, 10)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_cat_god_interact"]
+radius = 44.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_shrine_prompt"]
+bg_color = Color(0.0627451, 0.0784314, 0.141176, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.839216, 0.713726, 0.419608, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 2.0
 
 [node name="Village" type="Node2D" unique_id=319124745]
 y_sort_enabled = true
@@ -429,6 +449,8 @@ shape = SubResource("RectangleShape2D_bldg_84x32")
 
 [node name="CatGodStatue" type="StaticBody2D" parent="Buildings" unique_id=848852102]
 position = Vector2(1061, 620)
+script = ExtResource("54_cat_god_shrine")
+statue_texture = ExtResource("20_bldg_8")
 
 [node name="SpriteShadow" type="Sprite2D" parent="Buildings/CatGodStatue" unique_id=1509433063]
 modulate = Color(0, 0, 0, 0.41960785)
@@ -446,6 +468,40 @@ texture = ExtResource("20_bldg_8")
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Buildings/CatGodStatue" unique_id=2017119682]
 polygon = PackedVector2Array(0, -11, 16, -7, 28, 0, 16, 8, 4, 14, -4, 14, -16, 8, -28, 0, -16, -7)
+
+[node name="InteractionArea" type="Area2D" parent="Buildings/CatGodStatue" unique_id=2017119683]
+collision_layer = 0
+collision_mask = 2
+
+[node name="InteractionShape" type="CollisionShape2D" parent="Buildings/CatGodStatue/InteractionArea" unique_id=2017119684]
+position = Vector2(0, -4)
+shape = SubResource("CircleShape2D_cat_god_interact")
+
+[node name="PromptPivot" type="Node2D" parent="Buildings/CatGodStatue" unique_id=2017119685]
+z_index = 10
+position = Vector2(0, -64)
+
+[node name="PromptPanel" type="PanelContainer" parent="Buildings/CatGodStatue/PromptPivot" unique_id=2017119686]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -38.0
+offset_top = -9.0
+offset_right = 38.0
+offset_bottom = 9.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_shrine_prompt")
+
+[node name="PromptLabel" type="Label" parent="Buildings/CatGodStatue/PromptPivot/PromptPanel" unique_id=2017119687]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.960784, 0.827451, 0.470588, 1)
+theme_override_font_sizes/font_size = 7
+text = "[G / Space] Pray"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Props" type="Node2D" parent="." unique_id=1123649099]
 y_sort_enabled = true

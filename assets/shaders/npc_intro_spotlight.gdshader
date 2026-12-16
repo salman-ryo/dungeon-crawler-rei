@@ -8,6 +8,7 @@ uniform float spotlight_softness : hint_range(0.01, 0.5) = 0.16;
 uniform float spotlight_intensity : hint_range(0.0, 1.5) = 0.85;
 uniform float cone_spread : hint_range(0.05, 0.8) = 0.22;
 uniform float aspect_ratio = 2.366;
+uniform float min_spotlight_alpha : hint_range(0.0, 1.0) = 0.38;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -34,6 +35,6 @@ void fragment() {
 
 	float light = clamp(max(pool * 0.95, cone * 0.55) * shimmer + mote * cone, 0.0, 1.0) * spotlight_intensity;
 	vec3 rgb = mix(backdrop_color.rgb, spotlight_color.rgb * 0.42, light);
-	float alpha = mix(backdrop_color.a, backdrop_color.a * 0.38, light);
+	float alpha = mix(backdrop_color.a, backdrop_color.a * min_spotlight_alpha, light);
 	COLOR = vec4(rgb, alpha);
 }
