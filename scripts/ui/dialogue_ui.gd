@@ -1,7 +1,8 @@
 extends Control
 class_name DialogueUI
-## Final Fantasy-style bottom dialogue panel with portrait, typewriter text,
-## talking blip SFX (stopped on skip), branching choices, item gifts, and optional NPC BGM.
+## Final Fantasy-style bottom dialogue panel with floating nameplate, royal-blue
+## gradient window, portrait frame, typewriter text, talking blip SFX (stopped on skip),
+## floating choice window with FF cursor, Esc/Cancel support, item gifts, and optional NPC BGM.
 
 const DialogueDataScript = preload("res://scripts/dialogue/dialogue_data.gd")
 const DialogueNodeScript = preload("res://scripts/dialogue/dialogue_node.gd")
@@ -19,11 +20,16 @@ signal choice_selected(action_id: StringName)
 @onready var box_panel: PanelContainer = $DialogueBox
 @onready var portrait_rect: TextureRect = $DialogueBox/Margin/Row/PortraitFrame/PortraitRect
 @onready var portrait_fallback: Label = $DialogueBox/Margin/Row/PortraitFrame/PortraitFallback
-@onready var speaker_label: Label = $DialogueBox/Margin/Row/Content/Header/SpeakerLabel
-@onready var gift_toast_label: Label = $DialogueBox/Margin/Row/Content/Header/GiftToastLabel
+@onready var speaker_badge: PanelContainer = $SpeakerBadge
+@onready var speaker_label: Label = $SpeakerBadge/Margin/SpeakerLabel
+@onready var gift_toast_badge: PanelContainer = $GiftToastBadge
+@onready var gift_toast_label: Label = $GiftToastBadge/Margin/GiftToastLabel
 @onready var body_text: RichTextLabel = $DialogueBox/Margin/Row/Content/BodyText
-@onready var choices_box: VBoxContainer = $DialogueBox/Margin/Row/Content/ChoicesBox
-@onready var continue_hint: Label = $DialogueBox/Margin/Row/Content/ContinueHint
+@onready var cancel_button: Button = $DialogueBox/Margin/Row/Content/FooterRow/CancelButton
+@onready var continue_hint: Label = $DialogueBox/Margin/Row/Content/FooterRow/ContinueHint
+@onready var choices_panel: PanelContainer = $ChoicesPanel
+@onready var choices_scroll: ScrollContainer = $ChoicesPanel/Margin/ChoicesScroll
+@onready var choices_box: VBoxContainer = $ChoicesPanel/Margin/ChoicesScroll/ChoicesBox
 
 var _player: Node = null
 var _active_dialogue: DialogueDataScript = null
@@ -37,21 +43,52 @@ var _sfx_cooldown: float = 0.0
 var _previous_music_id: StringName = &""
 var _overrode_music: bool = false
 var _choice_buttons: Array[Button] = []
+var _choice_labels: Array[String] = []
 var _hint_pulse_time: float = 0.0
 var _just_opened_frame: bool = false
 var _talk_sfx_override: StringName = &""
+
+var _choice_style_normal: StyleBoxFlat
+var _choice_style_focus: StyleBoxFlat
 
 
 func _ready() -> void:
 	add_to_group(&"dialogue_ui")
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_init_choice_styles()
+	if is_instance_valid(cancel_button):
+		cancel_button.pressed.connect(_close_dialogue)
 	if is_instance_valid(gift_toast_label):
 		gift_toast_label.text = ""
-	if is_instance_valid(choices_box):
-		choices_box.visible = false
+	if is_instance_valid(gift_toast_badge):
+		gift_toast_badge.visible = false
+	if is_instance_valid(choices_panel):
+		choices_panel.visible = false
 	if is_instance_valid(continue_hint):
 		continue_hint.visible = false
+
+
+func _init_choice_styles() -> void:
+	_choice_style_normal = StyleBoxFlat.new()
+	_choice_style_normal.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	_choice_style_normal.content_margin_left = 4.0
+	_choice_style_normal.content_margin_right = 6.0
+	_choice_style_normal.content_margin_top = 2.0
+	_choice_style_normal.content_margin_bottom = 2.0
+
+	_choice_style_focus = StyleBoxFlat.new()
+	_choice_style_focus.bg_color = Color(0.22, 0.36, 0.72, 0.58)
+	_choice_style_focus.border_width_left = 2
+	_choice_style_focus.border_color = Color(0.98, 0.85, 0.45, 1.0)
+	_choice_style_focus.corner_radius_top_left = 2
+	_choice_style_focus.corner_radius_top_right = 2
+	_choice_style_focus.corner_radius_bottom_right = 2
+	_choice_style_focus.corner_radius_bottom_left = 2
+	_choice_style_focus.content_margin_left = 4.0
+	_choice_style_focus.content_margin_right = 6.0
+	_choice_style_focus.content_margin_top = 2.0
+	_choice_style_focus.content_margin_bottom = 2.0
 
 
 func bind_player(player: Node) -> void:
@@ -141,6 +178,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _is_open or _just_opened_frame:
 		return
 
+	if event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close_dialogue()
+		return
+
 	if event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept"):
 		get_viewport().set_input_as_handled()
 		_handle_advance_or_select()
@@ -174,7 +216,10 @@ func _handle_advance_or_select() -> void:
 		if focused is Button and _choice_buttons.has(focused):
 			(focused as Button).pressed.emit()
 		else:
-			_choice_buttons[0].pressed.emit()
+			for btn in _choice_buttons:
+				if is_instance_valid(btn) and not btn.disabled:
+					btn.pressed.emit()
+					return
 		return
 
 	if _current_node != null and _current_node.next_node_id != &"":
@@ -190,9 +235,11 @@ func _enter_node(node: DialogueNodeScript) -> void:
 	_current_node = node
 	_clear_choices()
 	gift_toast_label.text = ""
+	gift_toast_badge.visible = false
 
 	var speaker: String = node.speaker_override if not node.speaker_override.is_empty() else _active_dialogue.speaker_name
 	speaker_label.text = speaker
+	speaker_badge.visible = not speaker.is_empty()
 
 	var portrait_tex: Texture2D = node.portrait_override if node.portrait_override != null else _active_dialogue.portrait
 	if portrait_tex != null:
@@ -256,29 +303,70 @@ func _maybe_play_talk_sfx() -> void:
 
 
 func _populate_choices(choices: Array[DialogueChoiceScript]) -> void:
-	choices_box.visible = true
+	choices_panel.visible = true
+	choices_scroll.scroll_vertical = 0
 	var first_enabled: Button = null
+	var valid_count: int = 0
+
 	for i in choices.size():
 		var choice: DialogueChoiceScript = choices[i]
 		if choice == null:
 			continue
 		var btn := Button.new()
-		btn.text = "> " + choice.label
+		var idx: int = _choice_buttons.size()
+		btn.text = "   " + choice.label
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.custom_minimum_size = Vector2(0, 18)
 		btn.add_theme_font_size_override("font_size", 9)
+		btn.add_theme_color_override("font_shadow_color", Color(0.015, 0.025, 0.09, 0.95))
+		btn.add_theme_constant_override("shadow_offset_x", 1)
+		btn.add_theme_constant_override("shadow_offset_y", 1)
+		btn.add_theme_stylebox_override("normal", _choice_style_normal)
+		btn.add_theme_stylebox_override("hover", _choice_style_focus)
+		btn.add_theme_stylebox_override("pressed", _choice_style_focus)
+		btn.add_theme_stylebox_override("focus", _choice_style_focus)
+		btn.add_theme_stylebox_override("disabled", _choice_style_normal)
 		btn.disabled = choice.disabled
 		if choice.disabled:
 			btn.focus_mode = Control.FOCUS_NONE
-			btn.modulate = Color(0.6, 0.6, 0.65, 0.72)
+			btn.add_theme_color_override("font_disabled_color", Color(0.55, 0.58, 0.68, 0.65))
 		else:
+			btn.add_theme_color_override("font_color", Color(0.88, 0.91, 0.98, 1.0))
+			btn.add_theme_color_override("font_hover_color", Color(1.0, 0.92, 0.58, 1.0))
+			btn.add_theme_color_override("font_focus_color", Color(1.0, 0.92, 0.58, 1.0))
 			if first_enabled == null:
 				first_enabled = btn
+			btn.focus_entered.connect(_on_choice_focus_changed.bind(idx, true))
+			btn.focus_exited.connect(_on_choice_focus_changed.bind(idx, false))
+			btn.mouse_entered.connect(_on_choice_mouse_entered.bind(idx))
 			btn.pressed.connect(_on_choice_pressed.bind(choice.next_node_id, choice.action_id))
 		choices_box.add_child(btn)
 		_choice_buttons.append(btn)
+		_choice_labels.append(choice.label)
+		valid_count += 1
+
+	var needed_h: float = float(valid_count) * 18.0 + float(maxi(0, valid_count - 1)) * 2.0
+	choices_scroll.custom_minimum_size = Vector2(150.0, minf(needed_h, 114.0))
 
 	if first_enabled != null:
 		first_enabled.grab_focus()
+
+
+func _on_choice_focus_changed(idx: int, is_focused: bool) -> void:
+	if idx < 0 or idx >= _choice_buttons.size() or idx >= _choice_labels.size():
+		return
+	var btn: Button = _choice_buttons[idx]
+	if not is_instance_valid(btn):
+		return
+	btn.text = ("▶ " if is_focused else "   ") + _choice_labels[idx]
+
+
+func _on_choice_mouse_entered(idx: int) -> void:
+	if idx < 0 or idx >= _choice_buttons.size():
+		return
+	var btn: Button = _choice_buttons[idx]
+	if is_instance_valid(btn) and not btn.disabled:
+		btn.grab_focus()
 
 
 func _clear_choices() -> void:
@@ -286,7 +374,8 @@ func _clear_choices() -> void:
 		if is_instance_valid(btn):
 			btn.queue_free()
 	_choice_buttons.clear()
-	choices_box.visible = false
+	_choice_labels.clear()
+	choices_panel.visible = false
 
 
 func _move_choice_focus(step: int) -> void:
@@ -348,10 +437,13 @@ func _grant_gifts(gifts: Array[DialogueGiftScript]) -> void:
 		granted_names.append(label_text)
 
 	if not granted_names.is_empty():
-		gift_toast_label.text = "Received: " + ", ".join(granted_names)
+		gift_toast_label.text = "★ Received: " + ", ".join(granted_names)
+		gift_toast_badge.visible = true
 
 
 func _close_dialogue() -> void:
+	if not _is_open:
+		return
 	var finished_dialogue: DialogueDataScript = _active_dialogue
 	_clear_choices()
 	_active_dialogue = null

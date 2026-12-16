@@ -1,26 +1,104 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/dialogue_ui.gd" id="1_dialogue_ui"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.0627451, 0.0784314, 0.141176, 0.94)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ff_outer"]
+bg_color = Color(0.027451, 0.0470588, 0.141176, 0.98)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.839216, 0.713726, 0.419608, 1)
+border_color = Color(0.901961, 0.831373, 0.603922, 1)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
+[sub_resource type="Gradient" id="Gradient_ff_bg"]
+colors = PackedColorArray(0.0941176, 0.172549, 0.415686, 0.96, 0.0235294, 0.0470588, 0.14902, 0.98)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_ff_bg"]
+gradient = SubResource("Gradient_ff_bg")
+width = 1
+height = 64
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inner_rim"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.0313726, 0.0509804, 0.141176, 0.9)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait"]
-bg_color = Color(0.101961, 0.12549, 0.219608, 1)
+bg_color = Color(0.0392157, 0.0627451, 0.168627, 1)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.560784, 0.635294, 0.788235, 1)
+border_color = Color(0.752941, 0.690196, 0.494118, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cancel_normal"]
+bg_color = Color(0.0666667, 0.109804, 0.258824, 0.65)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45098, 0.513726, 0.698039, 0.7)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+content_margin_left = 5.0
+content_margin_top = 1.0
+content_margin_right = 5.0
+content_margin_bottom = 1.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cancel_hover"]
+bg_color = Color(0.14902, 0.231373, 0.486275, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.901961, 0.831373, 0.603922, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+content_margin_left = 5.0
+content_margin_top = 1.0
+content_margin_right = 5.0
+content_margin_bottom = 1.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge"]
+bg_color = Color(0.0509804, 0.0941176, 0.247059, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.901961, 0.831373, 0.603922, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gift_badge"]
+bg_color = Color(0.054902, 0.14902, 0.164706, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.494118, 0.909804, 0.658824, 1)
 corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
@@ -36,46 +114,103 @@ grow_vertical = 2
 mouse_filter = 0
 script = ExtResource("1_dialogue_ui")
 
+[node name="ChoicesPanel" type="PanelContainer" parent="."]
+visible = false
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -210.0
+offset_top = -144.0
+offset_right = -36.0
+offset_bottom = -96.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_ff_outer")
+
+[node name="BgGradient" type="TextureRect" parent="ChoicesPanel"]
+layout_mode = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_ff_bg")
+expand_mode = 1
+
+[node name="InnerRim" type="Panel" parent="ChoicesPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_inner_rim")
+
+[node name="Margin" type="MarginContainer" parent="ChoicesPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 5
+
+[node name="ChoicesScroll" type="ScrollContainer" parent="ChoicesPanel/Margin"]
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="ChoicesBox" type="VBoxContainer" parent="ChoicesPanel/Margin/ChoicesScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
 [node name="DialogueBox" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(0, 86)
+custom_minimum_size = Vector2(0, 82)
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 18.0
-offset_top = -94.0
-offset_right = -18.0
+offset_left = 36.0
+offset_top = -90.0
+offset_right = -36.0
 offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+theme_override_styles/panel = SubResource("StyleBoxFlat_ff_outer")
+
+[node name="BgGradient" type="TextureRect" parent="DialogueBox"]
+layout_mode = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_ff_bg")
+expand_mode = 1
+
+[node name="InnerRim" type="Panel" parent="DialogueBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_inner_rim")
 
 [node name="Margin" type="MarginContainer" parent="DialogueBox"]
 layout_mode = 2
-theme_override_constants/margin_left = 6
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 6
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
 theme_override_constants/margin_bottom = 5
 
 [node name="Row" type="HBoxContainer" parent="DialogueBox/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
 [node name="PortraitFrame" type="PanelContainer" parent="DialogueBox/Margin/Row"]
-custom_minimum_size = Vector2(72, 72)
+custom_minimum_size = Vector2(68, 68)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBoxFlat_portrait")
 
 [node name="PortraitRect" type="TextureRect" parent="DialogueBox/Margin/Row/PortraitFrame"]
+texture_filter = 1
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
 [node name="PortraitFallback" type="Label" parent="DialogueBox/Margin/Row/PortraitFrame"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.839216, 0.713726, 0.419608, 1)
+theme_override_colors/font_color = Color(0.960784, 0.827451, 0.470588, 1)
 theme_override_font_sizes/font_size = 24
 text = "?"
 horizontal_alignment = 1
@@ -86,42 +221,101 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 3
 
-[node name="Header" type="HBoxContainer" parent="DialogueBox/Margin/Row/Content"]
-layout_mode = 2
-
-[node name="SpeakerLabel" type="Label" parent="DialogueBox/Margin/Row/Content/Header"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.960784, 0.827451, 0.470588, 1)
-theme_override_font_sizes/font_size = 11
-text = "Speaker"
-
-[node name="GiftToastLabel" type="Label" parent="DialogueBox/Margin/Row/Content/Header"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.494118, 0.909804, 0.658824, 1)
-theme_override_font_sizes/font_size = 9
-horizontal_alignment = 2
-
 [node name="BodyText" type="RichTextLabel" parent="DialogueBox/Margin/Row/Content"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_colors/default_color = Color(0.933333, 0.94902, 0.980392, 1)
+theme_override_colors/default_color = Color(0.952941, 0.964706, 0.996078, 1)
+theme_override_colors/font_shadow_color = Color(0.0156863, 0.027451, 0.0941176, 0.95)
+theme_override_constants/line_separation = 2
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/normal_font_size = 10
 theme_override_font_sizes/bold_font_size = 10
 theme_override_font_sizes/italics_font_size = 10
 bbcode_enabled = true
-fit_content = true
-scroll_active = false
+scroll_following = true
 
-[node name="ChoicesBox" type="VBoxContainer" parent="DialogueBox/Margin/Row/Content"]
-visible = false
+[node name="FooterRow" type="HBoxContainer" parent="DialogueBox/Margin/Row/Content"]
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 8
+alignment = 2
 
-[node name="ContinueHint" type="Label" parent="DialogueBox/Margin/Row/Content"]
-visible = false
+[node name="CancelButton" type="Button" parent="DialogueBox/Margin/Row/Content/FooterRow"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.839216, 0.713726, 0.419608, 1)
+focus_mode = 0
+theme_override_colors/font_color = Color(0.752941, 0.807843, 0.917647, 1)
+theme_override_colors/font_hover_color = Color(0.980392, 0.878431, 0.568627, 1)
 theme_override_font_sizes/font_size = 8
-text = "v [G / Space]"
+theme_override_styles/normal = SubResource("StyleBoxFlat_cancel_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cancel_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cancel_hover")
+text = "[Esc] Close"
+
+[node name="ContinueHint" type="Label" parent="DialogueBox/Margin/Row/Content/FooterRow"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.980392, 0.854902, 0.45098, 1)
+theme_override_colors/font_shadow_color = Color(0.0156863, 0.027451, 0.0941176, 0.95)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 8
+text = "▼ [G / Space]"
+horizontal_alignment = 2
+
+[node name="SpeakerBadge" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 48.0
+offset_top = -100.0
+offset_right = 128.0
+offset_bottom = -83.0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_badge")
+
+[node name="Margin" type="MarginContainer" parent="SpeakerBadge"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 1
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 1
+
+[node name="SpeakerLabel" type="Label" parent="SpeakerBadge/Margin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.894118, 0.517647, 1)
+theme_override_colors/font_shadow_color = Color(0.0156863, 0.027451, 0.0941176, 0.95)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 10
+text = "Speaker"
+
+[node name="GiftToastBadge" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -168.0
+offset_top = -99.0
+offset_right = -48.0
+offset_bottom = -84.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_gift_badge")
+
+[node name="Margin" type="MarginContainer" parent="GiftToastBadge"]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 1
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 1
+
+[node name="GiftToastLabel" type="Label" parent="GiftToastBadge/Margin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.494118, 0.909804, 0.658824, 1)
+theme_override_font_sizes/font_size = 8
 horizontal_alignment = 2

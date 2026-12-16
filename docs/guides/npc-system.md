@@ -10,8 +10,9 @@ This guide explains how the **NPC & Final Fantasy–style Dialogue System** work
    - `DialogueData` holds a conversation's `speaker_name`, `portrait`, optional `bgm_id`, `talk_sfx_id` (default `&"npc_talk"`), and an array of `DialogueNode`s.
    - Each `DialogueNode` has `node_id`, `text`, optional `choices` (`DialogueChoice` buttons), `next_node_id`, `gifts` (`DialogueGift` items with `auto_equip`), and `sets_flag`.
 3. **Final Fantasy–Style `DialogueUI` (`scenes/ui/dialogue_ui.tscn`):**
-   - Shows the NPC's portrait on the left, speaker name, typewriter text with `&"npc_talk"` speech blips, and branching choice buttons.
+   - Classic royal-blue gradient window with a double-beveled gold-ivory rim, floating `SpeakerBadge` nameplate on the top-left edge, `68x68` portrait frame, typewriter text with `&"npc_talk"` speech blips, and a separate floating `ChoicesPanel` above the right side of the dialogue box with a `▶` cursor indicator.
    - Pressing `G`, `Space`, or clicking while text is typing **skips to the full sentence** and stops the talking sound immediately; pressing again advances or selects the highlighted choice.
+   - Pressing `Esc` (`ui_cancel`) or clicking `[Esc] Close` closes the dialogue immediately (and `Esc` also closes `NPCIntroOverlay`, `ShrineCinematicOverlay`, and `PlayerMenuUI`).
    - If `DialogueData.bgm_id` is set (registered in `config/audio/music_config.gd`), it plays during the talk and restores the zone's BGM afterward.
 4. **Reusable `NPCBase` (`scenes/npc/npc_base.tscn`):**
    - Y-sorted `StaticBody2D` with a floating `[G / Space] Talk` prompt bubble when the player enters `InteractionArea`.

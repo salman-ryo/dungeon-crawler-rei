@@ -89,6 +89,13 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _is_open and not _just_opened_frame and not _is_closing and event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_intro_data = null
+		_on_complete = Callable()
+		_fade_out_and_close(true, true)
+		return
+
 	if not _handle_advance_input(event, monologue_text, continue_hint):
 		return
 
