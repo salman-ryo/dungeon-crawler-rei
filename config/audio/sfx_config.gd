@@ -52,6 +52,13 @@ const ENTRIES: Dictionary = {
 		"pitch_min": 0.98,
 		"pitch_max": 1.02,
 	},
+	&"gold_pickup": {
+		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -8.0,
+		"pitch_min": 1.35,
+		"pitch_max": 1.55,
+	},
 }
 
 

@@ -187,7 +187,7 @@ static func get_attribute_label(attr: Attribute) -> String:
 static func get_attribute_hint(attr: Attribute) -> String:
 	match attr:
 		Attribute.STR:
-			return "+2 ATK"
+			return "+2 ATK, +2 WT"
 		Attribute.AGI:
 			return "+3 SPD, +2% ASPD, +1% CRIT"
 		Attribute.VIT:
@@ -222,6 +222,7 @@ func _sync_stats() -> void:
 
 	if eff_str > 0:
 		mods.append(_make_mod(StatModifier.Stat.ATTACK_DAMAGE, StatModifier.Op.FLAT, float(eff_str) * 2.0))
+		mods.append(_make_mod(StatModifier.Stat.MAX_WEIGHT, StatModifier.Op.FLAT, float(eff_str) * 2.0))
 	if eff_agi > 0:
 		mods.append(_make_mod(StatModifier.Stat.MOVE_SPEED, StatModifier.Op.FLAT, float(eff_agi) * 3.0))
 		mods.append(_make_mod(StatModifier.Stat.ATTACK_SPEED, StatModifier.Op.PERCENT, float(eff_agi) * 0.02))

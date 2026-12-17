@@ -59,6 +59,8 @@ func bind_player(player: PlayerScript) -> void:
 			_progression.attribute_points_changed.connect(_on_points_changed)
 		if not _progression.skill_points_changed.is_connected(_on_points_changed):
 			_progression.skill_points_changed.connect(_on_points_changed)
+		if not _progression.gold_changed.is_connected(_on_points_changed):
+			_progression.gold_changed.connect(_on_points_changed)
 
 	for tab_id in _tab_order:
 		var control: Control = _tabs[tab_id].get("control") as Control
@@ -253,8 +255,9 @@ func _refresh_summary() -> void:
 	if not is_instance_valid(_progression):
 		summary_label.text = ""
 		return
-	summary_label.text = "LV %d  |  AP: %d  |  SP: %d" % [
+	summary_label.text = "LV %d  |  %d G  |  AP: %d  |  SP: %d" % [
 		_progression.level,
+		_progression.gold,
 		_progression.attribute_points,
 		_progression.skill_points,
 	]

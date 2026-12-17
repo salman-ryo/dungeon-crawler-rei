@@ -10,6 +10,8 @@ value = 3.0
 [resource]
 script = ExtResource("1_item")
 id = &"vitality_ring"
+weight = 0.5
+buy_price = 110
 display_name = "Vitality Ring"
 description = "Grants +3 Max HP while equipped."
 icon_path = "res://assets/sprites/items/vitality_ring.png"

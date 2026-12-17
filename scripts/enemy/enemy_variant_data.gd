@@ -22,6 +22,7 @@ enum Tier {
 @export var damage_multiplier: float = 1.0
 @export var speed_multiplier: float = 1.0
 @export var exp_multiplier: float = 1.0
+@export var gold_multiplier: float = 1.0
 @export var grant_super_armor: bool = false
 @export var elemental_profile: ElementalProfile = null
 @export var unlocked_extras: Array[StringName] = []

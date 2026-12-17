@@ -22,6 +22,7 @@ enum Stat {
 	POISON_RESIST,
 	ARCANE_RESIST,
 	ALL_RESIST,
+	MAX_WEIGHT,
 }
 
 enum Op {

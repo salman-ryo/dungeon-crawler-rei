@@ -4,21 +4,31 @@ class_name PlayerInventory
 
 const ItemData = preload("res://scripts/items/item_data.gd")
 const PlayerEquipment = preload("res://scripts/player/player_equipment.gd")
+const StatsComponent = preload("res://scripts/components/stats_component.gd")
 
 signal inventory_changed
+signal weight_changed(current_weight: float, max_weight: float)
 
 @export var max_slots: int = 16
 
 var _slots: Array[Dictionary] = []
 var _equipment: PlayerEquipment = null
+var _stats: StatsComponent = null
 
 
 func _ready() -> void:
 	_ensure_slot_capacity()
+	if not inventory_changed.is_connected(_emit_weight_changed):
+		inventory_changed.connect(_emit_weight_changed)
 
 
-func setup(equipment_node: PlayerEquipment) -> void:
+func setup(equipment_node: PlayerEquipment, stats_node: StatsComponent = null) -> void:
 	_equipment = equipment_node
+	_stats = stats_node
+	if is_instance_valid(_equipment) and not _equipment.equipment_changed.is_connected(_on_equipment_or_stats_changed):
+		_equipment.equipment_changed.connect(_on_equipment_or_stats_changed)
+	if is_instance_valid(_stats) and not _stats.stats_changed.is_connected(_emit_weight_changed):
+		_stats.stats_changed.connect(_emit_weight_changed)
 	_ensure_slot_capacity()
 	inventory_changed.emit()
 
@@ -214,3 +224,62 @@ func _notify_quest_item_collected(item: ItemData, count: int) -> void:
 	var qm := get_node_or_null("/root/QuestManager")
 	if is_instance_valid(qm) and qm.has_method("report_item_collected"):
 		qm.report_item_collected(item.id, count)
+
+
+func get_bag_weight() -> float:
+	_ensure_slot_capacity()
+	var total: float = 0.0
+	for slot_data in _slots:
+		var item: ItemData = slot_data.get("item", null) as ItemData
+		if item != null:
+			var qty: int = maxi(0, int(slot_data.get("quantity", 0)))
+			total += item.get_unit_weight() * float(qty)
+	return total
+
+
+func get_equipped_weight() -> float:
+	if not is_instance_valid(_equipment):
+		return 0.0
+	var total: float = 0.0
+	for slot in [ItemData.EquipSlot.WEAPON, ItemData.EquipSlot.ARMOR, ItemData.EquipSlot.ACCESSORY]:
+		var item: ItemData = _equipment.get_equipped(slot)
+		if item != null:
+			total += item.get_unit_weight()
+	var offhand := _equipment.get_offhand_weapon()
+	if offhand != null:
+		total += offhand.get_unit_weight()
+	return total
+
+
+func get_total_weight() -> float:
+	return get_bag_weight() + get_equipped_weight()
+
+
+func get_max_weight() -> float:
+	if is_instance_valid(_stats):
+		return _stats.get_max_weight()
+	return 50.0
+
+
+func get_weight_ratio() -> float:
+	return get_total_weight() / maxf(1.0, get_max_weight())
+
+
+func is_overweight() -> bool:
+	return get_total_weight() > get_max_weight()
+
+
+func get_weight_move_speed_multiplier() -> float:
+	var ratio: float = get_weight_ratio()
+	if ratio <= 1.0:
+		return 1.0
+	var excess: float = ratio - 1.0
+	return clampf(1.0 - excess, 0.25, 1.0)
+
+
+func _on_equipment_or_stats_changed(_slot: ItemData.EquipSlot, _new_item: ItemData, _old_item: ItemData) -> void:
+	_emit_weight_changed()
+
+
+func _emit_weight_changed() -> void:
+	weight_changed.emit(get_total_weight(), get_max_weight())

@@ -13,12 +13,13 @@ const ElementType = preload("res://scripts/combat/element_type.gd")
 @onready var ap_label: Label = $Body/LeftCol/AttrHeader/APLabel
 @onready var attributes_box: VBoxContainer = $Body/LeftCol/AttributesBox
 
-@onready var combat_stats_label: Label = $Body/RightCol/StatsPanel/StatsMargin/StatsVBox/CombatStatsLabel
+@onready var combat_stats_label: Label = $Body/RightCol/StatsPanel/StatsMargin/StatsScroll/StatsVBox/CombatStatsLabel
 @onready var gear_summary_label: Label = $Body/RightCol/GearPanel/GearMargin/GearVBox/GearSummaryLabel
 
 var _player: PlayerScript = null
 var _progression: PlayerProgression = null
 var _equipment: PlayerEquipment = null
+var _inventory: PlayerInventory = null
 var _stats: StatsComponent = null
 var _attr_rows: Dictionary = {}
 
@@ -34,6 +35,7 @@ func bind_player(player: PlayerScript) -> void:
 
 	_progression = _player.progression
 	_equipment = _player.equipment
+	_inventory = _player.inventory
 	_stats = _player.stats
 
 	if is_instance_valid(_progression):
@@ -51,6 +53,8 @@ func bind_player(player: PlayerScript) -> void:
 
 	if is_instance_valid(_stats) and not _stats.stats_changed.is_connected(_on_data_changed):
 		_stats.stats_changed.connect(_on_data_changed)
+	if is_instance_valid(_inventory) and not _inventory.weight_changed.is_connected(_on_weight_changed):
+		_inventory.weight_changed.connect(_on_weight_changed)
 
 	if not _player.health_changed.is_connected(_on_vital_changed):
 		_player.health_changed.connect(_on_vital_changed)
@@ -150,6 +154,9 @@ func _refresh_combat_stats() -> void:
 		if dmg_val > 0 or res_pct != 0:
 			elem_parts.append("%s: +%d DMG / %d%% RES" % [ElementType.get_short_tag(elem), dmg_val, res_pct])
 	var elem_line: String = ("\n" + "\n".join(elem_parts)) if not elem_parts.is_empty() else ""
+	var load_line: String = ""
+	if is_instance_valid(_inventory):
+		load_line = "\nLoad:           %.1f / %.1f" % [_inventory.get_total_weight(), _inventory.get_max_weight()]
 	combat_stats_label.text = (
 		"Attack Damage:  %d\n" +
 		"Defense:        %d\n" +
@@ -157,7 +164,7 @@ func _refresh_combat_stats() -> void:
 		"Attack Speed:   %.2fx\n" +
 		"Crit Chance:    %d%%\n" +
 		"Max HP / MP:    %d / %d" +
-		"%s"
+		"%s%s"
 	) % [
 		_stats.get_attack_damage(),
 		_stats.get_defense(),
@@ -166,6 +173,7 @@ func _refresh_combat_stats() -> void:
 		crit_pct,
 		_player.get_max_hp(),
 		_player.get_max_mp(),
+		load_line,
 		elem_line,
 	]
 
@@ -215,5 +223,10 @@ func _on_equipment_changed(_slot: ItemData.EquipSlot, _new_item: ItemData, _old_
 
 
 func _on_data_changed() -> void:
+	if is_visible_in_tree():
+		refresh()
+
+
+func _on_weight_changed(_current_weight: float, _max_weight: float) -> void:
 	if is_visible_in_tree():
 		refresh()

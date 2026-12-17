@@ -103,7 +103,7 @@ func _ready() -> void:
 	progression.setup(stats)
 	progression.level_up.connect(_on_level_up)
 	equipment.setup(stats)
-	inventory.setup(equipment)
+	inventory.setup(equipment, stats)
 	equipment.equipment_changed.connect(_on_equipment_changed)
 	if is_instance_valid(skills):
 		skills.setup(self, progression, stats)
@@ -186,6 +186,8 @@ func _physics_process(delta: float) -> void:
 		velocity = _combat.get_lunge_velocity() + _knockback_velocity
 	else:
 		var move_mult: float = status_effects.get_move_speed_multiplier() if is_instance_valid(status_effects) else 1.0
+		if is_instance_valid(inventory):
+			move_mult *= inventory.get_weight_move_speed_multiplier()
 		var dev_node := get_node_or_null("/root/DevTools")
 		if is_instance_valid(dev_node) and dev_node.has_method("get_speed_multiplier"):
 			move_mult *= dev_node.get_speed_multiplier()

@@ -32,6 +32,8 @@ enum AttackMode { MELEE, RANGED, HYBRID }
 @export var variant_data: EnemyVariantData = null
 @export var contact_damage: int = 10
 @export var exp_reward: int = 25
+@export var gold_reward_min: int = 3
+@export var gold_reward_max: int = 6
 @export var move_speed: float = 55.0
 @export var detection_radius: float = 120.0
 @export var attack_range: float = 28.0
@@ -325,6 +327,7 @@ func _handle_death() -> void:
 	var qm := get_node_or_null("/root/QuestManager")
 	if is_instance_valid(qm) and qm.has_method("report_enemy_killed"):
 		qm.report_enemy_killed(get_enemy_id())
+	_spawn_gold_drops()
 	if is_instance_valid(visual):
 		visual.modulate = _base_color
 
@@ -488,3 +491,67 @@ func _compute_separation() -> Vector2:
 	if push == Vector2.ZERO:
 		return Vector2.ZERO
 	return push.limit_length(1.0) * separation_strength
+
+
+func _spawn_gold_drops() -> void:
+	var parent_node: Node = get_parent()
+	if not is_instance_valid(parent_node):
+		return
+	var total_gold: int = _compute_gold_drop()
+	if total_gold <= 0:
+		return
+
+	var drop_scene := load("res://scenes/items/gold_drop.tscn") as PackedScene
+	if drop_scene == null:
+		return
+
+	var coin_count: int = 1
+	if variant_data != null:
+		match variant_data.tier:
+			EnemyVariantData.Tier.ELITE:
+				coin_count = 2
+			EnemyVariantData.Tier.MINI_BOSS:
+				coin_count = 4
+	coin_count = mini(coin_count, total_gold)
+
+	var base_share: int = total_gold / coin_count
+	var remainder: int = total_gold % coin_count
+	for i in range(coin_count):
+		var drop := drop_scene.instantiate() as Node2D
+		if drop == null:
+			continue
+		drop.set("gold_amount", base_share + (1 if i < remainder else 0))
+		drop.position = position
+		parent_node.call_deferred("add_child", drop)
+
+
+func _compute_gold_drop() -> int:
+	var min_g: int = maxi(0, gold_reward_min)
+	var max_g: int = maxi(min_g, gold_reward_max)
+	if max_g <= 0:
+		return 0
+	var base_gold: float = float(randi_range(min_g, max_g))
+
+	var zone_order: int = 1
+	var floor_num: int = 1
+	var dm := get_node_or_null("/root/DungeonManager")
+	if is_instance_valid(dm) and bool(dm.get("is_in_dungeon")):
+		floor_num = maxi(1, int(dm.get("current_floor")))
+		var az: Variant = dm.get("active_zone")
+		if az != null:
+			zone_order = maxi(1, int(az.get("zone_order")))
+
+	var zone_mult: float = 1.0 + float(zone_order - 1) * 0.50
+	var floor_mult: float = 1.0 + float(floor_num - 1) * 0.25
+	var tier_mult: float = 1.0
+	if variant_data != null:
+		match variant_data.tier:
+			EnemyVariantData.Tier.ELEMENTAL_VARIANT:
+				tier_mult = 1.35
+			EnemyVariantData.Tier.ELITE:
+				tier_mult = 2.0
+			EnemyVariantData.Tier.MINI_BOSS:
+				tier_mult = 3.5
+		tier_mult *= maxf(0.1, variant_data.gold_multiplier)
+
+	return maxi(1, int(roundf(base_gold * zone_mult * floor_mult * tier_mult)))

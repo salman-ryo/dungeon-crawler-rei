@@ -175,6 +175,20 @@ func _refresh_equip_summary() -> void:
 		int(roundf(_stats.get_move_speed())),
 		crit_pct,
 	]
+	if is_instance_valid(_inventory):
+		var cur_wt: float = _inventory.get_total_weight()
+		var max_wt: float = _inventory.get_max_weight()
+		var pct: int = int(roundf(_inventory.get_weight_ratio() * 100.0))
+		if _inventory.is_overweight():
+			var spd_pct: int = int(roundf(_inventory.get_weight_move_speed_multiplier() * 100.0))
+			equip_summary_label.text += "\nWT: %.1f/%.1f (%d%%) OVERWEIGHT (%d%% SPD)" % [cur_wt, max_wt, pct, spd_pct]
+			equip_summary_label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.42))
+		elif pct >= 86:
+			equip_summary_label.text += "\nWT: %.1f/%.1f (%d%%)" % [cur_wt, max_wt, pct]
+			equip_summary_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+		else:
+			equip_summary_label.text += "\nWT: %.1f/%.1f (%d%%)" % [cur_wt, max_wt, pct]
+			equip_summary_label.remove_theme_color_override("font_color")
 
 
 func _refresh_bag_grid() -> void:
@@ -239,6 +253,9 @@ func _refresh_details() -> void:
 		for proc in wpn.on_hit_procs:
 			if proc != null and proc.status_type != StatusProcData.StatusType.NONE:
 				desc_text += "\nOn Hit: %d%% %s (%.1fs)" % [int(roundf(proc.chance * 100.0)), StatusProcData.get_label(proc.status_type), proc.duration]
+	var wt_str: String = "WT: %.1f" % item.get_unit_weight()
+	var price_str: String = "Sell: %d G" % item.get_sell_price() if item.can_sell() else "Unsellable"
+	desc_text += "\n%s  |  %s" % [wt_str, price_str]
 	details_desc.text = desc_text
 
 	if is_equipped_view:
