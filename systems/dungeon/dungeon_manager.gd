@@ -11,6 +11,7 @@ const VILLAGE_SCENE_PATH := "res://scenes/zones/village/village.tscn"
 
 signal run_started(zone: ZoneBiomeDataScript, subzone: SubzoneNodeDataScript)
 signal run_ended
+signal floor_changed(current_floor: int, total_floors: int)
 signal subzone_transition_requested(target_subzone: SubzoneNodeDataScript, spawn_name: String)
 signal subzone_entered(subzone: SubzoneNodeDataScript)
 signal minimap_updated
@@ -25,6 +26,8 @@ var known_zones: Dictionary = {}
 
 var active_zone: ZoneBiomeDataScript = null
 var run_seed: int = 0
+var current_floor: int = 0
+var total_floors: int = 0
 var subzone_graph: Dictionary = {} # Vector2i -> SubzoneNodeData
 var current_grid_pos: Vector2i = Vector2i.ZERO
 var is_in_dungeon: bool = false
@@ -71,15 +74,22 @@ func start_zone(zone: ZoneBiomeDataScript, seed_override: int = -1) -> bool:
 	if zone.next_zone != null:
 		register_zone(zone.next_zone)
 
+	var rng := RandomNumberGenerator.new()
 	if seed_override >= 0:
 		run_seed = seed_override
+		rng.seed = run_seed
 	else:
-		var rng := RandomNumberGenerator.new()
 		rng.randomize()
 		run_seed = int(rng.seed & 0x7FFFFFFF)
+		rng.seed = run_seed
 
 	active_zone = zone
-	subzone_graph = DungeonGeneratorScript.generate_zone_graph(zone, run_seed)
+	var floor_bounds: Vector2i = zone.get_clamped_floor_bounds()
+	total_floors = rng.randi_range(floor_bounds.x, floor_bounds.y)
+	current_floor = 1
+
+	var floor_seed: int = DungeonGeneratorScript.derive_floor_seed(run_seed, current_floor)
+	subzone_graph = DungeonGeneratorScript.generate_floor_graph(zone, floor_seed, current_floor, total_floors)
 	if subzone_graph.is_empty():
 		return false
 
@@ -90,8 +100,33 @@ func start_zone(zone: ZoneBiomeDataScript, seed_override: int = -1) -> bool:
 	var start_subzone: SubzoneNodeDataScript = get_current_subzone()
 	if start_subzone != null:
 		start_subzone.visited = true
+	floor_changed.emit(current_floor, total_floors)
 	run_started.emit(active_zone, start_subzone)
 	minimap_updated.emit()
+	return true
+
+
+func advance_to_next_floor() -> bool:
+	if not is_in_dungeon or active_zone == null or boss_fight_active:
+		return false
+	if current_floor >= total_floors:
+		return false
+
+	current_floor += 1
+	var floor_seed: int = DungeonGeneratorScript.derive_floor_seed(run_seed, current_floor)
+	subzone_graph = DungeonGeneratorScript.generate_floor_graph(active_zone, floor_seed, current_floor, total_floors)
+	if subzone_graph.is_empty():
+		return false
+
+	current_grid_pos = Vector2i.ZERO
+	boss_fight_active = false
+
+	var start_subzone: SubzoneNodeDataScript = get_current_subzone()
+	if start_subzone != null:
+		start_subzone.visited = true
+	floor_changed.emit(current_floor, total_floors)
+	minimap_updated.emit()
+	subzone_transition_requested.emit(start_subzone, "Default")
 	return true
 
 
@@ -171,13 +206,21 @@ func get_hud_title() -> String:
 		return ""
 	var subzone: SubzoneNodeDataScript = get_current_subzone()
 	var label: String = subzone.label if subzone != null else "A"
+	if current_floor >= 1:
+		return "%s F%d - %s" % [active_zone.display_name, current_floor, label]
 	return "%s - %s" % [active_zone.display_name, label]
+
+
+func reset_run_state() -> void:
+	_clear_run_state()
 
 
 func _clear_run_state() -> void:
 	set_boss_fight_active(false)
 	is_in_dungeon = false
 	active_zone = null
+	current_floor = 0
+	total_floors = 0
 	subzone_graph.clear()
 	current_grid_pos = Vector2i.ZERO
 	run_ended.emit()

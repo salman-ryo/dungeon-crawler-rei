@@ -9,6 +9,7 @@ enum RoomType {
 	TREASURE,
 	SHRINE,
 	SHOP,
+	FLOOR_EXIT,
 }
 
 enum RoomShape {

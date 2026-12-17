@@ -219,6 +219,8 @@ func _on_transition_finished() -> void:
 
 func _get_zone_loading_label(zone_path: String) -> String:
 	if zone_path.contains("procedural_dungeon") and DungeonManager.active_zone != null:
+		if DungeonManager.current_floor >= 1:
+			return "Entering %s (Floor %d)..." % [DungeonManager.active_zone.display_name, DungeonManager.current_floor]
 		return "Entering %s..." % DungeonManager.active_zone.display_name
 	if zone_path.contains("dungeon"):
 		return "Entering Dungeon..."
@@ -421,11 +423,7 @@ func _on_enemy_defeated(exp_reward: int = 0) -> void:
 func _on_retry_button_pressed() -> void:
 	Engine.time_scale = 1.0
 	if is_instance_valid(DungeonManager) and DungeonManager.is_in_dungeon:
-		DungeonManager.set_boss_fight_active(false)
-		DungeonManager.is_in_dungeon = false
-		DungeonManager.active_zone = null
-		DungeonManager.subzone_graph.clear()
-		DungeonManager.current_grid_pos = Vector2i.ZERO
+		DungeonManager.reset_run_state()
 	get_tree().reload_current_scene()
 
 

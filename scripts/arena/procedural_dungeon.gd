@@ -59,7 +59,8 @@ func load_subzone(subzone: SubzoneNodeDataScript, spawn_name: String = "Default"
 	var zone: ZoneBiomeDataScript = DungeonManager.active_zone
 
 	if using_overlay:
-		var loading_label: String = "Entering %s - %s..." % [zone.display_name if zone != null else "Dungeon", subzone.label]
+		var floor_text: String = "Floor %d - " % DungeonManager.current_floor if DungeonManager.current_floor >= 1 else ""
+		var loading_label: String = "Entering %s %s%s..." % [zone.display_name if zone != null else "Dungeon", floor_text, subzone.label]
 		await _transition_overlay.fade_out(0.16, loading_label)
 		if not is_inside_tree():
 			return
@@ -134,7 +135,8 @@ func load_subzone(subzone: SubzoneNodeDataScript, spawn_name: String = "Default"
 		await tree.process_frame
 		if not is_inside_tree() or _current_room != loaded_room:
 			return
-		var title: String = "%s — %s" % [zone.display_name if zone != null else "Dungeon", subzone.label]
+		var floor_title: String = "Floor %d — " % DungeonManager.current_floor if DungeonManager.current_floor >= 1 else ""
+		var title: String = "%s — %s%s" % [zone.display_name if zone != null else "Dungeon", floor_title, subzone.label]
 		await _transition_overlay.fade_in(0.2, title)
 		if not is_inside_tree() or _current_room != loaded_room:
 			return
@@ -183,6 +185,10 @@ func _on_portal_entered(target_zone_path: String, target_spawn_name: String, por
 	if _is_transitioning or DungeonManager.boss_fight_active:
 		return
 	_is_transitioning = true
+	if portal_name == "NextFloorPortal":
+		if not DungeonManager.advance_to_next_floor():
+			_is_transitioning = false
+		return
 	if portal_name == "NextZonePortal" and DungeonManager.active_zone != null and DungeonManager.active_zone.next_zone != null:
 		DungeonManager.enter_zone_from_town(DungeonManager.active_zone.next_zone)
 		return

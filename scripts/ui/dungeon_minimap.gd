@@ -123,6 +123,8 @@ func _on_map_canvas_draw() -> void:
 
 		if node.room_type == SubzoneNodeDataScript.RoomType.ENTRANCE:
 			map_canvas.draw_rect(Rect2(center - Vector2(1.5, 1.5), Vector2(3, 3)), Color(0.35, 0.90, 1.0, 1.0), true)
+		elif node.room_type == SubzoneNodeDataScript.RoomType.FLOOR_EXIT:
+			map_canvas.draw_rect(Rect2(center - Vector2(2.0, 2.0), Vector2(4, 4)), Color(0.68, 0.45, 1.0, 1.0), true)
 		elif node.room_type == SubzoneNodeDataScript.RoomType.BOSS and BossCrownTexture != null:
 			var icon_rect := Rect2((center - Vector2(4, 4)).round(), Vector2(8, 8))
 			map_canvas.draw_texture_rect(BossCrownTexture, icon_rect, false)

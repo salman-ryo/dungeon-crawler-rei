@@ -462,6 +462,13 @@ func _setup_portals() -> void:
 			portal_cell = center_cell + Vector2i(-2, 0)
 		var town_pos: Vector2 = _cell_to_world_center(portal_cell)
 		_spawn_portal("ReturnToTownPortal", town_pos, "res://scenes/zones/village/village.tscn", "DungeonExit", "Return to Town", true)
+	elif _subzone.room_type == SubzoneNodeDataScript.RoomType.FLOOR_EXIT:
+		var center_pos: Vector2 = _cell_to_world_center(_find_nearest_floor_cell(Vector2i(_width / 2, _height / 2)))
+		var next_floor_num: int = DungeonManager.current_floor + 1
+		var floor_label: String = "Enter Floor %d" % next_floor_num
+		var portal: Area2D = _spawn_portal("NextFloorPortal", center_pos, "", "Default", floor_label, true)
+		portal.set("is_internal_portal", true)
+		portal.set("interact_verb", floor_label)
 	elif _subzone.room_type == SubzoneNodeDataScript.RoomType.BOSS:
 		var center_pos: Vector2 = _cell_to_world_center(_find_nearest_floor_cell(Vector2i(_width / 2, _height / 2)))
 		var next_zone_label: String = "Return to Town"
@@ -478,6 +485,7 @@ func _spawn_portal(portal_name: String, pos: Vector2, target_zone_path: String, 
 	portal.script = ZonePortalScript
 	portal.set("target_zone_path", target_zone_path)
 	portal.set("target_spawn_name", spawn_name)
+	portal.set("interact_verb", label_text)
 	portal.visible = active_now
 	portal.monitoring = active_now
 

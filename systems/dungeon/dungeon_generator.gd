@@ -1,11 +1,11 @@
 extends RefCounted
 class_name DungeonGenerator
-## Generates a connected 2D grid graph of SubzoneNodeData (A..E) for a ZoneBiomeData run.
+## Generates a connected 2D grid graph of SubzoneNodeData (A..L) for a single floor of a ZoneBiomeData run.
 
 const ZoneBiomeDataScript = preload("res://resources/dungeon/zone_biome_data.gd")
 const SubzoneNodeDataScript = preload("res://resources/dungeon/subzone_node_data.gd")
 
-const LABELS: Array[String] = ["A", "B", "C", "D", "E"]
+const LABELS: Array[String] = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]
 const NORMAL_SHAPES: Array[int] = [
 	SubzoneNodeDataScript.RoomShape.RECTANGLE,
 	SubzoneNodeDataScript.RoomShape.L_SHAPE,
@@ -15,16 +15,30 @@ const NORMAL_SHAPES: Array[int] = [
 
 
 static func generate_zone_graph(zone: ZoneBiomeDataScript, run_seed: int = -1) -> Dictionary:
+	return generate_floor_graph(zone, run_seed, 1, 1)
+
+
+static func derive_floor_seed(run_seed: int, floor_number: int) -> int:
+	var mixed: int = run_seed * 2654435761 ^ floor_number * 19349663 ^ 982451653
+	return absi(mixed) & 0x7FFFFFFF
+
+
+static func generate_floor_graph(
+	zone: ZoneBiomeDataScript,
+	floor_seed: int = -1,
+	floor_number: int = 1,
+	total_floors: int = 1
+) -> Dictionary:
 	if zone == null:
 		push_error("DungeonGenerator: Cannot generate graph with null ZoneBiomeData.")
 		return {}
 
 	var rng := RandomNumberGenerator.new()
-	if run_seed >= 0:
-		rng.seed = run_seed
+	if floor_seed >= 0:
+		rng.seed = floor_seed
 	else:
 		rng.randomize()
-		run_seed = int(rng.seed & 0x7FFFFFFF)
+		floor_seed = int(rng.seed & 0x7FFFFFFF)
 
 	var bounds: Vector2i = zone.get_clamped_subzone_bounds()
 	var subzone_count: int = rng.randi_range(bounds.x, bounds.y)
@@ -37,7 +51,7 @@ static func generate_zone_graph(zone: ZoneBiomeDataScript, run_seed: int = -1) -
 	edges[Vector2i.ZERO] = []
 
 	var safety: int = 0
-	while positions.size() < subzone_count and safety < 64:
+	while positions.size() < subzone_count and safety < 128:
 		safety += 1
 		# Occasionally branch from an earlier node to create forks/L-bends.
 		if positions.size() > 1 and rng.randf() < 0.35:
@@ -82,30 +96,35 @@ static func generate_zone_graph(zone: ZoneBiomeDataScript, run_seed: int = -1) -
 				dist_map[neighbor] = int(dist_map[node_pos]) + 1
 				queue.append(neighbor)
 
-	# 3. Instantiate SubzoneNodeData with labels A..E, room types, shapes, and deterministic seeds.
+	# 3. Instantiate SubzoneNodeData with labels A..L, room types, shapes, and deterministic seeds.
 	var graph: Dictionary = {}
 	var size_bounds: Dictionary = zone.get_clamped_room_size_bounds()
 	var min_size: Vector2i = size_bounds["min"]
 	var max_size: Vector2i = size_bounds["max"]
+	var is_final_floor: bool = (floor_number >= total_floors)
 
 	for i in range(bfs_order.size()):
 		var pos: Vector2i = bfs_order[i]
 		var subzone := SubzoneNodeDataScript.new()
 		subzone.grid_pos = pos
 		subzone.label = LABELS[i] if i < LABELS.size() else str(i + 1)
-		subzone.room_seed = _derive_room_seed(run_seed, pos, i)
+		subzone.room_seed = _derive_room_seed(floor_seed, pos, i)
 
 		var room_rng := RandomNumberGenerator.new()
 		room_rng.seed = subzone.room_seed
 
 		var is_entrance: bool = (i == 0)
-		var is_boss: bool = (i == bfs_order.size() - 1)
+		var is_last: bool = (i == bfs_order.size() - 1)
+		var is_boss: bool = is_last and is_final_floor
+		var is_floor_exit: bool = is_last and not is_final_floor
 
 		if is_entrance:
 			subzone.room_type = SubzoneNodeDataScript.RoomType.ENTRANCE
 			subzone.visited = true
 		elif is_boss:
 			subzone.room_type = SubzoneNodeDataScript.RoomType.BOSS
+		elif is_floor_exit:
+			subzone.room_type = SubzoneNodeDataScript.RoomType.FLOOR_EXIT
 		else:
 			subzone.room_type = SubzoneNodeDataScript.RoomType.COMBAT
 

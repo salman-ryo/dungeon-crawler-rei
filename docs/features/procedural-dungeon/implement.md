@@ -1,15 +1,15 @@
 # Feature: Arcuz 2–Style Procedural Dungeon System
 
 ## Purpose
-Provide a modular, data-driven procedural dungeon system with discrete room-to-room transitions, flexible Zone/Biome theming, smart multi-shape subzones (`A`–`E`, `N >= 2`), locked boss arenas, elemental/scaled monster spawning, and a compact HUD minimap.
+Provide a modular, data-driven procedural dungeon system with lazy per-zone and per-floor generation, discrete room-to-room transitions, flexible Zone/Biome theming, multi-floor progression (`2–4` floors per zone), smart multi-shape rooms (`5–12` rooms per floor, labeled `A`–`L`), locked boss arenas on the final floor, elemental/scaled monster spawning, and a compact HUD minimap.
 
 ## Key Files
 - **Resources (`resources/dungeon/`):**
-  - `zone_biome_data.gd` (`ZoneBiomeData`) — Zone identity, subzone bounds (`2..5`), smart room size/shape bounds, swappable `TileSet`/atlas coords/props/ambient tint, encounter groups, elemental variant pools, and boss/mini-boss scenes.
-  - `subzone_node_data.gd` (`SubzoneNodeData`) — Runtime graph node (`grid_pos`, `label`, `RoomType`, `RoomShape`, `room_tile_size`, `connections`, `room_seed`, `visited`, `cleared`, `boss_defeated`, `remaining_enemies_data`).
+  - `zone_biome_data.gd` (`ZoneBiomeData`) — Zone identity, floor bounds (`min_floors..max_floors`, clamped `2..4`), room-per-floor bounds (`min_subzones..max_subzones`, clamped `5..12`, default `5..9`), smart room size/shape bounds, swappable `TileSet`/atlas coords/props/ambient tint, encounter groups, elemental variant pools, and boss/mini-boss scenes.
+  - `subzone_node_data.gd` (`SubzoneNodeData`) — Runtime graph node (`grid_pos`, `label`, `RoomType` including `ENTRANCE`, `COMBAT`, `FLOOR_EXIT`, `BOSS`, `RoomShape`, `room_tile_size`, `connections`, `room_seed`, `visited`, `cleared`, `boss_defeated`, `remaining_enemies_data`).
 - **Generation & Management (`systems/dungeon/`):**
-  - `dungeon_generator.gd` (`DungeonGenerator`) — Generates connected 2D grid graphs (`N >= 2`), BFS-ordered `A..E` labels, `BOSS` designation, and deterministic `room_seed`s.
-  - `dungeon_manager.gd` (`DungeonManager` autoload) — Manages `unlocked_zone_ids`, `active_zone`, `subzone_graph`, `current_grid_pos`, `boss_fight_active`, `on_boss_defeated()`, and `force_escape_to_town()` (for Teleport Stone escape/boss reset).
+  - `dungeon_generator.gd` (`DungeonGenerator`) — Generates connected 2D grid graphs for a single floor (`N >= 5`, `A..L` labels) via `generate_floor_graph()`, BFS-ordered labels, `FLOOR_EXIT` on non-final floors / `BOSS` on the final floor, and deterministic `derive_floor_seed()` + `room_seed`s.
+  - `dungeon_manager.gd` (`DungeonManager` autoload) — Lazily generates only the entered zone's Floor 1 in `start_zone()` (rolling `total_floors` in `2..4`) and lazily generates subsequent floors via `advance_to_next_floor()` when entering `NextFloorPortal`. Manages `unlocked_zone_ids`, `active_zone`, `current_floor`, `total_floors`, `subzone_graph`, `current_grid_pos`, `boss_fight_active`, `on_boss_defeated()`, `reset_run_state()`, and `force_escape_to_town()`.
 - **Scenes & Room Builder:**
   - `scenes/zones/dungeon/procedural_dungeon.tscn` + `scripts/arena/procedural_dungeon.gd`
   - `scenes/zones/dungeon/procedural_subzone_room.tscn` + `scripts/arena/procedural_subzone_room.gd`
