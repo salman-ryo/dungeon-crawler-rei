@@ -248,8 +248,7 @@ func _build_quest_dialogue(quest: QuestDataScript, q_state: int) -> DialogueData
 		0:
 			var dlg: DialogueDataScript = quest.offer_dialogue
 			if dlg == null:
-				var body: String = "[%s] %s" % [quest.title, quest.description]
-				dlg = _make_simple_dialogue(body)
+				dlg = _make_simple_dialogue(quest.description)
 			if not quest.auto_accept:
 				return _inject_accept_decline_choices(dlg)
 			return dlg

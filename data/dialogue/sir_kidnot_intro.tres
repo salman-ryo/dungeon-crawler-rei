@@ -66,7 +66,7 @@ next_node_id = &"intro_1c"
 [sub_resource type="Resource" id="DialogueNode_intro_1c"]
 script = ExtResource("2_node")
 node_id = &"intro_1c"
-text = "And monsters are about to attack this already ruined village. For some reason?"
+text = "And monsters are about to attack this already ruined village."
 next_node_id = &"intro_2"
 
 [sub_resource type="Resource" id="DialogueNode_intro_2"]
