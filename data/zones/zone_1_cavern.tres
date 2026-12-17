@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://resources/dungeon/zone_biome_data.gd" id="1_zone"]
 [ext_resource type="Resource" path="res://data/encounters/tier1_cave_swarm.tres" id="2_enc1"]
 [ext_resource type="Resource" path="res://data/enemies/variants/frost_variant.tres" id="3_frost"]
-[ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://scenes/orc.tscn" id="4_orc"]
+[ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://scenes/enemies/legacy/orc.tscn" id="4_orc"]
 [ext_resource type="Resource" path="res://data/zones/zone_2_venom_thicket.tres" id="5_next"]
 
 [resource]

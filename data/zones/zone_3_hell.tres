@@ -6,8 +6,8 @@
 [ext_resource type="Resource" path="res://data/enemies/variants/ember_variant.tres" id="4_ember"]
 [ext_resource type="Resource" path="res://data/enemies/variants/storm_variant.tres" id="5_storm"]
 [ext_resource type="Resource" path="res://data/enemies/variants/arcane_variant.tres" id="6_arcane"]
-[ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://scenes/orc.tscn" id="7_orc"]
-[ext_resource type="PackedScene" uid="uid://cpiphmbod6e48" path="res://scenes/dragon_boss.tscn" id="8_dragon"]
+[ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://scenes/enemies/legacy/orc.tscn" id="7_orc"]
+[ext_resource type="PackedScene" uid="uid://cpiphmbod6e48" path="res://scenes/enemies/bosses/dragon_boss.tscn" id="8_dragon"]
 
 [resource]
 script = ExtResource("1_zone")

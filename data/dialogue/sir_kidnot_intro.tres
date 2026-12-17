@@ -1,25 +1,15 @@
-[gd_resource type="Resource" script_class="DialogueData" load_steps=57 format=3]
+[gd_resource type="Resource" script_class="DialogueData" format=3 uid="uid://cv11bom17443n"]
 
-[ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_data"]
-[ext_resource type="Script" path="res://scripts/dialogue/dialogue_node.gd" id="2_node"]
-[ext_resource type="Script" path="res://scripts/dialogue/dialogue_choice.gd" id="3_choice"]
-[ext_resource type="Script" path="res://scripts/dialogue/dialogue_gift.gd" id="4_gift"]
-[ext_resource type="Texture2D" path="res://assets/sprites/npcs/npc_sir_kidnot_portrait.png" id="5_portrait"]
-[ext_resource type="Resource" path="res://data/items/weapons/iron_sword.tres" id="6_sword"]
-[ext_resource type="Resource" path="res://data/items/leather_vest.tres" id="7_vest"]
-[ext_resource type="Resource" path="res://data/items/vitality_ring.tres" id="8_ring"]
-[ext_resource type="Resource" path="res://data/items/weapons/heavy_axe.tres" id="9_axe"]
-[ext_resource type="Resource" path="res://data/items/weapons/greatsword.tres" id="10_greatsword"]
-
-[sub_resource type="Resource" id="DialogueChoice_neko_real"]
-script = ExtResource("3_choice")
-label = "They're real!"
-next_node_id = &"neko_burn"
-
-[sub_resource type="Resource" id="DialogueChoice_neko_silence"]
-script = ExtResource("3_choice")
-label = "..."
-next_node_id = &"intro_1"
+[ext_resource type="Script" uid="uid://d3dwvno8l0bk8" path="res://scripts/dialogue/dialogue_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://bwujcsajrt1k5" path="res://scripts/dialogue/dialogue_node.gd" id="2_node"]
+[ext_resource type="Script" uid="uid://dmchswhroe60p" path="res://scripts/dialogue/dialogue_choice.gd" id="3_choice"]
+[ext_resource type="Script" uid="uid://wg37jhlsohy2" path="res://scripts/dialogue/dialogue_gift.gd" id="4_gift"]
+[ext_resource type="Texture2D" uid="uid://b0robwi080m5i" path="res://assets/sprites/npcs/portraits/npc_sir_kidnot_portrait.png" id="5_portrait"]
+[ext_resource type="Resource" uid="uid://vmkmy5h15xqv" path="res://data/items/weapons/iron_sword.tres" id="6_sword"]
+[ext_resource type="Resource" uid="uid://f2q61dmxvfhh" path="res://data/items/leather_vest.tres" id="7_vest"]
+[ext_resource type="Resource" uid="uid://x7my0qp8ijin" path="res://data/items/vitality_ring.tres" id="8_ring"]
+[ext_resource type="Resource" uid="uid://boa7d6oq7rh43" path="res://data/items/weapons/heavy_axe.tres" id="9_axe"]
+[ext_resource type="Resource" uid="uid://ddoyn1xvie8ha" path="res://data/items/weapons/greatsword.tres" id="10_greatsword"]
 
 [sub_resource type="Resource" id="DialogueNode_neko_1"]
 script = ExtResource("2_node")
@@ -38,6 +28,16 @@ script = ExtResource("2_node")
 node_id = &"neko_3"
 text = "...you really put on those \"Neko Ears\", did you?"
 next_node_id = &"neko_4"
+
+[sub_resource type="Resource" id="DialogueChoice_neko_real"]
+script = ExtResource("3_choice")
+label = "They're real!"
+next_node_id = &"neko_burn"
+
+[sub_resource type="Resource" id="DialogueChoice_neko_silence"]
+script = ExtResource("3_choice")
+label = "..."
+next_node_id = &"intro_1"
 
 [sub_resource type="Resource" id="DialogueNode_neko_4"]
 script = ExtResource("2_node")
@@ -69,16 +69,6 @@ node_id = &"intro_1c"
 text = "And monsters are about to attack this already ruined village. For some reason?"
 next_node_id = &"intro_2"
 
-[sub_resource type="Resource" id="DialogueChoice_smart"]
-script = ExtResource("3_choice")
-label = "Wow, you're so smart"
-next_node_id = &"pick_weapon"
-
-[sub_resource type="Resource" id="DialogueChoice_silence"]
-script = ExtResource("3_choice")
-label = "..."
-next_node_id = &"silence_response"
-
 [sub_resource type="Resource" id="DialogueNode_intro_2"]
 script = ExtResource("2_node")
 node_id = &"intro_2"
@@ -97,21 +87,32 @@ node_id = &"intro_2c"
 text = "...we enter the dungeon and kill them first?"
 next_node_id = &"intro_2d"
 
+[sub_resource type="Resource" id="DialogueChoice_smart"]
+script = ExtResource("3_choice")
+label = "Wow, you're so smart"
+next_node_id = &"pick_weapon"
+
+[sub_resource type="Resource" id="DialogueChoice_silence"]
+script = ExtResource("3_choice")
+label = "..."
+next_node_id = &"silence_response"
+
 [sub_resource type="Resource" id="DialogueNode_intro_2d"]
 script = ExtResource("2_node")
 node_id = &"intro_2d"
 text = "Smart, right?"
 choices = Array[ExtResource("3_choice")]([SubResource("DialogueChoice_smart"), SubResource("DialogueChoice_silence")])
 
+[sub_resource type="Resource" id="DialogueNode_pick_weapon"]
+script = ExtResource("2_node")
+node_id = &"pick_weapon"
+text = "Since you've witnessed my intelligence..."
+next_node_id = &"pick_weapon_2"
+
 [sub_resource type="Resource" id="DialogueChoice_why_weapon"]
 script = ExtResource("3_choice")
 label = "Why do I need a weapon?"
 next_node_id = &"why_weapon"
-
-[sub_resource type="Resource" id="DialogueChoice_why_weapon_disabled"]
-script = ExtResource("3_choice")
-label = "Why do I need a weapon?"
-disabled = true
 
 [sub_resource type="Resource" id="DialogueChoice_sword"]
 script = ExtResource("3_choice")
@@ -133,17 +134,16 @@ script = ExtResource("3_choice")
 label = "These fists are all I need"
 next_node_id = &"gave_fists"
 
-[sub_resource type="Resource" id="DialogueNode_pick_weapon"]
-script = ExtResource("2_node")
-node_id = &"pick_weapon"
-text = "Since you've witnessed my intelligence..."
-next_node_id = &"pick_weapon_2"
-
 [sub_resource type="Resource" id="DialogueNode_pick_weapon_2"]
 script = ExtResource("2_node")
 node_id = &"pick_weapon_2"
 text = "I'll let you pick the weapon of your choice!"
 choices = Array[ExtResource("3_choice")]([SubResource("DialogueChoice_why_weapon"), SubResource("DialogueChoice_sword"), SubResource("DialogueChoice_axe"), SubResource("DialogueChoice_greatsword"), SubResource("DialogueChoice_fists")])
+
+[sub_resource type="Resource" id="DialogueChoice_why_weapon_disabled"]
+script = ExtResource("3_choice")
+label = "Why do I need a weapon?"
+disabled = true
 
 [sub_resource type="Resource" id="DialogueNode_why_weapon"]
 script = ExtResource("2_node")
@@ -156,15 +156,13 @@ script = ExtResource("4_gift")
 item = ExtResource("6_sword")
 auto_equip = true
 
-[sub_resource type="Resource" id="DialogueGift_axe"]
-script = ExtResource("4_gift")
-item = ExtResource("9_axe")
-auto_equip = true
-
-[sub_resource type="Resource" id="DialogueGift_greatsword"]
-script = ExtResource("4_gift")
-item = ExtResource("10_greatsword")
-auto_equip = true
+[sub_resource type="Resource" id="DialogueNode_gave_sword"]
+script = ExtResource("2_node")
+node_id = &"gave_sword"
+text = "An Iron Sword!"
+next_node_id = &"gave_sword_2"
+gifts = Array[ExtResource("4_gift")]([SubResource("DialogueGift_sword")])
+sets_flag = &"received_starter_gear"
 
 [sub_resource type="Resource" id="DialogueChoice_thank_you"]
 script = ExtResource("3_choice")
@@ -176,19 +174,16 @@ script = ExtResource("3_choice")
 label = "alright..."
 next_node_id = &"go_already"
 
-[sub_resource type="Resource" id="DialogueNode_gave_sword"]
-script = ExtResource("2_node")
-node_id = &"gave_sword"
-text = "An Iron Sword!"
-next_node_id = &"gave_sword_2"
-gifts = Array[ExtResource("4_gift")]([SubResource("DialogueGift_sword")])
-sets_flag = &"received_starter_gear"
-
 [sub_resource type="Resource" id="DialogueNode_gave_sword_2"]
 script = ExtResource("2_node")
 node_id = &"gave_sword_2"
 text = "A classic choice for a classic strategist."
 choices = Array[ExtResource("3_choice")]([SubResource("DialogueChoice_thank_you"), SubResource("DialogueChoice_alright")])
+
+[sub_resource type="Resource" id="DialogueGift_axe"]
+script = ExtResource("4_gift")
+item = ExtResource("9_axe")
+auto_equip = true
 
 [sub_resource type="Resource" id="DialogueNode_gave_axe"]
 script = ExtResource("2_node")
@@ -204,6 +199,11 @@ node_id = &"gave_axe_2"
 text = "Nothing says strategy like smashing everything in sight."
 choices = Array[ExtResource("3_choice")]([SubResource("DialogueChoice_thank_you"), SubResource("DialogueChoice_alright")])
 
+[sub_resource type="Resource" id="DialogueGift_greatsword"]
+script = ExtResource("4_gift")
+item = ExtResource("10_greatsword")
+auto_equip = true
+
 [sub_resource type="Resource" id="DialogueNode_gave_greatsword"]
 script = ExtResource("2_node")
 node_id = &"gave_greatsword"
@@ -218,6 +218,12 @@ node_id = &"gave_greatsword_2"
 text = "Heavy, slow, and devastating. Just try not to pull a muscle."
 choices = Array[ExtResource("3_choice")]([SubResource("DialogueChoice_thank_you"), SubResource("DialogueChoice_alright")])
 
+[sub_resource type="Resource" id="DialogueNode_happy_bonus"]
+script = ExtResource("2_node")
+node_id = &"happy_bonus"
+text = "Now THAT'S the respect a master strategist deserves!"
+next_node_id = &"happy_bonus_2"
+
 [sub_resource type="Resource" id="DialogueGift_vest"]
 script = ExtResource("4_gift")
 item = ExtResource("7_vest")
@@ -225,12 +231,6 @@ item = ExtResource("7_vest")
 [sub_resource type="Resource" id="DialogueGift_ring"]
 script = ExtResource("4_gift")
 item = ExtResource("8_ring")
-
-[sub_resource type="Resource" id="DialogueNode_happy_bonus"]
-script = ExtResource("2_node")
-node_id = &"happy_bonus"
-text = "Now THAT'S the respect a master strategist deserves!"
-next_node_id = &"happy_bonus_2"
 
 [sub_resource type="Resource" id="DialogueNode_happy_bonus_2"]
 script = ExtResource("2_node")
@@ -278,6 +278,5 @@ text = "Well, go on to the dungeon then—don't keep the monsters waiting!"
 script = ExtResource("1_data")
 speaker_name = "Sir Kidnot"
 portrait = ExtResource("5_portrait")
-talk_sfx_id = &"npc_talk"
 start_node_id = &"neko_1"
 nodes = Array[ExtResource("2_node")]([SubResource("DialogueNode_neko_1"), SubResource("DialogueNode_neko_2"), SubResource("DialogueNode_neko_3"), SubResource("DialogueNode_neko_4"), SubResource("DialogueNode_neko_burn"), SubResource("DialogueNode_intro_1"), SubResource("DialogueNode_intro_1b"), SubResource("DialogueNode_intro_1c"), SubResource("DialogueNode_intro_2"), SubResource("DialogueNode_intro_2b"), SubResource("DialogueNode_intro_2c"), SubResource("DialogueNode_intro_2d"), SubResource("DialogueNode_pick_weapon"), SubResource("DialogueNode_pick_weapon_2"), SubResource("DialogueNode_why_weapon"), SubResource("DialogueNode_gave_sword"), SubResource("DialogueNode_gave_sword_2"), SubResource("DialogueNode_gave_axe"), SubResource("DialogueNode_gave_axe_2"), SubResource("DialogueNode_gave_greatsword"), SubResource("DialogueNode_gave_greatsword_2"), SubResource("DialogueNode_happy_bonus"), SubResource("DialogueNode_happy_bonus_2"), SubResource("DialogueNode_gave_fists"), SubResource("DialogueNode_gave_fists_2"), SubResource("DialogueNode_go_already"), SubResource("DialogueNode_go_already_2"), SubResource("DialogueNode_silence"), SubResource("DialogueNode_silence_2")])

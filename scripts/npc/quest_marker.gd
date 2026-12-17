@@ -12,6 +12,7 @@ class_name QuestMarker
 var _base_y: float = 0.0
 var _time: float = 0.0
 var _marker_state: int = 0 # QuestManager.MarkerState.NONE
+var _suppressed: bool = false
 
 
 func _ready() -> void:
@@ -29,6 +30,13 @@ func set_npc_id(id: StringName) -> void:
 	refresh()
 
 
+func set_suppressed(suppressed: bool) -> void:
+	if _suppressed == suppressed:
+		return
+	_suppressed = suppressed
+	refresh()
+
+
 func refresh() -> void:
 	if not is_instance_valid(marker_label):
 		return
@@ -41,19 +49,19 @@ func refresh() -> void:
 	_marker_state = int(qm.get_npc_marker_state(npc_id))
 	match _marker_state:
 		1: # MAIN_AVAILABLE
-			visible = true
+			visible = not _suppressed
 			marker_label.text = "!"
 			marker_label.modulate = Color(1.0, 0.86, 0.22, 1.0)
 		2: # SIDE_AVAILABLE
-			visible = true
+			visible = not _suppressed
 			marker_label.text = "!"
 			marker_label.modulate = Color(0.90, 0.58, 0.22, 1.0)
 		3: # IN_PROGRESS
-			visible = true
+			visible = not _suppressed
 			marker_label.text = "?"
 			marker_label.modulate = Color(0.72, 0.76, 0.84, 0.92)
 		4: # READY_TO_TURN_IN
-			visible = true
+			visible = not _suppressed
 			marker_label.text = "?"
 			marker_label.modulate = Color(1.0, 0.94, 0.36, 1.0)
 		_:

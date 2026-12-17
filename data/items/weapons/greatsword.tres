@@ -1,9 +1,10 @@
-[gd_resource type="Resource" script_class="WeaponData" format=3]
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://ddoyn1xvie8ha"]
 
-[ext_resource type="Script" path="res://scripts/items/attack_step_data.gd" id="1_step"]
-[ext_resource type="Script" path="res://scripts/items/weapon_data.gd" id="1_weapon"]
-[ext_resource type="Script" path="res://scripts/components/stat_modifier.gd" id="2_mod"]
-[ext_resource type="Texture2D" path="res://assets/spritesheets/weapons/sword_axe_spear_e.png" id="3_tex"]
+[ext_resource type="Script" uid="uid://cwkvsbmx0e7i0" path="res://scripts/items/attack_step_data.gd" id="1_step"]
+[ext_resource type="Script" uid="uid://dis724v4t5rhe" path="res://scripts/items/weapon_data.gd" id="1_weapon"]
+[ext_resource type="Script" uid="uid://ldlg500de0n7" path="res://scripts/components/stat_modifier.gd" id="2_mod"]
+[ext_resource type="Script" uid="uid://cuay4q1t5cn46" path="res://scripts/combat/status_proc_data.gd" id="3_op6rt"]
+[ext_resource type="Texture2D" uid="uid://0qrh48tewbx3" path="res://assets/spritesheets/weapons/sword_axe_spear_e.png" id="3_tex"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
 atlas = ExtResource("3_tex")
@@ -26,7 +27,7 @@ is_one_handed = false
 weapon_texture = ExtResource("3_tex")
 weapon_region_rect = Rect2(64, 0, 64, 64)
 attack_duration = 0.34
-attack_cooldown = 0.50
+attack_cooldown = 0.5
 swing_arc = 3.1
 id = &"greatsword"
 display_name = "Greatsword"

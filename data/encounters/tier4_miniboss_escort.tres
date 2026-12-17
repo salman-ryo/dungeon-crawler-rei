@@ -1,16 +1,15 @@
-[gd_resource type="Resource" script_class="EncounterGroupData" format=3]
+[gd_resource type="Resource" script_class="EncounterGroupData" format=3 uid="uid://b3smccg0ce08m"]
 
-[ext_resource type="Script" path="res://scripts/arena/encounter_group_data.gd" id="1_group"]
-[ext_resource type="Script" path="res://scripts/arena/encounter_slot.gd" id="2_slot"]
-[ext_resource type="PackedScene" path="res://scenes/orc.tscn" id="3_orc"]
-[ext_resource type="PackedScene" path="res://scenes/mage.tscn" id="4_mage"]
+[ext_resource type="Script" uid="uid://bntw65ghmnbjf" path="res://scripts/arena/encounter_group_data.gd" id="1_group"]
+[ext_resource type="Script" uid="uid://cd30nhtys5mcy" path="res://scripts/arena/encounter_slot.gd" id="2_slot"]
+[ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://scenes/enemies/legacy/orc.tscn" id="3_orc"]
+[ext_resource type="PackedScene" uid="uid://crn71sknpjmvb" path="res://scenes/enemies/legacy/mage.tscn" id="4_mage"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/goblin_archer/goblin_archer_dusk.tscn" id="5_arch"]
 
 [sub_resource type="Resource" id="Slot_boss"]
 script = ExtResource("2_slot")
 enemy_scene = ExtResource("3_orc")
 role_tag = 4
-min_count = 1
 max_count = 1
 forced_tier = 3
 
@@ -18,21 +17,17 @@ forced_tier = 3
 script = ExtResource("2_slot")
 enemy_scene = ExtResource("4_mage")
 role_tag = 2
-min_count = 1
 max_count = 1
 
 [sub_resource type="Resource" id="Slot_arch"]
 script = ExtResource("2_slot")
 enemy_scene = ExtResource("5_arch")
 role_tag = 2
-min_count = 1
-max_count = 2
 
 [resource]
 script = ExtResource("1_group")
 group_id = &"tier4_miniboss_escort"
 min_floor = 9
-max_floor = 99
 biome_tags = Array[StringName]([&"arcane_sanctum", &"volcanic"])
 slots = Array[ExtResource("2_slot")]([SubResource("Slot_boss"), SubResource("Slot_mage"), SubResource("Slot_arch")])
 mini_boss_rule = 2

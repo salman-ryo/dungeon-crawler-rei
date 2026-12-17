@@ -7,19 +7,11 @@
 [ext_resource type="Script" uid="uid://c8w6aashlsbeo" path="res://scripts/components/portal_swirl.gd" id="5_swirl"]
 [ext_resource type="Texture2D" uid="uid://chm7kagfijm3w" path="res://assets/sprites/village/props/bridge_main.png" id="6_bridge_main"]
 [ext_resource type="Texture2D" uid="uid://djrkllp66yly2" path="res://assets/sprites/village/props/bridge_shrine.png" id="7_bridge_shrine"]
+[ext_resource type="Script" uid="uid://n3uryxiwp0ij" path="res://resources/dungeon/zone_biome_data.gd" id="8_kiacu"]
 [ext_resource type="Texture2D" uid="uid://tmkkdklk1sr2" path="res://assets/sprites/village/props/pier.png" id="8_pier"]
 [ext_resource type="Texture2D" uid="uid://c6uhjemqoenum" path="res://assets/sprites/village/props/waterfall.png" id="9_waterfall"]
 [ext_resource type="Texture2D" uid="uid://b3um3obit0ji3" path="res://assets/sprites/village/props/glow_warm.png" id="10_glow_warm"]
 [ext_resource type="Texture2D" uid="uid://cg6a7ux07num7" path="res://assets/sprites/village/props/glow_portal.png" id="11_glow_portal"]
-[ext_resource type="PackedScene" path="res://scenes/npc/npc_base.tscn" id="50_npc_base"]
-[ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_intro.tres" id="51_kidnot_intro"]
-[ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_repeat.tres" id="52_kidnot_repeat"]
-[ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_cinematic_intro.tres" id="53_kidnot_cinematic"]
-[ext_resource type="Texture2D" path="res://assets/sprites/npcs/npc_sir_kidnot_idle_spritesheet.png" id="54_kidnot_sprite"]
-[ext_resource type="Script" path="res://scripts/arena/cat_god_shrine.gd" id="54_cat_god_shrine"]
-[ext_resource type="Resource" path="res://data/zones/zone_1_cavern.tres" id="55_zone1"]
-[ext_resource type="Resource" path="res://data/zones/zone_2_venom_thicket.tres" id="56_zone2"]
-[ext_resource type="Resource" path="res://data/zones/zone_3_hell.tres" id="57_zone3"]
 [ext_resource type="Texture2D" uid="uid://cvp7tcolqfipr" path="res://assets/sprites/village/buildings/spr_old_building_5.png" id="20_bldg_0"]
 [ext_resource type="Texture2D" uid="uid://dnsu8v3eqwkyf" path="res://assets/sprites/village/buildings/spr_old_building_4.png" id="20_bldg_1"]
 [ext_resource type="Texture2D" uid="uid://cs6x1bcu2gy77" path="res://assets/sprites/village/buildings/housefix1-export.png" id="20_bldg_2"]
@@ -49,6 +41,16 @@
 [ext_resource type="Texture2D" uid="uid://bk40rnfqyorip" path="res://assets/sprites/village/props/tree_oak.png" id="40_prop_17"]
 [ext_resource type="Texture2D" uid="uid://dlaxb3c4wr3dq" path="res://assets/sprites/village/props/tree_pine.png" id="40_prop_18"]
 [ext_resource type="Texture2D" uid="uid://cb87s6bqvb8y7" path="res://assets/sprites/village/props/well.png" id="40_prop_19"]
+[ext_resource type="PackedScene" path="res://scenes/npc/npc_base.tscn" id="50_npc_base"]
+[ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_intro.tres" id="51_kidnot_intro"]
+[ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_repeat.tres" id="52_kidnot_repeat"]
+[ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_cinematic_intro.tres" id="53_kidnot_cinematic"]
+[ext_resource type="Script" uid="uid://b0f7rq1m6x2av" path="res://scripts/arena/cat_god_shrine.gd" id="54_cat_god_shrine"]
+[ext_resource type="Texture2D" uid="uid://dle0ja0va2g00" path="res://assets/spritesheets/characters/npcs/npc_sir_kidnot_idle_spritesheet.png" id="54_kidnot_sprite"]
+[ext_resource type="Texture2D" path="res://assets/sprites/npcs/portraits/npc_sir_kidnot_portrait.png" id="55_kidnot_portrait"]
+[ext_resource type="Resource" path="res://data/zones/zone_1_cavern.tres" id="55_zone1"]
+[ext_resource type="Resource" path="res://data/zones/zone_2_venom_thicket.tres" id="56_zone2"]
+[ext_resource type="Resource" path="res://data/zones/zone_3_hell.tres" id="57_zone3"]
 [ext_resource type="AudioStream" uid="uid://cdpmcr6jlbcsm" path="res://assets/audio/music/village/village_peaceful1.ogg" id="90_music"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bridge_main_rail"]
@@ -84,6 +86,25 @@ size = Vector2(118, 40)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bldg_84x32"]
 size = Vector2(84, 32)
 
+[sub_resource type="CircleShape2D" id="CircleShape2D_cat_god_interact"]
+radius = 44.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_shrine_prompt"]
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 2.0
+bg_color = Color(0.0627451, 0.0784314, 0.141176, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.839216, 0.713726, 0.419608, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_well"]
 size = Vector2(28, 14)
 
@@ -113,25 +134,6 @@ size = Vector2(18, 10)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tree"]
 size = Vector2(14, 10)
-
-[sub_resource type="CircleShape2D" id="CircleShape2D_cat_god_interact"]
-radius = 44.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_shrine_prompt"]
-bg_color = Color(0.0627451, 0.0784314, 0.141176, 0.92)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.839216, 0.713726, 0.419608, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-content_margin_left = 4.0
-content_margin_top = 2.0
-content_margin_right = 4.0
-content_margin_bottom = 2.0
 
 [node name="Village" type="Node2D" unique_id=319124745]
 y_sort_enabled = true
@@ -251,7 +253,7 @@ script = ExtResource("3_portal")
 target_zone_path = "res://scenes/zones/dungeon/dungeon.tscn"
 required_flag = &"received_starter_gear"
 use_procedural_dungeon = true
-procedural_zones = Array[Resource]([ExtResource("55_zone1"), ExtResource("56_zone2"), ExtResource("57_zone3")])
+procedural_zones = Array[ExtResource("8_kiacu")]([ExtResource("55_zone1"), ExtResource("56_zone2"), ExtResource("57_zone3")])
 
 [node name="Glow" type="Sprite2D" parent="Portals/DungeonPortal" unique_id=1256997021]
 modulate = Color(1, 1, 1, 0.85)
@@ -278,18 +280,21 @@ horizontal_alignment = 1
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Portals/DungeonPortal" unique_id=155293341]
 shape = SubResource("RectangleShape2D_portal")
 
-[node name="NPCs" type="Node2D" parent="."]
+[node name="NPCs" type="Node2D" parent="." unique_id=1168022843]
 y_sort_enabled = true
 
-[node name="SirKidnot" parent="NPCs" instance=ExtResource("50_npc_base")]
+[node name="SirKidnot" parent="NPCs" unique_id=1461225094 instance=ExtResource("50_npc_base")]
 position = Vector2(496, 356)
 npc_id = &"sir_kidnot"
 npc_name = "Sir Kidnot"
 sprite_texture = ExtResource("54_kidnot_sprite")
 sprite_hframes = 3
-idle_fps = 4.0
+sprite_scale = Vector2(0.5, 0.5)
+sprite_offset = Vector2(0, -6)
+idle_fps = 1.5
 intro_dialogue = ExtResource("51_kidnot_intro")
 repeat_dialogue = ExtResource("52_kidnot_repeat")
+dialogue_portrait = ExtResource("55_kidnot_portrait")
 completed_flag = &"received_starter_gear"
 cinematic_intro = ExtResource("53_kidnot_cinematic")
 

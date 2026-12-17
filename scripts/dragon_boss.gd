@@ -1,6 +1,6 @@
 extends "res://scripts/enemy/enemy.gd"
 
-const DragonProjectileScene = preload("res://scenes/dragon_projectile.tscn")
+const DragonProjectileScene = preload("res://scenes/enemies/bosses/dragon_projectile.tscn")
 
 @onready var animation_player: AnimationPlayer = $AnimationPlayer
 @onready var body_visual: Node2D = $EnemyVisual

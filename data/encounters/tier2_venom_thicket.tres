@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="EncounterGroupData" format=3]
+[gd_resource type="Resource" script_class="EncounterGroupData" format=3 uid="uid://coabvcr1ot78j"]
 
-[ext_resource type="Script" path="res://scripts/arena/encounter_group_data.gd" id="1_group"]
-[ext_resource type="Script" path="res://scripts/arena/encounter_slot.gd" id="2_slot"]
+[ext_resource type="Script" uid="uid://bntw65ghmnbjf" path="res://scripts/arena/encounter_group_data.gd" id="1_group"]
+[ext_resource type="Script" uid="uid://cd30nhtys5mcy" path="res://scripts/arena/encounter_slot.gd" id="2_slot"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/mushroom/mushroom_moss.tscn" id="3_mush"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/slime/slime_acid.tscn" id="4_slime"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/goblin_archer/goblin_archer_forest.tscn" id="5_arch"]
@@ -10,7 +10,6 @@
 script = ExtResource("2_slot")
 enemy_scene = ExtResource("3_mush")
 role_tag = 0
-min_count = 1
 max_count = 1
 
 [sub_resource type="Resource" id="Slot_slime"]
@@ -18,14 +17,11 @@ script = ExtResource("2_slot")
 enemy_scene = ExtResource("4_slime")
 role_tag = 3
 min_count = 2
-max_count = 2
 
 [sub_resource type="Resource" id="Slot_arch"]
 script = ExtResource("2_slot")
 enemy_scene = ExtResource("5_arch")
 role_tag = 2
-min_count = 1
-max_count = 2
 
 [resource]
 script = ExtResource("1_group")
@@ -34,4 +30,3 @@ min_floor = 3
 max_floor = 5
 biome_tags = Array[StringName]([&"forest_ruin", &"cavern"])
 slots = Array[ExtResource("2_slot")]([SubResource("Slot_mush"), SubResource("Slot_slime"), SubResource("Slot_arch")])
-mini_boss_rule = 1

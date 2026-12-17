@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b404xvk505tba"
-path="res://.godot/imported/npc_sir_kidnot_idle_spritesheet.png-7ec854ab0cf7c25470937469e43274a8.ctex"
+uid="uid://b0robwi080m5i"
+path="res://.godot/imported/npc_sir_kidnot_portrait.png-d71ce7c0de99e19d1997ac3a72fe3135.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/npcs/npc_sir_kidnot_idle_spritesheet.png"
-dest_files=["res://.godot/imported/npc_sir_kidnot_idle_spritesheet.png-7ec854ab0cf7c25470937469e43274a8.ctex"]
+source_file="res://assets/sprites/npcs/portraits/npc_sir_kidnot_portrait.png"
+dest_files=["res://.godot/imported/npc_sir_kidnot_portrait.png-d71ce7c0de99e19d1997ac3a72fe3135.ctex"]
 
 [params]
 

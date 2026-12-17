@@ -1,9 +1,16 @@
-[gd_resource type="Resource" script_class="DialogueData" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="DialogueData" format=3 uid="uid://b0q6ukp0ljnbc"]
 
-[ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_data"]
-[ext_resource type="Script" path="res://scripts/dialogue/dialogue_node.gd" id="2_node"]
-[ext_resource type="Script" path="res://scripts/dialogue/dialogue_choice.gd" id="3_choice"]
-[ext_resource type="Texture2D" path="res://assets/sprites/npcs/npc_sir_kidnot_portrait.png" id="4_portrait"]
+[ext_resource type="Script" uid="uid://d3dwvno8l0bk8" path="res://scripts/dialogue/dialogue_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://bwujcsajrt1k5" path="res://scripts/dialogue/dialogue_node.gd" id="2_node"]
+[ext_resource type="Script" uid="uid://dmchswhroe60p" path="res://scripts/dialogue/dialogue_choice.gd" id="3_choice"]
+[ext_resource type="Script" uid="uid://wg37jhlsohy2" path="res://scripts/dialogue/dialogue_gift.gd" id="3_hhn1h"]
+[ext_resource type="Texture2D" uid="uid://b0robwi080m5i" path="res://assets/sprites/npcs/portraits/npc_sir_kidnot_portrait.png" id="4_portrait"]
+
+[sub_resource type="Resource" id="DialogueNode_check_in"]
+script = ExtResource("2_node")
+node_id = &"check_in"
+text = "What are you still doing here, strategist?"
+next_node_id = &"check_in_2"
 
 [sub_resource type="Resource" id="DialogueChoice_tips"]
 script = ExtResource("3_choice")
@@ -14,12 +21,6 @@ next_node_id = &"combat_tip"
 script = ExtResource("3_choice")
 label = "I'll head out now."
 next_node_id = &"farewell"
-
-[sub_resource type="Resource" id="DialogueNode_check_in"]
-script = ExtResource("2_node")
-node_id = &"check_in"
-text = "What are you still doing here, strategist?"
-next_node_id = &"check_in_2"
 
 [sub_resource type="Resource" id="DialogueNode_check_in_2"]
 script = ExtResource("2_node")
@@ -41,6 +42,5 @@ text = "Go get 'em, hero!"
 script = ExtResource("1_data")
 speaker_name = "Sir Kidnot"
 portrait = ExtResource("4_portrait")
-talk_sfx_id = &"npc_talk"
 start_node_id = &"check_in"
 nodes = Array[ExtResource("2_node")]([SubResource("DialogueNode_check_in"), SubResource("DialogueNode_check_in_2"), SubResource("DialogueNode_combat_tip"), SubResource("DialogueNode_farewell")])

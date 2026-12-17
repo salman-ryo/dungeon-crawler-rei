@@ -1,3 +1,4 @@
+@tool
 extends StaticBody2D
 class_name NPCBase
 ## Reusable Y-sorted NPC entity with customizable placeholder visuals,
@@ -14,14 +15,39 @@ const QuestDataScript = preload("res://resources/quests/quest_data.gd")
 
 @export var npc_id: StringName = &""
 @export var npc_name: String = "Villager"
-@export var prompt_text: String = "[G / Space] Talk"
-@export var sprite_texture: Texture2D
-@export var sprite_tint: Color = Color.WHITE
-@export var sprite_hframes: int = 1
-@export var sprite_vframes: int = 1
+@export var prompt_text: String = "[G]"
+@export var sprite_texture: Texture2D:
+	set(value):
+		sprite_texture = value
+		_apply_sprite_visuals()
+@export var sprite_tint: Color = Color.WHITE:
+	set(value):
+		sprite_tint = value
+		_apply_sprite_visuals()
+@export var sprite_hframes: int = 1:
+	set(value):
+		sprite_hframes = maxi(1, value)
+		_apply_sprite_visuals()
+@export var sprite_vframes: int = 1:
+	set(value):
+		sprite_vframes = maxi(1, value)
+		_apply_sprite_visuals()
+@export var sprite_scale: Vector2 = Vector2.ONE:
+	set(value):
+		sprite_scale = value
+		_apply_sprite_visuals()
+@export var sprite_offset: Vector2 = Vector2.ZERO:
+	set(value):
+		sprite_offset = value
+		_apply_sprite_visuals()
+@export var head_ui_offset_y: float = 0.0:
+	set(value):
+		head_ui_offset_y = value
+		_apply_sprite_visuals()
 @export var idle_fps: float = 0.0
 @export var intro_dialogue: DialogueDataScript
 @export var repeat_dialogue: DialogueDataScript
+@export var dialogue_portrait: Texture2D
 @export var completed_flag: StringName = &""
 @export var cinematic_intro: NPCIntroDataScript
 @export var talk_bgm_id_override: StringName = &""
@@ -33,6 +59,8 @@ const QuestDataScript = preload("res://resources/quests/quest_data.gd")
 @onready var interaction_area: Area2D = $InteractionArea
 @onready var quest_marker: Node2D = get_node_or_null("QuestMarker") as Node2D
 
+const BASE_SPRITE_POS := Vector2(0, -15)
+
 var _player_in_range: bool = false
 var _prompt_base_y: float = 0.0
 var _bob_time: float = 0.0
@@ -42,13 +70,9 @@ var _pending_quest_state: int = -1
 
 
 func _ready() -> void:
-	if is_instance_valid(sprite):
-		if sprite_texture != null:
-			sprite.texture = sprite_texture
-		sprite.hframes = maxi(1, sprite_hframes)
-		sprite.vframes = maxi(1, sprite_vframes)
-		sprite.frame = 0
-		sprite.modulate = sprite_tint
+	_apply_sprite_visuals()
+	if Engine.is_editor_hint():
+		return
 
 	if is_instance_valid(prompt_label):
 		prompt_label.text = prompt_text
@@ -66,7 +90,37 @@ func _ready() -> void:
 		quest_marker.set_npc_id(npc_id)
 
 
+func _apply_sprite_visuals() -> void:
+	if not is_node_ready():
+		return
+	var spr: Sprite2D = get_node_or_null("Sprite2D") as Sprite2D
+	if not is_instance_valid(spr):
+		return
+	if sprite_texture != null:
+		spr.texture = sprite_texture
+	spr.hframes = maxi(1, sprite_hframes)
+	spr.vframes = maxi(1, sprite_vframes)
+	spr.frame = 0
+	spr.scale = sprite_scale
+	spr.position = BASE_SPRITE_POS + sprite_offset
+	spr.modulate = sprite_tint
+
+	var anchor_y: float = -34.0 + head_ui_offset_y
+	if spr.texture != null:
+		var frame_h: float = float(spr.texture.get_height()) / float(maxi(1, spr.vframes))
+		var top_y: float = spr.position.y + (spr.offset.y * spr.scale.y) - (frame_h * 0.5 * spr.scale.y)
+		anchor_y = top_y - 8.0 + head_ui_offset_y
+	var prompt_pivot := get_node_or_null("PromptPivot") as Node2D
+	if is_instance_valid(prompt_pivot):
+		prompt_pivot.position.y = anchor_y
+	var qm_node := get_node_or_null("QuestMarker") as Node2D
+	if is_instance_valid(qm_node):
+		qm_node.position.y = anchor_y
+
+
 func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	if is_instance_valid(sprite) and idle_fps > 0.0 and sprite.hframes * sprite.vframes > 1:
 		var total_frames: int = sprite.hframes * sprite.vframes
 		_idle_anim_time += delta * idle_fps
@@ -79,12 +133,16 @@ func _process(delta: float) -> void:
 	var ui_open: bool = (is_instance_valid(dialogue_ui) and dialogue_ui.is_open()) or (is_instance_valid(intro_overlay) and intro_overlay.is_open())
 	var should_show: bool = _player_in_range and not ui_open
 	prompt_panel.visible = should_show
+	if is_instance_valid(quest_marker) and quest_marker.has_method("set_suppressed"):
+		quest_marker.set_suppressed(should_show)
 	if should_show:
 		_bob_time += delta * 4.5
 		prompt_panel.position.y = _prompt_base_y + sin(_bob_time) * 1.5
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if Engine.is_editor_hint():
+		return
 	if not _player_in_range:
 		return
 	if not event.is_action_pressed(&"interact"):
@@ -159,11 +217,12 @@ func _pick_dialogue() -> DialogueDataScript:
 				if quest != null:
 					_pending_quest = quest
 					_pending_quest_state = q_state
-					return _build_quest_dialogue(quest, q_state)
+					return _normalize_dialogue_portrait(_build_quest_dialogue(quest, q_state))
 
 	if completed_flag != &"" and StoryFlags.has_flag(completed_flag) and repeat_dialogue != null:
-		return repeat_dialogue
-	return intro_dialogue if intro_dialogue != null else repeat_dialogue
+		return _normalize_dialogue_portrait(repeat_dialogue)
+	var fallback_dlg: DialogueDataScript = intro_dialogue if intro_dialogue != null else repeat_dialogue
+	return _normalize_dialogue_portrait(fallback_dlg)
 
 
 func _build_quest_dialogue(quest: QuestDataScript, q_state: int) -> DialogueDataScript:
@@ -202,10 +261,33 @@ func _build_quest_dialogue(quest: QuestDataScript, q_state: int) -> DialogueData
 	return repeat_dialogue if repeat_dialogue != null else intro_dialogue
 
 
+func _resolve_dialogue_portrait() -> Texture2D:
+	if dialogue_portrait != null:
+		return dialogue_portrait
+	if intro_dialogue != null and intro_dialogue.portrait != null:
+		return intro_dialogue.portrait
+	if repeat_dialogue != null and repeat_dialogue.portrait != null:
+		return repeat_dialogue.portrait
+	return null
+
+
+func _normalize_dialogue_portrait(dlg: DialogueDataScript) -> DialogueDataScript:
+	if dlg == null or dlg.portrait != null:
+		return dlg
+	var resolved: Texture2D = _resolve_dialogue_portrait()
+	if resolved == null:
+		return dlg
+	var cloned: DialogueDataScript = dlg.duplicate(false) as DialogueDataScript
+	if cloned == null:
+		return dlg
+	cloned.portrait = resolved
+	return cloned
+
+
 func _make_simple_dialogue(text_body: String) -> DialogueDataScript:
 	var dlg := DialogueDataScript.new()
 	dlg.speaker_name = npc_name
-	dlg.portrait = sprite.texture if is_instance_valid(sprite) else sprite_texture
+	dlg.portrait = _resolve_dialogue_portrait()
 	dlg.start_node_id = &"start"
 	var node := DialogueNodeScript.new()
 	node.node_id = &"start"

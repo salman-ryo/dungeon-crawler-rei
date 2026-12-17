@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://cwkvsbmx0e7i0" path="res://scripts/items/attack_step_data.gd" id="1_gdq65"]
 [ext_resource type="Script" uid="uid://dis724v4t5rhe" path="res://scripts/items/weapon_data.gd" id="1_weapon"]
 [ext_resource type="Script" uid="uid://ldlg500de0n7" path="res://scripts/components/stat_modifier.gd" id="2_mod"]
+[ext_resource type="Script" uid="uid://cuay4q1t5cn46" path="res://scripts/combat/status_proc_data.gd" id="3_87d4h"]
 [ext_resource type="Texture2D" uid="uid://0qrh48tewbx3" path="res://assets/spritesheets/weapons/sword_axe_spear_e.png" id="3_tex"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
@@ -18,8 +19,6 @@ value = 2.0
 script = ExtResource("1_weapon")
 weapon_texture = ExtResource("3_tex")
 weapon_region_rect = Rect2(0, 0, 64, 64)
-attack_duration = 0.16
-attack_cooldown = 0.28
 id = &"iron_sword"
 display_name = "Iron Sword"
 description = "A balanced blade. +2 Attack Damage."

@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://dis724v4t5rhe" path="res://scripts/items/weapon_data.gd" id="1_weapon"]
 [ext_resource type="Script" uid="uid://ldlg500de0n7" path="res://scripts/components/stat_modifier.gd" id="2_mod"]
 [ext_resource type="Texture2D" uid="uid://0qrh48tewbx3" path="res://assets/spritesheets/weapons/sword_axe_spear_e.png" id="3_tex"]
+[ext_resource type="Script" uid="uid://cuay4q1t5cn46" path="res://scripts/combat/status_proc_data.gd" id="3_y7gse"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
 atlas = ExtResource("3_tex")

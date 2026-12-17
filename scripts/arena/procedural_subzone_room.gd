@@ -15,7 +15,7 @@ const EncounterGroupDataScript = preload("res://scripts/arena/encounter_group_da
 const EncounterSlotScript = preload("res://scripts/arena/encounter_slot.gd")
 const EnemyVariantDataScript = preload("res://scripts/enemy/enemy_variant_data.gd")
 const EnemyVariantApplierScript = preload("res://scripts/enemy/enemy_variant_applier.gd")
-const FallbackBossScene = preload("res://scenes/orc.tscn")
+const FallbackBossScene = preload("res://scenes/enemies/legacy/orc.tscn")
 const ENCOUNTERS_DIR := "res://data/encounters/"
 
 const TILE_SIZE: int = 16

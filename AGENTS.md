@@ -4,10 +4,10 @@ Main instruction file for AI coding agents working in `dungeon-hack-slash` (Godo
 
 ## Project Overview
 - **Viewport & Pixel Art:** `480x270`, `viewport` stretch mode, `keep` aspect, `Nearest` (`0`) default canvas texture filter, `2d/snap/snap_2d_transforms_to_pixel = true`.
-- **Main Scene:** `res://scenes/arena.tscn`
+- **Main Scene:** `res://scenes/main.tscn`
 - **Input Actions:** `move_up`, `move_down`, `move_left`, `move_right`, `attack`, `dash`
 - **Directory Structure:**
-  - `scenes/` — `.tscn` scenes (`arena.tscn`, `player.tscn`, `enemy.tscn`, `mini_boss.tscn`)
+  - `scenes/` — `.tscn` scenes (`main.tscn` at root; `player/`, `enemies/` with `bosses/` & `legacy/`, `npc/`, `ui/`, `zones/`)
   - `scripts/` — `.gd` scripts (`player.gd`, `enemy.gd`)
   - `assets/` — sprites, audio, and art assets
   - `data/` — game data/config resources
