@@ -21,6 +21,7 @@ AudioManager="*res://systems/audio/audio_manager.gd"
 StoryFlags="*res://systems/story/story_flags.gd"
 QuestManager="*res://systems/quests/quest_manager.gd"
 DungeonManager="*res://systems/dungeon/dungeon_manager.gd"
+DevTools="*res://systems/dev/dev_tools.gd"
 
 [display]
 

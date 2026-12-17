@@ -186,6 +186,9 @@ func _physics_process(delta: float) -> void:
 		velocity = _combat.get_lunge_velocity() + _knockback_velocity
 	else:
 		var move_mult: float = status_effects.get_move_speed_multiplier() if is_instance_valid(status_effects) else 1.0
+		var dev_node := get_node_or_null("/root/DevTools")
+		if is_instance_valid(dev_node) and dev_node.has_method("get_speed_multiplier"):
+			move_mult *= dev_node.get_speed_multiplier()
 		velocity = input_dir * (stats.get_move_speed() * move_mult) + _knockback_velocity
 	move_and_slide()
 	_animator.update_movement(input_dir != Vector2.ZERO or _is_dashing, _is_dashing, facing_dir, _dash_dir)
@@ -272,6 +275,9 @@ func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
 
 func take_damage_packet(packet: DamagePacket) -> DamageResult:
 	if _is_dead or hp <= 0 or packet == null:
+		return DamageResult.new()
+	var dev_node := get_node_or_null("/root/DevTools")
+	if is_instance_valid(dev_node) and dev_node.has_method("is_invincible") and dev_node.is_invincible():
 		return DamageResult.new()
 	if not packet.is_dot and (_is_dashing or _invincibility_timer > 0.0):
 		return DamageResult.new()
