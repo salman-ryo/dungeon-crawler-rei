@@ -114,6 +114,72 @@ grow_vertical = 2
 mouse_filter = 0
 script = ExtResource("1_dialogue_ui")
 
+[node name="QuestCard" type="PanelContainer" parent="."]
+visible = false
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 36.0
+offset_top = -152.0
+offset_right = 258.0
+offset_bottom = -88.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ff_outer")
+
+[node name="BgGradient" type="TextureRect" parent="QuestCard"]
+layout_mode = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_ff_bg")
+expand_mode = 1
+
+[node name="InnerRim" type="Panel" parent="QuestCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_inner_rim")
+
+[node name="Margin" type="MarginContainer" parent="QuestCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 7
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 7
+theme_override_constants/margin_bottom = 5
+
+[node name="VBox" type="VBoxContainer" parent="QuestCard/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="HeaderLabel" type="Label" parent="QuestCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.980392, 0.854902, 0.45098, 1)
+theme_override_colors/font_shadow_color = Color(0.0156863, 0.027451, 0.0941176, 0.95)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 8
+text = "SIDE QUEST"
+
+[node name="ObjectivesLabel" type="Label" parent="QuestCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.905882, 0.933333, 0.988235, 1)
+theme_override_colors/font_shadow_color = Color(0.0156863, 0.027451, 0.0941176, 0.95)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 7
+autowrap_mode = 3
+
+[node name="RewardsLabel" type="Label" parent="QuestCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.980392, 0.831373, 0.45098, 1)
+theme_override_colors/font_shadow_color = Color(0.0156863, 0.027451, 0.0941176, 0.95)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 7
+autowrap_mode = 3
+
 [node name="ChoicesPanel" type="PanelContainer" parent="."]
 visible = false
 custom_minimum_size = Vector2(150, 0)

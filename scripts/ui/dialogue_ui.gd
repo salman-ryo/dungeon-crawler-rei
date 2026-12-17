@@ -31,6 +31,10 @@ signal choice_selected(action_id: StringName)
 @onready var choices_panel: PanelContainer = $ChoicesPanel
 @onready var choices_scroll: ScrollContainer = $ChoicesPanel/Margin/ChoicesScroll
 @onready var choices_box: VBoxContainer = $ChoicesPanel/Margin/ChoicesScroll/ChoicesBox
+@onready var quest_card: PanelContainer = get_node_or_null("QuestCard") as PanelContainer
+@onready var quest_card_header: Label = get_node_or_null("QuestCard/Margin/VBox/HeaderLabel") as Label
+@onready var quest_card_objectives: Label = get_node_or_null("QuestCard/Margin/VBox/ObjectivesLabel") as Label
+@onready var quest_card_rewards: Label = get_node_or_null("QuestCard/Margin/VBox/RewardsLabel") as Label
 
 var _player: Node = null
 var _active_dialogue: DialogueDataScript = null
@@ -68,6 +72,8 @@ func _ready() -> void:
 		gift_toast_badge.visible = false
 	if is_instance_valid(choices_panel):
 		choices_panel.visible = false
+	if is_instance_valid(quest_card):
+		quest_card.visible = false
 	if is_instance_valid(continue_hint):
 		continue_hint.visible = false
 
@@ -139,6 +145,52 @@ func start_dialogue(
 
 	dialogue_started.emit(dialogue)
 	_enter_node(start_node)
+
+
+func transition_dialogue(dialogue: DialogueDataScript) -> void:
+	## Switches to a new DialogueData while keeping the dialogue UI open and music/input lock intact.
+	if not _is_open or dialogue == null:
+		return
+	var start_node: DialogueNodeScript = dialogue.get_node_by_id(dialogue.start_node_id)
+	if start_node == null and not dialogue.nodes.is_empty():
+		start_node = dialogue.nodes[0]
+	if start_node == null:
+		return
+	_active_dialogue = dialogue
+	_clear_choices()
+	_enter_node(start_node)
+
+
+func set_quest_card(card_info: Dictionary) -> void:
+	if not is_instance_valid(quest_card):
+		return
+	if card_info.is_empty():
+		quest_card.visible = false
+		return
+	var is_main: bool = bool(card_info.get("is_main", false))
+	var is_ready: bool = bool(card_info.get("is_ready", false))
+	if is_instance_valid(quest_card_header):
+		quest_card_header.text = str(card_info.get("header", "QUEST"))
+		var header_col: Color = Color(1.0, 0.92, 0.38, 1.0) if (is_ready or is_main) else Color(0.95, 0.72, 0.34, 1.0)
+		quest_card_header.add_theme_color_override("font_color", header_col)
+
+	var obj_lines: Array = card_info.get("objectives", [])
+	if is_instance_valid(quest_card_objectives):
+		quest_card_objectives.visible = not obj_lines.is_empty()
+		quest_card_objectives.text = "\n".join(PackedStringArray(obj_lines))
+
+	var rew_lines: Array = card_info.get("rewards", [])
+	if is_instance_valid(quest_card_rewards):
+		quest_card_rewards.visible = not rew_lines.is_empty()
+		if not rew_lines.is_empty():
+			quest_card_rewards.text = "Rewards: " + ", ".join(PackedStringArray(rew_lines))
+
+	quest_card.visible = true
+
+
+func clear_quest_card() -> void:
+	if is_instance_valid(quest_card):
+		quest_card.visible = false
 
 
 func show_notice(speaker: String, text: String, portrait: Texture2D = null) -> void:
@@ -490,8 +542,11 @@ func _move_choice_focus(step: int) -> void:
 func _on_choice_pressed(next_node_id: StringName, action_id: StringName = &"") -> void:
 	if not _is_open or _active_dialogue == null:
 		return
+	var prev_dialogue: DialogueDataScript = _active_dialogue
 	if action_id != &"":
 		choice_selected.emit(action_id)
+	if not _is_open or _active_dialogue != prev_dialogue:
+		return
 	if next_node_id == &"":
 		_close_dialogue()
 		return
@@ -542,6 +597,7 @@ func _close_dialogue() -> void:
 		return
 	var finished_dialogue: DialogueDataScript = _active_dialogue
 	_clear_choices()
+	clear_quest_card()
 	_active_dialogue = null
 	_current_node = null
 	_pages.clear()

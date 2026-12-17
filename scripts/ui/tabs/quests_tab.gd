@@ -149,6 +149,15 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 		pin_btn.pressed.connect(_on_pin_pressed.bind(quest.quest_id, is_tracked))
 		header.add_child(pin_btn)
 
+		if not is_main:
+			var abandon_btn := Button.new()
+			abandon_btn.focus_mode = Control.FOCUS_NONE
+			abandon_btn.text = "Drop"
+			abandon_btn.add_theme_font_size_override("font_size", 7)
+			abandon_btn.custom_minimum_size = Vector2(32, 14)
+			abandon_btn.pressed.connect(_on_abandon_pressed.bind(quest.quest_id))
+			header.add_child(abandon_btn)
+
 	if not quest.description.is_empty():
 		var desc_lbl := Label.new()
 		desc_lbl.text = quest.description
@@ -188,6 +197,16 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 		rew_lbl.add_theme_color_override("font_color", Color(0.94, 0.82, 0.44, 1.0))
 		vbox.add_child(rew_lbl)
 
+	if not is_completed and is_instance_valid(qm) and qm.has_method("get_npc_display_name"):
+		var turn_in_id: StringName = quest.turn_in_npc_id if quest.turn_in_npc_id != &"" else quest.giver_npc_id
+		var npc_label: String = str(qm.get_npc_display_name(turn_in_id))
+		if not npc_label.is_empty():
+			var turn_lbl := Label.new()
+			turn_lbl.text = ("Return to: " if is_ready else "Turn in: ") + npc_label
+			turn_lbl.add_theme_font_size_override("font_size", 7)
+			turn_lbl.add_theme_color_override("font_color", Color(0.66, 0.86, 0.96, 1.0))
+			vbox.add_child(turn_lbl)
+
 	return card
 
 
@@ -196,6 +215,12 @@ func _on_pin_pressed(quest_id: StringName, currently_tracked: bool) -> void:
 	if not is_instance_valid(qm):
 		return
 	qm.set_tracked_quest(&"" if currently_tracked else quest_id)
+
+
+func _on_abandon_pressed(quest_id: StringName) -> void:
+	var qm := _get_qm()
+	if is_instance_valid(qm) and qm.has_method("abandon_quest"):
+		qm.abandon_quest(quest_id)
 
 
 func _on_completed_toggle_pressed() -> void:

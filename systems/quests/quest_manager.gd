@@ -155,7 +155,12 @@ func start_quest(quest_id: StringName) -> bool:
 					if held > 0:
 						(entry["progress"] as Dictionary)[obj.id] = mini(held, maxi(1, obj.target_count))
 
-	if _tracked_quest_id == &"":
+	var should_track: bool = (_tracked_quest_id == &"")
+	if not should_track and quest.category == QuestDataScript.Category.MAIN:
+		var cur_tracked: QuestDataScript = get_quest(_tracked_quest_id)
+		if cur_tracked != null and cur_tracked.category == QuestDataScript.Category.SIDE and get_quest_state(_tracked_quest_id) != QuestState.READY_TO_TURN_IN:
+			should_track = true
+	if should_track:
 		_tracked_quest_id = quest_id
 		tracked_quest_changed.emit(_tracked_quest_id)
 
@@ -177,6 +182,25 @@ func decline_quest(quest_id: StringName) -> void:
 		_quest_states[quest_id]["state"] = QuestState.DECLINED_SWAPPED
 		_emit_markers_for_quest(quest)
 		_emit_markers_for_quest(quest.fallback_quest)
+
+
+func abandon_quest(quest_id: StringName) -> bool:
+	var quest: QuestDataScript = get_quest(quest_id)
+	if quest == null or quest.category == QuestDataScript.Category.MAIN:
+		return false
+	var st: QuestState = get_quest_state(quest_id)
+	if st != QuestState.ACTIVE and st != QuestState.READY_TO_TURN_IN:
+		return false
+	_quest_states[quest_id] = _make_default_entry(quest)
+	if _tracked_quest_id == quest_id:
+		_tracked_quest_id = &""
+		var remaining: Array[QuestDataScript] = get_active_quests()
+		if not remaining.is_empty():
+			_tracked_quest_id = remaining[0].quest_id
+		tracked_quest_changed.emit(_tracked_quest_id)
+	quest_updated.emit(quest_id)
+	_emit_markers_for_quest(quest)
+	return true
 
 
 func turn_in_quest(quest_id: StringName, player: Node = null) -> bool:
@@ -215,6 +239,10 @@ func turn_in_quest(quest_id: StringName, player: Node = null) -> bool:
 	_emit_markers_for_quest(quest)
 	_emit_markers_for_newly_unlocked(quest_id)
 
+	var am := get_node_or_null("/root/AudioManager")
+	if is_instance_valid(am) and am.has_method("play_sfx"):
+		am.play_sfx(&"level_up")
+
 	if not reward_labels.is_empty():
 		reward_toast_requested.emit(reward_labels)
 		var dialogue_ui := _get_dialogue_ui()
@@ -240,16 +268,16 @@ func report_object_interacted(object_id: StringName) -> void:
 	_process_objective_event(&"object_interacted", object_id, 1)
 
 
-func get_priority_quest_for_npc(npc_id: StringName) -> Dictionary:
-	## Returns { "quest": QuestData, "state": QuestState } in priority order:
-	## READY_TO_TURN_IN -> ACTIVE -> NOT_STARTED (MAIN before SIDE) -> COMPLETED.
+func get_npc_quests_by_state(npc_id: StringName) -> Dictionary:
+	## Returns { "ready": Array[QuestData], "available": Array[QuestData], "active": Array[QuestData] }
+	## for the given NPC, each sorted MAIN before SIDE, then alphabetically by title.
+	var empty: Dictionary = {"ready": [], "available": [], "active": []}
 	if npc_id == &"":
-		return {}
+		return empty
 
 	var ready_list: Array[QuestDataScript] = []
-	var active_list: Array[QuestDataScript] = []
 	var available_list: Array[QuestDataScript] = []
-	var completed_list: Array[QuestDataScript] = []
+	var active_list: Array[QuestDataScript] = []
 
 	for qid in _quests.keys():
 		var q: QuestDataScript = _quests[qid] as QuestDataScript
@@ -259,31 +287,49 @@ func get_priority_quest_for_npc(npc_id: StringName) -> Dictionary:
 		var turn_in_id: StringName = q.turn_in_npc_id if q.turn_in_npc_id != &"" else q.giver_npc_id
 		if st == QuestState.READY_TO_TURN_IN and turn_in_id == npc_id:
 			ready_list.append(q)
-		elif st == QuestState.ACTIVE and (turn_in_id == npc_id or q.giver_npc_id == npc_id):
-			active_list.append(q)
 		elif st == QuestState.NOT_STARTED and q.giver_npc_id == npc_id and is_quest_available(qid):
 			available_list.append(q)
-		elif st == QuestState.COMPLETED and (turn_in_id == npc_id or q.giver_npc_id == npc_id):
-			completed_list.append(q)
+		elif st == QuestState.ACTIVE and (turn_in_id == npc_id or q.giver_npc_id == npc_id):
+			active_list.append(q)
 
 	var sort_by_cat := func(a: QuestDataScript, b: QuestDataScript) -> bool:
 		if a.category != b.category:
 			return a.category < b.category
 		return a.title < b.title
 
+	ready_list.sort_custom(sort_by_cat)
+	available_list.sort_custom(sort_by_cat)
+	active_list.sort_custom(sort_by_cat)
+	return {"ready": ready_list, "available": available_list, "active": active_list}
+
+
+func get_priority_quest_for_npc(npc_id: StringName) -> Dictionary:
+	## Returns { "quest": QuestData, "state": QuestState } in priority order:
+	## READY_TO_TURN_IN -> ACTIVE -> NOT_STARTED (MAIN before SIDE).
+	var grouped: Dictionary = get_npc_quests_by_state(npc_id)
+	var ready_list: Array = grouped.get("ready", [])
 	if not ready_list.is_empty():
-		ready_list.sort_custom(sort_by_cat)
 		return {"quest": ready_list[0], "state": QuestState.READY_TO_TURN_IN}
+	var active_list: Array = grouped.get("active", [])
 	if not active_list.is_empty():
-		active_list.sort_custom(sort_by_cat)
 		return {"quest": active_list[0], "state": QuestState.ACTIVE}
+	var available_list: Array = grouped.get("available", [])
 	if not available_list.is_empty():
-		available_list.sort_custom(sort_by_cat)
 		return {"quest": available_list[0], "state": QuestState.NOT_STARTED}
-	if not completed_list.is_empty():
-		completed_list.sort_custom(sort_by_cat)
-		return {"quest": completed_list[0], "state": QuestState.COMPLETED}
 	return {}
+
+
+func get_npc_display_name(npc_id: StringName) -> String:
+	if npc_id == &"":
+		return ""
+	var tree := get_tree()
+	if tree != null:
+		for node in tree.get_nodes_in_group(&"npcs"):
+			if is_instance_valid(node) and node.get("npc_id") == npc_id:
+				var n_name: String = str(node.get("npc_name"))
+				if not n_name.is_empty():
+					return n_name
+	return String(npc_id).replace("_", " ").capitalize()
 
 
 func get_npc_marker_state(npc_id: StringName) -> MarkerState:
