@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="NPCIntroData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/npc/npc_intro_data.gd" id="1_intro_data"]
-[ext_resource type="Texture2D" path="res://assets/sprites/npcs/placeholder_npc.png" id="2_sprite"]
+[ext_resource type="Texture2D" path="res://assets/sprites/npcs/npc_sir_kidnot_portrait.png" id="2_sprite"]
 
 [resource]
 script = ExtResource("1_intro_data")

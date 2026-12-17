@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_intro.tres" id="51_kidnot_intro"]
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_repeat.tres" id="52_kidnot_repeat"]
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot_cinematic_intro.tres" id="53_kidnot_cinematic"]
+[ext_resource type="Texture2D" path="res://assets/sprites/npcs/npc_sir_kidnot_idle_spritesheet.png" id="54_kidnot_sprite"]
 [ext_resource type="Script" path="res://scripts/arena/cat_god_shrine.gd" id="54_cat_god_shrine"]
 [ext_resource type="Resource" path="res://data/zones/zone_1_cavern.tres" id="55_zone1"]
 [ext_resource type="Resource" path="res://data/zones/zone_2_venom_thicket.tres" id="56_zone2"]
@@ -284,6 +285,9 @@ y_sort_enabled = true
 position = Vector2(496, 356)
 npc_id = &"sir_kidnot"
 npc_name = "Sir Kidnot"
+sprite_texture = ExtResource("54_kidnot_sprite")
+sprite_hframes = 3
+idle_fps = 4.0
 intro_dialogue = ExtResource("51_kidnot_intro")
 repeat_dialogue = ExtResource("52_kidnot_repeat")
 completed_flag = &"received_starter_gear"

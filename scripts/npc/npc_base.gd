@@ -17,6 +17,9 @@ const QuestDataScript = preload("res://resources/quests/quest_data.gd")
 @export var prompt_text: String = "[G / Space] Talk"
 @export var sprite_texture: Texture2D
 @export var sprite_tint: Color = Color.WHITE
+@export var sprite_hframes: int = 1
+@export var sprite_vframes: int = 1
+@export var idle_fps: float = 0.0
 @export var intro_dialogue: DialogueDataScript
 @export var repeat_dialogue: DialogueDataScript
 @export var completed_flag: StringName = &""
@@ -33,6 +36,7 @@ const QuestDataScript = preload("res://resources/quests/quest_data.gd")
 var _player_in_range: bool = false
 var _prompt_base_y: float = 0.0
 var _bob_time: float = 0.0
+var _idle_anim_time: float = 0.0
 var _pending_quest: QuestDataScript = null
 var _pending_quest_state: int = -1
 
@@ -41,6 +45,9 @@ func _ready() -> void:
 	if is_instance_valid(sprite):
 		if sprite_texture != null:
 			sprite.texture = sprite_texture
+		sprite.hframes = maxi(1, sprite_hframes)
+		sprite.vframes = maxi(1, sprite_vframes)
+		sprite.frame = 0
 		sprite.modulate = sprite_tint
 
 	if is_instance_valid(prompt_label):
@@ -60,6 +67,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if is_instance_valid(sprite) and idle_fps > 0.0 and sprite.hframes * sprite.vframes > 1:
+		var total_frames: int = sprite.hframes * sprite.vframes
+		_idle_anim_time += delta * idle_fps
+		sprite.frame = int(floor(_idle_anim_time)) % total_frames
+
 	if not is_instance_valid(prompt_panel):
 		return
 	var dialogue_ui: DialogueUIScript = _get_dialogue_ui()

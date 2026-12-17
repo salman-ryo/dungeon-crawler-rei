@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/dialogue/dialogue_data.gd" id="1_data"]
 [ext_resource type="Script" path="res://scripts/dialogue/dialogue_node.gd" id="2_node"]
 [ext_resource type="Script" path="res://scripts/dialogue/dialogue_choice.gd" id="3_choice"]
-[ext_resource type="Texture2D" path="res://assets/sprites/npcs/placeholder_elder_portrait.png" id="4_portrait"]
+[ext_resource type="Texture2D" path="res://assets/sprites/npcs/npc_sir_kidnot_portrait.png" id="4_portrait"]
 
 [sub_resource type="Resource" id="DialogueChoice_tips"]
 script = ExtResource("3_choice")
