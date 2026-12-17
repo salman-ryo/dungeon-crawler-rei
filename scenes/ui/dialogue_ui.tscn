@@ -287,6 +287,7 @@ fit_content = true
 scroll_active = false
 
 [node name="FooterRow" type="HBoxContainer" parent="DialogueBox/Margin/Content"]
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 theme_override_constants/separation = 6
 alignment = 2

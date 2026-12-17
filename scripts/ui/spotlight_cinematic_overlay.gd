@@ -111,7 +111,8 @@ func _start_typewriter(label: RichTextLabel, continue_hint: Control, text: Strin
 	_last_visible_int = 0
 	_is_typing = _total_chars > 0
 	if is_instance_valid(continue_hint):
-		continue_hint.visible = not _is_typing
+		continue_hint.visible = true
+		continue_hint.modulate.a = 0.0 if _is_typing else 1.0
 	if not _is_typing:
 		_finish_typewriter(label, continue_hint)
 
@@ -123,6 +124,7 @@ func _finish_typewriter(label: RichTextLabel, continue_hint: Control) -> void:
 	_last_visible_int = _total_chars
 	if is_instance_valid(continue_hint):
 		continue_hint.visible = true
+		continue_hint.modulate.a = 1.0
 	_pulse_time = 0.0
 
 
@@ -140,7 +142,7 @@ func _tick_spotlight_ui(delta: float, label: RichTextLabel, continue_hint: Contr
 			_on_char_revealed(label, _last_visible_int)
 		if _last_visible_int >= _total_chars:
 			_finish_typewriter(label, continue_hint)
-	elif is_instance_valid(continue_hint) and continue_hint.visible:
+	elif is_instance_valid(continue_hint):
 		continue_hint.modulate.a = 0.55 + 0.45 * sin(_pulse_time * 5.0)
 
 
