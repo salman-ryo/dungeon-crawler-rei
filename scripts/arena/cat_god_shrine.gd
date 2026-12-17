@@ -1,5 +1,7 @@
 extends StaticBody2D
 class_name CatGodShrine
+
+const InteractPromptHelperScript = preload("res://scripts/ui/interact_prompt_helper.gd")
 ## Interactive Cat God Statue that offers a Pray / Ignore choice when the player
 ## is nearby and triggers a spotlight blessing cinematic that restores full HP & MP.
 
@@ -11,7 +13,7 @@ const DialogueUIScript = preload("res://scripts/ui/dialogue_ui.gd")
 const NPCIntroOverlayScript = preload("res://scripts/ui/npc_intro_overlay.gd")
 const ShrineCinematicOverlayScript = preload("res://scripts/ui/shrine_cinematic_overlay.gd")
 
-@export var prompt_text: String = "[G / Space] Pray"
+@export var prompt_text: String = ""
 @export var object_id: StringName = &"cat_god_shrine"
 @export var shrine_dialogue: DialogueDataScript
 @export var shrine_title: String = "CAT GOD STATUE"
@@ -32,7 +34,7 @@ var _awaiting_choice: bool = false
 
 func _ready() -> void:
 	if is_instance_valid(prompt_label):
-		prompt_label.text = prompt_text
+		prompt_label.text = prompt_text if not prompt_text.is_empty() else InteractPromptHelperScript.get_prompt_text()
 	if is_instance_valid(prompt_panel):
 		_prompt_base_y = prompt_panel.position.y
 		prompt_panel.visible = false

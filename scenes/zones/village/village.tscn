@@ -514,7 +514,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_shrine_prompt")
 layout_mode = 2
 theme_override_colors/font_color = Color(0.960784, 0.827451, 0.470588, 1)
 theme_override_font_sizes/font_size = 7
-text = "[G / Space] Pray"
+text = "[G] Interact"
 horizontal_alignment = 1
 vertical_alignment = 1
 

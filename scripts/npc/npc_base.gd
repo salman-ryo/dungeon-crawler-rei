@@ -12,10 +12,11 @@ const DialogueUIScript = preload("res://scripts/ui/dialogue_ui.gd")
 const NPCIntroDataScript = preload("res://scripts/npc/npc_intro_data.gd")
 const NPCIntroOverlayScript = preload("res://scripts/ui/npc_intro_overlay.gd")
 const QuestDataScript = preload("res://resources/quests/quest_data.gd")
+const InteractPromptHelperScript = preload("res://scripts/ui/interact_prompt_helper.gd")
 
 @export var npc_id: StringName = &""
 @export var npc_name: String = "Villager"
-@export var prompt_text: String = "[G]"
+@export var prompt_text: String = ""
 @export var sprite_texture: Texture2D:
 	set(value):
 		sprite_texture = value
@@ -75,7 +76,7 @@ func _ready() -> void:
 		return
 
 	if is_instance_valid(prompt_label):
-		prompt_label.text = prompt_text
+		prompt_label.text = prompt_text if not prompt_text.is_empty() else InteractPromptHelperScript.get_prompt_text()
 	if is_instance_valid(prompt_panel):
 		_prompt_base_y = prompt_panel.position.y
 		prompt_panel.visible = false
