@@ -4,36 +4,54 @@
 [ext_resource type="Texture2D" uid="uid://cib6gjcy5jl7c" path="res://assets/art/player/rei_opt.png" id="2_hero_tex"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_subpanel"]
-bg_color = Color(0.08, 0.08, 0.12, 0.95)
+bg_color = Color(0.06, 0.068, 0.105, 0.96)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.3, 0.32, 0.42, 1)
+border_color = Color(0.24, 0.27, 0.38, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_paperdoll"]
-bg_color = Color(0.07, 0.08, 0.12, 0.98)
+bg_color = Color(0.055, 0.062, 0.1, 0.98)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.26, 0.29, 0.4, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+border_color = Color(0.24, 0.27, 0.38, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pedestal"]
-bg_color = Color(0.18, 0.22, 0.34, 0.55)
+bg_color = Color(0.16, 0.2, 0.32, 0.55)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.38, 0.48, 0.72, 0.6)
+border_color = Color(0.38, 0.48, 0.72, 0.65)
 corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wt_bg"]
+bg_color = Color(0.12, 0.13, 0.2, 1)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wt_fill"]
+bg_color = Color(0.45, 0.82, 0.62, 1)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_hero_idle"]
 atlas = ExtResource("2_hero_tex")
@@ -55,22 +73,24 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="LeftCol" type="VBoxContainer" parent="Body"]
-custom_minimum_size = Vector2(214, 0)
+custom_minimum_size = Vector2(208, 0)
 layout_mode = 2
 theme_override_constants/separation = 4
 
 [node name="EquipLabel" type="Label" parent="Body/LeftCol"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.76, 0.86, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.72, 0.77, 0.88, 1)
+theme_override_font_sizes/font_size = 7
 text = "EQUIPPED GEAR"
 
 [node name="PaperdollPanel" type="PanelContainer" parent="Body/LeftCol"]
-custom_minimum_size = Vector2(214, 148)
+clip_contents = true
+custom_minimum_size = Vector2(208, 134)
 layout_mode = 2
+size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_paperdoll")
 
 [node name="PaperdollCanvas" type="Control" parent="Body/LeftCol/PaperdollPanel"]
@@ -78,18 +98,18 @@ layout_mode = 2
 
 [node name="Pedestal" type="Panel" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 0
-offset_left = 78.0
-offset_top = 92.0
-offset_right = 134.0
-offset_bottom = 104.0
+offset_left = 76.0
+offset_top = 80.0
+offset_right = 132.0
+offset_bottom = 91.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_pedestal")
 
 [node name="HeroPreview" type="TextureRect" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 0
-offset_left = 74.0
-offset_top = 34.0
-offset_right = 138.0
-offset_bottom = 102.0
+offset_left = 72.0
+offset_top = 26.0
+offset_right = 136.0
+offset_bottom = 88.0
 mouse_filter = 2
 texture = SubResource("AtlasTexture_hero_idle")
 expand_mode = 1
@@ -99,8 +119,8 @@ stretch_mode = 5
 layout_mode = 0
 offset_left = 8.0
 offset_top = 8.0
-offset_right = 44.0
-offset_bottom = 42.0
+offset_right = 42.0
+offset_bottom = 38.0
 focus_mode = 0
 theme_override_font_sizes/font_size = 7
 text = "ACC"
@@ -109,10 +129,10 @@ expand_icon = true
 
 [node name="HelmetSlot" type="Button" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 0
-offset_left = 88.0
-offset_top = 5.0
-offset_right = 124.0
-offset_bottom = 37.0
+offset_left = 87.0
+offset_top = 6.0
+offset_right = 121.0
+offset_bottom = 36.0
 focus_mode = 0
 theme_override_colors/font_color = Color(0.45, 0.48, 0.6, 0.9)
 theme_override_font_sizes/font_size = 7
@@ -121,10 +141,10 @@ tooltip_text = "Helmet Slot (Coming Soon)"
 
 [node name="WeaponSlot" type="Button" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 0
-offset_left = 168.0
+offset_left = 166.0
 offset_top = 8.0
-offset_right = 204.0
-offset_bottom = 42.0
+offset_right = 200.0
+offset_bottom = 38.0
 focus_mode = 0
 theme_override_font_sizes/font_size = 7
 text = "WPN"
@@ -134,9 +154,9 @@ expand_icon = true
 [node name="GlovesSlot" type="Button" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 0
 offset_left = 8.0
-offset_top = 54.0
-offset_right = 44.0
-offset_bottom = 88.0
+offset_top = 51.0
+offset_right = 42.0
+offset_bottom = 81.0
 focus_mode = 0
 theme_override_colors/font_color = Color(0.45, 0.48, 0.6, 0.9)
 theme_override_font_sizes/font_size = 7
@@ -145,10 +165,10 @@ tooltip_text = "Gloves Slot (Coming Soon)"
 
 [node name="ArmorSlot" type="Button" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 0
-offset_left = 88.0
-offset_top = 56.0
-offset_right = 124.0
-offset_bottom = 88.0
+offset_left = 87.0
+offset_top = 51.0
+offset_right = 121.0
+offset_bottom = 81.0
 focus_mode = 0
 theme_override_font_sizes/font_size = 7
 text = "ARM"
@@ -157,10 +177,10 @@ expand_icon = true
 
 [node name="ShieldSlot" type="Button" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 0
-offset_left = 168.0
-offset_top = 54.0
-offset_right = 204.0
-offset_bottom = 88.0
+offset_left = 166.0
+offset_top = 51.0
+offset_right = 200.0
+offset_bottom = 81.0
 focus_mode = 0
 theme_override_colors/font_color = Color(0.45, 0.48, 0.6, 0.9)
 theme_override_font_sizes/font_size = 7
@@ -170,9 +190,9 @@ tooltip_text = "Shield / Off-Hand Slot (Coming Soon)"
 [node name="NecklaceSlot" type="Button" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 0
 offset_left = 8.0
-offset_top = 102.0
-offset_right = 44.0
-offset_bottom = 136.0
+offset_top = 94.0
+offset_right = 42.0
+offset_bottom = 124.0
 focus_mode = 0
 theme_override_colors/font_color = Color(0.45, 0.48, 0.6, 0.9)
 theme_override_font_sizes/font_size = 7
@@ -181,10 +201,10 @@ tooltip_text = "Necklace Slot (Coming Soon)"
 
 [node name="BootsSlot" type="Button" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 0
-offset_left = 88.0
-offset_top = 106.0
-offset_right = 124.0
-offset_bottom = 138.0
+offset_left = 87.0
+offset_top = 96.0
+offset_right = 121.0
+offset_bottom = 126.0
 focus_mode = 0
 theme_override_colors/font_color = Color(0.45, 0.48, 0.6, 0.9)
 theme_override_font_sizes/font_size = 7
@@ -193,77 +213,160 @@ tooltip_text = "Boots Slot (Coming Soon)"
 
 [node name="BeltSlot" type="Button" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 0
-offset_left = 168.0
-offset_top = 102.0
-offset_right = 204.0
-offset_bottom = 136.0
+offset_left = 166.0
+offset_top = 94.0
+offset_right = 200.0
+offset_bottom = 124.0
 focus_mode = 0
 theme_override_colors/font_color = Color(0.45, 0.48, 0.6, 0.9)
 theme_override_font_sizes/font_size = 7
 text = "BLT"
 tooltip_text = "Belt Slot (Coming Soon)"
 
-[node name="EquipSummaryLabel" type="Label" parent="Body/LeftCol"]
+[node name="SummaryPanel" type="PanelContainer" parent="Body/LeftCol"]
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-size_flags_vertical = 10
-theme_override_colors/font_color = Color(0.84, 0.9, 0.84, 1)
+theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
+
+[node name="SummaryMargin" type="MarginContainer" parent="Body/LeftCol/SummaryPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 5
+
+[node name="SummaryVBox" type="VBoxContainer" parent="Body/LeftCol/SummaryPanel/SummaryMargin"]
+layout_mode = 2
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="EquipSummaryLabel" type="Label" parent="Body/LeftCol/SummaryPanel/SummaryMargin/SummaryVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.92, 0.88, 1)
 theme_override_font_sizes/font_size = 7
 text = "ATK 10  |  DEF 2  |  SPD 135  |  CRIT 0%"
 horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
 
-[node name="RightCol" type="VBoxContainer" parent="Body"]
+[node name="WeightRow" type="HBoxContainer" parent="Body/LeftCol/SummaryPanel/SummaryMargin/SummaryVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="WeightLabel" type="Label" parent="Body/LeftCol/SummaryPanel/SummaryMargin/SummaryVBox/WeightRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.78, 0.88, 1)
+theme_override_font_sizes/font_size = 6
+text = "WT 0.0 / 0.0"
+
+[node name="WeightBar" type="ProgressBar" parent="Body/LeftCol/SummaryPanel/SummaryMargin/SummaryVBox/WeightRow"]
+custom_minimum_size = Vector2(60, 4)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 5
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("StyleBoxFlat_wt_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_wt_fill")
+max_value = 100.0
+value = 0.0
+show_percentage = false
 
-[node name="BagLabel" type="Label" parent="Body/RightCol"]
+[node name="RightCol" type="VBoxContainer" parent="Body"]
+clip_contents = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.76, 0.86, 1)
-theme_override_font_sizes/font_size = 8
-text = "INVENTORY (Click to inspect, 2x to equip)"
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="BagHeader" type="HBoxContainer" parent="Body/RightCol"]
+layout_mode = 2
+
+[node name="BagLabel" type="Label" parent="Body/RightCol/BagHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.72, 0.77, 0.88, 1)
+theme_override_font_sizes/font_size = 7
+text = "BAG"
+
+[node name="BagCountLabel" type="Label" parent="Body/RightCol/BagHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.64, 0.76, 1)
+theme_override_font_sizes/font_size = 7
+text = "0 / 16"
 
 [node name="BagGrid" type="GridContainer" parent="Body/RightCol"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 4
-columns = 4
+columns = 8
 
 [node name="DetailsPanel" type="PanelContainer" parent="Body/RightCol"]
+clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
 
 [node name="DetailsMargin" type="MarginContainer" parent="Body/RightCol/DetailsPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 6
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 6
-theme_override_constants/margin_bottom = 4
+theme_override_constants/margin_left = 7
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 7
+theme_override_constants/margin_bottom = 5
 
 [node name="DetailsVBox" type="VBoxContainer" parent="Body/RightCol/DetailsPanel/DetailsMargin"]
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 4
 
 [node name="DetailsTop" type="HBoxContainer" parent="Body/RightCol/DetailsPanel/DetailsMargin/DetailsVBox"]
 layout_mode = 2
+theme_override_constants/separation = 6
 
 [node name="DetailsTitle" type="Label" parent="Body/RightCol/DetailsPanel/DetailsMargin/DetailsVBox/DetailsTop"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 8
 text = "Select an item"
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="ActionButton" type="Button" parent="Body/RightCol/DetailsPanel/DetailsMargin/DetailsVBox/DetailsTop"]
 visible = false
 custom_minimum_size = Vector2(48, 16)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 7
 text = "Equip"
 
-[node name="DetailsDesc" type="Label" parent="Body/RightCol/DetailsPanel/DetailsMargin/DetailsVBox"]
+[node name="DetailsDivider" type="ColorRect" parent="Body/RightCol/DetailsPanel/DetailsMargin/DetailsVBox"]
+custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.78, 0.8, 0.86, 1)
+color = Color(0.2, 0.23, 0.33, 1)
+
+[node name="DetailsScroll" type="ScrollContainer" parent="Body/RightCol/DetailsPanel/DetailsMargin/DetailsVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+
+[node name="DetailsDesc" type="Label" parent="Body/RightCol/DetailsPanel/DetailsMargin/DetailsVBox/DetailsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.78, 0.81, 0.88, 1)
 theme_override_font_sizes/font_size = 7
 text = "Click a bag item to inspect/equip."
 autowrap_mode = 3
+
+[node name="DetailsMetaRow" type="HBoxContainer" parent="Body/RightCol/DetailsPanel/DetailsMargin/DetailsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="DetailsMeta" type="Label" parent="Body/RightCol/DetailsPanel/DetailsMargin/DetailsVBox/DetailsMetaRow"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.68, 0.74, 0.84, 1)
+theme_override_font_sizes/font_size = 6
+text = "WT: 0.0  |  Sell: 0 G"
+clip_text = true
+text_overrun_behavior = 3

@@ -4,21 +4,37 @@ class_name QuestsTab
 ## a collapsible Completed Quests section (collapsed by default), and HUD tracking pins.
 
 const QuestDataScript = preload("res://quests/quest_data.gd")
+const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
+const ScrollCueScript = preload("res://ui/scroll_cue.gd")
 
-@onready var active_header: Label = $Scroll/ContentVBox/ActiveHeader
-@onready var active_empty_label: Label = $Scroll/ContentVBox/ActiveEmptyLabel
-@onready var active_list: VBoxContainer = $Scroll/ContentVBox/ActiveList
-@onready var completed_toggle_btn: Button = $Scroll/ContentVBox/CompletedToggleButton
-@onready var completed_list: VBoxContainer = $Scroll/ContentVBox/CompletedList
+@onready var scroll_container: ScrollContainer = $Scroll
+
+@onready var active_header: Label = $Scroll/ContentMargin/ContentVBox/ActiveHeader
+@onready var active_empty_label: Label = $Scroll/ContentMargin/ContentVBox/ActiveEmptyLabel
+@onready var active_list: VBoxContainer = $Scroll/ContentMargin/ContentVBox/ActiveList
+@onready var completed_toggle_btn: Button = $Scroll/ContentMargin/ContentVBox/CompletedToggleButton
+@onready var completed_list: VBoxContainer = $Scroll/ContentMargin/ContentVBox/CompletedList
 
 var _completed_expanded: bool = false
 
 
 func _ready() -> void:
 	if is_instance_valid(completed_toggle_btn):
+		MenuThemeScript.apply_button_styles(
+			completed_toggle_btn,
+			Color(0.085, 0.095, 0.145, 0.95),
+			Color(0.24, 0.27, 0.38, 1.0),
+			Color(0.13, 0.15, 0.23, 0.98),
+			Color(0.42, 0.48, 0.66, 1.0),
+			Color(0.075, 0.085, 0.13, 1.0),
+			6,
+			2
+		)
 		completed_toggle_btn.pressed.connect(_on_completed_toggle_pressed)
 	if is_instance_valid(completed_list):
 		completed_list.visible = false
+	if is_instance_valid(scroll_container):
+		ScrollCueScript.attach_overlay(self, scroll_container, 2.0, 4.0)
 
 	var qm := _get_qm()
 	if is_instance_valid(qm):
@@ -82,33 +98,27 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 	var is_ready: bool = (q_state == 2) # READY_TO_TURN_IN
 
 	var card := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.07, 0.09, 0.16, 0.96) if not is_completed else Color(0.06, 0.07, 0.11, 0.85)
-	style.border_width_left = 1
-	style.border_width_top = 1
-	style.border_width_right = 1
-	style.border_width_bottom = 1
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.clip_contents = true
+	var bg := Color(0.06, 0.072, 0.115, 0.96) if not is_completed else Color(0.055, 0.062, 0.095, 0.85)
+	var border := Color(0.28, 0.32, 0.44, 1.0)
 	if is_ready:
-		style.border_color = Color(0.98, 0.85, 0.35, 1.0)
+		border = MenuThemeScript.COLOR_ACCENT_GOLD
 	elif is_tracked:
-		style.border_color = Color(0.84, 0.71, 0.42, 0.95)
-	else:
-		style.border_color = Color(0.32, 0.36, 0.50, 1.0)
-	style.corner_radius_top_left = 2
-	style.corner_radius_top_right = 2
-	style.corner_radius_bottom_right = 2
-	style.corner_radius_bottom_left = 2
-	style.content_margin_left = 6
-	style.content_margin_right = 6
+		border = Color(0.84, 0.71, 0.42, 0.95)
+	var style := MenuThemeScript.make_panel_style(bg, border, 1, 2)
+	style.content_margin_left = 7
+	style.content_margin_right = 7
 	style.content_margin_top = 5
 	style.content_margin_bottom = 5
 	card.add_theme_stylebox_override("panel", style)
 
 	var vbox := VBoxContainer.new()
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.add_theme_constant_override("separation", 3)
 	card.add_child(vbox)
 
-	# Header row: badge + title + pin button
+	# Header row: badge + title + actions
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 5)
 	vbox.add_child(header)
@@ -125,11 +135,14 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 
 	var title_lbl := Label.new()
 	title_lbl.text = quest.title
+	title_lbl.tooltip_text = quest.title
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.clip_text = true
+	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title_lbl.add_theme_font_size_override("font_size", 8)
 	title_lbl.add_theme_color_override(
 		"font_color",
-		Color(0.96, 0.94, 0.86, 1.0) if not is_completed else Color(0.68, 0.72, 0.80, 1.0)
+		Color(0.96, 0.94, 0.86, 1.0) if not is_completed else Color(0.68, 0.72, 0.8, 1.0)
 	)
 	header.add_child(title_lbl)
 
@@ -137,24 +150,46 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 		if is_ready:
 			var ready_lbl := Label.new()
 			ready_lbl.text = "TURN IN"
-			ready_lbl.add_theme_font_size_override("font_size", 7)
-			ready_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.35, 1.0))
+			ready_lbl.add_theme_font_size_override("font_size", 6)
+			ready_lbl.add_theme_color_override("font_color", Color(1.0, 0.9, 0.35, 1.0))
 			header.add_child(ready_lbl)
 
 		var pin_btn := Button.new()
-		pin_btn.focus_mode = Control.FOCUS_NONE
 		pin_btn.text = "Pinned" if is_tracked else "Pin"
 		pin_btn.add_theme_font_size_override("font_size", 7)
 		pin_btn.custom_minimum_size = Vector2(36, 14)
+		if is_tracked:
+			MenuThemeScript.apply_button_styles(
+				pin_btn,
+				Color(0.22, 0.19, 0.1, 1.0),
+				MenuThemeScript.COLOR_ACCENT_GOLD_DIM,
+				Color(0.28, 0.24, 0.12, 1.0),
+				MenuThemeScript.COLOR_ACCENT_GOLD,
+				Color(0.18, 0.15, 0.08, 1.0),
+				4,
+				1
+			)
+			pin_btn.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD)
+		else:
+			MenuThemeScript.apply_button_styles(pin_btn, MenuThemeScript.COLOR_BTN_BG, MenuThemeScript.COLOR_BTN_BORDER, MenuThemeScript.COLOR_BTN_BG_HOVER, MenuThemeScript.COLOR_BTN_BORDER_HOVER, MenuThemeScript.COLOR_BTN_BG_PRESSED, 4, 1)
 		pin_btn.pressed.connect(_on_pin_pressed.bind(quest.quest_id, is_tracked))
 		header.add_child(pin_btn)
 
 		if not is_main:
 			var abandon_btn := Button.new()
-			abandon_btn.focus_mode = Control.FOCUS_NONE
 			abandon_btn.text = "Drop"
 			abandon_btn.add_theme_font_size_override("font_size", 7)
-			abandon_btn.custom_minimum_size = Vector2(32, 14)
+			abandon_btn.custom_minimum_size = Vector2(30, 14)
+			MenuThemeScript.apply_button_styles(
+				abandon_btn,
+				Color(0.14, 0.1, 0.12, 1.0),
+				Color(0.42, 0.26, 0.3, 1.0),
+				Color(0.25, 0.13, 0.16, 1.0),
+				Color(0.84, 0.42, 0.46, 1.0),
+				Color(0.12, 0.08, 0.1, 1.0),
+				4,
+				1
+			)
 			abandon_btn.pressed.connect(_on_abandon_pressed.bind(quest.quest_id))
 			header.add_child(abandon_btn)
 
@@ -163,7 +198,7 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 		desc_lbl.text = quest.description
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		desc_lbl.add_theme_font_size_override("font_size", 7)
-		desc_lbl.add_theme_color_override("font_color", Color(0.76, 0.80, 0.90, 1.0))
+		desc_lbl.add_theme_color_override("font_color", Color(0.76, 0.8, 0.9, 1.0))
 		vbox.add_child(desc_lbl)
 
 	# Objectives
@@ -176,10 +211,11 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 		var obj_lbl := Label.new()
 		var done: bool = obj.is_complete(cur)
 		obj_lbl.text = ("✓ " if done else "• ") + obj.get_progress_text(cur)
+		obj_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		obj_lbl.add_theme_font_size_override("font_size", 7)
 		obj_lbl.add_theme_color_override(
 			"font_color",
-			Color(0.55, 0.90, 0.62, 1.0) if done else Color(0.90, 0.92, 0.98, 1.0)
+			Color(0.55, 0.9, 0.62, 1.0) if done else Color(0.9, 0.92, 0.98, 1.0)
 		)
 		vbox.add_child(obj_lbl)
 
@@ -193,6 +229,7 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 	if not reward_texts.is_empty():
 		var rew_lbl := Label.new()
 		rew_lbl.text = "Rewards: " + ", ".join(reward_texts)
+		rew_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		rew_lbl.add_theme_font_size_override("font_size", 7)
 		rew_lbl.add_theme_color_override("font_color", Color(0.94, 0.82, 0.44, 1.0))
 		vbox.add_child(rew_lbl)
@@ -203,6 +240,7 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 		if not npc_label.is_empty():
 			var turn_lbl := Label.new()
 			turn_lbl.text = ("Return to: " if is_ready else "Turn in: ") + npc_label
+			turn_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			turn_lbl.add_theme_font_size_override("font_size", 7)
 			turn_lbl.add_theme_color_override("font_color", Color(0.66, 0.86, 0.96, 1.0))
 			vbox.add_child(turn_lbl)

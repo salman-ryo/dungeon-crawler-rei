@@ -88,6 +88,7 @@ grow_vertical = 2
 theme_override_constants/separation = 8
 
 [node name="TreePanel" type="PanelContainer" parent="Body"]
+clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
@@ -103,8 +104,8 @@ theme_override_constants/margin_bottom = 5
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-horizontal_scroll_mode = 1
-vertical_scroll_mode = 1
+horizontal_scroll_mode = 3
+vertical_scroll_mode = 3
 
 [node name="TreeCanvas" type="Control" parent="Body/TreePanel/TreeMargin/TreeScroll"]
 layout_mode = 2
@@ -122,6 +123,7 @@ grow_vertical = 2
 theme_override_constants/separation = 10
 
 [node name="DetailsPanel" type="PanelContainer" parent="Body"]
+clip_contents = true
 custom_minimum_size = Vector2(210, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
@@ -162,6 +164,8 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
 theme_override_font_sizes/font_size = 9
 text = "Dash"
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="DetailRankTag" type="Label" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailHeader/DetailHeaderText"]
 layout_mode = 2
@@ -179,6 +183,7 @@ scroll_active = false
 
 [node name="DetailDesc" type="RichTextLabel" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_colors/default_color = Color(0.88, 0.88, 0.94, 1)
 theme_override_font_sizes/normal_font_size = 7
@@ -196,14 +201,19 @@ theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_hover")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_btn_disabled")
 text = "Learn / Upgrade (1 SP)"
 
-[node name="AssignLabel" type="Label" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
+[node name="AssignRow" type="HBoxContainer" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
 layout_mode = 2
+
+[node name="AssignLabel" type="Label" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox/AssignRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.78, 0.83, 0.94, 1)
 theme_override_font_sizes/font_size = 7
 text = "Assign to Hotbar:"
 
 [node name="SlotGrid" type="GridContainer" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 4
 columns = 2

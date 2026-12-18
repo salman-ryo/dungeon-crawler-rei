@@ -5,6 +5,8 @@ class_name SkillTreeTab
 const PlayerScript = preload("res://entities/player/player.gd")
 const SkillSlotScript = preload("res://ui/tabs/skill_slot.gd")
 const SkillTreeCanvasScript = preload("res://ui/tabs/skill_tree_canvas.gd")
+const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
+const ScrollCueScript = preload("res://ui/scroll_cue.gd")
 const PLACEHOLDER_ACTIVE_PATH := "res://assets/art/ui/skills/placeholder_active.png"
 const PLACEHOLDER_PASSIVE_PATH := "res://assets/art/ui/skills/placeholder_passive.png"
 
@@ -24,7 +26,8 @@ const SUBCOL_SEP: int = 8
 @onready var detail_meta: RichTextLabel = $Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailMeta
 @onready var detail_desc: RichTextLabel = $Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailDesc
 @onready var learn_button: Button = $Body/DetailsPanel/DetailsMargin/DetailsVBox/LearnButton
-@onready var assign_label: Label = $Body/DetailsPanel/DetailsMargin/DetailsVBox/AssignLabel
+@onready var assign_row: HBoxContainer = $Body/DetailsPanel/DetailsMargin/DetailsVBox/AssignRow
+@onready var assign_label: Label = $Body/DetailsPanel/DetailsMargin/DetailsVBox/AssignRow/AssignLabel
 @onready var slot_grid: GridContainer = $Body/DetailsPanel/DetailsMargin/DetailsVBox/SlotGrid
 
 var _player: PlayerScript = null
@@ -44,6 +47,7 @@ var _pan_last_pos: Vector2 = Vector2.ZERO
 func _ready() -> void:
 	_placeholder_active_icon = _load_icon_texture(PLACEHOLDER_ACTIVE_PATH)
 	_placeholder_passive_icon = _load_icon_texture(PLACEHOLDER_PASSIVE_PATH)
+	ScrollCueScript.attach_inline(assign_row, detail_desc)
 	learn_button.pressed.connect(_on_learn_pressed)
 	branches_row.sort_children.connect(_on_branches_sorted)
 	tree_scroll.gui_input.connect(_on_tree_scroll_gui_input)
@@ -255,26 +259,22 @@ func _build_slot_buttons() -> void:
 
 	for i in range(PlayerSkills.SLOT_COUNT):
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(92, 20)
-		btn.focus_mode = Control.FOCUS_NONE
+		btn.custom_minimum_size = Vector2(0, 20)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
+		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		btn.add_theme_font_size_override("font_size", 7)
 		btn.pressed.connect(_on_assign_slot_pressed.bind(i))
-
-		var style_n := StyleBoxFlat.new()
-		style_n.bg_color = Color(0.12, 0.14, 0.21, 1.0)
-		style_n.border_width_left = 1
-		style_n.border_width_top = 1
-		style_n.border_width_right = 1
-		style_n.border_width_bottom = 1
-		style_n.border_color = Color(0.35, 0.39, 0.52, 1.0)
-		style_n.corner_radius_top_left = 2
-		style_n.corner_radius_top_right = 2
-		style_n.corner_radius_bottom_right = 2
-		style_n.corner_radius_bottom_left = 2
-		btn.add_theme_stylebox_override("normal", style_n)
-		btn.add_theme_stylebox_override("hover", style_n)
-		btn.add_theme_stylebox_override("pressed", style_n)
-
+		MenuThemeScript.apply_button_styles(
+			btn,
+			Color(0.11, 0.13, 0.2, 1.0),
+			Color(0.32, 0.36, 0.48, 1.0),
+			Color(0.17, 0.21, 0.32, 1.0),
+			MenuThemeScript.COLOR_ACCENT_GOLD_DIM,
+			Color(0.09, 0.11, 0.17, 1.0),
+			4,
+			2
+		)
 		slot_grid.add_child(btn)
 		_slot_buttons.append(btn)
 
@@ -303,7 +303,7 @@ func _sync_canvas_connections() -> void:
 		return
 
 	var min_sz: Vector2 = branches_row.get_combined_minimum_size()
-	tree_canvas.custom_minimum_size = Vector2(min_sz.x + 12.0, min_sz.y + 8.0)
+	tree_canvas.custom_minimum_size = Vector2(min_sz.x + 18.0, min_sz.y + 14.0)
 
 	var connections: Array[Dictionary] = []
 	for skill in SkillDatabase.get_all_skills():
@@ -335,6 +335,7 @@ func _refresh_details() -> void:
 	elif skill.kind == SkillData.SkillKind.SET_BONUS:
 		kind_str = "Set Bonus"
 	detail_title.text = skill.display_name
+	detail_title.tooltip_text = skill.display_name
 	detail_rank_tag.text = "%s • Rank %d/%d" % [kind_str, rank, skill.max_rank]
 
 	if skill.icon != null:
@@ -376,6 +377,7 @@ func _refresh_details() -> void:
 	else:
 		desc_bbcode += "\n\n[color=#85e8a8]Unlock (Rank 1):[/color] %s" % skill.get_rank_summary(1)
 	detail_desc.text = desc_bbcode
+	detail_desc.scroll_to_line(0)
 
 	if skill.kind == SkillData.SkillKind.SET_BONUS:
 		learn_button.disabled = true
@@ -399,6 +401,7 @@ func _refresh_details() -> void:
 		var current_skill: SkillData = SkillDatabase.get_skill(current_id) if current_id != &"" else null
 		var current_name: String = current_skill.display_name if current_skill != null else "Empty"
 		slot_btn.text = "[%s] %s" % [PlayerSkills.SLOT_KEYS[i], current_name]
+		slot_btn.tooltip_text = slot_btn.text
 		slot_btn.disabled = not can_assign
 
 

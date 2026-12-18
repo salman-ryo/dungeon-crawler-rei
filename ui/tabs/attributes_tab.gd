@@ -1,9 +1,12 @@
 extends Control
 class_name AttributesTab
 ## Character Info, Core Attributes allocation, and Combat Stats tab for PlayerMenuUI.
+## Uses aligned key/value rows, ellipsis clipping, and slim scrollable combat stats.
 
 const PlayerScript = preload("res://entities/player/player.gd")
 const ElementType = preload("res://combat/element_type.gd")
+const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
+const ScrollCueScript = preload("res://ui/scroll_cue.gd")
 
 @onready var level_label: Label = $Body/LeftCol/InfoPanel/InfoMargin/InfoVBox/TopInfoRow/LevelLabel
 @onready var next_lv_label: Label = $Body/LeftCol/InfoPanel/InfoMargin/InfoVBox/TopInfoRow/NextLvLabel
@@ -11,10 +14,12 @@ const ElementType = preload("res://combat/element_type.gd")
 @onready var vitals_label: Label = $Body/LeftCol/InfoPanel/InfoMargin/InfoVBox/VitalsLabel
 
 @onready var ap_label: Label = $Body/LeftCol/AttrHeader/APLabel
-@onready var attributes_box: VBoxContainer = $Body/LeftCol/AttributesBox
+@onready var attributes_box: VBoxContainer = $Body/LeftCol/AttrPanel/AttrMargin/AttributesBox
 
-@onready var combat_stats_label: Label = $Body/RightCol/StatsPanel/StatsMargin/StatsScroll/StatsVBox/CombatStatsLabel
-@onready var gear_summary_label: Label = $Body/RightCol/GearPanel/GearMargin/GearVBox/GearSummaryLabel
+@onready var stats_header_row: HBoxContainer = $Body/RightCol/StatsHeaderRow
+@onready var stats_scroll: ScrollContainer = $Body/RightCol/StatsPanel/StatsMargin/StatsScroll
+@onready var stats_vbox: VBoxContainer = $Body/RightCol/StatsPanel/StatsMargin/StatsScroll/StatsVBox
+@onready var gear_vbox: VBoxContainer = $Body/RightCol/GearPanel/GearMargin/GearVBox
 
 var _player: PlayerScript = null
 var _progression: PlayerProgression = null
@@ -26,6 +31,7 @@ var _attr_rows: Dictionary = {}
 
 func _ready() -> void:
 	_build_attribute_rows()
+	ScrollCueScript.attach_inline(stats_header_row, stats_scroll)
 
 
 func bind_player(player: PlayerScript) -> void:
@@ -80,26 +86,42 @@ func _build_attribute_rows() -> void:
 
 	for attr in PlayerProgression.Attribute.values():
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 4)
+		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		row.add_theme_constant_override("separation", 5)
 
 		var name_lbl := Label.new()
-		name_lbl.custom_minimum_size = Vector2(54, 0)
-		name_lbl.add_theme_font_size_override("font_size", 9)
-		name_lbl.add_theme_color_override("font_color", Color(0.95, 0.95, 0.98))
+		name_lbl.custom_minimum_size = Vector2(52, 0)
+		name_lbl.add_theme_font_size_override("font_size", 8)
+		name_lbl.add_theme_color_override("font_color", Color(0.95, 0.96, 0.99))
+		name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(name_lbl)
 
 		var hint_lbl := Label.new()
 		hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hint_lbl.add_theme_font_size_override("font_size", 7)
-		hint_lbl.add_theme_color_override("font_color", Color(0.68, 0.74, 0.82))
+		hint_lbl.add_theme_color_override("font_color", Color(0.6, 0.66, 0.78))
 		hint_lbl.text = PlayerProgression.get_attribute_hint(attr)
+		hint_lbl.clip_text = true
+		hint_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		hint_lbl.tooltip_text = hint_lbl.text
+		hint_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(hint_lbl)
 
 		var add_btn := Button.new()
 		add_btn.text = "+"
-		add_btn.focus_mode = Control.FOCUS_NONE
-		add_btn.custom_minimum_size = Vector2(22, 16)
-		add_btn.add_theme_font_size_override("font_size", 9)
+		add_btn.custom_minimum_size = Vector2(20, 16)
+		add_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		add_btn.add_theme_font_size_override("font_size", 8)
+		MenuThemeScript.apply_button_styles(
+			add_btn,
+			Color(0.16, 0.21, 0.29, 1.0),
+			Color(0.55, 0.72, 0.45, 1.0),
+			Color(0.22, 0.3, 0.36, 1.0),
+			MenuThemeScript.COLOR_ACCENT_GOLD,
+			Color(0.12, 0.16, 0.22, 1.0),
+			3,
+			1
+		)
 		add_btn.pressed.connect(_on_add_attribute_pressed.bind(attr))
 		row.add_child(add_btn)
 
@@ -130,7 +152,7 @@ func _refresh_attributes() -> void:
 	ap_label.text = "AP: %d" % _progression.attribute_points
 	ap_label.add_theme_color_override(
 		"font_color",
-		Color(1.0, 0.88, 0.35) if _progression.attribute_points > 0 else Color(0.75, 0.75, 0.78)
+		MenuThemeScript.COLOR_ACCENT_GOLD if _progression.attribute_points > 0 else Color(0.62, 0.66, 0.76)
 	)
 
 	for attr in PlayerProgression.Attribute.values():
@@ -143,53 +165,86 @@ func _refresh_attributes() -> void:
 
 
 func _refresh_combat_stats() -> void:
+	for child in stats_vbox.get_children():
+		child.queue_free()
 	if not is_instance_valid(_stats):
-		combat_stats_label.text = ""
 		return
+
 	var crit_pct: int = int(roundf(_stats.get_crit_chance() * 100.0))
-	var elem_parts: Array[String] = []
+	_add_kv_row(stats_vbox, "Attack Damage", "%d" % _stats.get_attack_damage(), Color(0.95, 0.9, 0.75))
+	_add_kv_row(stats_vbox, "Defense", "%d" % _stats.get_defense(), Color(0.78, 0.88, 0.98))
+	_add_kv_row(stats_vbox, "Move Speed", "%d" % int(roundf(_stats.get_move_speed())), Color(0.75, 0.94, 0.82))
+	_add_kv_row(stats_vbox, "Attack Speed", "%.2fx" % _stats.get_attack_speed(), Color(0.75, 0.94, 0.82))
+	_add_kv_row(stats_vbox, "Crit Chance", "%d%%" % crit_pct, Color(1.0, 0.82, 0.45))
+	_add_kv_row(stats_vbox, "Max HP / MP", "%d / %d" % [_player.get_max_hp(), _player.get_max_mp()], Color(0.88, 0.92, 0.96))
+
+	if is_instance_valid(_inventory):
+		var load_color := Color(1.0, 0.44, 0.44) if _inventory.is_overweight() else Color(0.78, 0.84, 0.94)
+		_add_kv_row(stats_vbox, "Load", "%.1f / %.1f" % [_inventory.get_total_weight(), _inventory.get_max_weight()], load_color)
+
 	for elem in ElementType.ELEMENTAL_ONLY:
 		var dmg_val: int = _stats.get_elemental_damage(elem)
 		var res_pct: int = int(roundf(_stats.get_elemental_resistance(elem) * 100.0))
 		if dmg_val > 0 or res_pct != 0:
-			elem_parts.append("%s: +%d DMG / %d%% RES" % [ElementType.get_short_tag(elem), dmg_val, res_pct])
-	var elem_line: String = ("\n" + "\n".join(elem_parts)) if not elem_parts.is_empty() else ""
-	var load_line: String = ""
-	if is_instance_valid(_inventory):
-		load_line = "\nLoad:           %.1f / %.1f" % [_inventory.get_total_weight(), _inventory.get_max_weight()]
-	combat_stats_label.text = (
-		"Attack Damage:  %d\n" +
-		"Defense:        %d\n" +
-		"Move Speed:     %d\n" +
-		"Attack Speed:   %.2fx\n" +
-		"Crit Chance:    %d%%\n" +
-		"Max HP / MP:    %d / %d" +
-		"%s%s"
-	) % [
-		_stats.get_attack_damage(),
-		_stats.get_defense(),
-		int(roundf(_stats.get_move_speed())),
-		_stats.get_attack_speed(),
-		crit_pct,
-		_player.get_max_hp(),
-		_player.get_max_mp(),
-		load_line,
-		elem_line,
-	]
+			_add_kv_row(
+				stats_vbox,
+				ElementType.get_short_tag(elem),
+				"+%d DMG / %d%% RES" % [dmg_val, res_pct],
+				Color(0.86, 0.82, 1.0)
+			)
 
 
 func _refresh_gear_summary() -> void:
+	for child in gear_vbox.get_children():
+		child.queue_free()
 	if not is_instance_valid(_equipment):
-		gear_summary_label.text = "No equipment data."
+		_add_kv_row(gear_vbox, "Gear", "No equipment data.", Color(0.65, 0.7, 0.8))
 		return
+
 	var wpn: ItemData = _equipment.get_equipped(ItemData.EquipSlot.WEAPON)
 	var arm: ItemData = _equipment.get_equipped(ItemData.EquipSlot.ARMOR)
 	var acc: ItemData = _equipment.get_equipped(ItemData.EquipSlot.ACCESSORY)
-	gear_summary_label.text = "Weapon:     %s\nArmor:      %s\nAccessory:  %s" % [
-		wpn.display_name if wpn != null else "Unarmed",
-		arm.display_name if arm != null else "None",
-		acc.display_name if acc != null else "None",
-	]
+
+	_add_kv_row(gear_vbox, "Weapon", wpn.display_name if wpn != null else "Unarmed", _item_color(wpn))
+	_add_kv_row(gear_vbox, "Armor", arm.display_name if arm != null else "None", _item_color(arm))
+	_add_kv_row(gear_vbox, "Accessory", acc.display_name if acc != null else "None", _item_color(acc))
+
+
+func _add_kv_row(parent: VBoxContainer, key_text: String, val_text: String, val_color: Color) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+
+	var key_lbl := Label.new()
+	key_lbl.text = key_text
+	key_lbl.add_theme_font_size_override("font_size", 7)
+	key_lbl.add_theme_color_override("font_color", Color(0.64, 0.69, 0.8))
+	row.add_child(key_lbl)
+
+	var val_lbl := Label.new()
+	val_lbl.text = val_text
+	val_lbl.tooltip_text = val_text
+	val_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	val_lbl.clip_text = true
+	val_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	val_lbl.add_theme_font_size_override("font_size", 7)
+	val_lbl.add_theme_color_override("font_color", val_color)
+	row.add_child(val_lbl)
+
+	parent.add_child(row)
+
+
+func _item_color(item: ItemData) -> Color:
+	if item == null:
+		return Color(0.55, 0.6, 0.7)
+	match item.rarity:
+		ItemData.Rarity.UNCOMMON:
+			return Color(0.45, 0.92, 0.56)
+		ItemData.Rarity.RARE:
+			return Color(0.45, 0.72, 1.0)
+		ItemData.Rarity.EPIC:
+			return Color(0.86, 0.5, 1.0)
+	return Color(0.9, 0.92, 0.96)
 
 
 func _on_add_attribute_pressed(attr: PlayerProgression.Attribute) -> void:

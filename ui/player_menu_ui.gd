@@ -4,6 +4,7 @@ class_name PlayerMenuUI
 ## Future UIs can register new tabs at runtime via register_tab().
 
 const PlayerScript = preload("res://entities/player/player.gd")
+const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
 
 signal visibility_toggled(is_open: bool)
 signal tab_changed(tab_id: StringName)
@@ -25,6 +26,17 @@ var _active_tab_id: StringName = &""
 
 func _ready() -> void:
 	visible = false
+	theme = MenuThemeScript.get_theme()
+	MenuThemeScript.apply_button_styles(
+		close_button,
+		Color(0.16, 0.12, 0.15, 1.0),
+		Color(0.46, 0.3, 0.36, 1.0),
+		Color(0.28, 0.15, 0.19, 1.0),
+		Color(0.86, 0.46, 0.5, 1.0),
+		Color(0.14, 0.09, 0.11, 1.0),
+		5,
+		2
+	)
 	close_button.pressed.connect(close)
 
 
@@ -100,27 +112,26 @@ func register_tab(
 	var btn := Button.new()
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = Vector2(0, 18)
-	btn.add_theme_font_size_override("font_size", 8)
+	btn.add_theme_font_size_override("font_size", 7)
 	btn.text = ("%s [%s]" % [title, shortcut_hint]) if not shortcut_hint.is_empty() else title
 	btn.pressed.connect(_on_tab_button_pressed.bind(tab_id))
 
-	var style_normal := StyleBoxFlat.new()
-	style_normal.bg_color = Color(0.14, 0.15, 0.21, 1.0)
-	style_normal.border_width_left = 1
-	style_normal.border_width_top = 1
-	style_normal.border_width_right = 1
-	style_normal.border_width_bottom = 1
-	style_normal.border_color = Color(0.32, 0.34, 0.46, 1.0)
-	style_normal.content_margin_left = 7
-	style_normal.content_margin_right = 7
-	style_normal.content_margin_top = 2
-	style_normal.content_margin_bottom = 2
-	style_normal.corner_radius_top_left = 2
-	style_normal.corner_radius_top_right = 2
+	var style_normal := MenuThemeScript.make_button_style(
+		Color(0.11, 0.12, 0.17, 1.0),
+		Color(0.26, 0.29, 0.4, 1.0),
+		7, 2, 2
+	)
+	style_normal.corner_radius_bottom_left = 0
+	style_normal.corner_radius_bottom_right = 0
+
+	var style_hover := style_normal.duplicate() as StyleBoxFlat
+	style_hover.bg_color = Color(0.17, 0.19, 0.28, 1.0)
+	style_hover.border_color = Color(0.52, 0.58, 0.78, 1.0)
 
 	btn.add_theme_stylebox_override("normal", style_normal)
-	btn.add_theme_stylebox_override("hover", style_normal)
-	btn.add_theme_stylebox_override("pressed", style_normal)
+	btn.add_theme_stylebox_override("hover", style_hover)
+	btn.add_theme_stylebox_override("pressed", style_hover)
+	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	tab_bar.add_child(btn)
 
 	_tab_order.append(tab_id)
@@ -130,6 +141,7 @@ func register_tab(
 		"control": control,
 		"button": btn,
 		"style": style_normal,
+		"hover_style": style_hover,
 		"shortcut_action": shortcut_action,
 		"shortcut_hint": shortcut_hint,
 	}
@@ -238,17 +250,30 @@ func _refresh_tab_styles() -> void:
 		var entry: Dictionary = _tabs[id]
 		var btn: Button = entry.get("button") as Button
 		var style: StyleBoxFlat = entry.get("style") as StyleBoxFlat
+		var hover_style: StyleBoxFlat = entry.get("hover_style") as StyleBoxFlat
 		if not is_instance_valid(btn) or style == null:
 			continue
 		var is_active: bool = (id == _active_tab_id)
 		if is_active:
-			style.bg_color = Color(0.22, 0.24, 0.34, 1.0)
-			style.border_color = Color(1.0, 0.88, 0.42, 1.0)
-			btn.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55, 1.0))
+			style.bg_color = Color(0.18, 0.21, 0.31, 1.0)
+			style.border_color = MenuThemeScript.COLOR_ACCENT_GOLD
+			style.border_width_bottom = 2
+			if hover_style != null:
+				hover_style.bg_color = Color(0.21, 0.24, 0.35, 1.0)
+				hover_style.border_color = MenuThemeScript.COLOR_ACCENT_GOLD
+				hover_style.border_width_bottom = 2
+			btn.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56, 1.0))
+			btn.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.72, 1.0))
 		else:
-			style.bg_color = Color(0.11, 0.12, 0.17, 1.0)
-			style.border_color = Color(0.3, 0.32, 0.44, 1.0)
-			btn.add_theme_color_override("font_color", Color(0.76, 0.8, 0.88, 1.0))
+			style.bg_color = Color(0.1, 0.11, 0.16, 1.0)
+			style.border_color = Color(0.26, 0.29, 0.4, 1.0)
+			style.border_width_bottom = 1
+			if hover_style != null:
+				hover_style.bg_color = Color(0.15, 0.17, 0.25, 1.0)
+				hover_style.border_color = Color(0.5, 0.56, 0.74, 1.0)
+				hover_style.border_width_bottom = 1
+			btn.add_theme_color_override("font_color", Color(0.72, 0.77, 0.88, 1.0))
+			btn.add_theme_color_override("font_hover_color", Color(0.95, 0.97, 1.0, 1.0))
 
 
 func _refresh_summary() -> void:

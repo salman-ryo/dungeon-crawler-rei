@@ -1,0 +1,150 @@
+extends RefCounted
+class_name PlayerMenuTheme
+## Shared cohesive pixel-art Theme factory for PlayerMenuUI and all registered tabs.
+## Uses invisible zero-width scrollbars (full mousewheel/drag scrolling preserved)
+## paired with ScrollCue indicators for a clean, overlap-free RPG UI.
+
+const COLOR_PANEL_BG := Color(0.085, 0.095, 0.14, 0.97)
+const COLOR_PANEL_BORDER := Color(0.38, 0.42, 0.56, 1.0)
+const COLOR_SUBPANEL_BG := Color(0.06, 0.068, 0.105, 0.96)
+const COLOR_SUBPANEL_BORDER := Color(0.24, 0.27, 0.38, 1.0)
+const COLOR_HEADER_DIVIDER := Color(0.26, 0.29, 0.42, 1.0)
+
+const COLOR_ACCENT_GOLD := Color(0.98, 0.84, 0.42, 1.0)
+const COLOR_ACCENT_GOLD_DIM := Color(0.76, 0.64, 0.34, 1.0)
+const COLOR_TEXT_PRIMARY := Color(0.92, 0.94, 0.98, 1.0)
+const COLOR_TEXT_SECONDARY := Color(0.72, 0.77, 0.88, 1.0)
+const COLOR_TEXT_MUTED := Color(0.55, 0.6, 0.72, 1.0)
+
+const COLOR_BTN_BG := Color(0.13, 0.15, 0.23, 1.0)
+const COLOR_BTN_BG_HOVER := Color(0.19, 0.23, 0.34, 1.0)
+const COLOR_BTN_BG_PRESSED := Color(0.1, 0.12, 0.19, 1.0)
+const COLOR_BTN_BG_DISABLED := Color(0.08, 0.085, 0.125, 0.8)
+const COLOR_BTN_BORDER := Color(0.34, 0.38, 0.52, 1.0)
+const COLOR_BTN_BORDER_HOVER := Color(0.62, 0.72, 0.94, 1.0)
+const COLOR_BTN_BORDER_DISABLED := Color(0.2, 0.22, 0.3, 0.75)
+
+static var _cached_theme: Theme = null
+static var _empty_icon: ImageTexture = null
+
+
+static func get_theme() -> Theme:
+	if _cached_theme != null:
+		return _cached_theme
+	_cached_theme = _build_theme()
+	return _cached_theme
+
+
+static func make_panel_style(
+	bg_color: Color = COLOR_SUBPANEL_BG,
+	border_color: Color = COLOR_SUBPANEL_BORDER,
+	border_width: int = 1,
+	corner_radius: int = 2
+) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg_color
+	s.border_color = border_color
+	s.border_width_left = border_width
+	s.border_width_top = border_width
+	s.border_width_right = border_width
+	s.border_width_bottom = border_width
+	s.corner_radius_top_left = corner_radius
+	s.corner_radius_top_right = corner_radius
+	s.corner_radius_bottom_right = corner_radius
+	s.corner_radius_bottom_left = corner_radius
+	return s
+
+
+static func make_button_style(
+	bg_color: Color,
+	border_color: Color,
+	pad_h: int = 6,
+	pad_v: int = 2,
+	corner_radius: int = 2
+) -> StyleBoxFlat:
+	var s := make_panel_style(bg_color, border_color, 1, corner_radius)
+	s.content_margin_left = pad_h
+	s.content_margin_right = pad_h
+	s.content_margin_top = pad_v
+	s.content_margin_bottom = pad_v
+	return s
+
+
+static func apply_button_styles(
+	btn: Button,
+	normal_bg: Color = COLOR_BTN_BG,
+	normal_border: Color = COLOR_BTN_BORDER,
+	hover_bg: Color = COLOR_BTN_BG_HOVER,
+	hover_border: Color = COLOR_BTN_BORDER_HOVER,
+	pressed_bg: Color = COLOR_BTN_BG_PRESSED,
+	pad_h: int = 5,
+	pad_v: int = 2
+) -> void:
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_stylebox_override("normal", make_button_style(normal_bg, normal_border, pad_h, pad_v))
+	btn.add_theme_stylebox_override("hover", make_button_style(hover_bg, hover_border, pad_h, pad_v))
+	btn.add_theme_stylebox_override("pressed", make_button_style(pressed_bg, hover_border, pad_h, pad_v))
+	btn.add_theme_stylebox_override("disabled", make_button_style(COLOR_BTN_BG_DISABLED, COLOR_BTN_BORDER_DISABLED, pad_h, pad_v))
+	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+
+
+static func _get_empty_icon() -> ImageTexture:
+	if _empty_icon == null:
+		var img := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0, 0, 0, 0))
+		_empty_icon = ImageTexture.create_from_image(img)
+	return _empty_icon
+
+
+static func _build_theme() -> Theme:
+	var theme := Theme.new()
+	var empty_box := StyleBoxEmpty.new()
+	empty_box.content_margin_left = 0
+	empty_box.content_margin_right = 0
+	empty_box.content_margin_top = 0
+	empty_box.content_margin_bottom = 0
+	var empty_icon := _get_empty_icon()
+
+	# --- Buttons ---
+	theme.set_stylebox("normal", "Button", make_button_style(COLOR_BTN_BG, COLOR_BTN_BORDER, 5, 2))
+	theme.set_stylebox("hover", "Button", make_button_style(COLOR_BTN_BG_HOVER, COLOR_BTN_BORDER_HOVER, 5, 2))
+	theme.set_stylebox("pressed", "Button", make_button_style(COLOR_BTN_BG_PRESSED, COLOR_ACCENT_GOLD_DIM, 5, 2))
+	theme.set_stylebox("disabled", "Button", make_button_style(COLOR_BTN_BG_DISABLED, COLOR_BTN_BORDER_DISABLED, 5, 2))
+	theme.set_stylebox("focus", "Button", empty_box)
+	theme.set_color("font_color", "Button", COLOR_TEXT_PRIMARY)
+	theme.set_color("font_hover_color", "Button", Color(1.0, 0.98, 0.9, 1.0))
+	theme.set_color("font_pressed_color", "Button", COLOR_ACCENT_GOLD)
+	theme.set_color("font_disabled_color", "Button", Color(0.45, 0.48, 0.58, 0.8))
+
+	# --- Labels ---
+	theme.set_color("font_color", "Label", COLOR_TEXT_PRIMARY)
+
+	# --- Invisible Zero-Width ScrollBars (scroll with mousewheel/drag, zero overlap!) ---
+	for sb_type in ["VScrollBar", "HScrollBar"]:
+		theme.set_stylebox("scroll", sb_type, empty_box)
+		theme.set_stylebox("scroll_focus", sb_type, empty_box)
+		theme.set_stylebox("grabber", sb_type, empty_box)
+		theme.set_stylebox("grabber_highlight", sb_type, empty_box)
+		theme.set_stylebox("grabber_pressed", sb_type, empty_box)
+		theme.set_icon("increment", sb_type, empty_icon)
+		theme.set_icon("increment_highlight", sb_type, empty_icon)
+		theme.set_icon("increment_pressed", sb_type, empty_icon)
+		theme.set_icon("decrement", sb_type, empty_icon)
+		theme.set_icon("decrement_highlight", sb_type, empty_icon)
+		theme.set_icon("decrement_pressed", sb_type, empty_icon)
+
+	# --- Tooltip Panel ---
+	var tooltip_panel := make_panel_style(Color(0.05, 0.06, 0.1, 0.96), Color(0.55, 0.58, 0.72, 1.0), 1, 2)
+	tooltip_panel.content_margin_left = 5
+	tooltip_panel.content_margin_right = 5
+	tooltip_panel.content_margin_top = 3
+	tooltip_panel.content_margin_bottom = 3
+	theme.set_stylebox("panel", "TooltipPanel", tooltip_panel)
+	theme.set_color("font_color", "TooltipLabel", COLOR_TEXT_PRIMARY)
+	theme.set_font_size("font_size", "TooltipLabel", 7)
+
+	# --- RichTextLabel ---
+	theme.set_color("default_color", "RichTextLabel", COLOR_TEXT_PRIMARY)
+	theme.set_stylebox("focus", "RichTextLabel", empty_box)
+
+	return theme
