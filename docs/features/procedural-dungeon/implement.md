@@ -16,7 +16,7 @@ Provide a modular, data-driven procedural dungeon system with lazy per-zone and 
   - `scripts/arena/directional_door.gd` (`DirectionalDoor`)
   - `scripts/enemy/enemy_variant_applier.gd` (`roll_tier_for_zone`, `pick_variant_for_zone`, `apply_tier_and_variant`)
 - **UI & Starter Zones:**
-  - `scenes/ui/dungeon_minimap.tscn` + `scripts/ui/dungeon_minimap.gd`
-  - `scenes/ui/zone_select_ui.tscn` + `scripts/ui/zone_select_ui.gd`
+  - `ui/dungeon_minimap.tscn` + `ui/dungeon_minimap.gd` — Displays visited rooms with white outlines, adjacent unexplored rooms with gray outlines, edge-to-edge silver/gray connecting corridors, the current room with its gold fill, cream border, and blue indicator dot (shown only on rooms without door/boss icons), and 8×8 icons for `ENTRANCE` (`assets/art/ui/mini_entrance_door.png`), `FLOOR_EXIT` (`assets/art/ui/mini_exit_door.png`), and `BOSS` (`assets/art/ui/mini_boss_crown.png`).
+  - `ui/zone_select_ui.tscn` + `ui/zone_select_ui.gd`
   - `data/zones/zone_1_cavern.tres`, `zone_2_venom_thicket.tres`, `zone_3_hell.tres`
-  - `scripts/arena/zone_portal.gd` & `scenes/zones/village/village.tscn` (`Portals/DungeonPortal`)
+  - `world/props/zone_portal.gd` & `world/village/village.tscn` (`Portals/DungeonPortal`)

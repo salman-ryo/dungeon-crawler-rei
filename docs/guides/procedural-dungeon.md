@@ -45,8 +45,11 @@ Zone (e.g. Cavern, Venom Thicket, Hell)
 - **`scripts/arena/procedural_subzone_room.gd` & `scripts/arena/procedural_dungeon.gd`**
   - `ProceduralSubzoneRoom` carves the room shape, spawns directional doors, encounters, and portals (`ReturnToTownPortal`, `NextFloorPortal`, or `NextZonePortal`).
   - `ProceduralDungeon` handles room/floor fade transitions and delegates `NextFloorPortal` to `DungeonManager.advance_to_next_floor()`.
-- **`scripts/ui/dungeon_minimap.gd` (`DungeonMinimap`)**
-  - Shows `<Zone> F<current> - <Room>` in the header (without spoiling total floor count), cyan dot for `ENTRANCE`, purple square for `FLOOR_EXIT`, and crown icon for `BOSS`.
+- **`ui/dungeon_minimap.gd` (`DungeonMinimap`)**
+  - Shows `<Zone> F<current> - <Room>` in the header (without spoiling total floor count).
+  - Unexplored adjacent rooms have a **gray outline**; explored (visited) rooms have a **white outline**; connecting corridors use matching silver/gray lines.
+  - The **current room** keeps its gold fill and cream border and displays the **blue indicator dot** only on rooms without a door or boss icon.
+  - Special rooms render 8×8 pixel-art icons from `assets/art/ui/`: `mini_entrance_door.png` (wooden stone-framed door) for `ENTRANCE`, `mini_exit_door.png` (glowing violet arched portal) for `FLOOR_EXIT`, and `mini_boss_crown.png` for `BOSS`.
 
 ---
 

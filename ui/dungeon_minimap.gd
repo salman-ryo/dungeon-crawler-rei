@@ -1,10 +1,13 @@
 extends Control
 class_name DungeonMinimap
-## Compact Arcuz 2-style HUD minimap showing visited subzones, adjacent undiscovered
-## rooms, connecting corridors, current room highlight, entrance (A), and boss icon.
+## Compact Arcuz 2-style HUD minimap showing visited subzones (white outline),
+## adjacent unexplored rooms (gray outline), connecting corridors, current room
+## highlight with blue indicator, entrance/exit door icons, and boss crown icon.
 
 const SubzoneNodeDataScript = preload("res://world/dungeon/subzone_node_data.gd")
 const BossCrownTexture = preload("res://assets/art/ui/mini_boss_crown.png")
+const EntranceDoorTexture = preload("res://assets/art/ui/mini_entrance_door.png")
+const ExitDoorTexture = preload("res://assets/art/ui/mini_exit_door.png")
 
 @onready var header_label: Label = $Panel/Margin/VBox/HeaderLabel
 @onready var map_canvas: Control = $Panel/Margin/VBox/MapCanvas
@@ -84,13 +87,15 @@ func _on_map_canvas_draw() -> void:
 	var node_center := func(grid_pos: Vector2i) -> Vector2:
 		return (origin + Vector2((grid_pos.x - min_p.x) * step, (grid_pos.y - min_p.y) * step)).round()
 
-	# 1. Draw corridor lines between connected visible nodes.
+	# 1. Draw corridor lines between connected visible nodes (edge-to-edge, never inside rooms).
 	var drawn_edges: Dictionary = {}
+	var rounded_size: Vector2 = node_size.round()
 	for pos in visible_nodes.keys():
 		var node: SubzoneNodeDataScript = visible_nodes[pos]
 		if not node.visited:
 			continue
 		var c1: Vector2 = node_center.call(node.grid_pos)
+		var r1 := Rect2((c1 - node_size * 0.5).round(), rounded_size)
 		for neighbor_pos in node.connections.values():
 			var np: Vector2i = neighbor_pos as Vector2i
 			if not visible_nodes.has(np):
@@ -100,9 +105,28 @@ func _on_map_canvas_draw() -> void:
 				continue
 			drawn_edges[edge_key] = true
 			var c2: Vector2 = node_center.call(np)
+			var r2 := Rect2((c2 - node_size * 0.5).round(), rounded_size)
+			var p1: Vector2 = c1
+			var p2: Vector2 = c2
+			if absf(c2.x - c1.x) >= absf(c2.y - c1.y):
+				if c2.x > c1.x:
+					p1 = Vector2(r1.end.x, c1.y)
+					p2 = Vector2(r2.position.x, c2.y)
+				else:
+					p1 = Vector2(r1.position.x, c1.y)
+					p2 = Vector2(r2.end.x, c2.y)
+			else:
+				if c2.y > c1.y:
+					p1 = Vector2(c1.x, r1.end.y)
+					p2 = Vector2(c2.x, r2.position.y)
+				else:
+					p1 = Vector2(c1.x, r1.position.y)
+					p2 = Vector2(c2.x, r2.end.y)
+			if p1.distance_to(p2) <= 0.5:
+				continue
 			var other: SubzoneNodeDataScript = visible_nodes[np]
-			var line_col := Color(0.84, 0.72, 0.42, 0.9) if other.visited else Color(0.55, 0.62, 0.78, 0.45)
-			map_canvas.draw_line(c1, c2, line_col, 2.0)
+			var line_col := Color(0.92, 0.92, 0.96, 0.85) if other.visited else Color(0.56, 0.56, 0.60, 0.85)
+			map_canvas.draw_line(p1, p2, line_col, 2.0)
 
 	# 2. Draw room nodes.
 	for pos in visible_nodes.keys():
@@ -113,18 +137,28 @@ func _on_map_canvas_draw() -> void:
 
 		if node.visited:
 			var fill_col := Color(0.95, 0.80, 0.32, 1.0) if is_current else Color(0.24, 0.36, 0.62, 0.95)
-			var border_col := Color(1.0, 0.95, 0.75, 1.0) if is_current else (Color(0.92, 0.28, 0.24, 1.0) if node.room_type == SubzoneNodeDataScript.RoomType.BOSS else Color(0.84, 0.72, 0.42, 0.9))
+			var border_col := Color(1.0, 0.95, 0.75, 1.0) if is_current else Color(1.0, 1.0, 1.0, 0.95)
 			map_canvas.draw_rect(rect, fill_col, true)
 			map_canvas.draw_rect(rect, border_col, false, 1.0)
 		else:
-			var dim_border := Color(0.92, 0.32, 0.28, 0.6) if node.room_type == SubzoneNodeDataScript.RoomType.BOSS else Color(0.55, 0.62, 0.78, 0.55)
+			var dim_border := Color(0.56, 0.56, 0.60, 0.85)
 			map_canvas.draw_rect(rect, Color(0.08, 0.11, 0.20, 0.65), true)
 			map_canvas.draw_rect(rect, dim_border, false, 1.0)
 
-		if node.room_type == SubzoneNodeDataScript.RoomType.ENTRANCE:
-			map_canvas.draw_rect(Rect2(center - Vector2(1.5, 1.5), Vector2(3, 3)), Color(0.35, 0.90, 1.0, 1.0), true)
-		elif node.room_type == SubzoneNodeDataScript.RoomType.FLOOR_EXIT:
-			map_canvas.draw_rect(Rect2(center - Vector2(2.0, 2.0), Vector2(4, 4)), Color(0.68, 0.45, 1.0, 1.0), true)
+		var icon_rect := Rect2((center - Vector2(4, 4)).round(), Vector2(8, 8))
+		var has_room_icon: bool = false
+		if node.room_type == SubzoneNodeDataScript.RoomType.ENTRANCE and EntranceDoorTexture != null:
+			map_canvas.draw_texture_rect(EntranceDoorTexture, icon_rect, false)
+			has_room_icon = true
+		elif node.room_type == SubzoneNodeDataScript.RoomType.FLOOR_EXIT and ExitDoorTexture != null:
+			map_canvas.draw_texture_rect(ExitDoorTexture, icon_rect, false)
+			has_room_icon = true
 		elif node.room_type == SubzoneNodeDataScript.RoomType.BOSS and BossCrownTexture != null:
-			var icon_rect := Rect2((center - Vector2(4, 4)).round(), Vector2(8, 8))
 			map_canvas.draw_texture_rect(BossCrownTexture, icon_rect, false)
+			has_room_icon = true
+
+		# Blue current-room indicator (only on rooms without door/boss icons).
+		if is_current and not has_room_icon:
+			var dot_size := Vector2(3, 3)
+			var dot_pos := (center - dot_size * 0.5).round()
+			map_canvas.draw_rect(Rect2(dot_pos, dot_size), Color(0.35, 0.90, 1.0, 1.0), true)
