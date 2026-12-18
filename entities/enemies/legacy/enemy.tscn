@@ -1,0 +1,36 @@
+[gd_scene format=3 uid="uid://cltpc2akhnt51"]
+
+[ext_resource type="Script" uid="uid://bbp31ilk3cfn6" path="res://entities/enemies/enemy.gd" id="1_enemy"]
+[ext_resource type="Texture2D" uid="uid://bxa28ddlfhhpf" path="res://assets/art/enemies/spider/east.png" id="2_md0e3"]
+[ext_resource type="Resource" path="res://data/combat/profiles/poison_affinity.tres" id="3_profile"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(18, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
+size = Vector2(22, 22)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_detection"]
+radius = 120.0
+
+[node name="Enemy" type="CharacterBody2D" unique_id=1406524947]
+elemental_profile = ExtResource("3_profile")
+script = ExtResource("1_enemy")
+
+[node name="BodyCollision" type="CollisionShape2D" parent="." unique_id=1538027867]
+shape = SubResource("RectangleShape2D_body")
+
+[node name="Hurtbox" type="Area2D" parent="." unique_id=1317372993]
+monitoring = false
+
+[node name="HurtboxShape" type="CollisionShape2D" parent="Hurtbox" unique_id=1250786024]
+shape = SubResource("RectangleShape2D_hurtbox")
+
+[node name="DetectionArea" type="Area2D" parent="." unique_id=173610774]
+monitorable = false
+
+[node name="DetectionShape" type="CollisionShape2D" parent="DetectionArea" unique_id=820536759]
+shape = SubResource("CircleShape2D_detection")
+
+[node name="EnemyVisual" type="Sprite2D" parent="." unique_id=286354523]
+texture = ExtResource("2_md0e3")

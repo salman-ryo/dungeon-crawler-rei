@@ -1,0 +1,185 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tabs/attributes_tab.gd" id="1_attr_tab"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_subpanel"]
+bg_color = Color(0.08, 0.08, 0.12, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.32, 0.42, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_exp_bg"]
+bg_color = Color(0.14, 0.14, 0.2, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.28, 0.3, 0.4, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_exp_fill"]
+bg_color = Color(0.35, 0.82, 0.95, 1)
+
+[node name="AttributesTab" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_attr_tab")
+
+[node name="Body" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="LeftCol" type="VBoxContainer" parent="Body"]
+custom_minimum_size = Vector2(265, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="InfoHeader" type="Label" parent="Body/LeftCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.76, 0.86, 1)
+theme_override_font_sizes/font_size = 8
+text = "CHARACTER INFO"
+
+[node name="InfoPanel" type="PanelContainer" parent="Body/LeftCol"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
+
+[node name="InfoMargin" type="MarginContainer" parent="Body/LeftCol/InfoPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 5
+
+[node name="InfoVBox" type="VBoxContainer" parent="Body/LeftCol/InfoPanel/InfoMargin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TopInfoRow" type="HBoxContainer" parent="Body/LeftCol/InfoPanel/InfoMargin/InfoVBox"]
+layout_mode = 2
+
+[node name="LevelLabel" type="Label" parent="Body/LeftCol/InfoPanel/InfoMargin/InfoVBox/TopInfoRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
+theme_override_font_sizes/font_size = 9
+text = "Level 1"
+
+[node name="NextLvLabel" type="Label" parent="Body/LeftCol/InfoPanel/InfoMargin/InfoVBox/TopInfoRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 8
+text = "Next LV: 50 EXP"
+
+[node name="ExpBar" type="ProgressBar" parent="Body/LeftCol/InfoPanel/InfoMargin/InfoVBox"]
+custom_minimum_size = Vector2(0, 7)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_exp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_exp_fill")
+max_value = 50.0
+value = 0.0
+show_percentage = false
+
+[node name="VitalsLabel" type="Label" parent="Body/LeftCol/InfoPanel/InfoMargin/InfoVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.92, 0.9, 1)
+theme_override_font_sizes/font_size = 8
+text = "HP: 100 / 100    MP: 50 / 50"
+
+[node name="AttrHeader" type="HBoxContainer" parent="Body/LeftCol"]
+layout_mode = 2
+
+[node name="AttrTitle" type="Label" parent="Body/LeftCol/AttrHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.72, 0.76, 0.86, 1)
+theme_override_font_sizes/font_size = 8
+text = "ATTRIBUTES"
+
+[node name="APLabel" type="Label" parent="Body/LeftCol/AttrHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.35, 1)
+theme_override_font_sizes/font_size = 8
+text = "AP: 0"
+
+[node name="AttributesBox" type="VBoxContainer" parent="Body/LeftCol"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="RightCol" type="VBoxContainer" parent="Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="StatsHeader" type="Label" parent="Body/RightCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.76, 0.86, 1)
+theme_override_font_sizes/font_size = 8
+text = "COMBAT STATS"
+
+[node name="StatsPanel" type="PanelContainer" parent="Body/RightCol"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
+
+[node name="StatsMargin" type="MarginContainer" parent="Body/RightCol/StatsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 7
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 7
+theme_override_constants/margin_bottom = 5
+
+[node name="StatsScroll" type="ScrollContainer" parent="Body/RightCol/StatsPanel/StatsMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+
+[node name="StatsVBox" type="VBoxContainer" parent="Body/RightCol/StatsPanel/StatsMargin/StatsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CombatStatsLabel" type="Label" parent="Body/RightCol/StatsPanel/StatsMargin/StatsScroll/StatsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.92, 0.86, 1)
+theme_override_font_sizes/font_size = 8
+text = "Attack Damage:  10"
+
+[node name="GearHeader" type="Label" parent="Body/RightCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.76, 0.86, 1)
+theme_override_font_sizes/font_size = 8
+text = "EQUIPPED SUMMARY"
+
+[node name="GearPanel" type="PanelContainer" parent="Body/RightCol"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
+
+[node name="GearMargin" type="MarginContainer" parent="Body/RightCol/GearPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 7
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 7
+theme_override_constants/margin_bottom = 5
+
+[node name="GearVBox" type="VBoxContainer" parent="Body/RightCol/GearPanel/GearMargin"]
+layout_mode = 2
+
+[node name="GearSummaryLabel" type="Label" parent="Body/RightCol/GearPanel/GearMargin/GearVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.84, 0.9, 1)
+theme_override_font_sizes/font_size = 8
+text = "Weapon:     Unarmed
+Armor:      None
+Accessory:  None"

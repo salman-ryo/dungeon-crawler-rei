@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ElementalProfile" format=3 uid="uid://dagwtflbhyhg2"]
 
-[ext_resource type="Script" uid="uid://cdlscoei0r04m" path="res://scripts/combat/elemental_profile.gd" id="1_profile"]
-[ext_resource type="Script" uid="uid://cuay4q1t5cn46" path="res://scripts/combat/status_proc_data.gd" id="2_proc"]
+[ext_resource type="Script" uid="uid://cdlscoei0r04m" path="res://combat/elemental_profile.gd" id="1_profile"]
+[ext_resource type="Script" uid="uid://cuay4q1t5cn46" path="res://combat/status_proc_data.gd" id="2_proc"]
 
 [sub_resource type="Resource" id="StatusProc_chill"]
 script = ExtResource("2_proc")

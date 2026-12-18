@@ -1,0 +1,557 @@
+extends CharacterBody2D
+class_name Enemy
+
+const HitFeedback = preload("res://components/hit_feedback.gd")
+const EnemyAnimator = preload("res://entities/enemies/enemy_animator.gd")
+const EnemyHPBar = preload("res://entities/enemies/enemy_hp_bar.gd")
+const FloatingDamageNumber = preload("res://combat/vfx/floating_damage_number.gd")
+const AttackTelegraph = preload("res://combat/vfx/attack_telegraph.gd")
+const ElementalHitBurst = preload("res://combat/vfx/elemental_hit_burst.gd")
+const ElementType = preload("res://combat/element_type.gd")
+const VariantShader = preload("res://assets/shaders/enemy_variant.gdshader")
+const StatusProcData = preload("res://combat/status_proc_data.gd")
+const DamagePacket = preload("res://combat/damage_packet.gd")
+const DamageResult = preload("res://combat/damage_result.gd")
+const DamageResolver = preload("res://combat/damage_resolver.gd")
+const ElementalProfile = preload("res://combat/elemental_profile.gd")
+const StatusEffectComponent = preload("res://components/status_effect_component.gd")
+const EnemyVariantData = preload("res://entities/enemies/enemy_variant_data.gd")
+const EnemyVariantApplier = preload("res://entities/enemies/enemy_variant_applier.gd")
+const EnemyProjectile = preload("res://entities/enemies/enemy_projectile.gd")
+const PlayerScript = preload("res://entities/player/player.gd")
+
+signal defeated
+
+enum AttackState { CHASE, WINDUP, ATTACK, COOLDOWN }
+enum AttackMode { MELEE, RANGED, HYBRID }
+
+@export var max_hp: int = 30
+@export var enemy_id: StringName = &""
+@export var defense: int = 0
+@export var elemental_profile: ElementalProfile = null
+@export var variant_data: EnemyVariantData = null
+@export var contact_damage: int = 10
+@export var exp_reward: int = 25
+@export var gold_reward_min: int = 3
+@export var gold_reward_max: int = 6
+@export var move_speed: float = 55.0
+@export var detection_radius: float = 120.0
+@export var attack_range: float = 28.0
+@export var attack_hit_radius: float = 26.0
+@export var attack_mode: AttackMode = AttackMode.MELEE
+@export var ranged_attack_range: float = 115.0
+@export var preferred_min_range: float = 52.0
+@export var projectile_speed: float = 155.0
+@export var projectile_damage: int = 10
+@export var projectile_style: EnemyProjectile.Style = EnemyProjectile.Style.ENERGY_ORB
+@export var unlocked_extras: Array[StringName] = []
+@export var attack_lunge_speed: float = 110.0
+@export var windup_duration: float = 0.4
+@export var attack_duration: float = 0.14
+@export var attack_cooldown: float = 1.0
+@export var stagger_on_hit: bool = true
+@export var separation_radius: float = 24.0
+@export var separation_strength: float = 70.0
+@export var knockback_strength: float = 180.0
+@export var knockback_decay: float = 700.0
+@export var flash_duration: float = 0.08
+@export var hurt_duration: float = 0.28
+@export var hurt_color: Color = Color(1.5, 0.35, 0.35, 1.0)
+@export var hit_stop_duration: float = 0.045
+@export var hit_stop_time_scale: float = 0.05
+@export var shake_duration: float = 0.07
+@export var shake_intensity: float = 0.6
+@export var hp_bar_offset: Vector2 = Vector2(-10.0, -18.0)
+@export var hp_bar_size: Vector2 = Vector2(20.0, 3.0)
+
+@onready var detection_area: Area2D = $DetectionArea
+@onready var detection_shape: CollisionShape2D = $DetectionArea/DetectionShape
+
+var visual: CanvasItem = null
+var hp: int = 0
+var _is_dead: bool = false
+var _base_color: Color = Color(1.0, 1.0, 1.0, 1.0)
+var status_effects: StatusEffectComponent = null
+var _target: PlayerScript = null
+var _knockback_velocity: Vector2 = Vector2.ZERO
+var _hp_bar: ProgressBar = null
+var _state: AttackState = AttackState.CHASE
+var _state_timer: float = 0.0
+var _attack_dir: Vector2 = Vector2.RIGHT
+var _has_hit_player: bool = false
+var _pending_ranged: bool = false
+var _ranged_fired: bool = false
+var _telegraph: AttackTelegraph = null
+var _animator := EnemyAnimator.new()
+
+
+func _ready() -> void:
+	motion_mode = MOTION_MODE_FLOATING
+	add_to_group("enemies")
+	hp = max_hp
+
+	visual = get_node_or_null("EnemyVisual") as CanvasItem
+	if visual == null:
+		visual = get_node_or_null("AnimatedSprite2D") as CanvasItem
+	if is_instance_valid(visual):
+		_base_color = visual.modulate
+		if visual.material == null:
+			var mat := ShaderMaterial.new()
+			mat.shader = VariantShader
+			visual.material = mat
+	_animator.setup(self, visual, _base_color, hurt_color)
+
+	_hp_bar = EnemyHPBar.create_or_get(self, hp_bar_offset, hp_bar_size, max_hp)
+	EnemyHPBar.update_value(_hp_bar, hp, max_hp)
+
+	if variant_data != null:
+		apply_variant(variant_data)
+
+	status_effects = get_node_or_null("StatusEffectComponent") as StatusEffectComponent
+	if status_effects == null:
+		status_effects = StatusEffectComponent.new()
+		status_effects.name = "StatusEffectComponent"
+		add_child(status_effects)
+	status_effects.setup(self)
+	status_effects.status_applied.connect(_on_status_changed)
+	status_effects.status_removed.connect(_on_status_removed)
+
+	_telegraph = AttackTelegraph.new()
+	_telegraph.name = "AttackTelegraph"
+	_telegraph.visible = false
+	add_child(_telegraph)
+
+	var circle := detection_shape.shape as CircleShape2D
+	if circle != null:
+		circle.radius = detection_radius
+
+	detection_area.body_entered.connect(_on_detection_area_body_entered)
+	detection_area.body_exited.connect(_on_detection_area_body_exited)
+
+
+func _physics_process(delta: float) -> void:
+	if _is_dead:
+		return
+
+	_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, knockback_decay * delta)
+
+	var is_stunned: bool = is_instance_valid(status_effects) and status_effects.is_stunned()
+	var speed_mult: float = status_effects.get_move_speed_multiplier() if is_instance_valid(status_effects) else 1.0
+	var aspd_mult: float = status_effects.get_attack_speed_multiplier() if is_instance_valid(status_effects) else 1.0
+
+	if not _has_living_target():
+		_target = null
+		if _state != AttackState.CHASE:
+			_state = AttackState.CHASE
+			if is_instance_valid(visual):
+				visual.modulate = _base_color
+
+	var move_velocity := Vector2.ZERO
+	if not is_stunned:
+		match _state:
+			AttackState.CHASE:
+				if _has_living_target():
+					var to_target: Vector2 = _target.global_position - global_position
+					var dist: float = to_target.length()
+					var can_ranged: bool = (attack_mode == AttackMode.RANGED or attack_mode == AttackMode.HYBRID or (&"ranged_throw" in unlocked_extras) or (&"spread_shot" in unlocked_extras))
+					if attack_mode != AttackMode.RANGED and dist <= attack_range and dist > 0.0:
+						_pending_ranged = false
+						_enter_windup(to_target.normalized())
+					elif can_ranged and dist <= ranged_attack_range and (attack_mode == AttackMode.RANGED or dist > attack_range * 1.15):
+						_pending_ranged = true
+						_enter_windup(to_target.normalized())
+					elif attack_mode == AttackMode.RANGED and dist < preferred_min_range and dist > 0.0:
+						move_velocity = -to_target.normalized() * (move_speed * 0.75 * speed_mult)
+					elif dist <= detection_radius and to_target != Vector2.ZERO:
+						move_velocity = to_target.normalized() * (move_speed * speed_mult)
+				move_velocity += _compute_separation()
+			AttackState.WINDUP:
+				_state_timer -= delta * aspd_mult
+				if _state_timer <= 0.0:
+					_enter_attack()
+			AttackState.ATTACK:
+				if _pending_ranged:
+					if not _ranged_fired:
+						_ranged_fired = true
+						_fire_ranged_attack()
+				else:
+					move_velocity = _attack_dir * attack_lunge_speed
+					_try_hit_player()
+				_state_timer -= delta
+				if _state_timer <= 0.0:
+					_enter_cooldown()
+			AttackState.COOLDOWN:
+				move_velocity = _compute_separation() * 0.5
+				_state_timer -= delta
+				if _state_timer <= 0.0:
+					_state = AttackState.CHASE
+
+	velocity = move_velocity + _knockback_velocity
+	move_and_slide()
+	_animator.update(
+		delta,
+		velocity,
+		_state == AttackState.WINDUP,
+		_state == AttackState.ATTACK,
+		_attack_dir,
+		attack_duration
+	)
+
+
+func apply_variant(variant: EnemyVariantData) -> void:
+	if variant == null:
+		return
+	variant_data = variant
+	EnemyVariantApplier.apply(self, variant)
+
+
+func apply_slow(multiplier: float, duration: float) -> void:
+	if _is_dead or hp <= 0:
+		return
+	if is_instance_valid(status_effects):
+		var slow_amount: float = clampf(1.0 - multiplier, 0.1, 0.85)
+		status_effects.apply_status(StatusProcData.StatusType.CHILL, duration, slow_amount)
+
+
+func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO, knockback_multiplier: float = 1.0) -> void:
+	var packet := DamagePacket.create_physical(amount, knockback_dir, knockback_multiplier)
+	take_damage_packet(packet)
+
+
+func take_damage_packet(packet: DamagePacket) -> DamageResult:
+	if _is_dead or hp <= 0 or packet == null:
+		return DamageResult.new()
+
+	var resists: Dictionary = elemental_profile.get_resistances_map() if elemental_profile != null else {}
+	var immunities: Array[StatusProcData.StatusType] = []
+	if elemental_profile != null:
+		immunities = elemental_profile.status_immunities
+	var taken_mult: float = status_effects.get_damage_taken_multiplier() if is_instance_valid(status_effects) else 1.0
+	var result: DamageResult = DamageResolver.resolve(packet, defense, resists, immunities, taken_mult)
+
+	if is_instance_valid(status_effects) and not packet.is_dot:
+		var mark_bonus: int = status_effects.try_detonate_arcane_mark(packet.is_skill or packet.knockback_multiplier >= 1.5)
+		if mark_bonus > 0:
+			var arc_resist: float = float(resists.get(ElementType.Element.ARCANE, 0.0))
+			var final_mark: int = maxi(1, int(roundf(float(mark_bonus) * (1.0 - clampf(arc_resist, -1.0, 1.0)))))
+			result.total_damage += final_mark
+			result.breakdown[ElementType.Element.ARCANE] = int(result.breakdown.get(ElementType.Element.ARCANE, 0)) + final_mark
+
+	hp = maxi(0, hp - result.total_damage)
+	EnemyHPBar.update_value(_hp_bar, hp, max_hp)
+	var popup_parent: Node = get_parent() if is_instance_valid(get_parent()) else self
+	FloatingDamageNumber.spawn(popup_parent, global_position, result)
+	if not packet.is_dot and result.total_damage > 0:
+		ElementalHitBurst.spawn(popup_parent, global_position, result.primary_element, result.was_crit)
+		if result.was_crit:
+			AudioManager.play_sfx(&"crit_hit")
+		elif result.primary_element != ElementType.Element.PHYSICAL:
+			AudioManager.play_sfx(&"elemental_hit")
+
+	if packet.knockback_dir != Vector2.ZERO and packet.knockback_multiplier > 0.0:
+		_knockback_velocity = packet.knockback_dir.normalized() * knockback_strength * packet.knockback_multiplier
+
+	if stagger_on_hit and _state == AttackState.WINDUP and not packet.is_dot:
+		_enter_cooldown(attack_cooldown * 0.6)
+
+	var tree := get_tree()
+	if packet.trigger_hit_stop and not packet.is_dot:
+		HitFeedback.trigger_hit_stop(tree, hit_stop_time_scale, hit_stop_duration)
+		HitFeedback.shake_camera(tree, get_viewport().get_camera_2d(), shake_intensity, shake_duration)
+
+	if hp <= 0:
+		result.target_killed = true
+		_handle_death()
+		return result
+
+	if is_instance_valid(status_effects) and not result.applied_statuses.is_empty():
+		for proc in result.applied_statuses:
+			status_effects.apply_proc(proc, immunities)
+			if stagger_on_hit and _state == AttackState.WINDUP and (proc.status_type == StatusProcData.StatusType.SHOCK or proc.status_type == StatusProcData.StatusType.FREEZE):
+				_enter_cooldown(attack_cooldown * 0.6)
+
+	if not packet.is_dot:
+		_animator.trigger_hurt(hurt_duration)
+		var enemy_id := get_instance_id()
+		var restore_check := func() -> bool:
+			var enemy := instance_from_id(enemy_id) as Enemy
+			return is_instance_valid(enemy) and not enemy._is_dead
+		HitFeedback.flash_node(tree, visual, Color(3.0, 3.0, 3.0, 1.0), hurt_color, flash_duration, restore_check)
+
+	return result
+
+
+func _on_status_changed(_type: StatusProcData.StatusType, _stacks: int, _dur: float) -> void:
+	_sync_status_visuals()
+
+
+func _on_status_removed(_type: StatusProcData.StatusType) -> void:
+	_sync_status_visuals()
+
+
+func _sync_status_visuals() -> void:
+	if not is_instance_valid(status_effects):
+		return
+	var active := status_effects.get_active_types()
+	EnemyHPBar.update_statuses(_hp_bar, active)
+	if is_instance_valid(visual) and visual.material is ShaderMaterial:
+		var mat := visual.material as ShaderMaterial
+		if active.is_empty():
+			mat.set_shader_parameter("status_strength", 0.0)
+			mat.set_shader_parameter("freeze_overlay", 0.0)
+		else:
+			var elem := StatusProcData.get_element_for_status(active[0])
+			mat.set_shader_parameter("status_tint", ElementType.get_color(elem))
+			mat.set_shader_parameter("status_strength", 0.45)
+			mat.set_shader_parameter("freeze_overlay", 1.0 if status_effects.is_stunned() else 0.0)
+
+
+func get_enemy_id() -> StringName:
+	if enemy_id != &"":
+		return enemy_id
+	if not scene_file_path.is_empty():
+		return StringName(scene_file_path.get_file().get_basename())
+	return StringName(name.to_snake_case())
+
+
+func _handle_death() -> void:
+	_is_dead = true
+	if is_instance_valid(_telegraph):
+		_telegraph.hide_telegraph()
+	if &"death_nova" in unlocked_extras:
+		_trigger_elemental_burst(44.0, maxi(6, int(roundf(float(contact_damage) * 0.9))))
+	if is_instance_valid(status_effects):
+		status_effects.clear_all()
+	remove_from_group("enemies")
+	defeated.emit()
+	var qm := get_node_or_null("/root/QuestManager")
+	if is_instance_valid(qm) and qm.has_method("report_enemy_killed"):
+		qm.report_enemy_killed(get_enemy_id())
+	_spawn_gold_drops()
+	if is_instance_valid(visual):
+		visual.modulate = _base_color
+
+	if _animator.play_death():
+		velocity = Vector2.ZERO
+		var body_col := get_node_or_null("BodyCollision") as CollisionShape2D
+		if body_col != null:
+			body_col.set_deferred("disabled", true)
+		var hurtbox := get_node_or_null("Hurtbox") as Area2D
+		if hurtbox != null:
+			hurtbox.set_deferred("monitoring", false)
+			hurtbox.set_deferred("monitorable", false)
+		if is_instance_valid(_hp_bar):
+			_hp_bar.visible = false
+		return
+
+	queue_free()
+
+
+func _on_detection_area_body_entered(body: Node2D) -> void:
+	if body is PlayerScript:
+		var player := body as PlayerScript
+		if not player.is_dead():
+			_target = player
+
+
+func _on_detection_area_body_exited(body: Node2D) -> void:
+	if body == _target:
+		_target = null
+
+
+func _enter_windup(dir: Vector2) -> void:
+	_state = AttackState.WINDUP
+	_state_timer = windup_duration
+	_attack_dir = dir
+	_has_hit_player = false
+	_animator.pick_attack_animation()
+	if is_instance_valid(_telegraph):
+		var elem: ElementType.Element = elemental_profile.innate_attack_element if elemental_profile != null else ElementType.Element.PHYSICAL
+		if not _pending_ranged and (&"shockwave_slam" in unlocked_extras):
+			_telegraph.show_aoe(48.0, windup_duration, elem)
+		else:
+			var warn_len: float = ranged_attack_range * 0.65 if _pending_ranged else attack_range + 12.0
+			_telegraph.show_line(dir, warn_len, windup_duration, elem)
+
+
+func _enter_attack() -> void:
+	if is_instance_valid(_telegraph):
+		_telegraph.hide_telegraph()
+	_state = AttackState.ATTACK
+	_state_timer = 0.08 if _pending_ranged else attack_duration
+	_has_hit_player = false
+	_ranged_fired = false
+	if not _pending_ranged and (&"shockwave_slam" in unlocked_extras) and randf() < 0.35:
+		_trigger_elemental_burst(48.0, maxi(8, int(roundf(float(contact_damage) * 1.15))))
+	if is_instance_valid(visual):
+		visual.modulate = _base_color
+
+
+func _fire_ranged_attack() -> void:
+	var dir: Vector2 = _attack_dir
+	if _has_living_target():
+		dir = (_target.global_position - global_position).normalized()
+	if dir == Vector2.ZERO:
+		dir = Vector2.RIGHT
+
+	var elem: ElementType.Element = elemental_profile.innate_attack_element if elemental_profile != null else ElementType.Element.PHYSICAL
+	var procs: Array[StatusProcData] = []
+	if elemental_profile != null and elemental_profile.innate_proc != null:
+		procs.append(elemental_profile.innate_proc)
+
+	var angles: Array[float] = [0.0]
+	if &"spread_shot" in unlocked_extras:
+		angles = [-0.26, 0.0, 0.26]
+
+	var style_to_use: EnemyProjectile.Style = projectile_style
+	if &"ranged_throw" in unlocked_extras and attack_mode == AttackMode.MELEE:
+		style_to_use = EnemyProjectile.Style.THROWN_AXE
+
+	var parent_node: Node = get_parent() if is_instance_valid(get_parent()) else self
+	for ang in angles:
+		var proj := EnemyProjectile.new()
+		proj.global_position = global_position + Vector2(0.0, -8.0) + dir.rotated(ang) * 10.0
+		proj.setup(dir.rotated(ang), projectile_speed, projectile_damage, elem, style_to_use, procs, self)
+		parent_node.add_child(proj)
+
+
+func _trigger_elemental_burst(radius: float, burst_dmg: int) -> void:
+	var elem: ElementType.Element = elemental_profile.innate_attack_element if elemental_profile != null else ElementType.Element.PHYSICAL
+	var col: Color = ElementType.get_color(elem)
+	var ring := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in range(20):
+		var a: float = (float(i) / 20.0) * TAU
+		pts.append(Vector2(cos(a) * radius, sin(a) * radius))
+	ring.polygon = pts
+	ring.color = Color(col.r, col.g, col.b, 0.45)
+	ring.global_position = global_position
+	ring.scale = Vector2(0.2, 0.2)
+	var parent_node: Node = get_parent() if is_instance_valid(get_parent()) else self
+	parent_node.add_child(ring)
+	var ring_id: int = ring.get_instance_id()
+	var tw := ring.create_tween()
+	tw.tween_property(ring, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(ring, "modulate:a", 0.0, 0.26)
+	tw.tween_callback(func() -> void:
+		var n := instance_from_id(ring_id) as Node
+		if is_instance_valid(n):
+			n.queue_free()
+	)
+
+	if _has_living_target() and global_position.distance_to(_target.global_position) <= radius:
+		var push_dir: Vector2 = (_target.global_position - global_position).normalized()
+		var packet := DamagePacket.create_elemental(elem, burst_dmg, push_dir, 1.4, self)
+		if elemental_profile != null and elemental_profile.innate_proc != null:
+			packet.add_proc(elemental_profile.innate_proc)
+		if _target.has_method("take_damage_packet"):
+			_target.take_damage_packet(packet)
+
+
+func _enter_cooldown(duration: float = -1.0) -> void:
+	if is_instance_valid(_telegraph):
+		_telegraph.hide_telegraph()
+	_state = AttackState.COOLDOWN
+	_state_timer = duration if duration >= 0.0 else attack_cooldown
+	if is_instance_valid(visual):
+		visual.modulate = _base_color
+
+
+func _try_hit_player() -> void:
+	if _has_hit_player or contact_damage <= 0 or not _has_living_target():
+		return
+	if global_position.distance_to(_target.global_position) <= attack_hit_radius:
+		_has_hit_player = true
+		var push_dir := (_target.global_position - global_position).normalized()
+		var elem: ElementType.Element = elemental_profile.innate_attack_element if elemental_profile != null else ElementType.Element.PHYSICAL
+		var packet := DamagePacket.create_elemental(elem, contact_damage, push_dir, 1.0, self)
+		if elemental_profile != null and elemental_profile.innate_proc != null:
+			packet.add_proc(elemental_profile.innate_proc)
+		if _target.has_method("take_damage_packet"):
+			_target.take_damage_packet(packet)
+		else:
+			_target.take_damage(contact_damage, push_dir)
+
+
+func _has_living_target() -> bool:
+	return is_instance_valid(_target) and not _target.is_dead()
+
+
+func _compute_separation() -> Vector2:
+	if separation_radius <= 0.0 or separation_strength <= 0.0:
+		return Vector2.ZERO
+	var push := Vector2.ZERO
+	for other in get_tree().get_nodes_in_group("enemies"):
+		if other == self or not (other is Node2D):
+			continue
+		var diff: Vector2 = global_position - (other as Node2D).global_position
+		var dist: float = diff.length()
+		if dist > 0.001 and dist < separation_radius:
+			push += diff.normalized() * ((separation_radius - dist) / separation_radius)
+	if push == Vector2.ZERO:
+		return Vector2.ZERO
+	return push.limit_length(1.0) * separation_strength
+
+
+func _spawn_gold_drops() -> void:
+	var parent_node: Node = get_parent()
+	if not is_instance_valid(parent_node):
+		return
+	var total_gold: int = _compute_gold_drop()
+	if total_gold <= 0:
+		return
+
+	var drop_scene := load("res://items/gold_drop.tscn") as PackedScene
+	if drop_scene == null:
+		return
+
+	var coin_count: int = 1
+	if variant_data != null:
+		match variant_data.tier:
+			EnemyVariantData.Tier.ELITE:
+				coin_count = 2
+			EnemyVariantData.Tier.MINI_BOSS:
+				coin_count = 4
+	coin_count = mini(coin_count, total_gold)
+
+	var base_share: int = total_gold / coin_count
+	var remainder: int = total_gold % coin_count
+	for i in range(coin_count):
+		var drop := drop_scene.instantiate() as Node2D
+		if drop == null:
+			continue
+		drop.set("gold_amount", base_share + (1 if i < remainder else 0))
+		drop.position = position
+		parent_node.call_deferred("add_child", drop)
+
+
+func _compute_gold_drop() -> int:
+	var min_g: int = maxi(0, gold_reward_min)
+	var max_g: int = maxi(min_g, gold_reward_max)
+	if max_g <= 0:
+		return 0
+	var base_gold: float = float(randi_range(min_g, max_g))
+
+	var zone_order: int = 1
+	var floor_num: int = 1
+	var dm := get_node_or_null("/root/DungeonManager")
+	if is_instance_valid(dm) and bool(dm.get("is_in_dungeon")):
+		floor_num = maxi(1, int(dm.get("current_floor")))
+		var az: Variant = dm.get("active_zone")
+		if az != null:
+			zone_order = maxi(1, int(az.get("zone_order")))
+
+	var zone_mult: float = 1.0 + float(zone_order - 1) * 0.50
+	var floor_mult: float = 1.0 + float(floor_num - 1) * 0.25
+	var tier_mult: float = 1.0
+	if variant_data != null:
+		match variant_data.tier:
+			EnemyVariantData.Tier.ELEMENTAL_VARIANT:
+				tier_mult = 1.35
+			EnemyVariantData.Tier.ELITE:
+				tier_mult = 2.0
+			EnemyVariantData.Tier.MINI_BOSS:
+				tier_mult = 3.5
+		tier_mult *= maxf(0.1, variant_data.gold_multiplier)
+
+	return maxi(1, int(roundf(base_gold * zone_mult * floor_mult * tier_mult)))

@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://entities/npc/quest_marker.gd" id="1_quest_marker"]
+
+[node name="QuestMarker" type="Node2D"]
+z_index = 11
+script = ExtResource("1_quest_marker")
+
+[node name="MarkerLabel" type="Label" parent="."]
+offset_left = -8.0
+offset_top = -14.0
+offset_right = 8.0
+offset_bottom = 2.0
+theme_override_colors/font_outline_color = Color(0.05, 0.06, 0.12, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 12
+text = "!"
+horizontal_alignment = 1
+vertical_alignment = 1

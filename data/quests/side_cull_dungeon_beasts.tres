@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="QuestData" load_steps=10 format=3]
 
-[ext_resource type="Script" path="res://resources/quests/quest_data.gd" id="1_quest"]
-[ext_resource type="Script" path="res://resources/quests/kill_objective.gd" id="2_kill"]
-[ext_resource type="Script" path="res://resources/quests/xp_reward.gd" id="3_xp"]
-[ext_resource type="Script" path="res://resources/quests/gold_reward.gd" id="4_gold"]
-[ext_resource type="Script" path="res://resources/quests/item_reward.gd" id="5_item"]
-[ext_resource type="Script" path="res://resources/quests/skill_point_reward.gd" id="6_sp"]
+[ext_resource type="Script" path="res://quests/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://quests/kill_objective.gd" id="2_kill"]
+[ext_resource type="Script" path="res://quests/xp_reward.gd" id="3_xp"]
+[ext_resource type="Script" path="res://quests/gold_reward.gd" id="4_gold"]
+[ext_resource type="Script" path="res://quests/item_reward.gd" id="5_item"]
+[ext_resource type="Script" path="res://quests/skill_point_reward.gd" id="6_sp"]
 [ext_resource type="Resource" path="res://data/quests/side_cull_dungeon_beasts_fallback.tres" id="7_fallback"]
 
 [sub_resource type="Resource" id="KillObjective_hard"]

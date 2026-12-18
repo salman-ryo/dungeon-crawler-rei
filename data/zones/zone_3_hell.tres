@@ -1,13 +1,13 @@
 [gd_resource type="Resource" script_class="ZoneBiomeData" format=3]
 
-[ext_resource type="Script" path="res://resources/dungeon/zone_biome_data.gd" id="1_zone"]
+[ext_resource type="Script" path="res://world/dungeon/zone_biome_data.gd" id="1_zone"]
 [ext_resource type="Resource" path="res://data/encounters/tier3_arcane_squad.tres" id="2_enc3"]
 [ext_resource type="Resource" path="res://data/encounters/tier4_miniboss_escort.tres" id="3_enc4"]
 [ext_resource type="Resource" path="res://data/enemies/variants/ember_variant.tres" id="4_ember"]
 [ext_resource type="Resource" path="res://data/enemies/variants/storm_variant.tres" id="5_storm"]
 [ext_resource type="Resource" path="res://data/enemies/variants/arcane_variant.tres" id="6_arcane"]
-[ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://scenes/enemies/legacy/orc.tscn" id="7_orc"]
-[ext_resource type="PackedScene" uid="uid://cpiphmbod6e48" path="res://scenes/enemies/bosses/dragon_boss.tscn" id="8_dragon"]
+[ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://entities/enemies/legacy/orc.tscn" id="7_orc"]
+[ext_resource type="PackedScene" uid="uid://cpiphmbod6e48" path="res://entities/enemies/bosses/dragon_boss.tscn" id="8_dragon"]
 
 [resource]
 script = ExtResource("1_zone")

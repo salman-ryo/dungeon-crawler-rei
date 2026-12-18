@@ -1,0 +1,481 @@
+extends Node2D
+
+const PlayerScript = preload("res://entities/player/player.gd")
+const EnemyScript = preload("res://entities/enemies/enemy.gd")
+const PlayerMenuUIScript = preload("res://ui/player_menu_ui.gd")
+const SkillHotbarScript = preload("res://ui/skill_hotbar.gd")
+const TransitionOverlayScript = preload("res://ui/transition_overlay.gd")
+const DialogueUIScript = preload("res://ui/dialogue_ui.gd")
+const NPCIntroOverlayScript = preload("res://ui/overlays/npc_intro_overlay.gd")
+const ShrineCinematicOverlayScript = preload("res://ui/overlays/shrine_cinematic_overlay.gd")
+const ElementType = preload("res://combat/element_type.gd")
+const StatusProcData = preload("res://combat/status_proc_data.gd")
+const InventoryTabScene = preload("res://ui/tabs/inventory_tab.tscn")
+const AttributesTabScene = preload("res://ui/tabs/attributes_tab.tscn")
+const SkillTreeTabScene = preload("res://ui/tabs/skill_tree_tab.tscn")
+const QuestsTabScene = preload("res://ui/tabs/quests_tab.tscn")
+const QuestTrackerHUDScript = preload("res://ui/quest_tracker_hud.gd")
+const DungeonMinimapScript = preload("res://ui/dungeon_minimap.gd")
+const ZoneSelectUIScript = preload("res://ui/zone_select_ui.gd")
+
+@onready var zone_container: Node2D = $CurrentZone
+@onready var player: PlayerScript = $Player
+@onready var camera: Camera2D = $Camera2D
+@onready var win_label: Label = $UI/WinLabel
+@onready var retry_button: Button = $UI/RetryButton
+@onready var player_level_label: Label = $UI/PlayerLevelLabel
+@onready var player_hp_bar: ProgressBar = $UI/PlayerHPBar
+@onready var player_hp_label: Label = $UI/PlayerHPLabel
+@onready var player_mp_bar: ProgressBar = $UI/PlayerMPBar
+@onready var player_mp_label: Label = $UI/PlayerMPLabel
+@onready var player_points_label: Label = $UI/PlayerPointsLabel
+@onready var stats_button: Button = $UI/StatsButton
+@onready var bag_button: Button = $UI/BagButton
+@onready var skills_button: Button = $UI/SkillsButton
+@onready var quests_button: Button = get_node_or_null("UI/QuestsButton") as Button
+@onready var quest_tracker_hud: QuestTrackerHUDScript = get_node_or_null("UI/QuestTrackerHUD") as QuestTrackerHUDScript
+@onready var dungeon_minimap: DungeonMinimapScript = get_node_or_null("UI/DungeonMinimap") as DungeonMinimapScript
+@onready var zone_select_ui: ZoneSelectUIScript = get_node_or_null("UI/ZoneSelectUI") as ZoneSelectUIScript
+@onready var skill_hotbar: SkillHotbarScript = $UI/SkillHotbar
+@onready var player_menu: PlayerMenuUIScript = $UI/PlayerMenuUI
+@onready var dialogue_ui: DialogueUIScript = get_node_or_null("UI/DialogueUI") as DialogueUIScript
+@onready var npc_intro_overlay: NPCIntroOverlayScript = get_node_or_null("UI/NPCIntroOverlay") as NPCIntroOverlayScript
+@onready var shrine_cinematic_overlay: ShrineCinematicOverlayScript = get_node_or_null("UI/ShrineCinematicOverlay") as ShrineCinematicOverlayScript
+@onready var iris_reveal: ColorRect = get_node_or_null("UI/IrisReveal") as ColorRect
+@onready var transition_overlay: TransitionOverlayScript = get_node_or_null("TransitionOverlay") as TransitionOverlayScript
+
+@export_file("*.tscn") var starting_zone_path: String = "res://world/village/village.tscn"
+@export var camera_follow_speed: float = 10.0
+@export var intro_hold_seconds: float = 0.25
+@export var intro_expand_seconds: float = 0.7
+
+var _current_zone: Node2D = null
+var _match_ended: bool = false
+var _intro_played: bool = false
+var _intro_tween: Tween = null
+var _camera_pos: Vector2 = Vector2.ZERO
+var _player_status_strip: HBoxContainer = null
+
+
+func _ready() -> void:
+	$UI.visible = true
+	win_label.visible = false
+	retry_button.visible = false
+	retry_button.pressed.connect(_on_retry_button_pressed)
+	bag_button.pressed.connect(_on_menu_tab_button_pressed.bind(&"inventory"))
+	if is_instance_valid(stats_button):
+		stats_button.pressed.connect(_on_menu_tab_button_pressed.bind(&"attributes"))
+	if is_instance_valid(skills_button):
+		skills_button.pressed.connect(_on_menu_tab_button_pressed.bind(&"skills"))
+	if is_instance_valid(quests_button):
+		quests_button.pressed.connect(_on_menu_tab_button_pressed.bind(&"quests"))
+
+	if is_instance_valid(player):
+		player.health_changed.connect(_on_player_health_changed)
+		player.mana_changed.connect(_on_player_mana_changed)
+		player.died.connect(_on_player_died)
+		_on_player_health_changed(player.hp, player.get_max_hp())
+		_on_player_mana_changed(player.mp, player.get_max_mp())
+		if is_instance_valid(player.progression):
+			player.progression.exp_changed.connect(_on_player_exp_changed)
+			player.progression.level_up.connect(_on_player_level_up)
+			player.progression.skill_points_changed.connect(_on_player_points_changed)
+			player.progression.attribute_points_changed.connect(_on_player_points_changed)
+			_refresh_hud_progression()
+		if is_instance_valid(player_menu):
+			player_menu.register_tab(&"inventory", "Bag", InventoryTabScene.instantiate() as Control, &"toggle_inventory", "I")
+			player_menu.register_tab(&"attributes", "Attributes", AttributesTabScene.instantiate() as Control, &"toggle_attributes", "C")
+			player_menu.register_tab(&"skills", "Skills", SkillTreeTabScene.instantiate() as Control, &"toggle_skill_tree", "K")
+			player_menu.register_tab(&"quests", "Quests", QuestsTabScene.instantiate() as Control, &"toggle_quests", "Q")
+			player_menu.set_shortcut_blocker(_is_menu_shortcut_blocked)
+			player_menu.bind_player(player)
+			player_menu.visibility_toggled.connect(_on_player_menu_visibility_toggled)
+		if is_instance_valid(skill_hotbar):
+			skill_hotbar.bind_player(player)
+		if is_instance_valid(dialogue_ui):
+			dialogue_ui.bind_player(player)
+			dialogue_ui.dialogue_started.connect(_on_dialogue_started)
+			dialogue_ui.dialogue_finished.connect(_on_dialogue_finished)
+		if is_instance_valid(npc_intro_overlay):
+			npc_intro_overlay.bind_player(player)
+		if is_instance_valid(shrine_cinematic_overlay):
+			shrine_cinematic_overlay.bind_player(player)
+		if is_instance_valid(zone_select_ui):
+			zone_select_ui.bind_player(player)
+		if is_instance_valid(player.status_effects):
+			player.status_effects.status_applied.connect(_on_player_status_changed)
+			player.status_effects.status_removed.connect(_on_player_status_removed)
+		if is_instance_valid(iris_reveal) and iris_reveal.material is ShaderMaterial:
+			player.set_input_enabled(false)
+			iris_reveal.visible = true
+			(iris_reveal.material as ShaderMaterial).set_shader_parameter("radius", 0.06)
+
+	if is_instance_valid(transition_overlay):
+		transition_overlay.transition_started.connect(_on_transition_started)
+		transition_overlay.transition_finished.connect(_on_transition_finished)
+
+	load_zone(starting_zone_path, "Default", false)
+
+
+func _is_menu_shortcut_blocked() -> bool:
+	if _match_ended or (is_instance_valid(player) and player.is_dead()):
+		return true
+	if is_instance_valid(iris_reveal) and iris_reveal.visible:
+		return true
+	if is_instance_valid(transition_overlay) and transition_overlay.is_transitioning():
+		return true
+	if is_instance_valid(dialogue_ui) and dialogue_ui.is_open():
+		return true
+	if is_instance_valid(npc_intro_overlay) and npc_intro_overlay.is_open():
+		return true
+	if is_instance_valid(shrine_cinematic_overlay) and shrine_cinematic_overlay.is_open():
+		return true
+	if is_instance_valid(zone_select_ui) and zone_select_ui.is_open():
+		return true
+	return false
+
+
+func _physics_process(delta: float) -> void:
+	if is_instance_valid(player) and is_instance_valid(camera):
+		var weight: float = 1.0 - exp(-camera_follow_speed * delta)
+		_camera_pos = _camera_pos.lerp(player.global_position, weight)
+		if _camera_pos.distance_squared_to(player.global_position) < 0.04:
+			_camera_pos = player.global_position
+		camera.global_position = _camera_pos.round()
+
+
+func load_zone(zone_path: String, spawn_name: String = "Default", use_transition: bool = false) -> void:
+	var using_overlay: bool = use_transition and is_instance_valid(transition_overlay)
+	if using_overlay:
+		if is_instance_valid(player_menu) and player_menu.visible and player_menu.has_method("close"):
+			player_menu.close()
+		await transition_overlay.fade_out(0.24, _get_zone_loading_label(zone_path))
+
+	if is_instance_valid(_current_zone):
+		if _current_zone.get_parent() == zone_container:
+			zone_container.remove_child(_current_zone)
+		_current_zone.queue_free()
+		_current_zone = null
+
+	var packed_zone: PackedScene = null
+	if using_overlay:
+		packed_zone = await transition_overlay.load_scene_async(zone_path)
+	else:
+		packed_zone = load(zone_path) as PackedScene
+
+	if packed_zone == null:
+		push_error("Could not load zone: " + zone_path)
+		if using_overlay:
+			await transition_overlay.fade_in(0.2)
+		return
+
+	_current_zone = packed_zone.instantiate() as Node2D
+	if _current_zone == null:
+		push_error("Zone root is not a Node2D: " + zone_path)
+		if using_overlay:
+			await transition_overlay.fade_in(0.2)
+		return
+
+	if _current_zone.has_method("set_spawn_name"):
+		_current_zone.set_spawn_name(spawn_name)
+	if _current_zone.has_method("set_transition_overlay") and is_instance_valid(transition_overlay):
+		_current_zone.set_transition_overlay(transition_overlay)
+
+	if _current_zone.has_signal("room_ready"):
+		_current_zone.connect("room_ready", _on_room_ready)
+	if _current_zone.has_signal("zone_exit_requested"):
+		_current_zone.connect("zone_exit_requested", _on_zone_exit_requested)
+
+	zone_container.add_child(_current_zone)
+
+	if using_overlay:
+		if _current_zone.has_signal("room_ready"):
+			await _current_zone.room_ready
+		var tree: SceneTree = get_tree()
+		if tree != null:
+			await tree.physics_frame
+			await tree.physics_frame
+		await transition_overlay.fade_in(0.28, _get_zone_title(zone_path))
+
+
+func _on_zone_exit_requested(target_zone_path: String, target_spawn_name: String = "Default") -> void:
+	call_deferred("load_zone", target_zone_path, target_spawn_name, true)
+
+
+func _on_transition_started() -> void:
+	if is_instance_valid(player):
+		player.set_input_enabled(false)
+
+
+func _on_transition_finished() -> void:
+	if _match_ended or not is_instance_valid(player) or player.is_dead():
+		return
+	if is_instance_valid(iris_reveal) and iris_reveal.visible:
+		return
+	if is_instance_valid(player_menu) and player_menu.visible:
+		return
+	player.set_input_enabled(true)
+
+
+func _get_zone_loading_label(zone_path: String) -> String:
+	if zone_path.contains("procedural_dungeon") and DungeonManager.active_zone != null:
+		if DungeonManager.current_floor >= 1:
+			return "Entering %s (Floor %d)..." % [DungeonManager.active_zone.display_name, DungeonManager.current_floor]
+		return "Entering %s..." % DungeonManager.active_zone.display_name
+	if zone_path.contains("dungeon"):
+		return "Entering Dungeon..."
+	if zone_path.contains("village"):
+		return "Returning to Village..."
+	return "Loading..."
+
+
+func _get_zone_title(zone_path: String) -> String:
+	if zone_path.contains("procedural_dungeon"):
+		return DungeonManager.get_hud_title()
+	if zone_path.contains("dungeon"):
+		return "Dungeon — Entry Hall"
+	if zone_path.contains("village"):
+		return "Oakhaven Village"
+	return ""
+
+
+func _on_room_ready(floor_layer: TileMapLayer, spawn_position: Vector2) -> void:
+	if is_instance_valid(player):
+		player.global_position = spawn_position
+		player.velocity = Vector2.ZERO
+		player.force_update_transform()
+		player.reset_physics_interpolation()
+		if is_instance_valid(camera):
+			_camera_pos = player.global_position
+			camera.global_position = _camera_pos.round()
+			camera.reset_physics_interpolation()
+
+	_apply_camera_limits(floor_layer)
+	_connect_room_enemies()
+	if not _intro_played:
+		_intro_played = true
+		call_deferred("_play_intro_iris")
+
+
+func _play_intro_iris() -> void:
+	if not is_instance_valid(iris_reveal) or not (iris_reveal.material is ShaderMaterial):
+		if is_instance_valid(player):
+			player.set_input_enabled(true)
+		return
+
+	_update_iris_center()
+	var mat: ShaderMaterial = iris_reveal.material as ShaderMaterial
+	mat.set_shader_parameter("radius", 0.06)
+
+	if _intro_tween != null and _intro_tween.is_valid():
+		_intro_tween.kill()
+
+	_intro_tween = create_tween()
+	if intro_hold_seconds > 0.0:
+		_intro_tween.tween_interval(intro_hold_seconds)
+	_intro_tween.tween_method(_set_iris_radius, 0.06, 1.6, maxf(0.05, intro_expand_seconds)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_intro_tween.tween_callback(_finish_intro_iris)
+
+
+func _set_iris_radius(value: float) -> void:
+	_update_iris_center()
+	if is_instance_valid(iris_reveal) and iris_reveal.material is ShaderMaterial:
+		(iris_reveal.material as ShaderMaterial).set_shader_parameter("radius", value)
+
+
+func _update_iris_center() -> void:
+	if not is_instance_valid(iris_reveal) or not (iris_reveal.material is ShaderMaterial):
+		return
+	var vp_size: Vector2 = get_viewport_rect().size
+	if vp_size.x <= 0.0 or vp_size.y <= 0.0:
+		return
+	var mat: ShaderMaterial = iris_reveal.material as ShaderMaterial
+	mat.set_shader_parameter("aspect_ratio", vp_size.x / vp_size.y)
+	if is_instance_valid(player):
+		var screen_pos: Vector2 = player.get_global_transform_with_canvas().origin
+		mat.set_shader_parameter("center_uv", Vector2(clampf(screen_pos.x / vp_size.x, 0.0, 1.0), clampf(screen_pos.y / vp_size.y, 0.0, 1.0)))
+
+
+func _finish_intro_iris() -> void:
+	if is_instance_valid(iris_reveal):
+		iris_reveal.visible = false
+	if is_instance_valid(player):
+		player.set_input_enabled(true)
+	if is_instance_valid(transition_overlay):
+		transition_overlay.show_location_banner("Oakhaven Village")
+
+
+func _connect_room_enemies() -> void:
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy is EnemyScript:
+			var enemy_node: EnemyScript = enemy as EnemyScript
+			if not enemy_node.get_meta(&"main_defeated_connected", false):
+				enemy_node.set_meta(&"main_defeated_connected", true)
+				enemy_node.defeated.connect(_on_enemy_defeated.bind(enemy_node.exp_reward))
+
+
+func _apply_camera_limits(floor_layer: TileMapLayer) -> void:
+	if not is_instance_valid(camera) or not is_instance_valid(floor_layer) or floor_layer.tile_set == null:
+		return
+
+	var used_rect: Rect2i = floor_layer.get_used_rect()
+	if used_rect.size == Vector2i.ZERO:
+		return
+
+	var tile_size: Vector2 = Vector2(floor_layer.tile_set.tile_size)
+	var top_left: Vector2 = floor_layer.to_global(floor_layer.map_to_local(used_rect.position) - tile_size * 0.5)
+	var bottom_right: Vector2 = floor_layer.to_global(floor_layer.map_to_local(used_rect.end - Vector2i.ONE) + tile_size * 0.5)
+
+	var left_lim: float = minf(top_left.x, bottom_right.x)
+	var right_lim: float = maxf(top_left.x, bottom_right.x)
+	var top_lim: float = minf(top_left.y, bottom_right.y)
+	var bottom_lim: float = maxf(top_left.y, bottom_right.y)
+
+	var vp_size: Vector2 = get_viewport_rect().size
+	var zoom_vec: Vector2 = camera.zoom if camera.zoom.x > 0.0 and camera.zoom.y > 0.0 else Vector2.ONE
+	var view_w: float = vp_size.x / zoom_vec.x
+	var view_h: float = vp_size.y / zoom_vec.y
+
+	if (right_lim - left_lim) < view_w:
+		var cx: float = (left_lim + right_lim) * 0.5
+		left_lim = cx - view_w * 0.5
+		right_lim = cx + view_w * 0.5
+	if (bottom_lim - top_lim) < view_h:
+		var cy: float = (top_lim + bottom_lim) * 0.5
+		top_lim = cy - view_h * 0.5
+		bottom_lim = cy + view_h * 0.5
+
+	camera.limit_enabled = true
+	camera.limit_left = floori(left_lim)
+	camera.limit_right = ceili(right_lim)
+	camera.limit_top = floori(top_lim)
+	camera.limit_bottom = ceili(bottom_lim)
+
+
+func _on_player_health_changed(current_hp: int, max_hp: int) -> void:
+	player_hp_bar.max_value = max_hp
+	player_hp_bar.value = current_hp
+	player_hp_label.text = "HP %d/%d" % [current_hp, max_hp]
+
+
+func _on_player_mana_changed(current_mp: int, max_mp: int) -> void:
+	player_mp_bar.max_value = maxi(1, max_mp)
+	player_mp_bar.value = current_mp
+	player_mp_label.text = "MP %d/%d" % [current_mp, max_mp]
+
+
+func _on_player_exp_changed(_current_exp: int, _exp_to_next: int) -> void:
+	_refresh_hud_progression()
+
+
+func _on_player_level_up(_new_level: int, _sp_gained: int, _ap_gained: int) -> void:
+	_refresh_hud_progression()
+
+
+func _on_player_points_changed(_points: int) -> void:
+	_refresh_hud_progression()
+
+
+func _refresh_hud_progression() -> void:
+	if not is_instance_valid(player) or not is_instance_valid(player.progression):
+		return
+	var prog := player.progression
+	player_level_label.text = "LV %d" % prog.level
+	if prog.attribute_points > 0:
+		player_points_label.text = "AP: %d  SP: %d  |  [C] Upgrade!" % [prog.attribute_points, prog.skill_points]
+		player_points_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35, 1.0))
+	elif prog.skill_points > 0:
+		player_points_label.text = "SP: %d  |  [K] Skills!" % prog.skill_points
+		player_points_label.add_theme_color_override("font_color", Color(0.55, 0.92, 1.0, 1.0))
+	else:
+		player_points_label.text = "SP: %d  |  [I] Bag  [C] Stats  [K] Skills" % prog.skill_points
+		player_points_label.add_theme_color_override("font_color", Color(0.92, 0.88, 0.72, 1.0))
+
+
+func _on_menu_tab_button_pressed(tab_id: StringName) -> void:
+	if _is_menu_shortcut_blocked():
+		return
+	if is_instance_valid(player_menu):
+		player_menu.toggle_tab(tab_id)
+
+
+func _on_player_menu_visibility_toggled(is_open: bool) -> void:
+	if is_instance_valid(player) and not player.is_dead() and not _match_ended:
+		player.set_input_enabled(not is_open)
+
+
+func _on_player_died() -> void:
+	if _match_ended:
+		return
+	_match_ended = true
+	win_label.text = "You died!"
+	win_label.modulate = Color(1.0, 0.35, 0.35, 1.0)
+	win_label.visible = true
+	retry_button.visible = true
+	retry_button.grab_focus()
+
+
+func _on_enemy_defeated(exp_reward: int = 0) -> void:
+	if is_instance_valid(player) and exp_reward > 0:
+		player.gain_exp(exp_reward)
+
+
+func _on_retry_button_pressed() -> void:
+	Engine.time_scale = 1.0
+	if is_instance_valid(DungeonManager) and DungeonManager.is_in_dungeon:
+		DungeonManager.reset_run_state()
+	get_tree().reload_current_scene()
+
+
+func _on_player_status_changed(_type: StatusProcData.StatusType, _stacks: int, _dur: float) -> void:
+	_refresh_player_status_hud()
+
+
+func _on_player_status_removed(_type: StatusProcData.StatusType) -> void:
+	_refresh_player_status_hud()
+
+
+func _refresh_player_status_hud() -> void:
+	if not is_instance_valid(player) or not is_instance_valid(player.status_effects):
+		return
+	if not is_instance_valid(_player_status_strip):
+		_player_status_strip = HBoxContainer.new()
+		_player_status_strip.name = "PlayerStatusStrip"
+		_player_status_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_player_status_strip.add_theme_constant_override("separation", 3)
+		_player_status_strip.position = Vector2(8.0, 56.0)
+		$UI.add_child(_player_status_strip)
+
+	for child in _player_status_strip.get_children():
+		child.queue_free()
+
+	for st in player.status_effects.get_active_types():
+		var elem := StatusProcData.get_element_for_status(st)
+		var lbl := Label.new()
+		lbl.text = ElementType.get_short_tag(elem)
+		lbl.add_theme_font_size_override("font_size", 7)
+		lbl.add_theme_color_override("font_color", ElementType.get_color(elem))
+		lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.08, 0.95))
+		lbl.add_theme_constant_override("outline_size", 2)
+		_player_status_strip.add_child(lbl)
+
+
+func _on_dialogue_started(_dialogue: Resource) -> void:
+	if is_instance_valid(skill_hotbar):
+		skill_hotbar.visible = false
+	if is_instance_valid(quest_tracker_hud):
+		quest_tracker_hud.set_dialogue_hidden(true)
+	if is_instance_valid(dungeon_minimap):
+		dungeon_minimap.set_dialogue_hidden(true)
+
+
+func _on_dialogue_finished(_dialogue: Resource) -> void:
+	if is_instance_valid(quest_tracker_hud):
+		quest_tracker_hud.set_dialogue_hidden(false)
+	if is_instance_valid(dungeon_minimap):
+		dungeon_minimap.set_dialogue_hidden(false)
+	if is_instance_valid(skill_hotbar):
+		skill_hotbar.modulate.a = 0.0
+		skill_hotbar.visible = true
+		var tween := skill_hotbar.create_tween()
+		tween.tween_property(skill_hotbar, "modulate:a", 1.0, 0.15)

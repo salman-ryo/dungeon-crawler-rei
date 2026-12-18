@@ -1,0 +1,14 @@
+﻿[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://entities/enemies/monster_base.tscn" id="1_base"]
+[ext_resource type="SpriteFrames" path="res://data/enemies/sprite_frames/mushroom_moss.tres" id="2_frames"]
+
+[ext_resource type="Resource" path="res://data/combat/profiles/poison_affinity.tres" id="3_profile"]
+[node name="MushroomMoss" instance=ExtResource("1_base")]
+elemental_profile = ExtResource("3_profile")
+max_hp = 40
+move_speed = 42.0
+
+[node name="EnemyVisual" parent="." index="3"]
+sprite_frames = ExtResource("2_frames")
+animation = &"idle_down"

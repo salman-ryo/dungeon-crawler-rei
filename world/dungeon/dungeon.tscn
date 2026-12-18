@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://mtw3byovvonw"]
+
+[ext_resource type="Script" uid="uid://b80t7mphra31b" path="res://world/dungeon/dungeon.gd" id="1_41ky8"]
+
+[node name="Dungeon" type="Node2D" unique_id=923560563]
+y_sort_enabled = true
+script = ExtResource("1_41ky8")
+
+[node name="CurrentRoom" type="Node2D" parent="." unique_id=1941222419]
+y_sort_enabled = true

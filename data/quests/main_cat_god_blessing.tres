@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="QuestData" load_steps=7 format=3]
 
-[ext_resource type="Script" path="res://resources/quests/quest_data.gd" id="1_quest"]
-[ext_resource type="Script" path="res://resources/quests/interact_objective.gd" id="2_interact"]
-[ext_resource type="Script" path="res://resources/quests/xp_reward.gd" id="3_xp"]
-[ext_resource type="Script" path="res://resources/quests/gold_reward.gd" id="4_gold"]
+[ext_resource type="Script" path="res://quests/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://quests/interact_objective.gd" id="2_interact"]
+[ext_resource type="Script" path="res://quests/xp_reward.gd" id="3_xp"]
+[ext_resource type="Script" path="res://quests/gold_reward.gd" id="4_gold"]
 
 [sub_resource type="Resource" id="InteractObjective_shrine"]
 script = ExtResource("2_interact")

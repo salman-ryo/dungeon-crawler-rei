@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="EncounterGroupData" format=3 uid="uid://coabvcr1ot78j"]
 
-[ext_resource type="Script" uid="uid://bntw65ghmnbjf" path="res://scripts/arena/encounter_group_data.gd" id="1_group"]
-[ext_resource type="Script" uid="uid://cd30nhtys5mcy" path="res://scripts/arena/encounter_slot.gd" id="2_slot"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/mushroom/mushroom_moss.tscn" id="3_mush"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/slime/slime_acid.tscn" id="4_slime"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/goblin_archer/goblin_archer_forest.tscn" id="5_arch"]
+[ext_resource type="Script" uid="uid://bntw65ghmnbjf" path="res://world/props/encounter_group_data.gd" id="1_group"]
+[ext_resource type="Script" uid="uid://cd30nhtys5mcy" path="res://world/props/encounter_slot.gd" id="2_slot"]
+[ext_resource type="PackedScene" path="res://entities/enemies/variants/mushroom/mushroom_moss.tscn" id="3_mush"]
+[ext_resource type="PackedScene" path="res://entities/enemies/variants/slime/slime_acid.tscn" id="4_slime"]
+[ext_resource type="PackedScene" path="res://entities/enemies/variants/goblin_archer/goblin_archer_forest.tscn" id="5_arch"]
 
 [sub_resource type="Resource" id="Slot_mush"]
 script = ExtResource("2_slot")

@@ -17,11 +17,11 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-AudioManager="*res://systems/audio/audio_manager.gd"
-StoryFlags="*res://systems/story/story_flags.gd"
-QuestManager="*res://systems/quests/quest_manager.gd"
-DungeonManager="*res://systems/dungeon/dungeon_manager.gd"
-DevTools="*res://systems/dev/dev_tools.gd"
+AudioManager="*res://core/audio/audio_manager.gd"
+StoryFlags="*res://core/story/story_flags.gd"
+QuestManager="*res://quests/quest_manager.gd"
+DungeonManager="*res://world/dungeon/dungeon_manager.gd"
+DevTools="*res://core/dev/dev_tools.gd"
 
 [display]
 

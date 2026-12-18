@@ -1,0 +1,209 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tabs/skill_tree_tab.gd" id="1_skill_tab"]
+[ext_resource type="Script" path="res://ui/tabs/skill_tree_canvas.gd" id="2_tree_canvas"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_subpanel"]
+bg_color = Color(0.075, 0.082, 0.125, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.32, 0.35, 0.48, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 2
+shadow_offset = Vector2(0, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_icon_box"]
+bg_color = Color(0.11, 0.12, 0.18, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.4, 0.44, 0.58, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 1
+shadow_offset = Vector2(0, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_normal"]
+bg_color = Color(0.14, 0.17, 0.26, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.42, 0.48, 0.66, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_hover"]
+bg_color = Color(0.19, 0.23, 0.34, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.65, 0.75, 0.96, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_disabled"]
+bg_color = Color(0.09, 0.1, 0.14, 0.85)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.22, 0.24, 0.32, 0.85)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="SkillTreeTab" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_skill_tab")
+
+[node name="Body" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="TreePanel" type="PanelContainer" parent="Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
+
+[node name="TreeMargin" type="MarginContainer" parent="Body/TreePanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 5
+
+[node name="TreeScroll" type="ScrollContainer" parent="Body/TreePanel/TreeMargin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 1
+vertical_scroll_mode = 1
+
+[node name="TreeCanvas" type="Control" parent="Body/TreePanel/TreeMargin/TreeScroll"]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+script = ExtResource("2_tree_canvas")
+
+[node name="BranchesRow" type="HBoxContainer" parent="Body/TreePanel/TreeMargin/TreeScroll/TreeCanvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="DetailsPanel" type="PanelContainer" parent="Body"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
+
+[node name="DetailsMargin" type="MarginContainer" parent="Body/DetailsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 7
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 7
+theme_override_constants/margin_bottom = 6
+
+[node name="DetailsVBox" type="VBoxContainer" parent="Body/DetailsPanel/DetailsMargin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="DetailHeader" type="HBoxContainer" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="DetailIconBox" type="PanelContainer" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailHeader"]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_icon_box")
+
+[node name="DetailIcon" type="TextureRect" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailHeader/DetailIconBox"]
+texture_filter = 1
+layout_mode = 2
+stretch_mode = 5
+
+[node name="DetailHeaderText" type="VBoxContainer" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 1
+alignment = 1
+
+[node name="DetailTitle" type="Label" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailHeader/DetailHeaderText"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
+theme_override_font_sizes/font_size = 9
+text = "Dash"
+
+[node name="DetailRankTag" type="Label" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailHeader/DetailHeaderText"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.82, 0.95, 1)
+theme_override_font_sizes/font_size = 7
+text = "Active • Rank 1/3"
+
+[node name="DetailMeta" type="RichTextLabel" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
+layout_mode = 2
+theme_override_font_sizes/normal_font_size = 7
+bbcode_enabled = true
+text = "[color=#6ad4ff]MP 0[/color]  [color=#ffd966]CD 0.45s[/color]  [color=#b8c4e0]REQ LV 1[/color]"
+fit_content = true
+scroll_active = false
+
+[node name="DetailDesc" type="RichTextLabel" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/default_color = Color(0.88, 0.88, 0.94, 1)
+theme_override_font_sizes/normal_font_size = 7
+bbcode_enabled = true
+text = "Description"
+
+[node name="LearnButton" type="Button" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_btn_disabled")
+text = "Learn / Upgrade (1 SP)"
+
+[node name="AssignLabel" type="Label" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.83, 0.94, 1)
+theme_override_font_sizes/font_size = 7
+text = "Assign to Hotbar:"
+
+[node name="SlotGrid" type="GridContainer" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 2

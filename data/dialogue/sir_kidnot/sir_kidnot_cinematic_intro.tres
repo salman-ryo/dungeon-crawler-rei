@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="NPCIntroData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://entities/npc/npc_intro_data.gd" id="1_intro_data"]
+[ext_resource type="Texture2D" path="res://assets/art/npcs/npc_sir_kidnot_idle_spritesheet.png" id="2_sprite"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kidnot_sprite"]
+atlas = ExtResource("2_sprite")
+region = Rect2(0, 0, 64, 64)
+
+[resource]
+script = ExtResource("1_intro_data")
+enabled = true
+seen_flag = &"intro_seen_sir_kidnot"
+title = "SIR KIDNOT"
+subtitle = "Self-Proclaimed Master Strategist"
+center_sprite = SubResource("AtlasTexture_kidnot_sprite")
+monologue_lines = Array[String](["A lone figure stands in the ruined square, leaning on a glowing staff as if waiting for a dramatic camera pan.", "He adjusts his robe, clears his throat, and prepares to deliver a speech far grander than the game's budget."])
