@@ -5,7 +5,7 @@
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_kidnot_sprite"]
 atlas = ExtResource("2_sprite")
-region = Rect2(0, 0, 96, 96)
+region = Rect2(0, 0, 64, 64)
 
 [resource]
 script = ExtResource("1_intro_data")
