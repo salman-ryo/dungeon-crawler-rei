@@ -44,6 +44,8 @@ static func roll_item_copy(base_item: ItemData, rng: RandomNumberGenerator = nul
 	return copy
 
 
+## Builds the default non-elemental affix pool for rolled drops.
+## Elemental damage/procs are intentionally excluded here — elements are added via gems.
 static func build_default_affix_pool(rarity: int) -> Array[ItemAffixData]:
 	var scale: float = 1.0 + float(maxi(0, rarity - 1)) * 0.45
 	var pool: Array[ItemAffixData] = []
@@ -53,8 +55,10 @@ static func build_default_affix_pool(rarity: int) -> Array[ItemAffixData]:
 	pool.append(_make_affix(&"vital", "Vital", StatModifier.Stat.MAX_HP, StatModifier.Op.FLAT, roundf(10.0 * scale), 1))
 	pool.append(_make_affix(&"swift", "Swift", StatModifier.Stat.MOVE_SPEED, StatModifier.Op.FLAT, roundf(6.0 * scale), 1))
 	if rarity >= int(ItemData.Rarity.RARE):
-		pool.append(_make_affix(&"arcane", "Arcane", StatModifier.Stat.MAX_MP, StatModifier.Op.FLAT, roundf(12.0 * scale), 2))
-		pool.append(_make_affix(&"warded", "Warded", StatModifier.Stat.ALL_RESIST, StatModifier.Op.FLAT, snappedf(0.04 * scale, 0.01), 2))
+		pool.append(_make_affix(&"quick", "Quick", StatModifier.Stat.ATTACK_SPEED, StatModifier.Op.FLAT, snappedf(0.08 * scale, 0.01), 2))
+		pool.append(_make_affix(&"arcane", "Focused", StatModifier.Stat.MAX_MP, StatModifier.Op.FLAT, roundf(12.0 * scale), 2))
+	if rarity >= int(ItemData.Rarity.EPIC):
+		pool.append(_make_affix(&"relentless", "Relentless", StatModifier.Stat.ATTACK_DAMAGE, StatModifier.Op.FLAT, roundf(4.0 * scale), 3))
 	return pool
 
 

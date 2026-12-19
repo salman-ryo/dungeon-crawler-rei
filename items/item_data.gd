@@ -47,6 +47,8 @@ enum Rarity {
 @export var sell_price: int = -1
 @export var equip_tint: Color = Color.WHITE
 @export var set_id: StringName = &""
+## Optional non-elemental skill granted by this item (elements are added later via gems).
+@export var granted_skill_id: StringName = &""
 @export_group("Upgrades & Affixes")
 ## -1 uses the rarity default from RarityConfig; 0+ overrides explicitly (e.g. 0 for fixed Set items).
 @export var compose_slots_max: int = -1
@@ -214,4 +216,14 @@ func get_all_modifiers() -> Array[StatModifier]:
 	for affix in bonus_affixes:
 		if affix != null and affix.modifier != null:
 			out.append(affix.modifier)
+	return out
+
+
+func get_granted_skill_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if not granted_skill_id.is_empty():
+		out.append(granted_skill_id)
+	for affix in bonus_affixes:
+		if affix != null and not affix.granted_skill_id.is_empty() and not (affix.granted_skill_id in out):
+			out.append(affix.granted_skill_id)
 	return out

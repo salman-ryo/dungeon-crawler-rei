@@ -51,3 +51,5 @@ const ItemRoller = preload("res://items/item_roller.gd")
 var rolled_sword: ItemData = ItemRoller.roll_item_copy(base_sword_tres)
 ```
 This duplicates the resource safely so the `.tres` file on disk is never modified. `PlayerEquipment` automatically applies both base `stat_modifiers` and `bonus_affixes` via `item.get_all_modifiers()`.
+
+> **Elements & Gems:** Dropped weapons and rolled affixes intentionally do **not** include elements or elemental resists — those are reserved for the future gem-socketing system. Weapons can still carry strong core stats (`ATK`, `Max HP`, `Max MP`, `DEF`, `ATK SPD`, `Crit`, `SPD`) and optional `granted_skill_id` bonuses.

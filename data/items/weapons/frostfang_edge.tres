@@ -11,22 +11,25 @@ region = Rect2(0, 0, 64, 64)
 [sub_resource type="Resource" id="StatModifier_atk"]
 script = ExtResource("2_mod")
 stat = 1
-value = 6.0
+value = 7.0
 
 [sub_resource type="Resource" id="StatModifier_hp"]
 script = ExtResource("2_mod")
 stat = 0
-value = 15.0
+value = 18.0
+
+[sub_resource type="Resource" id="StatModifier_def"]
+script = ExtResource("2_mod")
+stat = 3
+value = 3.0
 
 [resource]
 script = ExtResource("1_weapon")
 weapon_texture = ExtResource("3_tex")
 weapon_region_rect = Rect2(0, 0, 64, 64)
-attack_element = 2
-elemental_bonus_damage = 4
 id = &"frostfang_edge"
 display_name = "Frostfang Edge"
-description = "Carved with biting rime runes that chill every strike."
+description = "A razor-balanced veteran's blade crafted for swift, resilient strikes. Socket gems to imbue elements."
 icon = SubResource("AtlasTexture_icon")
 category = 0
 slot = 1
@@ -34,4 +37,4 @@ rarity = 2
 weight = 4.5
 buy_price = 340
 equip_tint = Color(0.68, 0.88, 1.0, 1.0)
-stat_modifiers = Array[ExtResource("2_mod")]([SubResource("StatModifier_atk"), SubResource("StatModifier_hp")])
+stat_modifiers = Array[ExtResource("2_mod")]([SubResource("StatModifier_atk"), SubResource("StatModifier_hp"), SubResource("StatModifier_def")])

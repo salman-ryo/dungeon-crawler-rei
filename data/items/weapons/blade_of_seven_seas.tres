@@ -11,32 +11,35 @@ region = Rect2(0, 0, 64, 64)
 [sub_resource type="Resource" id="StatModifier_atk"]
 script = ExtResource("2_mod")
 stat = 1
-value = 14.0
+value = 16.0
 
 [sub_resource type="Resource" id="StatModifier_hp"]
 script = ExtResource("2_mod")
 stat = 0
-value = 40.0
+value = 45.0
+
+[sub_resource type="Resource" id="StatModifier_mp"]
+script = ExtResource("2_mod")
+stat = 6
+value = 25.0
 
 [sub_resource type="Resource" id="StatModifier_crit"]
 script = ExtResource("2_mod")
 stat = 5
-value = 0.1
+value = 0.12
 
 [sub_resource type="Resource" id="StatModifier_spd"]
 script = ExtResource("2_mod")
 stat = 2
-value = 12.0
+value = 14.0
 
 [resource]
 script = ExtResource("1_weapon")
 weapon_texture = ExtResource("3_tex")
 weapon_region_rect = Rect2(0, 0, 64, 64)
-attack_element = 2
-elemental_bonus_damage = 9
 id = &"blade_of_seven_seas"
 display_name = "Blade of Seven Seas"
-description = "A legendary relic said to carry the tide and fury of every ocean."
+description = "A legendary relic prized for unmatched power, agility, and arcane reserve. Socket gems to imbue elements."
 icon = SubResource("AtlasTexture_icon")
 category = 0
 slot = 1
@@ -44,4 +47,4 @@ rarity = 4
 weight = 5.0
 buy_price = 1800
 equip_tint = Color(1.0, 0.80, 0.36, 1.0)
-stat_modifiers = Array[ExtResource("2_mod")]([SubResource("StatModifier_atk"), SubResource("StatModifier_hp"), SubResource("StatModifier_crit"), SubResource("StatModifier_spd")])
+stat_modifiers = Array[ExtResource("2_mod")]([SubResource("StatModifier_atk"), SubResource("StatModifier_hp"), SubResource("StatModifier_mp"), SubResource("StatModifier_crit"), SubResource("StatModifier_spd")])

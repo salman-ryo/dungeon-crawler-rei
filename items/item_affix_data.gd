@@ -8,14 +8,22 @@ const StatModifier = preload("res://components/stat_modifier.gd")
 @export var id: StringName = &""
 @export var label: String = ""
 @export var modifier: StatModifier
+## Optional bonus skill granted by this affix (non-elemental; elements are added via gems).
+@export var granted_skill_id: StringName = &""
 @export var min_rarity: int = 1
 @export var allowed_categories: Array[int] = [0]
 
 
 func get_display_text() -> String:
-	if modifier == null:
+	var parts: Array[String] = []
+	if modifier != null:
+		var mod_text: String = preload("res://items/rarity_config.gd").format_modifier(modifier)
+		if not mod_text.is_empty():
+			parts.append(mod_text)
+	if not granted_skill_id.is_empty():
+		parts.append("Skill: %s" % String(granted_skill_id).replace("_", " ").capitalize())
+	if parts.is_empty():
 		return label
-	var mod_text: String = preload("res://items/rarity_config.gd").format_modifier(modifier)
 	if label.is_empty():
-		return mod_text
-	return "%s (%s)" % [label, mod_text]
+		return ", ".join(parts)
+	return "%s (%s)" % [label, ", ".join(parts)]

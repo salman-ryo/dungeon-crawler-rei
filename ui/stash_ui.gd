@@ -352,6 +352,9 @@ func _on_slot_hover_entered(slot: Button) -> void:
 		var txt: String = rarity_cfg.format_modifier(mod)
 		if not txt.is_empty():
 			lines.append(txt)
+	if not item.get_granted_skill_ids().is_empty():
+		for sid in item.get_granted_skill_ids():
+			lines.append("Skill: %s" % String(sid).replace("_", " ").capitalize())
 	if item.get_effective_category() == ItemDataScript.ItemCategory.EQUIPMENT:
 		if item.is_set_item():
 			lines.append("Set Item: %s (Fixed Bonuses)" % String(item.set_id).replace("_", " ").capitalize())

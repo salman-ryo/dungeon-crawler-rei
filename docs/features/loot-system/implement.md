@@ -19,4 +19,5 @@ Centralize enemy item drops behind a two-stage percentile ARPG loot system (`Loo
 
 ## Behavior Notes
 - Dropped equipment with `roll_affixes = true` calls `ItemRoller.roll_item_copy()` so `.tres` resources on disk are never mutated. Set items and non-equipment remain untouched.
+- Default rolled affixes and rarity-ladder weapon drops contain **no elements** (reserved for future gem socketing) — only core RPG attributes and optional `granted_skill_id` bonuses.
 - Spawned pickups use `res://items/item_drop.tscn` so rarity beams, quest/key beacons, and `AudioManager` chimes trigger automatically.

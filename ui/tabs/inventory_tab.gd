@@ -475,6 +475,9 @@ func _show_hover_card_for_slot(slot_btn: Button) -> void:
 		var mod_txt: String = RarityConfig.format_modifier(mod)
 		if not mod_txt.is_empty():
 			desc_lines.append(mod_txt)
+	if not item.get_granted_skill_ids().is_empty():
+		for sid in item.get_granted_skill_ids():
+			desc_lines.append("Skill: %s" % String(sid).replace("_", " ").capitalize())
 	if item.get_effective_category() == ItemData.ItemCategory.EQUIPMENT:
 		if item.is_set_item():
 			desc_lines.append("Set Item: %s (Fixed)" % String(item.set_id).replace("_", " ").capitalize())
