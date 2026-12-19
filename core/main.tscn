@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://ui/quest_tracker_hud.tscn" id="11_quest_tracker"]
 [ext_resource type="PackedScene" path="res://ui/dungeon_minimap.tscn" id="12_dungeon_minimap"]
 [ext_resource type="PackedScene" path="res://ui/zone_select_ui.tscn" id="13_zone_select"]
+[ext_resource type="PackedScene" path="res://ui/settings_menu_ui.tscn" id="14_settings_menu"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_hp_bg"]
 bg_color = Color(0.12, 0.1, 0.16, 0.9)
@@ -119,7 +120,7 @@ theme_override_colors/font_color = Color(0.92, 0.88, 0.72, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 8
-text = "SP: 1  |  [I] Bag"
+text = "SP: 1"
 
 [node name="QuestsButton" type="Button" parent="UI"]
 offset_left = 365.0
@@ -128,7 +129,7 @@ offset_right = 435.0
 offset_bottom = 27.0
 focus_mode = 0
 theme_override_font_sizes/font_size = 9
-text = "[Q] Quests"
+text = "Quests"
 
 [node name="StatsButton" type="Button" parent="UI"]
 offset_left = 439.0
@@ -137,7 +138,7 @@ offset_right = 497.0
 offset_bottom = 27.0
 focus_mode = 0
 theme_override_font_sizes/font_size = 9
-text = "[C] Stats"
+text = "Stats"
 
 [node name="SkillsButton" type="Button" parent="UI"]
 offset_left = 501.0
@@ -146,7 +147,7 @@ offset_right = 567.0
 offset_bottom = 27.0
 focus_mode = 0
 theme_override_font_sizes/font_size = 9
-text = "[K] Skills"
+text = "Skills"
 
 [node name="BagButton" type="Button" parent="UI"]
 offset_left = 571.0
@@ -155,7 +156,7 @@ offset_right = 631.0
 offset_bottom = 27.0
 focus_mode = 0
 theme_override_font_sizes/font_size = 9
-text = "[I] Bag"
+text = "Bag"
 
 [node name="QuestTrackerHUD" parent="UI" instance=ExtResource("11_quest_tracker")]
 
@@ -194,6 +195,8 @@ text = "Retry"
 [node name="ShrineCinematicOverlay" parent="UI" instance=ExtResource("10_shrine_overlay")]
 
 [node name="ZoneSelectUI" parent="UI" instance=ExtResource("13_zone_select")]
+
+[node name="SettingsMenuUI" parent="UI" instance=ExtResource("14_settings_menu")]
 
 [node name="IrisReveal" type="ColorRect" parent="UI" unique_id=2200000001]
 anchors_preset = 15

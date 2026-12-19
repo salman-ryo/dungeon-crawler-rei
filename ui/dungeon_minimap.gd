@@ -19,8 +19,15 @@ func _ready() -> void:
 	DungeonManager.run_started.connect(_on_dungeon_state_changed)
 	DungeonManager.run_ended.connect(_on_dungeon_state_changed)
 	DungeonManager.minimap_updated.connect(_on_minimap_updated)
+	if is_instance_valid(SettingsManager):
+		SettingsManager.settings_changed.connect(_on_setting_changed)
 	map_canvas.draw.connect(_on_map_canvas_draw)
 	_refresh()
+
+
+func _on_setting_changed(section: String, key: String, _value: Variant) -> void:
+	if section == "gameplay" and key == "show_minimap":
+		_update_visibility()
 
 
 func set_dialogue_hidden(hidden: bool) -> void:
@@ -45,7 +52,8 @@ func _refresh() -> void:
 
 
 func _update_visibility() -> void:
-	visible = DungeonManager.is_in_dungeon and not _dialogue_hidden
+	var enabled: bool = not is_instance_valid(SettingsManager) or bool(SettingsManager.get_value("gameplay", "show_minimap", true))
+	visible = DungeonManager.is_in_dungeon and not _dialogue_hidden and enabled
 
 
 func _on_map_canvas_draw() -> void:

@@ -17,6 +17,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+SettingsManager="*res://core/settings/settings_manager.gd"
 AudioManager="*res://core/audio/audio_manager.gd"
 StoryFlags="*res://core/story/story_flags.gd"
 QuestManager="*res://quests/quest_manager.gd"

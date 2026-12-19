@@ -77,11 +77,11 @@ clip_text = true
 text_overrun_behavior = 3
 
 [node name="CloseButton" type="Button" parent="Panel/Margin/RootVBox/Header"]
-custom_minimum_size = Vector2(42, 18)
+custom_minimum_size = Vector2(22, 18)
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 7
-text = "[Esc] X"
+text = "X"
 
 [node name="HeaderDivider" type="ColorRect" parent="Panel/Margin/RootVBox"]
 custom_minimum_size = Vector2(0, 1)

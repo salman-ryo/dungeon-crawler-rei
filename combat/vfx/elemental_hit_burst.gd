@@ -33,7 +33,17 @@ static func spawn(parent: Node, world_pos: Vector2, element: ElementType.Element
 	particles.texture = _get_pixel_texture()
 	particles.one_shot = true
 	particles.explosiveness = 1.0
-	particles.amount = 14 if was_crit else 8
+	var base_amount: int = 14 if was_crit else 8
+	var density_mult: float = 1.0
+	var tree := parent.get_tree()
+	var sm := tree.root.get_node_or_null("SettingsManager") if (tree != null and tree.root != null) else null
+	if sm != null:
+		var density: String = String(sm.call("get_value", "performance", "vfx_density", "high"))
+		if density == "low":
+			density_mult = 0.4
+		elif density == "medium":
+			density_mult = 0.7
+	particles.amount = maxi(2, roundi(float(base_amount) * density_mult))
 	particles.lifetime = 0.32
 	particles.spread = 180.0
 	particles.initial_velocity_min = 35.0

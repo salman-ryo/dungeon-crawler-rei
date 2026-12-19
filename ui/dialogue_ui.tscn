@@ -300,7 +300,7 @@ theme_override_colors/font_shadow_color = Color(0.0156863, 0.027451, 0.0941176, 
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/font_size = 8
-text = "[↑/↓] Select  [G] Confirm"
+text = ""
 
 [node name="CancelButton" type="Button" parent="DialogueBox/Margin/Content/FooterRow"]
 layout_mode = 2
@@ -311,7 +311,7 @@ theme_override_font_sizes/font_size = 8
 theme_override_styles/normal = SubResource("StyleBoxFlat_cancel_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_cancel_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_cancel_hover")
-text = "[Esc] Close"
+text = "Close"
 
 [node name="ContinueHint" type="Label" parent="DialogueBox/Margin/Content/FooterRow"]
 visible = false

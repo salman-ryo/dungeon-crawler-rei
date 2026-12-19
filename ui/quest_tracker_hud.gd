@@ -28,7 +28,14 @@ func _ready() -> void:
 		qm.tracked_quest_changed.connect(_on_quest_changed)
 		if qm.has_signal("reward_toast_requested"):
 			qm.reward_toast_requested.connect(_on_reward_toast_requested)
+	if is_instance_valid(SettingsManager):
+		SettingsManager.settings_changed.connect(_on_setting_changed)
 	refresh()
+
+
+func _on_setting_changed(section: String, key: String, _value: Variant) -> void:
+	if section == "gameplay" and key == "show_quest_tracker":
+		refresh()
 
 
 func _process(delta: float) -> void:
@@ -47,6 +54,9 @@ func refresh() -> void:
 	if not is_instance_valid(tracker_panel):
 		return
 	if _dialogue_hidden:
+		tracker_panel.visible = false
+		return
+	if is_instance_valid(SettingsManager) and not bool(SettingsManager.get_value("gameplay", "show_quest_tracker", true)):
 		tracker_panel.visible = false
 		return
 

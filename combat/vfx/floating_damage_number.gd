@@ -9,6 +9,10 @@ const DamageResult = preload("res://combat/damage_result.gd")
 static func spawn(parent: Node, world_pos: Vector2, result: DamageResult) -> void:
 	if not is_instance_valid(parent) or result == null:
 		return
+	var tree := parent.get_tree()
+	var sm := tree.root.get_node_or_null("SettingsManager") if (tree != null and tree.root != null) else null
+	if sm != null and not bool(sm.call("get_value", "gameplay", "damage_numbers", true)):
+		return
 	var text: String = ""
 	if result.effectiveness == DamageResult.Effectiveness.IMMUNE:
 		text = "IMMUNE"

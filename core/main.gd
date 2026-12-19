@@ -17,6 +17,7 @@ const QuestsTabScene = preload("res://ui/tabs/quests_tab.tscn")
 const QuestTrackerHUDScript = preload("res://ui/quest_tracker_hud.gd")
 const DungeonMinimapScript = preload("res://ui/dungeon_minimap.gd")
 const ZoneSelectUIScript = preload("res://ui/zone_select_ui.gd")
+const SettingsMenuUIScript = preload("res://ui/settings_menu_ui.gd")
 
 @onready var zone_container: Node2D = $CurrentZone
 @onready var player: PlayerScript = $Player
@@ -36,6 +37,7 @@ const ZoneSelectUIScript = preload("res://ui/zone_select_ui.gd")
 @onready var quest_tracker_hud: QuestTrackerHUDScript = get_node_or_null("UI/QuestTrackerHUD") as QuestTrackerHUDScript
 @onready var dungeon_minimap: DungeonMinimapScript = get_node_or_null("UI/DungeonMinimap") as DungeonMinimapScript
 @onready var zone_select_ui: ZoneSelectUIScript = get_node_or_null("UI/ZoneSelectUI") as ZoneSelectUIScript
+@onready var settings_menu: SettingsMenuUIScript = get_node_or_null("UI/SettingsMenuUI") as SettingsMenuUIScript
 @onready var skill_hotbar: SkillHotbarScript = $UI/SkillHotbar
 @onready var player_menu: PlayerMenuUIScript = $UI/PlayerMenuUI
 @onready var dialogue_ui: DialogueUIScript = get_node_or_null("UI/DialogueUI") as DialogueUIScript
@@ -55,6 +57,8 @@ var _intro_played: bool = false
 var _intro_tween: Tween = null
 var _camera_pos: Vector2 = Vector2.ZERO
 var _player_status_strip: HBoxContainer = null
+var _fps_label: Label = null
+var _fps_update_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -114,11 +118,62 @@ func _ready() -> void:
 		transition_overlay.transition_started.connect(_on_transition_started)
 		transition_overlay.transition_finished.connect(_on_transition_finished)
 
+	if is_instance_valid(settings_menu):
+		settings_menu.visibility_toggled.connect(_on_settings_menu_visibility_toggled)
+	_setup_fps_counter()
+
 	load_zone(starting_zone_path, "Default", false)
+
+
+func _process(delta: float) -> void:
+	if is_instance_valid(_fps_label) and _fps_label.visible:
+		_fps_update_timer -= delta
+		if _fps_update_timer <= 0.0:
+			_fps_update_timer = 0.25
+			_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
+
+
+func _setup_fps_counter() -> void:
+	_fps_label = Label.new()
+	_fps_label.name = "FPSCounter"
+	_fps_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fps_label.position = Vector2(8.0, 252.0)
+	_fps_label.add_theme_font_size_override("font_size", 8)
+	_fps_label.add_theme_color_override("font_color", Color(0.65, 1.0, 0.65, 0.9))
+	_fps_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+	_fps_label.add_theme_constant_override("outline_size", 2)
+	_fps_label.text = "-- FPS"
+	$UI.add_child(_fps_label)
+	if is_instance_valid(SettingsManager):
+		_fps_label.visible = bool(SettingsManager.get_value("performance", "show_fps", false))
+		SettingsManager.settings_changed.connect(_on_global_setting_changed)
+	else:
+		_fps_label.visible = false
+
+
+func _on_global_setting_changed(section: String, key: String, value: Variant) -> void:
+	if section == "performance" and key == "show_fps" and is_instance_valid(_fps_label):
+		_fps_label.visible = bool(value)
+		_fps_update_timer = 0.0
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel"):
+		if is_instance_valid(settings_menu) and settings_menu.is_open():
+			return
+		if _is_menu_shortcut_blocked():
+			return
+		if is_instance_valid(player_menu) and player_menu.visible:
+			return
+		if is_instance_valid(settings_menu):
+			settings_menu.open()
+			get_viewport().set_input_as_handled()
 
 
 func _is_menu_shortcut_blocked() -> bool:
 	if _match_ended or (is_instance_valid(player) and player.is_dead()):
+		return true
+	if is_instance_valid(settings_menu) and settings_menu.is_open():
 		return true
 	if is_instance_valid(iris_reveal) and iris_reveal.visible:
 		return true
@@ -382,13 +437,13 @@ func _refresh_hud_progression() -> void:
 	var prog := player.progression
 	player_level_label.text = "LV %d" % prog.level
 	if prog.attribute_points > 0:
-		player_points_label.text = "AP: %d  SP: %d  |  [C] Upgrade!" % [prog.attribute_points, prog.skill_points]
+		player_points_label.text = "AP: %d  SP: %d" % [prog.attribute_points, prog.skill_points]
 		player_points_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35, 1.0))
 	elif prog.skill_points > 0:
-		player_points_label.text = "SP: %d  |  [K] Skills!" % prog.skill_points
+		player_points_label.text = "SP: %d" % prog.skill_points
 		player_points_label.add_theme_color_override("font_color", Color(0.55, 0.92, 1.0, 1.0))
 	else:
-		player_points_label.text = "SP: %d  |  [I] Bag  [C] Stats  [K] Skills" % prog.skill_points
+		player_points_label.text = "SP: %d" % prog.skill_points
 		player_points_label.add_theme_color_override("font_color", Color(0.92, 0.88, 0.72, 1.0))
 
 
@@ -400,6 +455,14 @@ func _on_menu_tab_button_pressed(tab_id: StringName) -> void:
 
 
 func _on_player_menu_visibility_toggled(is_open: bool) -> void:
+	if is_instance_valid(player) and not player.is_dead() and not _match_ended:
+		player.set_input_enabled(not is_open)
+
+
+func _on_settings_menu_visibility_toggled(is_open: bool) -> void:
+	get_tree().paused = is_open
+	if is_instance_valid(AudioManager):
+		AudioManager.set_music_paused(is_open)
 	if is_instance_valid(player) and not player.is_dead() and not _match_ended:
 		player.set_input_enabled(not is_open)
 
@@ -421,6 +484,9 @@ func _on_enemy_defeated(exp_reward: int = 0) -> void:
 
 
 func _on_retry_button_pressed() -> void:
+	get_tree().paused = false
+	if is_instance_valid(AudioManager):
+		AudioManager.set_music_paused(false)
 	Engine.time_scale = 1.0
 	if is_instance_valid(DungeonManager) and DungeonManager.is_in_dungeon:
 		DungeonManager.reset_run_state()

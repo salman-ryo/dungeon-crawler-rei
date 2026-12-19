@@ -27,6 +27,9 @@ static func flash_node(
 static func trigger_hit_stop(tree: SceneTree, time_scale: float, duration: float) -> void:
 	if tree == null:
 		return
+	var sm := tree.root.get_node_or_null("SettingsManager") if tree.root != null else null
+	if sm != null and not bool(sm.call("get_value", "gameplay", "hitstop", true)):
+		return
 
 	Engine.time_scale = time_scale
 	tree.create_timer(duration, true, false, true).timeout.connect(
@@ -35,8 +38,18 @@ static func trigger_hit_stop(tree: SceneTree, time_scale: float, duration: float
 	)
 
 
+static func _get_shake_scale(tree: SceneTree) -> float:
+	if tree == null or tree.root == null:
+		return 1.0
+	var sm := tree.root.get_node_or_null("SettingsManager")
+	if sm == null:
+		return 1.0
+	return clampf(float(sm.call("get_value", "gameplay", "screen_shake", 1.0)), 0.0, 1.0)
+
+
 static func shake_camera(tree: SceneTree, camera: Camera2D, intensity: float, duration: float) -> void:
-	if tree == null or camera == null or intensity <= 0.0 or duration <= 0.0:
+	var scaled_intensity: float = intensity * _get_shake_scale(tree)
+	if tree == null or camera == null or scaled_intensity <= 0.0 or duration <= 0.0:
 		return
 
 	if camera.has_meta("_shake_tween"):
@@ -45,8 +58,8 @@ static func shake_camera(tree: SceneTree, camera: Camera2D, intensity: float, du
 			prev_tween.kill()
 
 	var offset := Vector2(
-		randf_range(-intensity, intensity),
-		randf_range(-intensity, intensity)
+		randf_range(-scaled_intensity, scaled_intensity),
+		randf_range(-scaled_intensity, scaled_intensity)
 	)
 	var tween := tree.create_tween()
 	camera.set_meta("_shake_tween", tween)
@@ -63,7 +76,8 @@ static func shake_camera_rumble(
 	duration: float,
 	steps: int = 7
 ) -> void:
-	if tree == null or camera == null or intensity <= 0.0 or duration <= 0.0 or steps <= 0:
+	var scaled_intensity: float = intensity * _get_shake_scale(tree)
+	if tree == null or camera == null or scaled_intensity <= 0.0 or duration <= 0.0 or steps <= 0:
 		return
 
 	if camera.has_meta("_shake_tween"):
@@ -79,7 +93,7 @@ static func shake_camera_rumble(
 	var step_time: float = duration / float(steps + 1)
 	for i in range(steps):
 		var decay: float = 1.0 - (float(i) / float(steps))
-		var step_intensity: float = intensity * decay
+		var step_intensity: float = scaled_intensity * decay
 		var offset := Vector2(
 			randf_range(-step_intensity, step_intensity),
 			randf_range(-step_intensity, step_intensity)

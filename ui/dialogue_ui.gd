@@ -216,7 +216,11 @@ func _process(delta: float) -> void:
 		_sfx_cooldown = maxf(0.0, _sfx_cooldown - delta)
 
 	if _is_typing:
-		_revealed_chars += chars_per_second * delta
+		var cps: float = _get_effective_chars_per_second()
+		if cps <= 0.0:
+			_finish_typing()
+			return
+		_revealed_chars += cps * delta
 		var next_int: int = mini(int(_revealed_chars), _total_chars)
 		if next_int > _last_visible_int:
 			_last_visible_int = next_int
@@ -590,6 +594,19 @@ func show_reward_toast(reward_labels: Array[String]) -> void:
 	if is_instance_valid(gift_toast_label) and is_instance_valid(gift_toast_badge):
 		gift_toast_label.text = "★ Received: " + ", ".join(reward_labels)
 		gift_toast_badge.visible = true
+
+
+func _get_effective_chars_per_second() -> float:
+	if is_instance_valid(SettingsManager):
+		var speed: String = String(SettingsManager.get_value("gameplay", "dialogue_speed", "normal"))
+		match speed:
+			"slow":
+				return 24.0
+			"fast":
+				return 88.0
+			"instant":
+				return 0.0
+	return chars_per_second
 
 
 func _close_dialogue() -> void:

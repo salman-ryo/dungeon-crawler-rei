@@ -418,10 +418,10 @@ func _show_hover_card_for_slot(slot_btn: Button) -> void:
 	hover_meta.visible = true
 
 	if is_equip:
-		hover_hint.text = "[E] / R-Click / Drag to bag"
+		hover_hint.text = "R-Click / Drag to bag"
 		hover_hint.visible = true
 	elif item.slot != ItemData.EquipSlot.NONE:
-		hover_hint.text = "[E] / R-Click / Drag to equip"
+		hover_hint.text = "R-Click / Drag to equip"
 		hover_hint.visible = true
 	else:
 		hover_hint.visible = false

@@ -113,7 +113,7 @@ func register_tab(
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = Vector2(0, 18)
 	btn.add_theme_font_size_override("font_size", 7)
-	btn.text = ("%s [%s]" % [title, shortcut_hint]) if not shortcut_hint.is_empty() else title
+	btn.text = title
 	btn.pressed.connect(_on_tab_button_pressed.bind(tab_id))
 
 	var style_normal := MenuThemeScript.make_button_style(

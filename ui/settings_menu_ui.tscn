@@ -1,0 +1,235 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/settings_menu_ui.gd" id="1_settings_ui"]
+
+[node name="SettingsMenuUI" type="Control"]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_settings_ui")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.02, 0.05, 0.72)
+
+[node name="PausePanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -82.0
+offset_top = -98.0
+offset_right = 82.0
+offset_bottom = 98.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="PausePanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="PausePanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TitleLabel" type="Label" parent="PausePanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 10
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="Divider" type="HSeparator" parent="PausePanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="ResumeButton" type="Button" parent="PausePanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 19)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "Resume"
+
+[node name="SaveButton" type="Button" parent="PausePanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 19)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "Save"
+
+[node name="LoadButton" type="Button" parent="PausePanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 19)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "Load"
+
+[node name="SettingsButton" type="Button" parent="PausePanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 19)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "Settings"
+
+[node name="HelpButton" type="Button" parent="PausePanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 19)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "Help"
+
+[node name="QuitButton" type="Button" parent="PausePanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 19)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 8
+text = "Quit Game"
+
+[node name="ToastLabel" type="Label" parent="PausePanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 0.9)
+theme_override_font_sizes/font_size = 7
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SettingsPanel" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.06
+anchor_top = 0.06
+anchor_right = 0.94
+anchor_bottom = 0.94
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="SettingsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 6
+
+[node name="RootVBox" type="VBoxContainer" parent="SettingsPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Header" type="HBoxContainer" parent="SettingsPanel/Margin/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TitleLabel" type="Label" parent="SettingsPanel/Margin/RootVBox/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 9
+text = "SETTINGS"
+
+[node name="TabBar" type="HBoxContainer" parent="SettingsPanel/Margin/RootVBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="BackButton" type="Button" parent="SettingsPanel/Margin/RootVBox/Header"]
+custom_minimum_size = Vector2(44, 18)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 7
+text = "Back"
+
+[node name="Divider" type="HSeparator" parent="SettingsPanel/Margin/RootVBox"]
+layout_mode = 2
+
+[node name="TabContent" type="Control" parent="SettingsPanel/Margin/RootVBox"]
+clip_contents = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="FooterDivider" type="HSeparator" parent="SettingsPanel/Margin/RootVBox"]
+layout_mode = 2
+
+[node name="Footer" type="HBoxContainer" parent="SettingsPanel/Margin/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ResetTabButton" type="Button" parent="SettingsPanel/Margin/RootVBox/Footer"]
+custom_minimum_size = Vector2(86, 17)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 7
+text = "Reset to Defaults"
+
+[node name="StatusLabel" type="Label" parent="SettingsPanel/Margin/RootVBox/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 0.9)
+theme_override_font_sizes/font_size = 7
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="HelpPanel" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.06
+anchor_top = 0.06
+anchor_right = 0.94
+anchor_bottom = 0.94
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="HelpPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 6
+
+[node name="RootVBox" type="VBoxContainer" parent="HelpPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Header" type="HBoxContainer" parent="HelpPanel/Margin/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TitleLabel" type="Label" parent="HelpPanel/Margin/RootVBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 9
+text = "HELP — CONTROLS & KEY BINDINGS"
+
+[node name="BackButton" type="Button" parent="HelpPanel/Margin/RootVBox/Header"]
+custom_minimum_size = Vector2(44, 18)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 7
+text = "Back"
+
+[node name="Divider" type="HSeparator" parent="HelpPanel/Margin/RootVBox"]
+layout_mode = 2
+
+[node name="HelpScroll" type="ScrollContainer" parent="HelpPanel/Margin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="HelpContent" type="VBoxContainer" parent="HelpPanel/Margin/RootVBox/HelpScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4

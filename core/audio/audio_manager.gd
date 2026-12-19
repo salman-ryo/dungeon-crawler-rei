@@ -102,6 +102,15 @@ func get_current_music_id() -> StringName:
 	return _current_music_id
 
 
+func set_music_paused(paused: bool) -> void:
+	if is_instance_valid(_music_player):
+		_music_player.stream_paused = paused
+
+
+func is_music_paused() -> bool:
+	return is_instance_valid(_music_player) and _music_player.stream_paused
+
+
 func stop_music(fade_out_seconds: float = -1.0) -> void:
 	if _current_music_id == &"" and not _music_player.playing:
 		return
