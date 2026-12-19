@@ -1,0 +1,78 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://world/props/elemental_altar_pole.gd" id="1_altar"]
+[ext_resource type="Texture2D" path="res://assets/art/village/props/elemental_altar_pole.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://assets/art/village/props/glow_portal.png" id="3_glow"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(18, 10)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_interact"]
+radius = 30.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt"]
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 2.0
+bg_color = Color(0.0627451, 0.0784314, 0.141176, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.85, 1.0, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="ElementalAltarPole" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1_altar")
+
+[node name="CrystalGlow" type="Node2D" parent="."]
+position = Vector2(0, -34)
+
+[node name="GlowSprite" type="Sprite2D" parent="CrystalGlow"]
+scale = Vector2(0.45, 0.45)
+texture = ExtResource("3_glow")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -18)
+texture = ExtResource("2_tex")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -1)
+shape = SubResource("RectangleShape2D_body")
+
+[node name="InteractionArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionArea"]
+shape = SubResource("CircleShape2D_interact")
+
+[node name="PromptPivot" type="Node2D" parent="."]
+position = Vector2(0, -44)
+
+[node name="PromptPanel" type="PanelContainer" parent="PromptPivot"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -30.0
+offset_top = -14.0
+offset_right = 30.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_prompt")
+
+[node name="PromptLabel" type="Label" parent="PromptPivot/PromptPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 7
+text = "[G] Altar"
+horizontal_alignment = 1
+vertical_alignment = 1

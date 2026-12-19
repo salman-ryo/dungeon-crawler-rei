@@ -7,6 +7,10 @@
 [ext_resource type="Resource" path="res://data/items/weapons/frostfang_edge.tres" id="5_frost"]
 [ext_resource type="Resource" path="res://data/items/weapons/cinder_reaver.tres" id="6_cinder"]
 [ext_resource type="Resource" path="res://data/items/weapons/blade_of_seven_seas.tres" id="7_seven"]
+[ext_resource type="Resource" path="res://data/items/gems/fire/fire_gem_medium.tres" id="8_gem_fire_m"]
+[ext_resource type="Resource" path="res://data/items/gems/ice/ice_gem_medium.tres" id="9_gem_ice_m"]
+[ext_resource type="Resource" path="res://data/items/gems/lightning/lightning_gem_medium.tres" id="10_gem_ltng_m"]
+[ext_resource type="Resource" path="res://data/items/gems/poison/poison_gem_medium.tres" id="11_gem_psn_m"]
 
 [sub_resource type="Resource" id="LootEntry_stone"]
 script = ExtResource("2_entry")
@@ -36,6 +40,30 @@ script = ExtResource("2_entry")
 item = ExtResource("7_seven")
 weight = 1.5
 
+[sub_resource type="Resource" id="LootEntry_gem_fire_m"]
+script = ExtResource("2_entry")
+item = ExtResource("8_gem_fire_m")
+weight = 1.5
+roll_affixes = false
+
+[sub_resource type="Resource" id="LootEntry_gem_ice_m"]
+script = ExtResource("2_entry")
+item = ExtResource("9_gem_ice_m")
+weight = 1.5
+roll_affixes = false
+
+[sub_resource type="Resource" id="LootEntry_gem_ltng_m"]
+script = ExtResource("2_entry")
+item = ExtResource("10_gem_ltng_m")
+weight = 1.5
+roll_affixes = false
+
+[sub_resource type="Resource" id="LootEntry_gem_psn_m"]
+script = ExtResource("2_entry")
+item = ExtResource("11_gem_psn_m")
+weight = 1.5
+roll_affixes = false
+
 [resource]
 script = ExtResource("1_table")
 table_id = &"tier_boss"
@@ -47,4 +75,4 @@ uncommon_percent = 15.0
 rare_percent = 40.0
 epic_percent = 30.0
 legendary_percent = 15.0
-pool_entries = Array[ExtResource("2_entry")]([SubResource("LootEntry_stone"), SubResource("LootEntry_temp"), SubResource("LootEntry_frost"), SubResource("LootEntry_cinder"), SubResource("LootEntry_seven")])
+pool_entries = Array[ExtResource("2_entry")]([SubResource("LootEntry_stone"), SubResource("LootEntry_temp"), SubResource("LootEntry_frost"), SubResource("LootEntry_cinder"), SubResource("LootEntry_seven"), SubResource("LootEntry_gem_fire_m"), SubResource("LootEntry_gem_ice_m"), SubResource("LootEntry_gem_ltng_m"), SubResource("LootEntry_gem_psn_m")])

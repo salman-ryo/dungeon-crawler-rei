@@ -1,0 +1,34 @@
+﻿[gd_resource type="Resource" script_class="GemData" format=3]
+
+[ext_resource type="Script" path="res://items/gem_data.gd" id="1_gem"]
+[ext_resource type="Script" path="res://combat/status_proc_data.gd" id="2_proc"]
+[ext_resource type="Resource" path="res://data/items/gems/fire/fire_gem_medium.tres" id="3_next"]
+
+[sub_resource type="Resource" id="StatusProcData_small"]
+script = ExtResource("2_proc")
+status_type = 1
+chance = 0.15
+potency = 3.5
+duration = 3.0
+
+[resource]
+script = ExtResource("1_gem")
+id = &"fire_gem_small"
+display_name = "Small Fire Gem"
+description = "A warm ember shard. Combine 3 to forge a Medium gem, or imbue a weapon."
+icon_path = "res://assets/art/items/gems/fire/fire_gem_small.png"
+category = 3
+slot = 0
+rarity = 1
+max_stack = 50
+weight = 0.05
+buy_price = 50
+element = 1
+gem_tier = 1
+next_tier_gem = ExtResource("3_next")
+combine_count = 3
+combine_gold_cost = 50
+imbue_gold_cost = 75
+bonus_elemental_damage = 4
+status_proc = SubResource("StatusProcData_small")
+vfx_intensity = 1

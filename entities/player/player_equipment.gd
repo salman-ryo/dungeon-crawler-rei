@@ -113,16 +113,24 @@ func export_save_data() -> Dictionary:
 	for slot in _equipped.keys():
 		var item: ItemData = _equipped[slot] as ItemData
 		if item != null:
-			equipped_data[str(int(slot))] = {
+			var entry: Dictionary = {
 				"item_id": String(item.id),
 				"path": item.resource_path,
 			}
+			if item is WeaponData:
+				var imbue_dict: Dictionary = (item as WeaponData).export_imbue_data()
+				if not imbue_dict.is_empty():
+					entry["imbue"] = imbue_dict
+			equipped_data[str(int(slot))] = entry
 	var offhand_data: Dictionary = {}
 	if _offhand_weapon != null:
 		offhand_data = {
 			"item_id": String(_offhand_weapon.id),
 			"path": _offhand_weapon.resource_path,
 		}
+		var off_imbue: Dictionary = _offhand_weapon.export_imbue_data()
+		if not off_imbue.is_empty():
+			offhand_data["imbue"] = off_imbue
 	return {
 		"equipped": equipped_data,
 		"offhand": offhand_data,
@@ -157,12 +165,19 @@ func import_save_data(data: Dictionary) -> void:
 
 
 func _resolve_saved_item(entry: Dictionary, qm: Node) -> ItemData:
+	var base: ItemData = null
 	var path_str: String = String(entry.get("path", ""))
 	if not path_str.is_empty() and ResourceLoader.exists(path_str):
-		var loaded := load(path_str) as ItemData
-		if loaded != null:
-			return loaded
-	var item_id := StringName(String(entry.get("item_id", "")))
-	if item_id != &"" and is_instance_valid(qm) and qm.has_method("find_item_by_id"):
-		return qm.find_item_by_id(item_id) as ItemData
-	return null
+		base = load(path_str) as ItemData
+	if base == null:
+		var item_id := StringName(String(entry.get("item_id", "")))
+		if item_id != &"" and is_instance_valid(qm) and qm.has_method("find_item_by_id"):
+			base = qm.find_item_by_id(item_id) as ItemData
+	if base != null and base is WeaponData and entry.has("imbue"):
+		var imbue_dict: Dictionary = entry.get("imbue", {})
+		if not imbue_dict.is_empty():
+			var copy: WeaponData = base.duplicate(true) as WeaponData
+			copy.resource_path = base.resource_path
+			copy.apply_imbue_data(imbue_dict)
+			return copy
+	return base

@@ -28,6 +28,99 @@ enum WeaponType {
 @export var attack_element: ElementType.Element = ElementType.Element.PHYSICAL
 @export var elemental_bonus_damage: int = 0
 @export var on_hit_procs: Array[StatusProcData] = []
+## 0 = not gem-imbued (may still have innate attack_element), 1 = Small, 2 = Medium, 3 = Large.
+@export var imbued_gem_tier: int = 0
+@export var imbued_element: ElementType.Element = ElementType.Element.PHYSICAL
+
+
+func has_active_element() -> bool:
+	return attack_element != ElementType.Element.PHYSICAL or imbued_gem_tier > 0
+
+
+func get_display_element() -> ElementType.Element:
+	if imbued_gem_tier > 0 and imbued_element != ElementType.Element.PHYSICAL:
+		return imbued_element
+	return attack_element
+
+
+func get_vfx_tier() -> int:
+	if imbued_gem_tier > 0:
+		return clampi(imbued_gem_tier, 1, 3)
+	if attack_element != ElementType.Element.PHYSICAL:
+		return 1
+	return 0
+
+
+func get_formatted_name() -> String:
+	var base: String = display_name if not display_name.is_empty() else "Weapon"
+	if imbued_gem_tier > 0 and attack_element != ElementType.Element.PHYSICAL:
+		var roman: String = ["", "I", "II", "III"][clampi(imbued_gem_tier, 1, 3)]
+		return "%s [%s %s]" % [base, ElementType.get_label(attack_element), roman]
+	return base
+
+
+func duplicate_for_imbue(gem: Resource) -> Resource:
+	var copy: WeaponData = duplicate(true) as WeaponData
+	if copy == null or gem == null:
+		return null
+	copy.resource_path = resource_path
+	copy.apply_imbue_from_gem(gem)
+	return copy
+
+
+func apply_imbue_from_gem(gem: Resource) -> void:
+	if gem == null:
+		return
+	var elem: ElementType.Element = gem.get("element") as ElementType.Element
+	var tier: int = int(gem.get("gem_tier"))
+	var bonus_dmg: int = int(gem.get("bonus_elemental_damage"))
+	var proc: StatusProcData = gem.get("status_proc") as StatusProcData
+	attack_element = elem
+	imbued_element = elem
+	imbued_gem_tier = clampi(tier, 1, 3)
+	elemental_bonus_damage = maxi(0, bonus_dmg)
+	on_hit_procs = []
+	if proc != null:
+		on_hit_procs.append(proc.duplicate(true) as StatusProcData)
+
+
+func export_imbue_data() -> Dictionary:
+	if imbued_gem_tier <= 0:
+		return {}
+	var data: Dictionary = {
+		"element": int(attack_element),
+		"gem_tier": imbued_gem_tier,
+		"bonus_damage": elemental_bonus_damage,
+	}
+	if not on_hit_procs.is_empty() and on_hit_procs[0] != null:
+		var p: StatusProcData = on_hit_procs[0]
+		data["proc_type"] = int(p.status_type)
+		data["proc_chance"] = p.chance
+		data["proc_potency"] = p.potency
+		data["proc_duration"] = p.duration
+	return data
+
+
+func apply_imbue_data(data: Dictionary) -> void:
+	if data.is_empty():
+		return
+	var tier: int = int(data.get("gem_tier", 0))
+	if tier <= 0:
+		return
+	var elem: ElementType.Element = int(data.get("element", 0)) as ElementType.Element
+	attack_element = elem
+	imbued_element = elem
+	imbued_gem_tier = clampi(tier, 1, 3)
+	elemental_bonus_damage = maxi(0, int(data.get("bonus_damage", 0)))
+	on_hit_procs = []
+	if data.has("proc_type"):
+		var proc := StatusProcData.create_proc(
+			int(data.get("proc_type", 0)) as StatusProcData.StatusType,
+			float(data.get("proc_chance", 0.2)),
+			float(data.get("proc_potency", 4.0)),
+			float(data.get("proc_duration", 3.0))
+		)
+		on_hit_procs.append(proc)
 
 
 func _init() -> void:

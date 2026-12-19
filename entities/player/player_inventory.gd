@@ -293,12 +293,17 @@ func export_save_data() -> Dictionary:
 		var item: ItemData = slot_data.get("item", null) as ItemData
 		var qty: int = int(slot_data.get("quantity", 0))
 		if item != null and qty > 0:
-			serialized.append({
+			var entry: Dictionary = {
 				"index": i,
 				"item_id": String(item.id),
 				"path": item.resource_path,
 				"quantity": qty,
-			})
+			}
+			if item.has_method("export_imbue_data"):
+				var imbue_dict: Dictionary = item.export_imbue_data()
+				if not imbue_dict.is_empty():
+					entry["imbue"] = imbue_dict
+			serialized.append(entry)
 	return {
 		"max_slots": max_slots,
 		"slots": serialized,
@@ -325,6 +330,13 @@ func import_save_data(data: Dictionary) -> void:
 			item = load(path_str) as ItemData
 		if item == null and is_instance_valid(qm) and qm.has_method("find_item_by_id"):
 			item = qm.find_item_by_id(StringName(String(entry.get("item_id", "")))) as ItemData
+		if item != null and item.has_method("apply_imbue_data") and entry.has("imbue"):
+			var imbue_dict: Dictionary = entry.get("imbue", {})
+			if not imbue_dict.is_empty():
+				var copy: ItemData = item.duplicate(true) as ItemData
+				copy.resource_path = item.resource_path
+				copy.apply_imbue_data(imbue_dict)
+				item = copy
 		if item != null:
 			_slots[idx] = {"item": item, "quantity": qty}
 

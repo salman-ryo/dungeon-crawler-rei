@@ -94,6 +94,34 @@ const ENTRIES: Dictionary = {
 		"pitch_min": 1.38,
 		"pitch_max": 1.44,
 	},
+	&"altar_open": {
+		"path": "res://assets/audio/sfx/npcs/cat_god/mystic_meow.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -8.0,
+		"pitch_min": 1.05,
+		"pitch_max": 1.12,
+	},
+	&"gem_combine": {
+		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -2.0,
+		"pitch_min": 1.18,
+		"pitch_max": 1.28,
+	},
+	&"weapon_imbue": {
+		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": 0.0,
+		"pitch_min": 0.88,
+		"pitch_max": 0.96,
+	},
+	&"altar_error": {
+		"path": "res://assets/audio/sfx/player/dash.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -8.0,
+		"pitch_min": 0.65,
+		"pitch_max": 0.72,
+	},
 }
 
 

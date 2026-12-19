@@ -6,6 +6,7 @@ const ElementType = preload("res://combat/element_type.gd")
 const DamagePacket = preload("res://combat/damage_packet.gd")
 const SkillAoeRing = preload("res://skills/skill_aoe_ring.gd")
 const HitFeedback = preload("res://components/hit_feedback.gd")
+const WeaponElementVfx = preload("res://combat/vfx/weapon_element_vfx.gd")
 
 const ATTACK_BUFFER_WINDOW: float = 0.14
 const CHARGE_THRESHOLD: float = 0.42
@@ -18,6 +19,7 @@ var _melee_shape: CollisionShape2D
 var _melee_visual: AnimatedSprite2D
 var _weapon_marker: Marker2D
 var _weapon_sprite: Sprite2D
+var _weapon_element_vfx: WeaponElementVfx = null
 var _default_weapon_texture: Texture2D
 var _default_region_enabled: bool = false
 var _default_region_rect: Rect2 = Rect2()
@@ -87,6 +89,10 @@ func setup(
 	_melee_visual.visible = false
 	_melee_visual.stop()
 	_weapon_sprite.visible = false
+	_weapon_element_vfx = WeaponElementVfx.new()
+	_weapon_element_vfx.name = "WeaponElementVfx"
+	_weapon_sprite.add_child(_weapon_element_vfx)
+	_weapon_element_vfx.bind_weapon_sprite(_weapon_sprite)
 	_melee_hitbox.body_entered.connect(_on_hitbox_body_entered)
 	_melee_hitbox.area_entered.connect(_on_hitbox_area_entered)
 
@@ -100,6 +106,8 @@ func set_weapon(weapon: WeaponDataScript) -> void:
 		return
 	if _is_unarmed():
 		_weapon_sprite.visible = false
+		if is_instance_valid(_weapon_element_vfx):
+			_weapon_element_vfx.configure(ElementType.Element.PHYSICAL, 0)
 		return
 
 	_weapon_sprite.visible = true
@@ -114,6 +122,8 @@ func set_weapon(weapon: WeaponDataScript) -> void:
 		_weapon_sprite.texture = _default_weapon_texture
 		_weapon_sprite.region_enabled = _default_region_enabled
 		_weapon_sprite.region_rect = _default_region_rect
+	if is_instance_valid(_weapon_element_vfx):
+		_weapon_element_vfx.configure(weapon.get_display_element(), weapon.get_vfx_tier())
 
 
 func can_attack() -> bool:
@@ -389,6 +399,7 @@ func _begin_strike(facing_dir: Vector2, duration: float, cooldown: float, damage
 	else:
 		AudioManager.play_sfx(&"sword_swing")
 		_melee_visual.flip_v = (_active_motion == AttackStep.MotionType.SLASH_CCW)
+		_melee_visual.modulate = _weapon_element_vfx.get_slash_tint() if is_instance_valid(_weapon_element_vfx) else Color.WHITE
 		_melee_visual.visible = true
 		if _melee_visual.sprite_frames != null and _melee_visual.sprite_frames.has_animation(&"sword_attack_effect"):
 			var frame_count: int = _melee_visual.sprite_frames.get_frame_count(&"sword_attack_effect")

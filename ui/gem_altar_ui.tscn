@@ -1,0 +1,488 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://ui/gem_altar_ui.gd" id="1_ui"]
+[ext_resource type="Script" path="res://ui/gem_altar_ring.gd" id="2_ring"]
+[ext_resource type="Script" path="res://ui/gem_altar_slot.gd" id="3_slot"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_subpanel"]
+bg_color = Color(0.055, 0.068, 0.115, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.28, 0.34, 0.48, 0.85)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_warn"]
+bg_color = Color(0.11, 0.07, 0.09, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1.0, 0.55, 0.25, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="GemAltarUI" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_ui")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.06, 0.62)
+
+[node name="MainPanel" type="PanelContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -224.0
+offset_top = -120.0
+offset_right = 224.0
+offset_bottom = 120.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="Root/MainPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 5
+
+[node name="RootVBox" type="VBoxContainer" parent="Root/MainPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Header" type="HBoxContainer" parent="Root/MainPanel/Margin/RootVBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Root/MainPanel/Margin/RootVBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.88, 0.48, 1)
+theme_override_font_sizes/font_size = 9
+text = "ELEMENTAL ALTAR"
+
+[node name="GoldLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.42, 1)
+theme_override_font_sizes/font_size = 8
+text = "Gold: 0g"
+
+[node name="Gap" type="Control" parent="Root/MainPanel/Margin/RootVBox/Header"]
+custom_minimum_size = Vector2(8, 0)
+layout_mode = 2
+
+[node name="BtnClose" type="Button" parent="Root/MainPanel/Margin/RootVBox/Header"]
+custom_minimum_size = Vector2(18, 15)
+layout_mode = 2
+theme_override_font_sizes/font_size = 7
+text = "X"
+
+[node name="Body" type="HBoxContainer" parent="Root/MainPanel/Margin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="AltarColumn" type="PanelContainer" parent="Root/MainPanel/Margin/RootVBox/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.45
+theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
+
+[node name="ModeBar" type="HBoxContainer" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn"]
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_constants/separation = 4
+
+[node name="BtnCombineMode" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/ModeBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 18)
+theme_override_font_sizes/font_size = 7
+text = "COMBINE (3 → 1)"
+
+[node name="BtnImbueMode" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/ModeBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 18)
+theme_override_font_sizes/font_size = 7
+text = "IMBUE WEAPON"
+
+[node name="AltarViews" type="Control" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="CombineView" type="Control" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="AltarStage" type="Control" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -74.0
+offset_top = 2.0
+offset_right = 74.0
+offset_bottom = 140.0
+grow_horizontal = 2
+
+[node name="Ring" type="Control" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/AltarStage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_ring")
+
+[node name="SlotIn0" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/AltarStage"]
+layout_mode = 0
+offset_left = 59.0
+offset_top = 0.0
+offset_right = 89.0
+offset_bottom = 30.0
+script = ExtResource("3_slot")
+
+[node name="SlotIn1" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/AltarStage"]
+layout_mode = 0
+offset_left = 112.0
+offset_top = 86.0
+offset_right = 142.0
+offset_bottom = 116.0
+script = ExtResource("3_slot")
+
+[node name="SlotIn2" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/AltarStage"]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 86.0
+offset_right = 36.0
+offset_bottom = 116.0
+script = ExtResource("3_slot")
+
+[node name="SlotOut" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/AltarStage"]
+layout_mode = 0
+offset_left = 58.0
+offset_top = 53.0
+offset_right = 90.0
+offset_bottom = 85.0
+script = ExtResource("3_slot")
+
+[node name="Footer" type="HBoxContainer" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = -24.0
+offset_right = -6.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 6
+
+[node name="InfoLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 6
+text = "Drag or double-click 3 gems"
+clip_text = true
+
+[node name="CostLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/Footer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.4, 1)
+theme_override_font_sizes/font_size = 7
+text = "Cost: —"
+
+[node name="BtnDoCombine" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/Footer"]
+custom_minimum_size = Vector2(60, 18)
+layout_mode = 2
+theme_override_font_sizes/font_size = 7
+text = "COMBINE"
+
+[node name="ImbueView" type="Control" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ImbueStage" type="Control" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -74.0
+offset_top = 2.0
+offset_right = 74.0
+offset_bottom = 140.0
+grow_horizontal = 2
+
+[node name="Ring" type="Control" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView/ImbueStage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_ring")
+
+[node name="WeaponSlot" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView/ImbueStage"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 53.0
+offset_right = 40.0
+offset_bottom = 85.0
+script = ExtResource("3_slot")
+
+[node name="GemSlot" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView/ImbueStage"]
+layout_mode = 0
+offset_left = 108.0
+offset_top = 53.0
+offset_right = 140.0
+offset_bottom = 85.0
+script = ExtResource("3_slot")
+
+[node name="Footer" type="HBoxContainer" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = -24.0
+offset_right = -6.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 6
+
+[node name="InfoLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 6
+text = "Drop Weapon + Gem"
+clip_text = true
+
+[node name="CostLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView/Footer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.4, 1)
+theme_override_font_sizes/font_size = 7
+text = "Cost: —"
+
+[node name="BtnDoImbue" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView/Footer"]
+custom_minimum_size = Vector2(56, 18)
+layout_mode = 2
+theme_override_font_sizes/font_size = 7
+text = "IMBUE"
+
+[node name="BagColumn" type="VBoxContainer" parent="Root/MainPanel/Margin/RootVBox/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+theme_override_constants/separation = 3
+
+[node name="EquipHeader" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/BagColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.86, 0.96, 1)
+theme_override_font_sizes/font_size = 6
+text = "EQUIPPED WEAPONS"
+
+[node name="EquipRow" type="HBoxContainer" parent="Root/MainPanel/Margin/RootVBox/Body/BagColumn"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="EqMainSlot" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/BagColumn/EquipRow"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+script = ExtResource("3_slot")
+
+[node name="EqOffSlot" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/BagColumn/EquipRow"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+script = ExtResource("3_slot")
+
+[node name="BagHeader" type="HBoxContainer" parent="Root/MainPanel/Margin/RootVBox/Body/BagColumn"]
+layout_mode = 2
+
+[node name="BagLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/BagColumn/BagHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.82, 0.86, 0.96, 1)
+theme_override_font_sizes/font_size = 6
+text = "INVENTORY"
+
+[node name="BagCountLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/BagColumn/BagHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.7, 0.82, 1)
+theme_override_font_sizes/font_size = 6
+text = "0/16"
+
+[node name="BagScroll" type="ScrollContainer" parent="Root/MainPanel/Margin/RootVBox/Body/BagColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="BagGrid" type="GridContainer" parent="Root/MainPanel/Margin/RootVBox/Body/BagColumn/BagScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 3
+columns = 4
+
+[node name="FeedbackLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.78, 0.88, 1)
+theme_override_font_sizes/font_size = 6
+text = "Drag or double-click gems/weapons from your bag"
+horizontal_alignment = 1
+
+[node name="WarningOverlay" type="Control" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="Root/WarningOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.02, 0.04, 0.72)
+
+[node name="Card" type="PanelContainer" parent="Root/WarningOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -126.0
+offset_top = -54.0
+offset_right = 126.0
+offset_bottom = 54.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_warn")
+
+[node name="Margin" type="MarginContainer" parent="Root/WarningOverlay/Card"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="Root/WarningOverlay/Card/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="WarnTitle" type="Label" parent="Root/WarningOverlay/Card/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.62, 0.25, 1)
+theme_override_font_sizes/font_size = 9
+text = "REPLACE ELEMENT?"
+horizontal_alignment = 1
+
+[node name="WarningLabel" type="Label" parent="Root/WarningOverlay/Card/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 7
+text = "Replace existing element?"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Root/WarningOverlay/Card/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="BtnConfirm" type="Button" parent="Root/WarningOverlay/Card/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(72, 20)
+layout_mode = 2
+theme_override_font_sizes/font_size = 7
+text = "REPLACE"
+
+[node name="BtnCancel" type="Button" parent="Root/WarningOverlay/Card/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(72, 20)
+layout_mode = 2
+theme_override_font_sizes/font_size = 7
+text = "CANCEL"
+
+[node name="HoverCard" type="PanelContainer" parent="Root"]
+visible = false
+z_index = 5
+layout_mode = 0
+custom_minimum_size = Vector2(128, 0)
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="Root/HoverCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 4
+
+[node name="VBox" type="VBoxContainer" parent="Root/HoverCard/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="TitleLabel" type="Label" parent="Root/HoverCard/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 7
+mouse_filter = 2
+
+[node name="MetaLabel" type="Label" parent="Root/HoverCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.8, 0.9, 1)
+theme_override_font_sizes/font_size = 6
+mouse_filter = 2
+
+[node name="DescLabel" type="Label" parent="Root/HoverCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.72, 0.82, 1)
+theme_override_font_sizes/font_size = 6
+autowrap_mode = 2
+mouse_filter = 2
+
+[node name="HintLabel" type="Label" parent="Root/HoverCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 5
+mouse_filter = 2

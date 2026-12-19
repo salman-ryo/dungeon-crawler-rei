@@ -17,6 +17,8 @@ const SkillExecutor = preload("res://skills/skill_executor.gd")
 const LevelUpRing = preload("res://combat/vfx/level_up_ring.gd")
 const ItemData = preload("res://items/item_data.gd")
 const WeaponData = preload("res://items/weapon_data.gd")
+const GemRegistry = preload("res://items/gem_registry.gd")
+const ElementType = preload("res://combat/element_type.gd")
 
 signal health_changed(current_hp: int, max_hp: int)
 signal mana_changed(current_mp: int, max_mp: int)
@@ -41,6 +43,8 @@ signal died
 @export var dash_anim_speed_scale: float = 4.0
 @export var starting_weapon: WeaponData
 @export var starting_inventory: Array[ItemData] = []
+## Temporary testing flag: grants 3 Small gems of each element + 1000g so the town Elemental Altar can be tested immediately.
+@export var grant_test_gem_bundle: bool = true
 
 @export_group("Level Up Skill")
 @export var level_up_spin_duration: float = 0.6
@@ -129,6 +133,8 @@ func _ready() -> void:
 	for starter_item in starting_inventory:
 		if starter_item != null:
 			inventory.add_item(starter_item)
+	if grant_test_gem_bundle:
+		_grant_starter_gem_bundle()
 	_combat.sheathe(facing_dir)
 	_animator.update_movement(false, false, facing_dir, _dash_dir)
 
@@ -556,3 +562,13 @@ func _update_level_up_spin(delta: float) -> void:
 			sprite.modulate = Color.WHITE
 		_animator.force_pose(facing_dir)
 		_combat.sheathe(facing_dir)
+
+
+func _grant_starter_gem_bundle() -> void:
+	for entry in GemRegistry.GEM_ELEMENTS:
+		var elem: ElementType.Element = entry["element"] as ElementType.Element
+		var small_gem := GemRegistry.load_gem(elem, 1)
+		if small_gem != null:
+			inventory.add_item(small_gem, 3)
+	if is_instance_valid(progression) and progression.gold < 1000:
+		progression.add_gold(1000 - progression.gold)

@@ -1,0 +1,32 @@
+﻿[gd_resource type="Resource" script_class="GemData" format=3]
+
+[ext_resource type="Script" path="res://items/gem_data.gd" id="1_gem"]
+[ext_resource type="Script" path="res://combat/status_proc_data.gd" id="2_proc"]
+
+[sub_resource type="Resource" id="StatusProcData_large"]
+script = ExtResource("2_proc")
+status_type = 2
+chance = 0.45
+potency = 10.0
+duration = 4.0
+
+[resource]
+script = ExtResource("1_gem")
+id = &"ice_gem_large"
+display_name = "Large Ice Gem"
+description = "A radiant glacial crystal radiating biting frost. Imbue a weapon at the town Elemental Altar."
+icon_path = "res://assets/art/items/gems/ice/ice_gem_large.png"
+category = 3
+slot = 0
+rarity = 3
+max_stack = 50
+weight = 0.05
+buy_price = 400
+element = 2
+gem_tier = 3
+combine_count = 3
+combine_gold_cost = 0
+imbue_gold_cost = 500
+bonus_elemental_damage = 22
+status_proc = SubResource("StatusProcData_large")
+vfx_intensity = 3
