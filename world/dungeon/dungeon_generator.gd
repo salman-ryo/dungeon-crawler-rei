@@ -4,6 +4,7 @@ class_name DungeonGenerator
 
 const ZoneBiomeDataScript = preload("res://world/dungeon/zone_biome_data.gd")
 const SubzoneNodeDataScript = preload("res://world/dungeon/subzone_node_data.gd")
+const SpecialRoomDataScript = preload("res://world/dungeon/special_room_data.gd")
 
 const LABELS: Array[String] = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]
 const NORMAL_SHAPES: Array[int] = [
@@ -27,7 +28,8 @@ static func generate_floor_graph(
 	zone: ZoneBiomeDataScript,
 	floor_seed: int = -1,
 	floor_number: int = 1,
-	total_floors: int = 1
+	total_floors: int = 1,
+	scheduled_special_room: SpecialRoomDataScript = null
 ) -> Dictionary:
 	if zone == null:
 		push_error("DungeonGenerator: Cannot generate graph with null ZoneBiomeData.")
@@ -149,7 +151,40 @@ static func generate_floor_graph(
 
 		graph[pos] = subzone
 
+	if scheduled_special_room != null and scheduled_special_room.room_scene != null:
+		_assign_special_room(graph, scheduled_special_room, rng)
+
 	return graph
+
+
+static func _assign_special_room(
+	graph: Dictionary,
+	special_room: SpecialRoomDataScript,
+	rng: RandomNumberGenerator
+) -> void:
+	var dead_end_candidates: Array[SubzoneNodeDataScript] = []
+	var fallback_candidates: Array[SubzoneNodeDataScript] = []
+
+	for value in graph.values():
+		var node: SubzoneNodeDataScript = value as SubzoneNodeDataScript
+		if node == null:
+			continue
+		if node.room_type != SubzoneNodeDataScript.RoomType.COMBAT:
+			continue
+		if node.connections.size() == 1:
+			dead_end_candidates.append(node)
+		fallback_candidates.append(node)
+
+	var pool: Array[SubzoneNodeDataScript] = dead_end_candidates if not dead_end_candidates.is_empty() else fallback_candidates
+	if pool.is_empty():
+		return
+
+	var chosen: SubzoneNodeDataScript = pool[rng.randi_range(0, pool.size() - 1)]
+	chosen.room_type = SubzoneNodeDataScript.RoomType.SPECIAL
+	chosen.special_room_data = special_room
+	if special_room.peaceful:
+		chosen.enemies_initialized = true
+		chosen.cleared = true
 
 
 static func get_ordered_nodes(graph: Dictionary) -> Array[SubzoneNodeDataScript]:

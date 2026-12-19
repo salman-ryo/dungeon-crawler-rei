@@ -58,3 +58,26 @@ Zone (e.g. Cavern, Venom Thicket, Hell)
 - **Change floor count per zone:** Open any `.tres` under `data/zones/` (e.g., `data/zones/zone_3_hell.tres`) in the Godot Inspector and adjust `min_floors` / `max_floors` (`2..4`).
 - **Change room count per floor:** Adjust `min_subzones` (`>= 5`) and `max_subzones` (up to `12`) in the zone `.tres` resource.
 - **Create a new zone:** Create a new `ZoneBiomeData` `.tres` in `data/zones/`, configure its `biome_tags`, `encounter_groups`, `boss_scene`, and `ambient_modulate`, and link it via `next_zone` on the previous zone (or add it to `Village/Portals/DungeonPortal.procedural_zones`).
+
+
+## Adding Handcrafted Special Rooms to Any Zone
+
+You can attach any number of custom `.tscn` special rooms to a zone so they appear randomly on a floor (once per run, hidden as a normal room on the minimap until discovered):
+
+1. **Create your room scene** (e.g. `res://world/dungeon/special_rooms/my_room.tscn`):
+   - Attach `res://world/dungeon/special_room_base.gd` (or a script that extends it).
+   - Add a `SpawnPoints` (`Node2D`) with `Default`, `FromNorth`, `FromSouth`, `FromEast`, and `FromWest` `Marker2D` children.
+   - Optionally add a `DoorAnchors` (`Node2D`) with `NORTH`, `SOUTH`, `EAST`, and `WEST` `Marker2D` children (or pre-placed `Doors/Door_NORTH`, etc.) — `SpecialRoomBase` automatically enables only the doors that match the floor graph and hides the rest.
+   - Paint your custom `FloorLayer`, `WallLayer`, props, chests, shrines, or NPCs right in the scene.
+   - If you also add a `DoorVisuals` (`Node2D`) with `NORTH`/`SOUTH`/`EAST`/`WEST` children, unused doorway visuals are hidden automatically.
+2. **Create a `SpecialRoomData` resource** (e.g. `res://data/dungeon/special_rooms/my_room.tres`):
+   - Set `room_id`, `display_name`, and `room_scene`.
+   - Tune `once_per_run`, `spawn_chance` (`0.0`–`1.0`), `min_floor`/`max_floor` (`0` = no upper cap), and `peaceful` (`true` = no random enemies).
+3. **Assign it to a zone** (e.g. `res://data/zones/zone_1_cavern.tres`):
+   - Add your `.tres` to the **Special Rooms → Special Rooms** array.
+   - Set **Max Special Rooms Per Run** (defaults to `1`).
+
+### Dummy Test Room (Zone 1)
+- Scene: `world/dungeon/special_rooms/zone_1_test_room.tscn` (+ `zone_1_test_room.gd`)
+- Resource: `data/dungeon/special_rooms/zone_1_test_room.tres` (assigned to `data/zones/zone_1_cavern.tres`, `spawn_chance = 1.0`)
+- NPC Dialogue: `data/dialogue/wandering_tester/wandering_tester_dialogue.tres`

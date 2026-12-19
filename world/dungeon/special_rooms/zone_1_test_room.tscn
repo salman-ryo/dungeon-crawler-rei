@@ -1,0 +1,80 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/dungeon/special_rooms/zone_1_test_room.gd" id="1_room"]
+[ext_resource type="TileSet" path="res://assets/tilesets/dungeon/dungeon_tile_set.tres" id="2_tileset"]
+[ext_resource type="PackedScene" path="res://entities/npc/npc_base.tscn" id="3_npc"]
+[ext_resource type="Resource" path="res://data/dialogue/wandering_tester/wandering_tester_dialogue.tres" id="4_dialogue"]
+
+[node name="Zone1TestRoom" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_room")
+use_zone_ambient = true
+
+[node name="AmbientModulate" type="CanvasModulate" parent="."]
+
+[node name="FloorLayer" type="TileMapLayer" parent="."]
+z_index = -10
+tile_set = ExtResource("2_tileset")
+collision_enabled = false
+
+[node name="WallLayer" type="TileMapLayer" parent="."]
+z_index = -8
+tile_set = ExtResource("2_tileset")
+
+[node name="Props" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="RoomBadge" type="Label" parent="Props"]
+offset_left = 112.0
+offset_top = 24.0
+offset_right = 272.0
+offset_bottom = 42.0
+theme_override_colors/font_color = Color(0.96, 0.85, 0.45, 0.9)
+theme_override_font_sizes/font_size = 8
+text = "[SPECIAL TEST ROOM]"
+horizontal_alignment = 1
+
+[node name="DoorAnchors" type="Node2D" parent="."]
+
+[node name="NORTH" type="Marker2D" parent="DoorAnchors"]
+position = Vector2(192, 8)
+
+[node name="SOUTH" type="Marker2D" parent="DoorAnchors"]
+position = Vector2(192, 248)
+
+[node name="WEST" type="Marker2D" parent="DoorAnchors"]
+position = Vector2(8, 128)
+
+[node name="EAST" type="Marker2D" parent="DoorAnchors"]
+position = Vector2(376, 128)
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="Portals" type="Node2D" parent="."]
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="Default" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(192, 160)
+
+[node name="FromNorth" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(192, 40)
+
+[node name="FromSouth" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(192, 216)
+
+[node name="FromWest" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(40, 128)
+
+[node name="FromEast" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(344, 128)
+
+[node name="Entities" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="WanderingTester" parent="Entities" instance=ExtResource("3_npc")]
+position = Vector2(192, 112)
+npc_id = &"wandering_tester"
+npc_name = "Wandering Tester"
+intro_dialogue = ExtResource("4_dialogue")
+repeat_dialogue = ExtResource("4_dialogue")

@@ -10,6 +10,7 @@ enum RoomType {
 	SHRINE,
 	SHOP,
 	FLOOR_EXIT,
+	SPECIAL,
 }
 
 enum RoomShape {
@@ -39,6 +40,8 @@ var visited: bool = false
 var cleared: bool = false
 var boss_defeated: bool = false
 var enemies_initialized: bool = false
+## Optional SpecialRoomData resource when room_type == RoomType.SPECIAL.
+var special_room_data: Resource = null
 ## Serialized enemy descriptors so backtracking remembers skipped vs. defeated monsters.
 var remaining_enemies_data: Array[Dictionary] = []
 

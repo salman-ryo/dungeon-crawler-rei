@@ -71,17 +71,28 @@ func load_subzone(subzone: SubzoneNodeDataScript, spawn_name: String = "Default"
 		_current_room.queue_free()
 		_current_room = null
 
-	if _room_scene == null and ResourceLoader.exists(SUBZONE_ROOM_SCENE_PATH):
-		_room_scene = load(SUBZONE_ROOM_SCENE_PATH) as PackedScene
+	var is_special_room: bool = (
+		subzone.room_type == SubzoneNodeDataScript.RoomType.SPECIAL
+		and subzone.special_room_data != null
+		and subzone.special_room_data.get("room_scene") is PackedScene
+	)
 
-	if _room_scene == null:
-		push_error("ProceduralDungeon: Missing room scene at " + SUBZONE_ROOM_SCENE_PATH)
-		if using_overlay:
-			await _transition_overlay.fade_in(0.2)
-		_is_transitioning = false
-		return
+	if is_special_room:
+		var special_scene: PackedScene = subzone.special_room_data.get("room_scene") as PackedScene
+		_current_room = special_scene.instantiate() as Node2D
+	else:
+		if _room_scene == null and ResourceLoader.exists(SUBZONE_ROOM_SCENE_PATH):
+			_room_scene = load(SUBZONE_ROOM_SCENE_PATH) as PackedScene
 
-	_current_room = _room_scene.instantiate() as Node2D
+		if _room_scene == null:
+			push_error("ProceduralDungeon: Missing room scene at " + SUBZONE_ROOM_SCENE_PATH)
+			if using_overlay:
+				await _transition_overlay.fade_in(0.2)
+			_is_transitioning = false
+			return
+
+		_current_room = _room_scene.instantiate() as Node2D
+
 	if _current_room == null:
 		_is_transitioning = false
 		return

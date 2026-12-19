@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://data/enemies/variants/frost_variant.tres" id="3_frost"]
 [ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://entities/enemies/legacy/orc.tscn" id="4_orc"]
 [ext_resource type="Resource" path="res://data/zones/zone_2_venom_thicket.tres" id="5_next"]
+[ext_resource type="Resource" path="res://data/dungeon/special_rooms/zone_1_test_room.tres" id="6_special"]
 
 [resource]
 script = ExtResource("1_zone")
@@ -25,3 +26,5 @@ variant_apply_chance = 0.15
 enlarged_elite_chance = 0.0
 miniboss_spawn_chance = 0.0
 boss_scene = ExtResource("4_orc")
+special_rooms = Array[Resource]([ExtResource("6_special")])
+max_special_rooms_per_run = 1

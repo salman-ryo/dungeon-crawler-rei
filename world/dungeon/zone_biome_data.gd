@@ -7,6 +7,7 @@ class_name ZoneBiomeData
 
 const EncounterGroupDataScript = preload("res://world/props/encounter_group_data.gd")
 const EnemyVariantDataScript = preload("res://entities/enemies/enemy_variant_data.gd")
+const SpecialRoomDataScript = preload("res://world/dungeon/special_room_data.gd")
 
 const DEFAULT_DUNGEON_TILESET_PATH := "res://assets/tilesets/dungeon/dungeon_tile_set.tres"
 
@@ -51,6 +52,12 @@ const DEFAULT_DUNGEON_TILESET_PATH := "res://assets/tilesets/dungeon/dungeon_til
 @export_range(0.0, 1.0, 0.05) var miniboss_spawn_chance: float = 0.0
 @export var miniboss_scenes: Array[PackedScene] = []
 @export var boss_scene: PackedScene = null
+
+@export_group("Special Rooms")
+## Handcrafted special rooms that can appear randomly on floors in this zone.
+@export var special_rooms: Array[SpecialRoomDataScript] = []
+## Maximum number of special rooms scheduled during a single run of this zone (0 = disabled).
+@export_range(0, 5, 1) var max_special_rooms_per_run: int = 1
 
 
 func get_effective_tile_set() -> TileSet:

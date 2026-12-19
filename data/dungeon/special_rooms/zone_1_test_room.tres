@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpecialRoomData" format=3]
+
+[ext_resource type="Script" path="res://world/dungeon/special_room_data.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://world/dungeon/special_rooms/zone_1_test_room.tscn" id="2_scene"]
+
+[resource]
+script = ExtResource("1_script")
+room_id = &"zone_1_test_room"
+display_name = "Test Sanctuary"
+room_scene = ExtResource("2_scene")
+once_per_run = true
+spawn_chance = 1.0
+min_floor = 1
+max_floor = 0
+peaceful = true

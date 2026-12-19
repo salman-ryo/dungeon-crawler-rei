@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://entities/npc/dialogue/dialogue_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://entities/npc/dialogue/dialogue_node.gd" id="2_node"]
+[ext_resource type="Script" path="res://entities/npc/dialogue/dialogue_choice.gd" id="3_choice"]
+[ext_resource type="Script" path="res://entities/npc/dialogue/dialogue_gift.gd" id="4_gift"]
+
+[sub_resource type="Resource" id="DialogueChoice_where"]
+script = ExtResource("3_choice")
+label = "What is this room?"
+next_node_id = &"explain"
+
+[sub_resource type="Resource" id="DialogueChoice_bye"]
+script = ExtResource("3_choice")
+label = "Just testing. See ya!"
+next_node_id = &"farewell"
+
+[sub_resource type="Resource" id="DialogueNode_greet"]
+script = ExtResource("2_node")
+node_id = &"greet"
+text = "Whoa, you actually found the secret test room!"
+choices = Array[ExtResource("3_choice")]([SubResource("DialogueChoice_where"), SubResource("DialogueChoice_bye")])
+
+[sub_resource type="Resource" id="DialogueNode_explain"]
+script = ExtResource("2_node")
+node_id = &"explain"
+text = "I'm just a placeholder NPC hanging out in Zone 1. Swap this scene out whenever you build the real special rooms!"
+
+[sub_resource type="Resource" id="DialogueNode_farewell"]
+script = ExtResource("2_node")
+node_id = &"farewell"
+text = "Good luck down there, traveler."
+
+[resource]
+script = ExtResource("1_data")
+speaker_name = "Wandering Tester"
+start_node_id = &"greet"
+nodes = Array[ExtResource("2_node")]([SubResource("DialogueNode_greet"), SubResource("DialogueNode_explain"), SubResource("DialogueNode_farewell")])

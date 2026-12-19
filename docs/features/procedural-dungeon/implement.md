@@ -20,3 +20,8 @@ Provide a modular, data-driven procedural dungeon system with lazy per-zone and 
   - `ui/zone_select_ui.tscn` + `ui/zone_select_ui.gd`
   - `data/zones/zone_1_cavern.tres`, `zone_2_venom_thicket.tres`, `zone_3_hell.tres`
   - `world/props/zone_portal.gd` & `world/village/village.tscn` (`Portals/DungeonPortal`)
+- **Handcrafted Special Rooms:**
+  - `world/dungeon/special_room_data.gd` (`SpecialRoomData`) — Resource configuring `room_id`, `display_name`, `room_scene`, `once_per_run`, `spawn_chance`, `min_floor`/`max_floor`, and `peaceful`.
+  - `world/dungeon/special_room_base.gd` (`SpecialRoomBase`) — Base script for custom special room scenes that enables/creates `DirectionalDoor`s only for active `subzone.connections` and hides unused doors/door visuals.
+  - `world/dungeon/special_rooms/zone_1_test_room.tscn/.gd` — Dummy test chamber assigned to Zone 1 (`data/dungeon/special_rooms/zone_1_test_room.tres`) containing NPC `WanderingTester` (`data/dialogue/wandering_tester/wandering_tester_dialogue.tres`).
+  - `ZoneBiomeData` exposes `special_rooms` and `max_special_rooms_per_run` (default `1`). `DungeonManager` schedules eligible rooms onto random floors per run, `DungeonGenerator` swaps them into a combat node (preferring dead-ends), `ProceduralDungeon` instantiates `room_scene` directly, and `DungeonMinimap` renders them as normal room boxes so they remain a surprise until entered.

@@ -32,6 +32,9 @@ var subzone_graph: Dictionary = {} # Vector2i -> SubzoneNodeData
 var current_grid_pos: Vector2i = Vector2i.ZERO
 var is_in_dungeon: bool = false
 var boss_fight_active: bool = false
+## Maps floor_number (1..total_floors) -> SpecialRoomData scheduled for this run.
+var _scheduled_special_rooms: Dictionary = {}
+var _used_special_room_ids: Dictionary = {}
 
 
 func register_zone(zone: ZoneBiomeDataScript) -> void:
@@ -87,9 +90,16 @@ func start_zone(zone: ZoneBiomeDataScript, seed_override: int = -1) -> bool:
 	var floor_bounds: Vector2i = zone.get_clamped_floor_bounds()
 	total_floors = rng.randi_range(floor_bounds.x, floor_bounds.y)
 	current_floor = 1
+	_schedule_special_rooms_for_run(zone, total_floors, rng)
 
 	var floor_seed: int = DungeonGeneratorScript.derive_floor_seed(run_seed, current_floor)
-	subzone_graph = DungeonGeneratorScript.generate_floor_graph(zone, floor_seed, current_floor, total_floors)
+	subzone_graph = DungeonGeneratorScript.generate_floor_graph(
+		zone,
+		floor_seed,
+		current_floor,
+		total_floors,
+		_scheduled_special_rooms.get(current_floor, null)
+	)
 	if subzone_graph.is_empty():
 		return false
 
@@ -114,7 +124,13 @@ func advance_to_next_floor() -> bool:
 
 	current_floor += 1
 	var floor_seed: int = DungeonGeneratorScript.derive_floor_seed(run_seed, current_floor)
-	subzone_graph = DungeonGeneratorScript.generate_floor_graph(active_zone, floor_seed, current_floor, total_floors)
+	subzone_graph = DungeonGeneratorScript.generate_floor_graph(
+		active_zone,
+		floor_seed,
+		current_floor,
+		total_floors,
+		_scheduled_special_rooms.get(current_floor, null)
+	)
 	if subzone_graph.is_empty():
 		return false
 
@@ -242,9 +258,59 @@ func _clear_run_state() -> void:
 	current_floor = 0
 	total_floors = 0
 	subzone_graph.clear()
+	_scheduled_special_rooms.clear()
+	_used_special_room_ids.clear()
 	current_grid_pos = Vector2i.ZERO
 	run_ended.emit()
 	minimap_updated.emit()
+
+
+func _schedule_special_rooms_for_run(zone: ZoneBiomeDataScript, floor_count: int, rng: RandomNumberGenerator) -> void:
+	_scheduled_special_rooms.clear()
+	_used_special_room_ids.clear()
+	if zone == null or zone.special_rooms.is_empty() or zone.max_special_rooms_per_run <= 0:
+		return
+
+	var available_floors: Array[int] = []
+	for f in range(1, floor_count + 1):
+		available_floors.append(f)
+
+	var pool: Array = zone.special_rooms.duplicate()
+	# Shuffle candidate rooms so multiple rooms compete fairly when capped by max_special_rooms_per_run.
+	for i in range(pool.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: Variant = pool[i]
+		pool[i] = pool[j]
+		pool[j] = tmp
+
+	var scheduled_count: int = 0
+	for entry in pool:
+		if scheduled_count >= zone.max_special_rooms_per_run or available_floors.is_empty():
+			break
+		if entry == null or entry.room_scene == null:
+			continue
+		if entry.once_per_run and entry.room_id != &"" and _used_special_room_ids.has(entry.room_id):
+			continue
+		if entry.spawn_chance < 1.0 and rng.randf() > entry.spawn_chance:
+			continue
+
+		var valid_floors: Array[int] = []
+		for f in available_floors:
+			if f < entry.min_floor:
+				continue
+			if entry.max_floor > 0 and f > entry.max_floor:
+				continue
+			valid_floors.append(f)
+
+		if valid_floors.is_empty():
+			continue
+
+		var picked_floor: int = valid_floors[rng.randi_range(0, valid_floors.size() - 1)]
+		_scheduled_special_rooms[picked_floor] = entry
+		available_floors.erase(picked_floor)
+		if entry.room_id != &"":
+			_used_special_room_ids[entry.room_id] = true
+		scheduled_count += 1
 
 
 func _request_main_load_zone(zone_path: String, spawn_name: String, use_transition: bool) -> void:
