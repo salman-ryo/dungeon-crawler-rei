@@ -124,42 +124,6 @@ theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 8
 text = "SP: 1"
 
-[node name="QuestsButton" type="Button" parent="UI"]
-offset_left = 365.0
-offset_top = 8.0
-offset_right = 435.0
-offset_bottom = 27.0
-focus_mode = 0
-theme_override_font_sizes/font_size = 9
-text = "Quests"
-
-[node name="StatsButton" type="Button" parent="UI"]
-offset_left = 439.0
-offset_top = 8.0
-offset_right = 497.0
-offset_bottom = 27.0
-focus_mode = 0
-theme_override_font_sizes/font_size = 9
-text = "Stats"
-
-[node name="SkillsButton" type="Button" parent="UI"]
-offset_left = 501.0
-offset_top = 8.0
-offset_right = 567.0
-offset_bottom = 27.0
-focus_mode = 0
-theme_override_font_sizes/font_size = 9
-text = "Skills"
-
-[node name="BagButton" type="Button" parent="UI"]
-offset_left = 571.0
-offset_top = 8.0
-offset_right = 631.0
-offset_bottom = 27.0
-focus_mode = 0
-theme_override_font_sizes/font_size = 9
-text = "Bag"
-
 [node name="QuestTrackerHUD" parent="UI" instance=ExtResource("11_quest_tracker")]
 
 [node name="DungeonMinimap" parent="UI" instance=ExtResource("12_dungeon_minimap")]

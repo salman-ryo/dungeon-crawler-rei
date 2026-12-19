@@ -32,10 +32,6 @@ const SaveLoadUIScript = preload("res://ui/save_load_ui.gd")
 @onready var player_mp_bar: ProgressBar = $UI/PlayerMPBar
 @onready var player_mp_label: Label = $UI/PlayerMPLabel
 @onready var player_points_label: Label = $UI/PlayerPointsLabel
-@onready var stats_button: Button = $UI/StatsButton
-@onready var bag_button: Button = $UI/BagButton
-@onready var skills_button: Button = $UI/SkillsButton
-@onready var quests_button: Button = get_node_or_null("UI/QuestsButton") as Button
 @onready var quest_tracker_hud: QuestTrackerHUDScript = get_node_or_null("UI/QuestTrackerHUD") as QuestTrackerHUDScript
 @onready var dungeon_minimap: DungeonMinimapScript = get_node_or_null("UI/DungeonMinimap") as DungeonMinimapScript
 @onready var zone_select_ui: ZoneSelectUIScript = get_node_or_null("UI/ZoneSelectUI") as ZoneSelectUIScript
@@ -70,13 +66,6 @@ func _ready() -> void:
 	win_label.visible = false
 	retry_button.visible = false
 	retry_button.pressed.connect(_on_retry_button_pressed)
-	bag_button.pressed.connect(_on_menu_tab_button_pressed.bind(&"inventory"))
-	if is_instance_valid(stats_button):
-		stats_button.pressed.connect(_on_menu_tab_button_pressed.bind(&"attributes"))
-	if is_instance_valid(skills_button):
-		skills_button.pressed.connect(_on_menu_tab_button_pressed.bind(&"skills"))
-	if is_instance_valid(quests_button):
-		quests_button.pressed.connect(_on_menu_tab_button_pressed.bind(&"quests"))
 
 	if is_instance_valid(player):
 		player.health_changed.connect(_on_player_health_changed)
@@ -461,13 +450,6 @@ func _refresh_hud_progression() -> void:
 	else:
 		player_points_label.text = "SP: %d" % prog.skill_points
 		player_points_label.add_theme_color_override("font_color", Color(0.92, 0.88, 0.72, 1.0))
-
-
-func _on_menu_tab_button_pressed(tab_id: StringName) -> void:
-	if _is_menu_shortcut_blocked():
-		return
-	if is_instance_valid(player_menu):
-		player_menu.toggle_tab(tab_id)
 
 
 func _on_player_menu_visibility_toggled(is_open: bool) -> void:
