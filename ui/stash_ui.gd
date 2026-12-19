@@ -1,0 +1,374 @@
+extends Control
+class_name StashUI
+## Modern side-by-side Town Stash Chest UI (Player Bag <-> Safe Chest).
+## Supports one-click transfer (right-click / double-click / Shift+click),
+## drag-and-drop, smart stacking, Quick Stack, Deposit All, sorting, and filters.
+
+const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
+const StashSlotScript = preload("res://ui/stash_slot.gd")
+const ItemDataScript = preload("res://items/item_data.gd")
+const PlayerScript = preload("res://entities/player/player.gd")
+
+signal visibility_toggled(is_open: bool)
+signal closed
+
+@onready var main_panel: PanelContainer = $MainPanel
+@onready var close_button: Button = $MainPanel/Margin/RootVBox/Header/CloseButton
+@onready var toast_label: Label = $MainPanel/Margin/RootVBox/Footer/ToastLabel
+
+@onready var bag_count_label: Label = $MainPanel/Margin/RootVBox/Body/BagColumn/BagHeader/BagCountLabel
+@onready var bag_weight_label: Label = $MainPanel/Margin/RootVBox/Body/BagColumn/BagHeader/BagWeightLabel
+@onready var bag_grid: GridContainer = $MainPanel/Margin/RootVBox/Body/BagColumn/BagScroll/BagGrid
+@onready var gold_label: Label = $MainPanel/Margin/RootVBox/Body/BagColumn/BagFooter/GoldLabel
+
+@onready var quick_stack_button: Button = $MainPanel/Margin/RootVBox/Body/CenterActions/QuickStackButton
+@onready var deposit_all_button: Button = $MainPanel/Margin/RootVBox/Body/CenterActions/DepositAllButton
+@onready var sort_chest_button: Button = $MainPanel/Margin/RootVBox/Body/CenterActions/SortChestButton
+
+@onready var chest_count_label: Label = $MainPanel/Margin/RootVBox/Body/ChestColumn/ChestHeader/ChestCountLabel
+@onready var filter_bar: HBoxContainer = $MainPanel/Margin/RootVBox/Body/ChestColumn/FilterBar
+@onready var chest_grid: GridContainer = $MainPanel/Margin/RootVBox/Body/ChestColumn/ChestScroll/ChestGrid
+
+@onready var hover_card: PanelContainer = $HoverCard
+@onready var hover_title: Label = $HoverCard/Margin/VBox/TitleLabel
+@onready var hover_meta: Label = $HoverCard/Margin/VBox/MetaLabel
+@onready var hover_desc: Label = $HoverCard/Margin/VBox/DescLabel
+@onready var hover_hint: Label = $HoverCard/Margin/VBox/HintLabel
+
+var _player: PlayerScript = null
+var _bag_slots: Array[Button] = []
+var _chest_slots: Array[Button] = []
+var _active_filter: StringName = &"all"
+var _filter_buttons: Dictionary = {}
+var _toast_timer: float = 0.0
+var _hovered_slot: Button = null
+
+
+func _ready() -> void:
+	add_to_group("stash_ui")
+	visible = false
+	theme = MenuThemeScript.get_theme()
+	_apply_styles()
+
+	close_button.pressed.connect(close)
+	quick_stack_button.pressed.connect(_on_quick_stack_pressed)
+	deposit_all_button.pressed.connect(_on_deposit_all_pressed)
+	sort_chest_button.pressed.connect(_on_sort_chest_pressed)
+
+	_build_filter_buttons()
+	_build_slot_grids()
+
+	if is_instance_valid(StashManager):
+		StashManager.stash_changed.connect(_refresh_all)
+		StashManager.capacity_changed.connect(func(_u: int, _m: int) -> void: _refresh_all())
+
+	hover_card.visible = false
+	toast_label.text = "Right-click / Double-click / Shift+Click or drag to move items"
+
+
+func bind_player(player_node: PlayerScript) -> void:
+	if is_instance_valid(_player) and is_instance_valid(_player.inventory):
+		if _player.inventory.inventory_changed.is_connected(_refresh_all):
+			_player.inventory.inventory_changed.disconnect(_refresh_all)
+	if is_instance_valid(_player) and is_instance_valid(_player.progression):
+		if _player.progression.gold_changed.is_connected(_on_gold_changed):
+			_player.progression.gold_changed.disconnect(_on_gold_changed)
+
+	_player = player_node
+	if is_instance_valid(_player):
+		if is_instance_valid(_player.inventory):
+			_player.inventory.inventory_changed.connect(_refresh_all)
+		if is_instance_valid(_player.progression):
+			_player.progression.gold_changed.connect(_on_gold_changed)
+	_refresh_all()
+
+
+func is_open() -> bool:
+	return visible
+
+
+func open() -> void:
+	if visible:
+		return
+	visible = true
+	hover_card.visible = false
+	_hovered_slot = null
+	_refresh_all()
+	visibility_toggled.emit(true)
+
+
+func close() -> void:
+	if not visible:
+		return
+	visible = false
+	hover_card.visible = false
+	_hovered_slot = null
+	visibility_toggled.emit(false)
+	closed.emit()
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	if _toast_timer > 0.0:
+		_toast_timer -= delta
+		if _toast_timer <= 0.0:
+			toast_label.text = "Right-click / Double-click / Shift+Click or drag to move items"
+	if hover_card.visible:
+		_position_hover_card()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event.is_action_pressed(&"ui_cancel"):
+		close()
+		get_viewport().set_input_as_handled()
+
+
+func _apply_styles() -> void:
+	main_panel.add_theme_stylebox_override("panel", MenuThemeScript.make_panel_style(
+		MenuThemeScript.COLOR_PANEL_BG,
+		MenuThemeScript.COLOR_PANEL_BORDER,
+		1, 3
+	))
+	hover_card.add_theme_stylebox_override("panel", MenuThemeScript.make_panel_style(
+		Color(0.06, 0.07, 0.11, 0.98),
+		MenuThemeScript.COLOR_ACCENT_GOLD_DIM,
+		1, 2
+	))
+
+
+func _build_filter_buttons() -> void:
+	var defs := [
+		{"id": &"all", "label": "All"},
+		{"id": &"gear", "label": "Gear"},
+		{"id": &"consumable", "label": "Use"},
+		{"id": &"material", "label": "Misc"},
+	]
+	for d in defs:
+		var fid: StringName = d["id"]
+		var btn := Button.new()
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.text = String(d["label"])
+		btn.add_theme_font_size_override("font_size", 6)
+		btn.custom_minimum_size = Vector2(30, 14)
+		btn.pressed.connect(_set_filter.bind(fid))
+		filter_bar.add_child(btn)
+		_filter_buttons[fid] = btn
+	_refresh_filter_styles()
+
+
+func _set_filter(fid: StringName) -> void:
+	_active_filter = fid
+	_refresh_filter_styles()
+	_refresh_all()
+
+
+func _refresh_filter_styles() -> void:
+	for fid in _filter_buttons.keys():
+		var btn: Button = _filter_buttons[fid] as Button
+		if not is_instance_valid(btn):
+			continue
+		var active: bool = (fid == _active_filter)
+		btn.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD if active else MenuThemeScript.COLOR_TEXT_SECONDARY)
+		btn.add_theme_stylebox_override("normal", MenuThemeScript.make_button_style(
+			Color(0.18, 0.21, 0.31, 1.0) if active else Color(0.1, 0.11, 0.16, 1.0),
+			MenuThemeScript.COLOR_ACCENT_GOLD if active else Color(0.28, 0.31, 0.42, 1.0),
+			4, 1, 1
+		))
+
+
+func _build_slot_grids() -> void:
+	for c in bag_grid.get_children():
+		c.queue_free()
+	for c in chest_grid.get_children():
+		c.queue_free()
+	_bag_slots.clear()
+	_chest_slots.clear()
+
+	for i in range(16):
+		var slot := StashSlotScript.new()
+		slot.setup_slot(self, StashSlotScript.ContainerKind.BAG, i)
+		bag_grid.add_child(slot)
+		_bag_slots.append(slot)
+
+	var max_chest: int = StashManager.MAX_SLOTS if is_instance_valid(StashManager) else 48
+	for i in range(max_chest):
+		var slot := StashSlotScript.new()
+		slot.setup_slot(self, StashSlotScript.ContainerKind.CHEST, i)
+		chest_grid.add_child(slot)
+		_chest_slots.append(slot)
+
+
+func _refresh_all() -> void:
+	if not is_instance_valid(_player) or not is_instance_valid(_player.inventory):
+		return
+	if not is_instance_valid(StashManager):
+		return
+
+	var inv := _player.inventory
+	var bag_used: int = 0
+	for i in range(_bag_slots.size()):
+		var data: Dictionary = inv.get_slot(i)
+		var item: ItemDataScript = data.get("item", null) as ItemDataScript
+		var qty: int = int(data.get("quantity", 0))
+		if item != null:
+			bag_used += 1
+		var rarity_color: Color = _get_rarity_color(item)
+		_bag_slots[i].call("set_slot_content", item, qty, rarity_color, false)
+
+	bag_count_label.text = "%d/%d" % [bag_used, inv.max_slots]
+	var cur_wt: float = inv.get_total_weight()
+	var max_wt: float = inv.get_max_weight()
+	bag_weight_label.text = "%.1f/%.0fkg" % [cur_wt, max_wt]
+	if cur_wt > max_wt:
+		bag_weight_label.add_theme_color_override("font_color", Color(1.0, 0.36, 0.36, 1.0))
+	elif cur_wt >= max_wt * 0.86:
+		bag_weight_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.34, 1.0))
+	else:
+		bag_weight_label.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_SECONDARY)
+
+	if is_instance_valid(_player.progression):
+		_on_gold_changed(_player.progression.gold)
+
+	var unlocked: int = StashManager.unlocked_slots
+	var used_chest: int = StashManager.get_used_slot_count()
+	chest_count_label.text = "%d/%d (%d max)" % [used_chest, unlocked, StashManager.MAX_SLOTS]
+
+	for i in range(_chest_slots.size()):
+		var slot := _chest_slots[i]
+		if not StashManager.is_slot_unlocked(i):
+			slot.call("set_locked_state", true)
+			continue
+		var data: Dictionary = StashManager.get_slot(i)
+		var item: ItemDataScript = data.get("item", null) as ItemDataScript
+		var qty: int = int(data.get("quantity", 0))
+		var dimmed: bool = (item != null and not StashManager.matches_filter(item, _active_filter))
+		slot.call("set_slot_content", item, qty, _get_rarity_color(item), dimmed)
+
+
+func _on_gold_changed(amount: int) -> void:
+	if is_instance_valid(gold_label):
+		gold_label.text = "Gold: %d (carried, not stored)" % amount
+
+
+func _on_slot_quick_transfer(slot: Button) -> void:
+	if not is_instance_valid(_player) or not is_instance_valid(_player.inventory) or not is_instance_valid(StashManager):
+		return
+	var kind: int = int(slot.get("container_kind"))
+	var idx: int = int(slot.get("slot_index"))
+	if kind == StashSlotScript.ContainerKind.BAG:
+		var moved: int = StashManager.transfer_from_bag(_player.inventory, idx)
+		if moved > 0:
+			_show_toast("Stored %d item(s) in chest" % moved)
+		else:
+			_show_toast("Chest is full!")
+	else:
+		var moved: int = StashManager.transfer_to_bag(_player.inventory, idx)
+		if moved > 0:
+			_show_toast("Took %d item(s) from chest" % moved)
+		else:
+			_show_toast("Bag is full!")
+
+
+func _handle_slot_drop(drag_data: Dictionary, target_slot: Button) -> void:
+	if not is_instance_valid(_player) or not is_instance_valid(_player.inventory) or not is_instance_valid(StashManager):
+		return
+	var src_kind: int = int(drag_data.get("source_kind", -1))
+	var src_idx: int = int(drag_data.get("slot_index", -1))
+	var dst_kind: int = int(target_slot.get("container_kind"))
+	var dst_idx: int = int(target_slot.get("slot_index"))
+
+	if src_kind == StashSlotScript.ContainerKind.BAG and dst_kind == StashSlotScript.ContainerKind.BAG:
+		_player.inventory.swap_slots(src_idx, dst_idx)
+	elif src_kind == StashSlotScript.ContainerKind.CHEST and dst_kind == StashSlotScript.ContainerKind.CHEST:
+		StashManager.swap_slots(src_idx, dst_idx)
+	elif src_kind == StashSlotScript.ContainerKind.BAG and dst_kind == StashSlotScript.ContainerKind.CHEST:
+		StashManager.transfer_from_bag(_player.inventory, src_idx, dst_idx)
+	elif src_kind == StashSlotScript.ContainerKind.CHEST and dst_kind == StashSlotScript.ContainerKind.BAG:
+		StashManager.transfer_to_bag(_player.inventory, src_idx, dst_idx)
+
+
+func _on_quick_stack_pressed() -> void:
+	if not is_instance_valid(_player) or not is_instance_valid(_player.inventory) or not is_instance_valid(StashManager):
+		return
+	var moved: int = StashManager.quick_stack_from(_player.inventory)
+	if moved > 0:
+		_show_toast("Quick stacked %d item(s)" % moved)
+	else:
+		_show_toast("No matching items to stack")
+
+
+func _on_deposit_all_pressed() -> void:
+	if not is_instance_valid(_player) or not is_instance_valid(_player.inventory) or not is_instance_valid(StashManager):
+		return
+	var moved: int = StashManager.deposit_all_from(_player.inventory)
+	if moved > 0:
+		_show_toast("Deposited %d item(s)" % moved)
+	else:
+		_show_toast("Nothing to deposit (or chest full)")
+
+
+func _on_sort_chest_pressed() -> void:
+	if is_instance_valid(StashManager):
+		StashManager.sort_items()
+		_show_toast("Chest sorted")
+
+
+func _show_toast(msg: String) -> void:
+	toast_label.text = msg
+	_toast_timer = 2.0
+
+
+func _on_slot_hover_entered(slot: Button) -> void:
+	_hovered_slot = slot
+	if bool(slot.get("is_locked")):
+		hover_title.text = "Locked Slot"
+		hover_title.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD_DIM)
+		hover_meta.text = "Upgrade Available Later"
+		hover_desc.text = "Spend gold in Oakhaven Village to unlock additional stash space in a future update."
+		hover_hint.text = ""
+		hover_card.visible = true
+		_position_hover_card()
+		return
+
+	var item: ItemDataScript = slot.get("current_item") as ItemDataScript
+	if item == null:
+		hover_card.visible = false
+		return
+	var rarity_col: Color = _get_rarity_color(item)
+	hover_title.text = item.display_name
+	hover_title.add_theme_color_override("font_color", rarity_col)
+	var kind_str: String = "Bag" if int(slot.get("container_kind")) == StashSlotScript.ContainerKind.BAG else "Chest"
+	hover_meta.text = "%s | Wt %.1fkg | Sell %dg" % [item.get_rarity_name(), item.get_unit_weight(), item.get_sell_price()]
+	hover_desc.text = item.description if not item.description.is_empty() else "An adventurer's item."
+	hover_hint.text = "Right-click: %s" % ("Store in Chest" if kind_str == "Bag" else "Move to Bag")
+	hover_card.visible = true
+	_position_hover_card()
+
+
+func _on_slot_hover_exited(slot: Button) -> void:
+	if _hovered_slot == slot:
+		_hovered_slot = null
+		hover_card.visible = false
+
+
+func _position_hover_card() -> void:
+	var vp: Vector2 = get_viewport_rect().size
+	var mp: Vector2 = get_viewport().get_mouse_position()
+	var card_size: Vector2 = hover_card.size
+	var pos := mp + Vector2(12, 12)
+	if pos.x + card_size.x > vp.x - 4:
+		pos.x = mp.x - card_size.x - 10
+	if pos.y + card_size.y > vp.y - 4:
+		pos.y = mp.y - card_size.y - 10
+	pos.x = clampf(pos.x, 4, vp.x - card_size.x - 4)
+	pos.y = clampf(pos.y, 4, vp.y - card_size.y - 4)
+	hover_card.position = pos
+
+
+func _get_rarity_color(item: ItemDataScript) -> Color:
+	if item == null:
+		return MenuThemeScript.COLOR_TEXT_SECONDARY
+	return item.get_rarity_color()

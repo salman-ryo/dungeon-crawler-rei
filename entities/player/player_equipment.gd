@@ -106,3 +106,63 @@ func _slot_source_key(slot: ItemData.EquipSlot) -> StringName:
 		ItemData.EquipSlot.ACCESSORY:
 			return &"equip_accessory"
 	return &"equip_other"
+
+
+func export_save_data() -> Dictionary:
+	var equipped_data: Dictionary = {}
+	for slot in _equipped.keys():
+		var item: ItemData = _equipped[slot] as ItemData
+		if item != null:
+			equipped_data[str(int(slot))] = {
+				"item_id": String(item.id),
+				"path": item.resource_path,
+			}
+	var offhand_data: Dictionary = {}
+	if _offhand_weapon != null:
+		offhand_data = {
+			"item_id": String(_offhand_weapon.id),
+			"path": _offhand_weapon.resource_path,
+		}
+	return {
+		"equipped": equipped_data,
+		"offhand": offhand_data,
+	}
+
+
+func import_save_data(data: Dictionary) -> void:
+	var qm := get_node_or_null("/root/QuestManager")
+	var slots_to_clear: Array[int] = [
+		ItemData.EquipSlot.WEAPON,
+		ItemData.EquipSlot.ARMOR,
+		ItemData.EquipSlot.ACCESSORY,
+	]
+	for slot in slots_to_clear:
+		if _equipped.has(slot):
+			unequip(slot as ItemData.EquipSlot)
+	if _offhand_weapon != null:
+		equip_offhand(null)
+
+	var eq_dict: Dictionary = data.get("equipped", {})
+	for slot_key in eq_dict.keys():
+		var entry: Dictionary = eq_dict[slot_key]
+		var item: ItemData = _resolve_saved_item(entry, qm)
+		if item != null:
+			equip(item)
+
+	var offhand_dict: Dictionary = data.get("offhand", {})
+	if not offhand_dict.is_empty():
+		var off_item: WeaponData = _resolve_saved_item(offhand_dict, qm) as WeaponData
+		if off_item != null:
+			equip_offhand(off_item)
+
+
+func _resolve_saved_item(entry: Dictionary, qm: Node) -> ItemData:
+	var path_str: String = String(entry.get("path", ""))
+	if not path_str.is_empty() and ResourceLoader.exists(path_str):
+		var loaded := load(path_str) as ItemData
+		if loaded != null:
+			return loaded
+	var item_id := StringName(String(entry.get("item_id", "")))
+	if item_id != &"" and is_instance_valid(qm) and qm.has_method("find_item_by_id"):
+		return qm.find_item_by_id(item_id) as ItemData
+	return null

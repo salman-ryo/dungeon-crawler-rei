@@ -270,6 +270,31 @@ func is_dead() -> bool:
 	return _is_dead
 
 
+func revive() -> void:
+	_is_dead = false
+	_is_dashing = false
+	_is_level_up_spinning = false
+	_invincibility_timer = 0.0
+	_knockback_velocity = Vector2.ZERO
+	velocity = Vector2.ZERO
+	_clear_dash_pass_through()
+	if is_instance_valid(status_effects):
+		status_effects.clear_all()
+	if is_instance_valid(sprite):
+		sprite.modulate = Color.WHITE
+		if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"idle_down"):
+			sprite.play(&"idle_down")
+			sprite.pause()
+			sprite.frame = 0
+	if is_instance_valid(weapon_sprite):
+		weapon_sprite.visible = true
+	hp = get_max_hp()
+	mp = get_max_mp()
+	health_changed.emit(hp, get_max_hp())
+	mana_changed.emit(mp, get_max_mp())
+	set_input_enabled(true)
+
+
 func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO) -> void:
 	var packet := DamagePacket.create_physical(amount, knockback_dir)
 	take_damage_packet(packet)

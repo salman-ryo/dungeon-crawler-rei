@@ -18,6 +18,8 @@ const QuestTrackerHUDScript = preload("res://ui/quest_tracker_hud.gd")
 const DungeonMinimapScript = preload("res://ui/dungeon_minimap.gd")
 const ZoneSelectUIScript = preload("res://ui/zone_select_ui.gd")
 const SettingsMenuUIScript = preload("res://ui/settings_menu_ui.gd")
+const StashUIScript = preload("res://ui/stash_ui.gd")
+const SaveLoadUIScript = preload("res://ui/save_load_ui.gd")
 
 @onready var zone_container: Node2D = $CurrentZone
 @onready var player: PlayerScript = $Player
@@ -38,6 +40,8 @@ const SettingsMenuUIScript = preload("res://ui/settings_menu_ui.gd")
 @onready var dungeon_minimap: DungeonMinimapScript = get_node_or_null("UI/DungeonMinimap") as DungeonMinimapScript
 @onready var zone_select_ui: ZoneSelectUIScript = get_node_or_null("UI/ZoneSelectUI") as ZoneSelectUIScript
 @onready var settings_menu: SettingsMenuUIScript = get_node_or_null("UI/SettingsMenuUI") as SettingsMenuUIScript
+@onready var stash_ui: StashUIScript = get_node_or_null("UI/StashUI") as StashUIScript
+@onready var save_load_ui: SaveLoadUIScript = get_node_or_null("UI/SaveLoadUI") as SaveLoadUIScript
 @onready var skill_hotbar: SkillHotbarScript = $UI/SkillHotbar
 @onready var player_menu: PlayerMenuUIScript = $UI/PlayerMenuUI
 @onready var dialogue_ui: DialogueUIScript = get_node_or_null("UI/DialogueUI") as DialogueUIScript
@@ -106,6 +110,9 @@ func _ready() -> void:
 			shrine_cinematic_overlay.bind_player(player)
 		if is_instance_valid(zone_select_ui):
 			zone_select_ui.bind_player(player)
+		if is_instance_valid(stash_ui):
+			stash_ui.bind_player(player)
+			stash_ui.visibility_toggled.connect(_on_stash_ui_visibility_toggled)
 		if is_instance_valid(player.status_effects):
 			player.status_effects.status_applied.connect(_on_player_status_changed)
 			player.status_effects.status_removed.connect(_on_player_status_removed)
@@ -120,6 +127,11 @@ func _ready() -> void:
 
 	if is_instance_valid(settings_menu):
 		settings_menu.visibility_toggled.connect(_on_settings_menu_visibility_toggled)
+		settings_menu.save_requested.connect(_on_save_requested)
+		settings_menu.load_requested.connect(_on_load_requested)
+	if is_instance_valid(save_load_ui):
+		save_load_ui.closed.connect(_on_save_load_closed)
+		save_load_ui.action_completed.connect(_on_save_load_completed)
 	_setup_fps_counter()
 
 	load_zone(starting_zone_path, "Default", false)
@@ -186,6 +198,10 @@ func _is_menu_shortcut_blocked() -> bool:
 	if is_instance_valid(shrine_cinematic_overlay) and shrine_cinematic_overlay.is_open():
 		return true
 	if is_instance_valid(zone_select_ui) and zone_select_ui.is_open():
+		return true
+	if is_instance_valid(stash_ui) and stash_ui.is_open():
+		return true
+	if is_instance_valid(save_load_ui) and save_load_ui.visible:
 		return true
 	return false
 
@@ -460,11 +476,59 @@ func _on_player_menu_visibility_toggled(is_open: bool) -> void:
 
 
 func _on_settings_menu_visibility_toggled(is_open: bool) -> void:
+	if is_instance_valid(save_load_ui) and save_load_ui.visible:
+		return
 	get_tree().paused = is_open
 	if is_instance_valid(AudioManager):
 		AudioManager.set_music_paused(is_open)
 	if is_instance_valid(player) and not player.is_dead() and not _match_ended:
 		player.set_input_enabled(not is_open)
+
+
+func _on_stash_ui_visibility_toggled(is_open: bool) -> void:
+	if is_instance_valid(player) and not player.is_dead() and not _match_ended:
+		player.set_input_enabled(not is_open)
+
+
+func _on_save_requested() -> void:
+	if is_instance_valid(settings_menu):
+		settings_menu.visible = false
+	if is_instance_valid(save_load_ui):
+		save_load_ui.open(SaveLoadUIScript.Mode.SAVE)
+
+
+func _on_load_requested() -> void:
+	if is_instance_valid(settings_menu):
+		settings_menu.visible = false
+	if is_instance_valid(save_load_ui):
+		save_load_ui.open(SaveLoadUIScript.Mode.LOAD)
+
+
+func _on_save_load_closed() -> void:
+	if is_instance_valid(settings_menu):
+		settings_menu.visible = true
+
+
+func _on_save_load_completed(message: String, loaded_game: bool) -> void:
+	if loaded_game:
+		_match_ended = false
+		win_label.visible = false
+		retry_button.visible = false
+		get_tree().paused = false
+		if is_instance_valid(AudioManager):
+			AudioManager.set_music_paused(false)
+		if is_instance_valid(settings_menu):
+			settings_menu.visible = false
+		if is_instance_valid(player) and player.has_method("revive"):
+			player.revive()
+		_refresh_hud_progression()
+		load_zone(starting_zone_path, "Default", true)
+		if is_instance_valid(transition_overlay):
+			transition_overlay.show_location_banner(message)
+	else:
+		if is_instance_valid(settings_menu):
+			settings_menu.visible = true
+			settings_menu.show_toast(message)
 
 
 func _on_player_died() -> void:
@@ -488,9 +552,30 @@ func _on_retry_button_pressed() -> void:
 	if is_instance_valid(AudioManager):
 		AudioManager.set_music_paused(false)
 	Engine.time_scale = 1.0
+
+	var summary: Dictionary = {}
+	if is_instance_valid(SaveManager) and SaveManager.has_run_snapshot() and is_instance_valid(player):
+		summary = SaveManager.restore_run_snapshot(player)
+
 	if is_instance_valid(DungeonManager) and DungeonManager.is_in_dungeon:
 		DungeonManager.reset_run_state()
-	get_tree().reload_current_scene()
+
+	_match_ended = false
+	win_label.visible = false
+	retry_button.visible = false
+
+	if is_instance_valid(player) and player.has_method("revive"):
+		player.revive()
+	_refresh_hud_progression()
+
+	load_zone(starting_zone_path, "Default", true)
+	if bool(summary.get("restored", false)) and is_instance_valid(transition_overlay):
+		var gold_lost: int = int(summary.get("gold_lost", 0))
+		var lv_lost: int = int(summary.get("levels_lost", 0))
+		var msg := "Run lost! Returned to Oakhaven"
+		if gold_lost > 0 or lv_lost > 0:
+			msg = "Run lost! (-%dG, -%d LV)  Chest items safe" % [gold_lost, lv_lost]
+		transition_overlay.show_location_banner(msg)
 
 
 func _on_player_status_changed(_type: StatusProcData.StatusType, _stacks: int, _dur: float) -> void:

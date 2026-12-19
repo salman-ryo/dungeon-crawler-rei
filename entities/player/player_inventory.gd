@@ -283,3 +283,49 @@ func _on_equipment_or_stats_changed(_slot: ItemData.EquipSlot, _new_item: ItemDa
 
 func _emit_weight_changed() -> void:
 	weight_changed.emit(get_total_weight(), get_max_weight())
+
+
+func export_save_data() -> Dictionary:
+	_ensure_slot_capacity()
+	var serialized: Array[Dictionary] = []
+	for i in range(_slots.size()):
+		var slot_data: Dictionary = _slots[i]
+		var item: ItemData = slot_data.get("item", null) as ItemData
+		var qty: int = int(slot_data.get("quantity", 0))
+		if item != null and qty > 0:
+			serialized.append({
+				"index": i,
+				"item_id": String(item.id),
+				"path": item.resource_path,
+				"quantity": qty,
+			})
+	return {
+		"max_slots": max_slots,
+		"slots": serialized,
+	}
+
+
+func import_save_data(data: Dictionary) -> void:
+	max_slots = maxi(1, int(data.get("max_slots", max_slots)))
+	_slots.clear()
+	_ensure_slot_capacity()
+
+	var qm := get_node_or_null("/root/QuestManager")
+	var saved_slots: Array = data.get("slots", [])
+	for entry in saved_slots:
+		if not (entry is Dictionary):
+			continue
+		var idx: int = int(entry.get("index", -1))
+		var qty: int = int(entry.get("quantity", 0))
+		if idx < 0 or idx >= max_slots or qty <= 0:
+			continue
+		var item: ItemData = null
+		var path_str: String = String(entry.get("path", ""))
+		if not path_str.is_empty() and ResourceLoader.exists(path_str):
+			item = load(path_str) as ItemData
+		if item == null and is_instance_valid(qm) and qm.has_method("find_item_by_id"):
+			item = qm.find_item_by_id(StringName(String(entry.get("item_id", "")))) as ItemData
+		if item != null:
+			_slots[idx] = {"item": item, "quantity": qty}
+
+	inventory_changed.emit()

@@ -26,3 +26,20 @@ func set_flag(flag: StringName, value: bool = true) -> void:
 
 func clear_all() -> void:
 	_flags.clear()
+
+
+func export_save_data() -> Dictionary:
+	var out: Dictionary = {}
+	for k in _flags.keys():
+		if bool(_flags[k]):
+			out[String(k)] = true
+	return out
+
+
+func import_save_data(data: Dictionary) -> void:
+	_flags.clear()
+	for k in data.keys():
+		if bool(data[k]):
+			var flag := StringName(String(k))
+			_flags[flag] = true
+			flag_changed.emit(flag, true)

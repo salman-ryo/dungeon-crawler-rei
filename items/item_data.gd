@@ -81,3 +81,29 @@ func get_sell_price() -> int:
 
 func can_sell() -> bool:
 	return not is_quest_item and get_sell_price() > 0
+
+
+func get_rarity_color() -> Color:
+	match rarity:
+		Rarity.COMMON:
+			return Color(0.9, 0.92, 0.96)
+		Rarity.UNCOMMON:
+			return Color(0.45, 0.92, 0.56)
+		Rarity.RARE:
+			return Color(0.45, 0.72, 1.0)
+		Rarity.EPIC:
+			return Color(0.86, 0.5, 1.0)
+	return Color.WHITE
+
+
+func get_rarity_name() -> String:
+	match rarity:
+		Rarity.COMMON:
+			return "Common"
+		Rarity.UNCOMMON:
+			return "Uncommon"
+		Rarity.RARE:
+			return "Rare"
+		Rarity.EPIC:
+			return "Epic"
+	return "Item"

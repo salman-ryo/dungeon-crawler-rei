@@ -1,0 +1,234 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/stash_ui.gd" id="1_stash_ui"]
+
+[node name="StashUI" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_stash_ui")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.025, 0.045, 0.68)
+
+[node name="MainPanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -256.0
+offset_top = -112.0
+offset_right = 256.0
+offset_bottom = 112.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="MainPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 6
+
+[node name="RootVBox" type="VBoxContainer" parent="MainPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Header" type="HBoxContainer" parent="MainPanel/Margin/RootVBox"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="MainPanel/Margin/RootVBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 10
+text = "TOWN STASH CHEST  —  Safe From Dungeon Death"
+
+[node name="CloseButton" type="Button" parent="MainPanel/Margin/RootVBox/Header"]
+custom_minimum_size = Vector2(22, 16)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 7
+text = "X"
+
+[node name="Body" type="HBoxContainer" parent="MainPanel/Margin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="BagColumn" type="VBoxContainer" parent="MainPanel/Margin/RootVBox/Body"]
+custom_minimum_size = Vector2(152, 0)
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="BagHeader" type="HBoxContainer" parent="MainPanel/Margin/RootVBox/Body/BagColumn"]
+layout_mode = 2
+
+[node name="BagTitle" type="Label" parent="MainPanel/Margin/RootVBox/Body/BagColumn/BagHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.88, 0.91, 0.98, 1)
+theme_override_font_sizes/font_size = 8
+text = "Your Bag"
+
+[node name="BagCountLabel" type="Label" parent="MainPanel/Margin/RootVBox/Body/BagColumn/BagHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.8, 0.9, 1)
+theme_override_font_sizes/font_size = 7
+text = "0/16"
+
+[node name="BagWeightLabel" type="Label" parent="MainPanel/Margin/RootVBox/Body/BagColumn/BagHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
+theme_override_font_sizes/font_size = 7
+text = "  0.0/50kg"
+
+[node name="BagScroll" type="ScrollContainer" parent="MainPanel/Margin/RootVBox/Body/BagColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="BagGrid" type="GridContainer" parent="MainPanel/Margin/RootVBox/Body/BagColumn/BagScroll"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 4
+
+[node name="BagFooter" type="HBoxContainer" parent="MainPanel/Margin/RootVBox/Body/BagColumn"]
+layout_mode = 2
+
+[node name="GoldLabel" type="Label" parent="MainPanel/Margin/RootVBox/Body/BagColumn/BagFooter"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.36, 1)
+theme_override_font_sizes/font_size = 7
+text = "Gold: 0 (carried)"
+
+[node name="CenterActions" type="VBoxContainer" parent="MainPanel/Margin/RootVBox/Body"]
+custom_minimum_size = Vector2(76, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 5
+
+[node name="QuickStackButton" type="Button" parent="MainPanel/Margin/RootVBox/Body/CenterActions"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 7
+text = "Quick Stack >>"
+
+[node name="DepositAllButton" type="Button" parent="MainPanel/Margin/RootVBox/Body/CenterActions"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 7
+text = "Deposit All >>"
+
+[node name="SortChestButton" type="Button" parent="MainPanel/Margin/RootVBox/Body/CenterActions"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 7
+text = "Sort Chest"
+
+[node name="ChestColumn" type="VBoxContainer" parent="MainPanel/Margin/RootVBox/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="ChestHeader" type="HBoxContainer" parent="MainPanel/Margin/RootVBox/Body/ChestColumn"]
+layout_mode = 2
+
+[node name="ChestTitle" type="Label" parent="MainPanel/Margin/RootVBox/Body/ChestColumn/ChestHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.84, 0.45, 1)
+theme_override_font_sizes/font_size = 8
+text = "Stash Chest"
+
+[node name="ChestCountLabel" type="Label" parent="MainPanel/Margin/RootVBox/Body/ChestColumn/ChestHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.8, 0.9, 1)
+theme_override_font_sizes/font_size = 7
+text = "0/24 (48 max)"
+
+[node name="FilterBar" type="HBoxContainer" parent="MainPanel/Margin/RootVBox/Body/ChestColumn"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="ChestScroll" type="ScrollContainer" parent="MainPanel/Margin/RootVBox/Body/ChestColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ChestGrid" type="GridContainer" parent="MainPanel/Margin/RootVBox/Body/ChestColumn/ChestScroll"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 6
+
+[node name="Footer" type="HBoxContainer" parent="MainPanel/Margin/RootVBox"]
+layout_mode = 2
+
+[node name="ToastLabel" type="Label" parent="MainPanel/Margin/RootVBox/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.68, 0.75, 0.88, 1)
+theme_override_font_sizes/font_size = 7
+text = "Right-click / Double-click / Shift+Click or drag to move items"
+
+[node name="HoverCard" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 0
+offset_right = 148.0
+offset_bottom = 60.0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="HoverCard"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 4
+
+[node name="VBox" type="VBoxContainer" parent="HoverCard/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="TitleLabel" type="Label" parent="HoverCard/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Item"
+
+[node name="MetaLabel" type="Label" parent="HoverCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.75, 0.88, 1)
+theme_override_font_sizes/font_size = 6
+text = "Common | 1.0kg"
+
+[node name="DescLabel" type="Label" parent="HoverCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.87, 0.94, 1)
+theme_override_font_sizes/font_size = 6
+text = "Description"
+autowrap_mode = 3
+
+[node name="HintLabel" type="Label" parent="HoverCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 6
+text = "Right-click: Store in Chest"

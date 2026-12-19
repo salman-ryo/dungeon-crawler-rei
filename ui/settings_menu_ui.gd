@@ -8,6 +8,8 @@ const SettingsRowsScript = preload("res://ui/settings_panel_rows.gd")
 const ControlsRebindTabScript = preload("res://ui/controls_rebind_tab.gd")
 
 signal visibility_toggled(is_open: bool)
+signal save_requested
+signal load_requested
 
 enum View {
 	PAUSE,
@@ -502,11 +504,16 @@ func _on_resume_pressed() -> void:
 
 
 func _on_save_pressed() -> void:
-	show_toast("Save system coming soon")
+	if is_instance_valid(SaveManager):
+		var check: Dictionary = SaveManager.can_save_now()
+		if not bool(check.get("ok", false)):
+			show_toast(String(check.get("reason", "Cannot save right now.")))
+			return
+	save_requested.emit()
 
 
 func _on_load_pressed() -> void:
-	show_toast("Load system coming soon")
+	load_requested.emit()
 
 
 func _on_settings_pressed() -> void:

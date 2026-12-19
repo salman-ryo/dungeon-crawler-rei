@@ -22,6 +22,8 @@ AudioManager="*res://core/audio/audio_manager.gd"
 StoryFlags="*res://core/story/story_flags.gd"
 QuestManager="*res://quests/quest_manager.gd"
 DungeonManager="*res://world/dungeon/dungeon_manager.gd"
+StashManager="*res://core/save/stash_manager.gd"
+SaveManager="*res://core/save/save_manager.gd"
 DevTools="*res://core/dev/dev_tools.gd"
 
 [display]

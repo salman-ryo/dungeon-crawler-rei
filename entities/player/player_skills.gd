@@ -364,3 +364,41 @@ func _make_mod(stat: StatModifier.Stat, op: StatModifier.Op, value: float) -> St
 	mod.op = op
 	mod.value = value
 	return mod
+
+
+func export_save_data() -> Dictionary:
+	var ranks_out: Dictionary = {}
+	for k in unlocked_ranks.keys():
+		var r: int = int(unlocked_ranks[k])
+		if r > 0:
+			ranks_out[String(k)] = r
+	var slots_out: Array[String] = []
+	for s in assigned_slots:
+		slots_out.append(String(s))
+	return {
+		"unlocked_ranks": ranks_out,
+		"assigned_slots": slots_out,
+	}
+
+
+func import_save_data(data: Dictionary) -> void:
+	_initialized = true
+	unlocked_ranks.clear()
+	var saved_ranks: Dictionary = data.get("unlocked_ranks", {})
+	for k in saved_ranks.keys():
+		unlocked_ranks[StringName(String(k))] = int(saved_ranks[k])
+	if unlocked_ranks.is_empty():
+		unlocked_ranks[&"dash"] = 1
+
+	var saved_slots: Array = data.get("assigned_slots", [])
+	assigned_slots = [&"", &"", &"", &""]
+	for i in range(mini(SLOT_COUNT, saved_slots.size())):
+		assigned_slots[i] = StringName(String(saved_slots[i]))
+
+	_cooldowns.clear()
+	_active_buffs.clear()
+	_sync_buff_modifiers()
+	_sync_passive_modifiers()
+	skills_changed.emit()
+	slots_changed.emit()
+	cooldowns_updated.emit()

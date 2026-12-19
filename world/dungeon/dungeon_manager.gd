@@ -215,6 +215,26 @@ func reset_run_state() -> void:
 	_clear_run_state()
 
 
+func export_save_data() -> Dictionary:
+	var zones_out: Array[String] = []
+	for z in unlocked_zone_ids:
+		zones_out.append(String(z))
+	return {
+		"unlocked_zone_ids": zones_out,
+	}
+
+
+func import_save_data(data: Dictionary) -> void:
+	unlocked_zone_ids.clear()
+	var saved_zones: Array = data.get("unlocked_zone_ids", ["cavern"])
+	for z in saved_zones:
+		var zid := StringName(String(z))
+		if zid != &"" and not (zid in unlocked_zone_ids):
+			unlocked_zone_ids.append(zid)
+	if unlocked_zone_ids.is_empty():
+		unlocked_zone_ids.append(&"cavern")
+
+
 func _clear_run_state() -> void:
 	set_boss_fight_active(false)
 	is_in_dungeon = false

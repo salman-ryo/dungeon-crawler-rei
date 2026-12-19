@@ -243,3 +243,38 @@ func _make_mod(stat: StatModifier.Stat, op: StatModifier.Op, value: float) -> St
 	mod.op = op
 	mod.value = value
 	return mod
+
+
+func export_save_data() -> Dictionary:
+	return {
+		"level": level,
+		"current_exp": current_exp,
+		"exp_to_next_level": exp_to_next_level,
+		"skill_points": skill_points,
+		"attribute_points": attribute_points,
+		"gold": gold,
+		"strength": strength,
+		"agility": agility,
+		"vitality": vitality,
+		"intelligence": intelligence,
+	}
+
+
+func import_save_data(data: Dictionary) -> void:
+	_initialized = true
+	level = maxi(1, int(data.get("level", starting_level)))
+	current_exp = maxi(0, int(data.get("current_exp", 0)))
+	exp_to_next_level = maxi(10, int(data.get("exp_to_next_level", _calc_exp_for_level(level))))
+	skill_points = maxi(0, int(data.get("skill_points", starting_skill_points)))
+	attribute_points = maxi(0, int(data.get("attribute_points", starting_attribute_points)))
+	gold = maxi(0, int(data.get("gold", 0)))
+	strength = maxi(1, int(data.get("strength", starting_strength)))
+	agility = maxi(1, int(data.get("agility", starting_agility)))
+	vitality = maxi(1, int(data.get("vitality", starting_vitality)))
+	intelligence = maxi(1, int(data.get("intelligence", starting_intelligence)))
+	_sync_stats()
+	exp_changed.emit(current_exp, exp_to_next_level)
+	skill_points_changed.emit(skill_points)
+	attribute_points_changed.emit(attribute_points)
+	attributes_changed.emit()
+	gold_changed.emit(gold)
