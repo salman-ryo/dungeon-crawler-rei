@@ -34,6 +34,11 @@ enum AttackMode { MELEE, RANGED, HYBRID }
 @export var exp_reward: int = 25
 @export var gold_reward_min: int = 3
 @export var gold_reward_max: int = 6
+@export_group("Loot")
+@export var loot_table_override: Resource = null
+@export var bonus_loot_entries: Array[Resource] = []
+@export var loot_chance_multiplier: float = 1.0
+@export_group("Movement & Combat")
 @export var move_speed: float = 55.0
 @export var detection_radius: float = 120.0
 @export var attack_range: float = 28.0
@@ -328,6 +333,7 @@ func _handle_death() -> void:
 	if is_instance_valid(qm) and qm.has_method("report_enemy_killed"):
 		qm.report_enemy_killed(get_enemy_id())
 	_spawn_gold_drops()
+	_spawn_item_drops()
 	if is_instance_valid(visual):
 		visual.modulate = _base_color
 
@@ -523,6 +529,32 @@ func _spawn_gold_drops() -> void:
 		drop.set("gold_amount", base_share + (1 if i < remainder else 0))
 		drop.position = position
 		parent_node.call_deferred("add_child", drop)
+
+
+func _spawn_item_drops() -> void:
+	var parent_node: Node = get_parent()
+	if not is_instance_valid(parent_node):
+		return
+	var lm := get_node_or_null("/root/LootManager")
+	if not is_instance_valid(lm) or not lm.has_method("spawn_loot_for_enemy"):
+		return
+	var src_tier: int = 0 # LootManager.SourceTier.NORMAL
+	if variant_data != null:
+		match variant_data.tier:
+			EnemyVariantData.Tier.ELITE:
+				src_tier = 1
+			EnemyVariantData.Tier.MINI_BOSS:
+				src_tier = 2
+	elif is_in_group("bosses"):
+		src_tier = 3
+	lm.spawn_loot_for_enemy(
+		parent_node,
+		position,
+		src_tier,
+		loot_table_override,
+		bonus_loot_entries,
+		loot_chance_multiplier
+	)
 
 
 func _compute_gold_drop() -> int:

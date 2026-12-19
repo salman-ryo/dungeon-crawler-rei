@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://loot/loot_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://loot/loot_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://data/items/consumables/health_potion_small.tres" id="3_pot"]
+[ext_resource type="Resource" path="res://data/items/weapons/iron_sword.tres" id="4_iron"]
+[ext_resource type="Resource" path="res://data/items/leather_vest.tres" id="5_vest"]
+[ext_resource type="Resource" path="res://data/items/stones/blessing_stone.tres" id="6_stone"]
+[ext_resource type="Resource" path="res://data/items/weapons/tempered_blade.tres" id="7_temp"]
+[ext_resource type="Resource" path="res://data/items/weapons/frostfang_edge.tres" id="8_frost"]
+[ext_resource type="Resource" path="res://data/items/weapons/cinder_reaver.tres" id="9_cinder"]
+[ext_resource type="Resource" path="res://data/items/weapons/blade_of_seven_seas.tres" id="10_seven"]
+
+[sub_resource type="Resource" id="LootEntry_pot"]
+script = ExtResource("2_entry")
+item = ExtResource("3_pot")
+weight = 2.0
+min_quantity = 1
+max_quantity = 3
+roll_affixes = false
+
+[sub_resource type="Resource" id="LootEntry_iron"]
+script = ExtResource("2_entry")
+item = ExtResource("4_iron")
+weight = 1.0
+
+[sub_resource type="Resource" id="LootEntry_vest"]
+script = ExtResource("2_entry")
+item = ExtResource("5_vest")
+weight = 1.0
+
+[sub_resource type="Resource" id="LootEntry_stone"]
+script = ExtResource("2_entry")
+item = ExtResource("6_stone")
+weight = 2.0
+roll_affixes = false
+
+[sub_resource type="Resource" id="LootEntry_temp"]
+script = ExtResource("2_entry")
+item = ExtResource("7_temp")
+weight = 1.5
+
+[sub_resource type="Resource" id="LootEntry_frost"]
+script = ExtResource("2_entry")
+item = ExtResource("8_frost")
+weight = 1.5
+
+[sub_resource type="Resource" id="LootEntry_cinder"]
+script = ExtResource("2_entry")
+item = ExtResource("9_cinder")
+weight = 1.0
+
+[sub_resource type="Resource" id="LootEntry_seven"]
+script = ExtResource("2_entry")
+item = ExtResource("10_seven")
+weight = 1.0
+
+[resource]
+script = ExtResource("1_table")
+table_id = &"tier_elite"
+drop_chance_percent = 75.0
+min_rolls = 1
+max_rolls = 2
+common_percent = 35.0
+uncommon_percent = 35.0
+rare_percent = 20.0
+epic_percent = 8.0
+legendary_percent = 2.0
+pool_entries = Array[ExtResource("2_entry")]([SubResource("LootEntry_pot"), SubResource("LootEntry_iron"), SubResource("LootEntry_vest"), SubResource("LootEntry_stone"), SubResource("LootEntry_temp"), SubResource("LootEntry_frost"), SubResource("LootEntry_cinder"), SubResource("LootEntry_seven")])

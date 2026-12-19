@@ -24,6 +24,7 @@ QuestManager="*res://quests/quest_manager.gd"
 DungeonManager="*res://world/dungeon/dungeon_manager.gd"
 StashManager="*res://core/save/stash_manager.gd"
 SaveManager="*res://core/save/save_manager.gd"
+LootManager="*res://loot/loot_manager.gd"
 DevTools="*res://core/dev/dev_tools.gd"
 
 [display]
