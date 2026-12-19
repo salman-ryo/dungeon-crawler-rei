@@ -251,7 +251,7 @@ func quick_stack_from(inv: PlayerInventoryScript) -> int:
 	return total_moved
 
 
-## Deposits as many non-quest bag items as fit in the chest.
+## Deposits as many non-protected (non-quest, non-key) bag items as fit in the chest.
 ## Returns total quantity moved.
 func deposit_all_from(inv: PlayerInventoryScript) -> int:
 	if not is_instance_valid(inv):
@@ -260,12 +260,12 @@ func deposit_all_from(inv: PlayerInventoryScript) -> int:
 	var bag_slots: Array[Dictionary] = inv.get_slots()
 	for b_idx in range(bag_slots.size()):
 		var b_item: ItemDataScript = bag_slots[b_idx].get("item", null) as ItemDataScript
-		if b_item != null and not b_item.is_quest_item:
+		if b_item != null and not b_item.is_protected_item():
 			total_moved += transfer_from_bag(inv, b_idx)
 	return total_moved
 
 
-## Compacts & sorts unlocked chest slots by category, rarity (desc), then name.
+## Compacts & sorts unlocked chest slots by category, rarity (desc), set flag, then name.
 func sort_items() -> void:
 	_ensure_slot_capacity()
 	var items: Array[Dictionary] = []
@@ -284,6 +284,8 @@ func sort_items() -> void:
 			return ca < cb
 		if ia.rarity != ib.rarity:
 			return ia.rarity > ib.rarity
+		if ia.is_set_item() != ib.is_set_item():
+			return ia.is_set_item()
 		return ia.display_name < ib.display_name
 	)
 
@@ -298,28 +300,43 @@ func sort_items() -> void:
 static func _get_sort_category(item: ItemDataScript) -> int:
 	if item is WeaponDataScript:
 		return 0
-	match item.slot:
-		ItemDataScript.EquipSlot.WEAPON:
-			return 0
-		ItemDataScript.EquipSlot.ARMOR:
-			return 1
-		ItemDataScript.EquipSlot.ACCESSORY:
-			return 2
-	if item.is_quest_item:
-		return 4
-	return 3
+	var eff: ItemDataScript.ItemCategory = item.get_effective_category()
+	if eff == ItemDataScript.ItemCategory.EQUIPMENT:
+		match item.slot:
+			ItemDataScript.EquipSlot.WEAPON:
+				return 0
+			ItemDataScript.EquipSlot.ARMOR:
+				return 1
+			ItemDataScript.EquipSlot.ACCESSORY:
+				return 2
+		return 2
+	match eff:
+		ItemDataScript.ItemCategory.CONSUMABLE:
+			return 3
+		ItemDataScript.ItemCategory.STONE:
+			return 4
+		ItemDataScript.ItemCategory.MATERIAL:
+			return 5
+		ItemDataScript.ItemCategory.KEY:
+			return 6
+		ItemDataScript.ItemCategory.QUEST:
+			return 7
+	return 8
 
 
 func matches_filter(item: ItemDataScript, filter: StringName) -> bool:
 	if item == null:
 		return true
+	var eff: ItemDataScript.ItemCategory = item.get_effective_category()
 	match filter:
 		&"gear":
-			return item.slot != ItemDataScript.EquipSlot.NONE or item is WeaponDataScript
+			return eff == ItemDataScript.ItemCategory.EQUIPMENT or item is WeaponDataScript
 		&"consumable":
-			return item.slot == ItemDataScript.EquipSlot.NONE and not item.is_quest_item and item.max_stack > 1
-		&"material":
-			return item.slot == ItemDataScript.EquipSlot.NONE and (item.is_quest_item or item.max_stack <= 1)
+			return eff == ItemDataScript.ItemCategory.CONSUMABLE
+		&"mats", &"material":
+			return eff == ItemDataScript.ItemCategory.MATERIAL or eff == ItemDataScript.ItemCategory.STONE
+		&"key":
+			return eff == ItemDataScript.ItemCategory.QUEST or eff == ItemDataScript.ItemCategory.KEY
 	return true
 
 

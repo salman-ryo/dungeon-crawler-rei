@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"health_potion_small"
+display_name = "Small Health Potion"
+description = "Restores a modest amount of HP during combat."
+category = 1
+slot = 0
+rarity = 0
+max_stack = 20
+weight = 0.3
+buy_price = 35

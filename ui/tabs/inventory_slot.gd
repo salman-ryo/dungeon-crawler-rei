@@ -20,6 +20,7 @@ var _style_normal: StyleBoxFlat = null
 var _style_hover: StyleBoxFlat = null
 var _icon_rect: TextureRect = null
 var _tag_label: Label = null
+var _badge_label: Label = null
 var _qty_label: Label = null
 var _glow_rect: ColorRect = null
 
@@ -105,6 +106,19 @@ func _build_visuals() -> void:
 	_tag_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_tag_label)
 
+	_badge_label = Label.new()
+	_badge_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_badge_label.offset_left = 2
+	_badge_label.offset_top = 1
+	_badge_label.offset_right = 20
+	_badge_label.offset_bottom = 9
+	_badge_label.add_theme_font_size_override("font_size", 5)
+	_badge_label.add_theme_color_override("font_outline_color", Color(0.03, 0.035, 0.06, 0.96))
+	_badge_label.add_theme_constant_override("outline_size", 2)
+	_badge_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_badge_label.visible = false
+	add_child(_badge_label)
+
 	_qty_label = Label.new()
 	_qty_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_qty_label.offset_left = -22
@@ -139,6 +153,12 @@ func set_slot_content(item: ItemData, qty: int, is_selected: bool, rarity_color:
 			_tag_label.visible = false
 		_qty_label.text = ("x%d" % qty) if qty > 1 else ""
 		_qty_label.visible = (qty > 1)
+		if _badge_label != null:
+			var badge_txt: String = item.get_corner_badge()
+			_badge_label.text = badge_txt
+			_badge_label.visible = not badge_txt.is_empty()
+			if not badge_txt.is_empty():
+				_badge_label.add_theme_color_override("font_color", item.get_corner_badge_color())
 
 		_base_bg_color = Color(0.13, 0.16, 0.25, 0.98) if is_selected else Color(0.095, 0.115, 0.18, 0.96)
 		_base_border_color = MenuThemeScript.COLOR_ACCENT_GOLD if is_selected else rarity_color * Color(0.88, 0.88, 0.88, 0.96)
@@ -147,6 +167,8 @@ func set_slot_content(item: ItemData, qty: int, is_selected: bool, rarity_color:
 		_icon_rect.texture = null
 		_icon_rect.visible = false
 		_qty_label.visible = false
+		if _badge_label != null:
+			_badge_label.visible = false
 		_tag_label.visible = not empty_tag.is_empty()
 		_tag_label.text = empty_tag
 		_tag_label.add_theme_color_override(

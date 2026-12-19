@@ -144,7 +144,8 @@ func _build_filter_buttons() -> void:
 		{"id": &"all", "label": "All"},
 		{"id": &"gear", "label": "Gear"},
 		{"id": &"consumable", "label": "Use"},
-		{"id": &"material", "label": "Misc"},
+		{"id": &"mats", "label": "Mats"},
+		{"id": &"key", "label": "Key"},
 	]
 	for d in defs:
 		var fid: StringName = d["id"]
@@ -152,7 +153,7 @@ func _build_filter_buttons() -> void:
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.text = String(d["label"])
 		btn.add_theme_font_size_override("font_size", 6)
-		btn.custom_minimum_size = Vector2(30, 14)
+		btn.custom_minimum_size = Vector2(26, 14)
 		btn.pressed.connect(_set_filter.bind(fid))
 		filter_bar.add_child(btn)
 		_filter_buttons[fid] = btn
@@ -341,8 +342,27 @@ func _on_slot_hover_entered(slot: Button) -> void:
 	hover_title.text = item.display_name
 	hover_title.add_theme_color_override("font_color", rarity_col)
 	var kind_str: String = "Bag" if int(slot.get("container_kind")) == StashSlotScript.ContainerKind.BAG else "Chest"
-	hover_meta.text = "%s | Wt %.1fkg | Sell %dg" % [item.get_rarity_name(), item.get_unit_weight(), item.get_sell_price()]
-	hover_desc.text = item.description if not item.description.is_empty() else "An adventurer's item."
+	var price_str: String = "Sell %dg" % item.get_sell_price() if item.can_sell() else "Protected"
+	hover_meta.text = "%s • %s | Wt %.1fkg | %s" % [item.get_display_tag(), item.get_category_name(), item.get_unit_weight(), price_str]
+	var lines: Array[String] = []
+	if not item.description.is_empty():
+		lines.append(item.description)
+	var rarity_cfg := preload("res://items/rarity_config.gd")
+	for mod in item.stat_modifiers:
+		var txt: String = rarity_cfg.format_modifier(mod)
+		if not txt.is_empty():
+			lines.append(txt)
+	if item.get_effective_category() == ItemDataScript.ItemCategory.EQUIPMENT:
+		if item.is_set_item():
+			lines.append("Set Item: %s (Fixed Bonuses)" % String(item.set_id).replace("_", " ").capitalize())
+		else:
+			lines.append("Compose Slots: %d / %d" % [item.compose_slots_used, item.get_max_compose_slots()])
+	if not item.bonus_affixes.is_empty():
+		lines.append("Bonus Affixes:")
+		for affix in item.bonus_affixes:
+			if affix != null:
+				lines.append(" • " + affix.get_display_text())
+	hover_desc.text = "\n".join(lines) if not lines.is_empty() else "An adventurer's item."
 	hover_hint.text = "Right-click: %s" % ("Store in Chest" if kind_str == "Bag" else "Move to Bag")
 	hover_card.visible = true
 	_position_hover_card()
@@ -371,4 +391,4 @@ func _position_hover_card() -> void:
 func _get_rarity_color(item: ItemDataScript) -> Color:
 	if item == null:
 		return MenuThemeScript.COLOR_TEXT_SECONDARY
-	return item.get_rarity_color()
+	return item.get_display_color()

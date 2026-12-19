@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://items/weapon_data.gd" id="1_weapon"]
+[ext_resource type="Script" path="res://components/stat_modifier.gd" id="2_mod"]
+[ext_resource type="Texture2D" path="res://assets/art/weapons/sword_axe_spear_e.png" id="3_tex"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
+atlas = ExtResource("3_tex")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="Resource" id="StatModifier_atk"]
+script = ExtResource("2_mod")
+stat = 1
+value = 14.0
+
+[sub_resource type="Resource" id="StatModifier_hp"]
+script = ExtResource("2_mod")
+stat = 0
+value = 40.0
+
+[sub_resource type="Resource" id="StatModifier_crit"]
+script = ExtResource("2_mod")
+stat = 5
+value = 0.1
+
+[sub_resource type="Resource" id="StatModifier_spd"]
+script = ExtResource("2_mod")
+stat = 2
+value = 12.0
+
+[resource]
+script = ExtResource("1_weapon")
+weapon_texture = ExtResource("3_tex")
+weapon_region_rect = Rect2(0, 0, 64, 64)
+attack_element = 2
+elemental_bonus_damage = 9
+id = &"blade_of_seven_seas"
+display_name = "Blade of Seven Seas"
+description = "A legendary relic said to carry the tide and fury of every ocean."
+icon = SubResource("AtlasTexture_icon")
+category = 0
+slot = 1
+rarity = 4
+weight = 5.0
+buy_price = 1800
+equip_tint = Color(1.0, 0.80, 0.36, 1.0)
+stat_modifiers = Array[ExtResource("2_mod")]([SubResource("StatModifier_atk"), SubResource("StatModifier_hp"), SubResource("StatModifier_crit"), SubResource("StatModifier_spd")])

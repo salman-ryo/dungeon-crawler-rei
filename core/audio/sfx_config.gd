@@ -59,6 +59,41 @@ const ENTRIES: Dictionary = {
 		"pitch_min": 1.35,
 		"pitch_max": 1.55,
 	},
+	&"loot_drop_common": {
+		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -12.0,
+		"pitch_min": 0.90,
+		"pitch_max": 0.96,
+	},
+	&"loot_drop_uncommon": {
+		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -10.0,
+		"pitch_min": 1.00,
+		"pitch_max": 1.06,
+	},
+	&"loot_drop_rare": {
+		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -7.0,
+		"pitch_min": 1.12,
+		"pitch_max": 1.18,
+	},
+	&"loot_drop_epic": {
+		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -5.0,
+		"pitch_min": 1.24,
+		"pitch_max": 1.30,
+	},
+	&"loot_drop_legendary": {
+		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -3.0,
+		"pitch_min": 1.38,
+		"pitch_max": 1.44,
+	},
 }
 
 

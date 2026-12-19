@@ -237,14 +237,7 @@ func _add_kv_row(parent: VBoxContainer, key_text: String, val_text: String, val_
 func _item_color(item: ItemData) -> Color:
 	if item == null:
 		return Color(0.55, 0.6, 0.7)
-	match item.rarity:
-		ItemData.Rarity.UNCOMMON:
-			return Color(0.45, 0.92, 0.56)
-		ItemData.Rarity.RARE:
-			return Color(0.45, 0.72, 1.0)
-		ItemData.Rarity.EPIC:
-			return Color(0.86, 0.5, 1.0)
-	return Color(0.9, 0.92, 0.96)
+	return item.get_display_color()
 
 
 func _on_add_attribute_pressed(attr: PlayerProgression.Attribute) -> void:

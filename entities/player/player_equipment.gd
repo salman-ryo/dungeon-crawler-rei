@@ -18,9 +18,9 @@ func setup(stats_component: StatsComponent) -> void:
 	for slot in _equipped.keys():
 		var item: ItemData = _equipped[slot] as ItemData
 		if item != null and _stats != null:
-			_stats.set_modifiers(_slot_source_key(slot), item.stat_modifiers)
+			_stats.set_modifiers(_slot_source_key(slot), item.get_all_modifiers())
 	if _offhand_weapon != null and _stats != null:
-		_stats.set_modifiers(&"equip_offhand", _offhand_weapon.stat_modifiers)
+		_stats.set_modifiers(&"equip_offhand", _offhand_weapon.get_all_modifiers())
 
 
 func equip(item: ItemData) -> ItemData:
@@ -34,7 +34,7 @@ func equip(item: ItemData) -> ItemData:
 
 	_equipped[slot] = item
 	if _stats != null:
-		_stats.set_modifiers(_slot_source_key(slot), item.stat_modifiers)
+		_stats.set_modifiers(_slot_source_key(slot), item.get_all_modifiers())
 
 	equipment_changed.emit(slot, item, previous_item)
 	return previous_item
@@ -66,7 +66,7 @@ func equip_offhand(weapon: WeaponData) -> WeaponData:
 	_offhand_weapon = weapon
 	if _stats != null:
 		if weapon != null:
-			_stats.set_modifiers(&"equip_offhand", weapon.stat_modifiers)
+			_stats.set_modifiers(&"equip_offhand", weapon.get_all_modifiers())
 		else:
 			_stats.clear_modifiers(&"equip_offhand")
 	equipment_changed.emit(ItemData.EquipSlot.WEAPON, weapon, prev)

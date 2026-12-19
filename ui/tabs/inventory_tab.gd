@@ -6,6 +6,7 @@ class_name InventoryTab
 
 const PlayerScript = preload("res://entities/player/player.gd")
 const WeaponData = preload("res://items/weapon_data.gd")
+const RarityConfig = preload("res://items/rarity_config.gd")
 const ElementType = preload("res://combat/element_type.gd")
 const StatusProcData = preload("res://combat/status_proc_data.gd")
 const InventorySlotScript = preload("res://ui/tabs/inventory_slot.gd")
@@ -62,6 +63,8 @@ var _selected_bag_index: int = -1
 var _selected_equip_slot: int = ItemData.EquipSlot.NONE
 var _hovered_slot: Button = null
 var _is_dragging: bool = false
+var _active_filter: StringName = &"all"
+var _filter_buttons: Dictionary = {}
 
 
 func _ready() -> void:
@@ -86,6 +89,7 @@ func _ready() -> void:
 	_setup_placeholder_slot(boots_slot_btn, "BTS", "Boots", "Footwear slot (coming soon) for boots and greaves.")
 	_setup_placeholder_slot(belt_slot_btn, "BLT", "Belt", "Waist slot (coming soon) for belts and sashes.")
 
+	_build_filter_bar()
 	_build_bag_grid()
 
 
@@ -149,6 +153,57 @@ func refresh() -> void:
 		_show_hover_card_for_slot(_hovered_slot)
 
 
+func _build_filter_bar() -> void:
+	var right_col := get_node_or_null("Body/RightCol") as VBoxContainer
+	var bag_panel := get_node_or_null("Body/RightCol/BagPanel")
+	if right_col == null or bag_panel == null:
+		return
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 3)
+	var defs := [
+		{"id": &"all", "label": "All"},
+		{"id": &"gear", "label": "Gear"},
+		{"id": &"consumable", "label": "Use"},
+		{"id": &"mats", "label": "Mats"},
+		{"id": &"key", "label": "Key"},
+	]
+	for d in defs:
+		var fid: StringName = d["id"]
+		var btn := Button.new()
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.text = String(d["label"])
+		btn.add_theme_font_size_override("font_size", 6)
+		btn.custom_minimum_size = Vector2(28, 13)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.pressed.connect(_set_filter.bind(fid))
+		bar.add_child(btn)
+		_filter_buttons[fid] = btn
+	right_col.add_child(bar)
+	right_col.move_child(bar, bag_panel.get_index())
+	_refresh_filter_styles()
+
+
+func _set_filter(fid: StringName) -> void:
+	_active_filter = fid
+	_refresh_filter_styles()
+	_refresh_bag_grid()
+
+
+func _refresh_filter_styles() -> void:
+	var menu_theme := preload("res://ui/player_menu_theme.gd")
+	for fid in _filter_buttons.keys():
+		var btn: Button = _filter_buttons[fid] as Button
+		if not is_instance_valid(btn):
+			continue
+		var active: bool = (fid == _active_filter)
+		btn.add_theme_color_override("font_color", menu_theme.COLOR_ACCENT_GOLD if active else menu_theme.COLOR_TEXT_SECONDARY)
+		btn.add_theme_stylebox_override("normal", menu_theme.make_button_style(
+			Color(0.18, 0.21, 0.31, 1.0) if active else Color(0.10, 0.11, 0.16, 1.0),
+			menu_theme.COLOR_ACCENT_GOLD if active else Color(0.28, 0.31, 0.42, 1.0),
+			3, 1, 1
+		))
+
+
 func _build_bag_grid() -> void:
 	for child in bag_grid.get_children():
 		child.queue_free()
@@ -172,7 +227,7 @@ func _refresh_equipment_slots() -> void:
 		var btn: Button = _equip_slot_map[slot_enum] as Button
 		var item: ItemData = _equipment.get_equipped(slot_enum)
 		var is_sel: bool = (_selected_equip_slot == slot_enum)
-		var rc: Color = _rarity_color(item.rarity) if item != null else Color.WHITE
+		var rc: Color = item.get_display_color() if item != null else Color.WHITE
 		btn.call("set_slot_content", item, 1 if item != null else 0, is_sel, rc)
 
 
@@ -214,7 +269,8 @@ func _refresh_bag_grid() -> void:
 		return
 	var slots: Array[Dictionary] = _inventory.get_slots()
 	if slots.size() != _bag_slots.size():
-		_build_bag_grid()
+		_build_filter_bar()
+	_build_bag_grid()
 
 	var used_count: int = 0
 	for i in range(_bag_slots.size()):
@@ -225,8 +281,10 @@ func _refresh_bag_grid() -> void:
 		if item != null:
 			used_count += 1
 		var is_sel: bool = (i == _selected_bag_index)
-		var rc: Color = _rarity_color(item.rarity) if item != null else Color.WHITE
+		var rc: Color = item.get_display_color() if item != null else Color.WHITE
 		btn.call("set_slot_content", item, qty, is_sel, rc)
+		var dimmed: bool = (item != null and is_instance_valid(StashManager) and not StashManager.matches_filter(item, _active_filter))
+		btn.modulate = Color(1, 1, 1, 0.30 if dimmed else 1.0)
 
 	bag_count_label.text = "%d / %d" % [used_count, _bag_slots.size()]
 
@@ -397,20 +455,37 @@ func _show_hover_card_for_slot(slot_btn: Button) -> void:
 		return
 
 	var is_equip: bool = bool(slot_btn.get("is_equip_slot"))
-	var rc: Color = _rarity_color(item.rarity)
+	var rc: Color = item.get_display_color()
 	hover_title.text = item.display_name
 	hover_title.add_theme_color_override("font_color", rc)
-	hover_slot.text = "%s • %s" % [_slot_label(item.slot), _rarity_label(item.rarity)]
+	var cat_label: String = _slot_label(item.slot) if item.slot != ItemData.EquipSlot.NONE else item.get_category_name()
+	hover_slot.text = "%s • %s" % [cat_label, item.get_display_tag()]
 
-	var desc_text: String = item.description if not item.description.is_empty() else "No description."
+	var desc_lines: Array[String] = []
+	if not item.description.is_empty():
+		desc_lines.append(item.description)
 	if item is WeaponData:
 		var wpn := item as WeaponData
 		if wpn.attack_element != ElementType.Element.PHYSICAL or wpn.elemental_bonus_damage > 0:
-			desc_text += "\nElement: %s (+%d DMG)" % [ElementType.get_label(wpn.attack_element), wpn.elemental_bonus_damage]
+			desc_lines.append("Element: %s (+%d DMG)" % [ElementType.get_label(wpn.attack_element), wpn.elemental_bonus_damage])
 		for proc in wpn.on_hit_procs:
 			if proc != null and proc.status_type != StatusProcData.StatusType.NONE:
-				desc_text += "\nOn Hit: %d%% %s (%.1fs)" % [int(roundf(proc.chance * 100.0)), StatusProcData.get_label(proc.status_type), proc.duration]
-	hover_desc.text = desc_text
+				desc_lines.append("On Hit: %d%% %s (%.1fs)" % [int(roundf(proc.chance * 100.0)), StatusProcData.get_label(proc.status_type), proc.duration])
+	for mod in item.stat_modifiers:
+		var mod_txt: String = RarityConfig.format_modifier(mod)
+		if not mod_txt.is_empty():
+			desc_lines.append(mod_txt)
+	if item.get_effective_category() == ItemData.ItemCategory.EQUIPMENT:
+		if item.is_set_item():
+			desc_lines.append("Set Item: %s (Fixed)" % String(item.set_id).replace("_", " ").capitalize())
+		else:
+			desc_lines.append("Compose Slots: %d / %d" % [item.compose_slots_used, item.get_max_compose_slots()])
+	if not item.bonus_affixes.is_empty():
+		desc_lines.append("Bonus Affixes:")
+		for affix in item.bonus_affixes:
+			if affix != null:
+				desc_lines.append(" • " + affix.get_display_text())
+	hover_desc.text = "\n".join(desc_lines) if not desc_lines.is_empty() else "No description."
 
 	var wt_str: String = "WT: %.1f" % item.get_unit_weight()
 	var price_str: String = "Sell: %d G" % item.get_sell_price() if item.can_sell() else "Unsellable"
@@ -465,32 +540,6 @@ func _on_equipment_changed(_slot: ItemData.EquipSlot, _new_item: ItemData, _old_
 func _on_gold_changed(_amount: int) -> void:
 	if is_visible_in_tree():
 		_refresh_equip_summary()
-
-
-static func _rarity_color(rarity: ItemData.Rarity) -> Color:
-	match rarity:
-		ItemData.Rarity.COMMON:
-			return Color(0.9, 0.92, 0.96)
-		ItemData.Rarity.UNCOMMON:
-			return Color(0.45, 0.92, 0.56)
-		ItemData.Rarity.RARE:
-			return Color(0.45, 0.72, 1.0)
-		ItemData.Rarity.EPIC:
-			return Color(0.86, 0.5, 1.0)
-	return Color.WHITE
-
-
-static func _rarity_label(rarity: ItemData.Rarity) -> String:
-	match rarity:
-		ItemData.Rarity.COMMON:
-			return "Common"
-		ItemData.Rarity.UNCOMMON:
-			return "Uncommon"
-		ItemData.Rarity.RARE:
-			return "Rare"
-		ItemData.Rarity.EPIC:
-			return "Epic"
-	return "Item"
 
 
 static func _slot_label(slot: ItemData.EquipSlot) -> String:

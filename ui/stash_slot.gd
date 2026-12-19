@@ -21,6 +21,7 @@ var _style_normal: StyleBoxFlat = null
 var _style_hover: StyleBoxFlat = null
 var _icon_rect: TextureRect = null
 var _tag_label: Label = null
+var _badge_label: Label = null
 var _qty_label: Label = null
 
 
@@ -70,6 +71,19 @@ func _build_visuals() -> void:
 	_tag_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_tag_label)
 
+	_badge_label = Label.new()
+	_badge_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_badge_label.offset_left = 2
+	_badge_label.offset_top = 1
+	_badge_label.offset_right = 20
+	_badge_label.offset_bottom = 9
+	_badge_label.add_theme_font_size_override("font_size", 5)
+	_badge_label.add_theme_color_override("font_outline_color", Color(0.03, 0.035, 0.06, 0.96))
+	_badge_label.add_theme_constant_override("outline_size", 2)
+	_badge_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_badge_label.visible = false
+	add_child(_badge_label)
+
 	_qty_label = Label.new()
 	_qty_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_qty_label.offset_left = -22
@@ -93,6 +107,8 @@ func set_locked_state(locked: bool) -> void:
 		current_qty = 0
 		_icon_rect.visible = false
 		_qty_label.visible = false
+		if _badge_label != null:
+			_badge_label.visible = false
 		_tag_label.visible = true
 		_tag_label.text = "LOCK"
 		_tag_label.add_theme_color_override("font_color", Color(0.45, 0.42, 0.36, 0.65))
@@ -122,6 +138,13 @@ func set_slot_content(item: ItemData, qty: int, rarity_color: Color, dimmed: boo
 		_qty_label.text = ("x%d" % qty) if qty > 1 else ""
 		_qty_label.visible = (qty > 1)
 		_qty_label.modulate = Color(1, 1, 1, 0.35 if dimmed else 1.0)
+		if _badge_label != null:
+			var badge_txt: String = item.get_corner_badge()
+			_badge_label.text = badge_txt
+			_badge_label.visible = not badge_txt.is_empty()
+			_badge_label.modulate = Color(1, 1, 1, 0.35 if dimmed else 1.0)
+			if not badge_txt.is_empty():
+				_badge_label.add_theme_color_override("font_color", item.get_corner_badge_color())
 		_style_normal.bg_color = Color(0.095, 0.115, 0.18, 0.96 if not dimmed else 0.6)
 		_style_normal.border_color = rarity_color * Color(0.88, 0.88, 0.88, 0.96 if not dimmed else 0.4)
 		_style_hover.bg_color = Color(0.15, 0.18, 0.28, 0.98)
@@ -130,6 +153,8 @@ func set_slot_content(item: ItemData, qty: int, rarity_color: Color, dimmed: boo
 		_icon_rect.texture = null
 		_icon_rect.visible = false
 		_qty_label.visible = false
+		if _badge_label != null:
+			_badge_label.visible = false
 		_tag_label.visible = false
 		_style_normal.bg_color = Color(0.075, 0.085, 0.13, 0.92)
 		_style_normal.border_color = Color(0.24, 0.27, 0.39, 0.88)
