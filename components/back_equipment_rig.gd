@@ -1,9 +1,9 @@
 extends Node2D
 class_name BackEquipmentRig
-## Dynamic 4-directional back-equipment rig with fake Y-axis squish and 3D edge thickness.
-## Uses a single front-facing Texture2D for shields and automatically generates a darker rim edge on side views.
+## Dynamic 4-directional back-equipment rig with fake 3D side-thickness for shields
+## and diagonal shoulder-peek fan-out for single-weapon and dual-wield side profiles.
 
-@export_group("Side Profile (Fake 3D)")
+@export_group("Side Profile (Fake 3D Shield)")
 @export var side_scale_x: float = 0.28
 @export var edge_offset_x: float = 1.5
 @export var edge_tint: Color = Color(0.35, 0.35, 0.40, 1.0)
@@ -16,25 +16,45 @@ class_name BackEquipmentRig
 @export var anchor_up: Vector2 = Vector2(0.0, 4.0)
 @export var anchor_down: Vector2 = Vector2(0.0, 2.0)
 
-@export_group("Sword Placement")
+@export_group("Weapon Scale & Colors")
 @export var sword_base_scale: Vector2 = Vector2(0.3, 0.3)
-@export var sword_pos_right: Vector2 = Vector2(-2.0, -3.0)
-@export var sword_pos_left: Vector2 = Vector2(2.0, -3.0)
-@export var sword_pos_up: Vector2 = Vector2(0.0, 0.0)
-@export var sword_pos_down: Vector2 = Vector2(2.0, -2.0)
-@export var sword_rot_right_deg: float = 35.0
-@export var sword_rot_left_deg: float = -35.0
-@export var sword_rot_up_deg: float = 45.0
-@export var sword_rot_down_deg: float = -45.0
+@export var off_side_tint: Color = Color(0.70, 0.70, 0.75, 1.0)
+
+@export_group("Single Weapon Placement")
+@export var main_pos_up: Vector2 = Vector2(0.0, -1.0)
+@export var main_pos_down: Vector2 = Vector2(2.0, -4.0)
+@export var main_pos_right: Vector2 = Vector2(-5.0, -3.0)
+@export var main_pos_left: Vector2 = Vector2(5.0, -3.0)
+@export var main_rot_up_deg: float = 45.0
+@export var main_rot_down_deg: float = -45.0
+@export var main_rot_right_deg: float = -55.0
+@export var main_rot_left_deg: float = 55.0
+
+@export_group("Dual Wield Placement")
+@export var dw_main_pos_right: Vector2 = Vector2(-5.0, -3.0)
+@export var dw_main_rot_right_deg: float = -50.0
+@export var dw_off_pos_right: Vector2 = Vector2(-7.0, -2.0)
+@export var dw_off_rot_right_deg: float = -68.0
+@export var dw_main_pos_left: Vector2 = Vector2(5.0, -3.0)
+@export var dw_main_rot_left_deg: float = 50.0
+@export var dw_off_pos_left: Vector2 = Vector2(7.0, -2.0)
+@export var dw_off_rot_left_deg: float = 68.0
+@export var dw_off_pos_up: Vector2 = Vector2(0.0, -1.0)
+@export var dw_off_rot_up_deg: float = -45.0
+@export var dw_off_pos_down: Vector2 = Vector2(-2.0, -4.0)
+@export var dw_off_rot_down_deg: float = 45.0
 
 var shield_edge: Sprite2D = null
 var shield_front: Sprite2D = null
-var sword_sprite: Sprite2D = null
+var main_weapon_sprite: Sprite2D = null
+var off_weapon_sprite: Sprite2D = null
 
 var _shield_tex: Texture2D = null
 var _sword_tex: Texture2D = null
+var _off_weapon_tex: Texture2D = null
 var _show_shield: bool = true
 var _show_sword: bool = false
+var _show_off_weapon: bool = false
 var _last_dir: Vector2 = Vector2.DOWN
 
 
@@ -63,19 +83,31 @@ func _ensure_sprites() -> void:
 	shield_front.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	shield_front.z_index = 0
 
-	sword_sprite = get_node_or_null("SwordSprite") as Sprite2D
-	if sword_sprite == null:
-		sword_sprite = Sprite2D.new()
-		sword_sprite.name = "SwordSprite"
-		add_child(sword_sprite)
-	sword_sprite.centered = true
-	sword_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sword_sprite.z_index = 0
+	main_weapon_sprite = get_node_or_null("MainWeaponSprite") as Sprite2D
+	if main_weapon_sprite == null:
+		main_weapon_sprite = get_node_or_null("SwordSprite") as Sprite2D
+	if main_weapon_sprite == null:
+		main_weapon_sprite = Sprite2D.new()
+		main_weapon_sprite.name = "MainWeaponSprite"
+		add_child(main_weapon_sprite)
+	main_weapon_sprite.centered = true
+	main_weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	main_weapon_sprite.z_index = 0
 
-	# Keep deterministic sibling order: ShieldEdge -> ShieldFront -> SwordSprite.
+	off_weapon_sprite = get_node_or_null("OffWeaponSprite") as Sprite2D
+	if off_weapon_sprite == null:
+		off_weapon_sprite = Sprite2D.new()
+		off_weapon_sprite.name = "OffWeaponSprite"
+		add_child(off_weapon_sprite)
+	off_weapon_sprite.centered = true
+	off_weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	off_weapon_sprite.z_index = 0
+
+	# Deterministic sibling draw order: ShieldEdge -> ShieldFront -> OffWeaponSprite -> MainWeaponSprite.
 	move_child(shield_edge, 0)
 	move_child(shield_front, 1)
-	move_child(sword_sprite, 2)
+	move_child(off_weapon_sprite, 2)
+	move_child(main_weapon_sprite, 3)
 
 
 func set_shield_texture(tex: Texture2D) -> void:
@@ -92,12 +124,24 @@ func set_shield_texture(tex: Texture2D) -> void:
 func set_sword_texture(tex: Texture2D, region_rect: Rect2 = Rect2()) -> void:
 	_ensure_sprites()
 	_sword_tex = tex
-	sword_sprite.texture = tex
+	main_weapon_sprite.texture = tex
 	if tex != null and region_rect.size != Vector2.ZERO:
-		sword_sprite.region_enabled = true
-		sword_sprite.region_rect = region_rect
+		main_weapon_sprite.region_enabled = true
+		main_weapon_sprite.region_rect = region_rect
 	else:
-		sword_sprite.region_enabled = false
+		main_weapon_sprite.region_enabled = false
+	update_facing(_last_dir)
+
+
+func set_off_weapon_texture(tex: Texture2D, region_rect: Rect2 = Rect2()) -> void:
+	_ensure_sprites()
+	_off_weapon_tex = tex
+	off_weapon_sprite.texture = tex
+	if tex != null and region_rect.size != Vector2.ZERO:
+		off_weapon_sprite.region_enabled = true
+		off_weapon_sprite.region_rect = region_rect
+	else:
+		off_weapon_sprite.region_enabled = false
 	update_facing(_last_dir)
 
 
@@ -111,54 +155,84 @@ func set_sword_visible(enabled: bool) -> void:
 	update_facing(_last_dir)
 
 
+func set_off_weapon_visible(enabled: bool) -> void:
+	_show_off_weapon = enabled
+	update_facing(_last_dir)
+
+
 func update_facing(dir: Vector2) -> void:
 	_ensure_sprites()
 	var d: Vector2 = dir if dir.length_squared() > 0.0001 else _last_dir
 	_last_dir = d
 
 	var has_shield: bool = _show_shield and _shield_tex != null
-	var has_sword: bool = _show_sword and _sword_tex != null
+	var has_main: bool = _show_sword and _sword_tex != null
+	var has_off: bool = _show_off_weapon and _off_weapon_tex != null
+	var is_dual: bool = has_main and has_off and not has_shield
 
 	shield_front.visible = has_shield
-	sword_sprite.visible = has_sword
 	shield_edge.modulate = edge_tint
+	main_weapon_sprite.visible = has_main
+	off_weapon_sprite.visible = is_dual
+	main_weapon_sprite.scale = sword_base_scale
+	off_weapon_sprite.scale = sword_base_scale
+	main_weapon_sprite.modulate = Color.WHITE
+	off_weapon_sprite.modulate = Color.WHITE
 
 	var horizontal: bool = absf(d.x) >= absf(d.y)
 	if horizontal:
 		var facing_right: bool = d.x > 0.0
 		var back_side: float = -1.0 if facing_right else 1.0
 		z_index = -1
-		shield_front.position = anchor_right if facing_right else anchor_left
-		shield_front.scale = Vector2(shield_base_scale.x * side_scale_x, shield_base_scale.y)
-		shield_front.rotation_degrees = side_tilt_deg * back_side
 
-		shield_edge.visible = has_shield
-		shield_edge.position = shield_front.position + Vector2(edge_offset_x * back_side, 0.0)
-		shield_edge.scale = shield_front.scale
-		shield_edge.rotation_degrees = shield_front.rotation_degrees
+		if has_shield:
+			shield_front.position = anchor_right if facing_right else anchor_left
+			shield_front.scale = Vector2(shield_base_scale.x * side_scale_x, shield_base_scale.y)
+			shield_front.rotation_degrees = side_tilt_deg * back_side
+			shield_edge.visible = true
+			shield_edge.position = shield_front.position + Vector2(edge_offset_x * back_side, 0.0)
+			shield_edge.scale = shield_front.scale
+			shield_edge.rotation_degrees = shield_front.rotation_degrees
+		else:
+			shield_edge.visible = false
 
-		sword_sprite.position = sword_pos_right if facing_right else sword_pos_left
-		sword_sprite.rotation_degrees = sword_rot_right_deg if facing_right else sword_rot_left_deg
-		sword_sprite.scale = sword_base_scale
+		if is_dual:
+			main_weapon_sprite.position = dw_main_pos_right if facing_right else dw_main_pos_left
+			main_weapon_sprite.rotation_degrees = dw_main_rot_right_deg if facing_right else dw_main_rot_left_deg
+			main_weapon_sprite.flip_h = not facing_right
+			off_weapon_sprite.position = dw_off_pos_right if facing_right else dw_off_pos_left
+			off_weapon_sprite.rotation_degrees = dw_off_rot_right_deg if facing_right else dw_off_rot_left_deg
+			off_weapon_sprite.flip_h = not facing_right
+			off_weapon_sprite.modulate = off_side_tint
+		else:
+			main_weapon_sprite.position = main_pos_right if facing_right else main_pos_left
+			main_weapon_sprite.rotation_degrees = main_rot_right_deg if facing_right else main_rot_left_deg
+			main_weapon_sprite.flip_h = not facing_right
 	elif d.y < 0.0:
-		# Facing Up (back to camera)
+		# Facing Up (North)
 		z_index = 1
 		shield_front.position = anchor_up
 		shield_front.scale = shield_base_scale
 		shield_front.rotation_degrees = 0.0
 		shield_edge.visible = false
 
-		sword_sprite.position = sword_pos_up
-		sword_sprite.rotation_degrees = sword_rot_up_deg
-		sword_sprite.scale = sword_base_scale
+		main_weapon_sprite.position = main_pos_up
+		main_weapon_sprite.rotation_degrees = main_rot_up_deg
+		main_weapon_sprite.flip_h = false
+		off_weapon_sprite.position = dw_off_pos_up
+		off_weapon_sprite.rotation_degrees = dw_off_rot_up_deg
+		off_weapon_sprite.flip_h = false
 	else:
-		# Facing Down (front to camera)
+		# Facing Down (South)
 		z_index = -1
 		shield_front.position = anchor_down
 		shield_front.scale = shield_base_scale
 		shield_front.rotation_degrees = 0.0
 		shield_edge.visible = false
 
-		sword_sprite.position = sword_pos_down
-		sword_sprite.rotation_degrees = sword_rot_down_deg
-		sword_sprite.scale = sword_base_scale
+		main_weapon_sprite.position = main_pos_down
+		main_weapon_sprite.rotation_degrees = main_rot_down_deg
+		main_weapon_sprite.flip_h = false
+		off_weapon_sprite.position = dw_off_pos_down
+		off_weapon_sprite.rotation_degrees = dw_off_rot_down_deg
+		off_weapon_sprite.flip_h = false

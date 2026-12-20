@@ -925,6 +925,8 @@ func _start_step(
 	_hit_targets.clear()
 
 	_apply_weapon_visual(used_wpn)
+	if is_instance_valid(_back_offhand_marker):
+		_back_offhand_marker.visible = false
 	_melee_pivot.rotation = _attack_facing.angle()
 	_update_melee_order(_attack_facing)
 	var total_step: float = step.forward_step_distance + bonus_step
