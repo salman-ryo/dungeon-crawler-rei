@@ -5,6 +5,7 @@ class_name PlayerEquipment
 const StatsComponent = preload("res://components/stats_component.gd")
 const ItemData = preload("res://items/item_data.gd")
 const WeaponData = preload("res://items/weapon_data.gd")
+const ShieldData = preload("res://items/shield_data.gd")
 
 signal equipment_changed(slot: ItemData.EquipSlot, new_item: ItemData, old_item: ItemData)
 
@@ -31,6 +32,10 @@ func equip(item: ItemData) -> ItemData:
 	var previous_item: ItemData = _equipped.get(slot, null) as ItemData
 	if previous_item == item:
 		return null
+
+	# Mutual exclusivity: equipping a Shield clears any off-hand weapon.
+	if slot == ItemData.EquipSlot.SHIELD and _offhand_weapon != null:
+		equip_offhand(null)
 
 	_equipped[slot] = item
 	if _stats != null:
@@ -61,7 +66,17 @@ func get_equipped_weapon() -> WeaponData:
 	return get_equipped(ItemData.EquipSlot.WEAPON) as WeaponData
 
 
+func get_equipped_shield() -> ShieldData:
+	return get_equipped(ItemData.EquipSlot.SHIELD) as ShieldData
+
+
+func has_shield_equipped() -> bool:
+	return get_equipped_shield() != null and _offhand_weapon == null
+
+
 func equip_offhand(weapon: WeaponData) -> WeaponData:
+	if weapon != null and _equipped.has(ItemData.EquipSlot.SHIELD):
+		unequip(ItemData.EquipSlot.SHIELD)
 	var prev: WeaponData = _offhand_weapon
 	_offhand_weapon = weapon
 	if _stats != null:
@@ -69,7 +84,7 @@ func equip_offhand(weapon: WeaponData) -> WeaponData:
 			_stats.set_modifiers(&"equip_offhand", weapon.get_all_modifiers())
 		else:
 			_stats.clear_modifiers(&"equip_offhand")
-	equipment_changed.emit(ItemData.EquipSlot.WEAPON, weapon, prev)
+	equipment_changed.emit(ItemData.EquipSlot.SHIELD, weapon, prev)
 	return prev
 
 
@@ -105,6 +120,8 @@ func _slot_source_key(slot: ItemData.EquipSlot) -> StringName:
 			return &"equip_armor"
 		ItemData.EquipSlot.ACCESSORY:
 			return &"equip_accessory"
+		ItemData.EquipSlot.SHIELD:
+			return &"equip_shield"
 	return &"equip_other"
 
 
@@ -143,6 +160,7 @@ func import_save_data(data: Dictionary) -> void:
 		ItemData.EquipSlot.WEAPON,
 		ItemData.EquipSlot.ARMOR,
 		ItemData.EquipSlot.ACCESSORY,
+		ItemData.EquipSlot.SHIELD,
 	]
 	for slot in slots_to_clear:
 		if _equipped.has(slot):

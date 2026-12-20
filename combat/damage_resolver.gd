@@ -40,7 +40,7 @@ static func resolve(
 			result.breakdown[ElementType.Element.PHYSICAL] = 0
 		else:
 			all_immune = false
-			var eff_def: int = maxi(0, int(roundf(float(maxi(0, target_defense)) * (1.0 - clampf(packet.armor_shred_pct, 0.0, 1.0)))))
+			var eff_def: int = maxi(0, int(roundf(maxf(0.0, float(maxi(0, target_defense)) - (maxf(0.0, packet.armor_pen) * maxf(0.0, packet.armor_damage_mult))))))
 			var mitigated: int = maxi(1, int(roundf(raw_phys)) - eff_def)
 			if phys_resist != 0.0:
 				mitigated = maxi(1, int(roundf(float(mitigated) * (1.0 - phys_resist))))

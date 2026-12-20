@@ -49,13 +49,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F3:
 			_heal_player()
 		KEY_F4:
-			_level_up_player()
+			if key_ev.shift_pressed:
+				_level_up_player(5)
+			else:
+				_level_up_player(1)
 		KEY_F5:
 			_add_gold(500)
 		KEY_F6:
 			speed_boost = not speed_boost
 			_refresh_hud()
 			print("[DEV] Speed Boost (2x): ", "ON" if speed_boost else "OFF")
+		KEY_F7:
+			_level_up_player(5)
+		KEY_F8:
+			_add_skill_points(10)
 		KEY_F12:
 			_hud_visible = not _hud_visible
 			if is_instance_valid(_canvas):
@@ -74,25 +81,39 @@ func _heal_player() -> void:
 	var p := _get_player()
 	if not is_instance_valid(p):
 		return
-	if "max_hp" in p and "hp" in p:
-		p.hp = p.max_hp
-		if p.has_signal("hp_changed"):
-			p.hp_changed.emit(p.hp, p.max_hp)
-	if "max_mp" in p and "mp" in p:
-		p.mp = p.max_mp
-		if p.has_signal("mp_changed"):
-			p.mp_changed.emit(p.mp, p.max_mp)
+	if p.has_method("restore_hp") and p.has_method("get_max_hp"):
+		p.restore_hp(p.get_max_hp())
+	if p.has_method("restore_mp") and p.has_method("get_max_mp"):
+		p.restore_mp(p.get_max_mp())
 	print("[DEV] Player healed to full HP/MP")
 
 
-func _level_up_player() -> void:
+func _level_up_player(levels: int = 1) -> void:
 	var p := _get_player()
 	if not is_instance_valid(p) or not ("progression" in p) or not is_instance_valid(p.progression):
 		return
 	var prog = p.progression
-	if prog.has_method("add_xp") and "xp_to_next" in prog:
-		prog.add_xp(prog.xp_to_next)
-		print("[DEV] Player leveled up!")
+	if not prog.has_method("gain_exp"):
+		return
+	var count: int = maxi(1, levels)
+	for _i in range(count):
+		var needed: int = maxi(1, int(prog.exp_to_next_level) - int(prog.current_exp))
+		prog.gain_exp(needed)
+	_refresh_hud()
+	print("[DEV] Leveled up +%d -> LV %d (SP: %d, AP: %d)" % [count, int(prog.level), int(prog.skill_points), int(prog.attribute_points)])
+
+
+func _add_skill_points(amount: int) -> void:
+	var p := _get_player()
+	if not is_instance_valid(p) or not ("progression" in p) or not is_instance_valid(p.progression):
+		return
+	var prog = p.progression
+	if "skill_points" in prog:
+		prog.skill_points += amount
+		if prog.has_signal("skill_points_changed"):
+			prog.skill_points_changed.emit(prog.skill_points)
+		_refresh_hud()
+		print("[DEV] Added +%d SP -> Total SP: %d" % [amount, int(prog.skill_points)])
 
 
 func _add_gold(amount: int) -> void:
@@ -124,7 +145,12 @@ func _build_hud() -> void:
 func _refresh_hud() -> void:
 	if not is_instance_valid(_label):
 		return
-	_label.text = "[DEV] F1:God(%s) | F3:Heal | F4:Lvl+ | F5:+500g | F6:2xSpd(%s) | F12:Hide" % [
+	var lv_info: String = ""
+	var p := _get_player()
+	if is_instance_valid(p) and "progression" in p and is_instance_valid(p.progression):
+		lv_info = " | LV:%d SP:%d" % [int(p.progression.level), int(p.progression.skill_points)]
+	_label.text = "[DEV] F1:God(%s) | F3:Heal | F4:+1LV | F7:+5LV | F8:+10SP | F5:+500g | F6:2xSpd(%s) | F12:Hide%s" % [
 		"ON" if invincible else "OFF",
 		"ON" if speed_boost else "OFF",
+		lv_info,
 	]

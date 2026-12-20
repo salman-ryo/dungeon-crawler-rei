@@ -17,6 +17,7 @@ signal max_mp_changed(new_max_mp: int, old_max_mp: int)
 @export var base_attack_speed: float = 0.90
 @export var base_crit_chance: float = 0.0
 @export var base_max_weight: float = 50.0
+@export var base_armor_pen: float = 0.0
 
 var _modifiers_by_source: Dictionary = {}
 var _effective_stats: Dictionary = {}
@@ -106,6 +107,10 @@ func get_crit_chance() -> float:
 
 func get_max_weight() -> float:
 	return maxf(1.0, get_stat(StatModifier.Stat.MAX_WEIGHT))
+
+
+func get_armor_pen() -> float:
+	return maxf(0.0, get_stat(StatModifier.Stat.ARMOR_PEN))
 
 
 func get_elemental_damage(element: ElementType.Element) -> int:
@@ -204,4 +209,6 @@ func _get_base_stat(stat: StatModifier.Stat) -> float:
 			return float(base_max_mp)
 		StatModifier.Stat.MAX_WEIGHT:
 			return base_max_weight
+		StatModifier.Stat.ARMOR_PEN:
+			return base_armor_pen
 	return 0.0

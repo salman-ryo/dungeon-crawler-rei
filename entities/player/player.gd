@@ -170,9 +170,9 @@ func _physics_process(delta: float) -> void:
 	if input_dir != Vector2.ZERO and not _is_dashing:
 		facing_dir = input_dir.normalized()
 
-	_combat.update(delta, facing_dir, stats.get_attack_damage(), stats.get_attack_speed())
+	_combat.update(delta, facing_dir, stats.get_attack_damage(), stats.get_attack_speed(), input_dir != Vector2.ZERO)
 
-	if is_instance_valid(skills):
+	if is_instance_valid(skills) and _combat.can_cancel_action():
 		if Input.is_action_just_pressed("skill_slot_1"):
 			skills.try_cast_slot(0)
 		elif Input.is_action_just_pressed("skill_slot_2"):
@@ -182,25 +182,33 @@ func _physics_process(delta: float) -> void:
 		elif Input.is_action_just_pressed("skill_slot_4"):
 			skills.try_cast_slot(3)
 
+	var block_held: bool = InputMap.has_action("block") and Input.is_action_pressed("block")
+	_combat.update_block_input(block_held, facing_dir)
+
 	if has_fishing_rod_equipped():
 		if Input.is_action_just_pressed("attack"):
 			try_cast_fishing_rod()
-	elif is_instance_valid(skills) and skills.get_rank(&"charge_slash") > 0:
-		if Input.is_action_just_pressed("attack"):
-			_combat.begin_charge()
-		elif Input.is_action_pressed("attack"):
-			_combat.update_charge(delta)
-		elif Input.is_action_just_released("attack"):
-			_combat.release_charge(facing_dir, stats.get_attack_damage(), stats.get_attack_speed())
-	elif Input.is_action_just_pressed("attack"):
-		_combat.request_attack(facing_dir, stats.get_attack_damage(), stats.get_attack_speed())
+	elif not _combat.is_blocking():
+		if is_instance_valid(skills) and skills.get_rank(&"charge_slash") > 0:
+			if Input.is_action_just_pressed("attack"):
+				_combat.begin_charge()
+			elif Input.is_action_pressed("attack"):
+				_combat.update_charge(delta)
+			elif Input.is_action_just_released("attack"):
+				_combat.release_charge(facing_dir, stats.get_attack_damage(), stats.get_attack_speed())
+		elif Input.is_action_just_pressed("attack"):
+			_combat.request_attack(facing_dir, stats.get_attack_damage(), stats.get_attack_speed())
 
 	if _is_dashing:
 		velocity = _dash_dir * _dash_speed_active
 	elif _combat.is_lunging():
 		velocity = _combat.get_lunge_velocity() + _knockback_velocity
+	elif _combat.is_blocking() or _combat.is_in_hitstun():
+		velocity = _knockback_velocity
 	else:
 		var move_mult: float = status_effects.get_move_speed_multiplier() if is_instance_valid(status_effects) else 1.0
+		if is_instance_valid(skills) and skills.has_buff(&"blade_storm_spin"):
+			move_mult *= 0.60
 		if is_instance_valid(inventory):
 			move_mult *= inventory.get_weight_move_speed_multiplier()
 		var dev_node := get_node_or_null("/root/DevTools")
@@ -303,6 +311,7 @@ func revive() -> void:
 			sprite.frame = 0
 	if is_instance_valid(weapon_sprite):
 		weapon_sprite.visible = true
+	_combat.cancel_attack(facing_dir)
 	hp = get_max_hp()
 	mp = get_max_mp()
 	health_changed.emit(hp, get_max_hp())
@@ -327,9 +336,20 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 	var def_val: int = stats.get_defense() if is_instance_valid(stats) else defense
 	var resists: Dictionary = stats.get_all_resistances() if is_instance_valid(stats) else {}
 	var taken_mult: float = status_effects.get_damage_taken_multiplier() if is_instance_valid(status_effects) else 1.0
+	if is_instance_valid(skills) and skills.has_buff(&"berserk"):
+		taken_mult *= 2.0
 	var result: DamageResult = DamageResolver.resolve(packet, def_val, resists, [], taken_mult)
 	if result.total_damage <= 0:
 		return result
+
+	var negate_kb: bool = false
+	if not packet.is_dot and _combat.is_blocking():
+		var block_res: Dictionary = _combat.resolve_incoming_block(packet.knockback_dir, result.total_damage, packet.source)
+		if bool(block_res.get("blocked", false)):
+			result.total_damage = int(block_res.get("damage", result.total_damage))
+			negate_kb = bool(block_res.get("negate_knockback", false))
+			if bool(block_res.get("parried", false)) or result.total_damage <= 0:
+				return result
 
 	if is_instance_valid(skills) and not packet.is_dot:
 		# 1. Deflection Stance (Perfect Block or HP->MP redirect)
@@ -382,8 +402,11 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 	hp = maxi(0, hp - result.total_damage)
 	health_changed.emit(hp, current_max_hp)
 
-	if packet.knockback_dir != Vector2.ZERO and packet.knockback_multiplier > 0.0:
+	if not negate_kb and packet.knockback_dir != Vector2.ZERO and packet.knockback_multiplier > 0.0:
 		_knockback_velocity = packet.knockback_dir.normalized() * hurt_knockback_strength * packet.knockback_multiplier
+
+	if not packet.is_dot and not negate_kb and not _combat.has_super_armor() and result.total_damage >= maxi(3, int(roundf(float(current_max_hp) * 0.12))):
+		_combat.enter_hitstun(0.18)
 
 	if hp <= 0:
 		result.target_killed = true

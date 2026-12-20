@@ -38,6 +38,7 @@ func setup(player_node: Node, progression_node: PlayerProgression, stats_node: S
 		unlocked_ranks[&"dash"] = 1
 		assigned_slots = [&"dash", &"", &"", &""]
 
+	_scrub_non_active_slots()
 	_sync_passive_modifiers()
 	skills_changed.emit()
 	slots_changed.emit()
@@ -80,12 +81,25 @@ func sync_set_bonuses(set_skills: Array[StringName]) -> void:
 
 func is_weapon_requirement_met(skill_id: StringName) -> bool:
 	var skill: SkillData = SkillDatabase.get_skill(skill_id)
-	if skill == null or skill.required_weapon_type == SkillData.WeaponReq.ANY:
+	if skill == null:
 		return true
 	if not is_instance_valid(_player) or _player.get("equipment") == null:
 		return true
 	var eq = _player.equipment
 	var wpn = eq.get_equipped_weapon()
+	var has_shield: bool = eq.has_method("has_shield_equipped") and eq.has_shield_equipped()
+	var is_dw: bool = is_unlocked(&"dual_wield") and eq.has_method("is_dual_wielding") and eq.is_dual_wielding()
+
+	# Specific Arcuz 2 signature skill gates:
+	if skill_id == &"sword_lunge":
+		return wpn != null and wpn.weapon_type == 0 and has_shield # Sword + Shield
+	if skill_id == &"axe_reaper":
+		return wpn != null and wpn.weapon_type == 1 and has_shield # Axe + Shield
+	if skill_id == &"backstab":
+		return is_dw # Dual Wield exclusive
+
+	if skill.required_weapon_type == SkillData.WeaponReq.ANY:
+		return true
 	match skill.required_weapon_type:
 		SkillData.WeaponReq.SWORD:
 			return wpn != null and (wpn.weapon_type == 0 or wpn.weapon_type == 5) # SWORD or GREATSWORD
@@ -94,9 +108,9 @@ func is_weapon_requirement_met(skill_id: StringName) -> bool:
 		SkillData.WeaponReq.FALCHION:
 			return wpn != null and wpn.weapon_type == 2 # WeaponData.WeaponType.FALCHION
 		SkillData.WeaponReq.DUAL_WIELD:
-			return is_unlocked(&"dual_wield") and eq.has_method("is_dual_wielding") and eq.is_dual_wielding()
+			return is_dw
 		SkillData.WeaponReq.SHIELD:
-			return true # Soft-gated until dedicated off-hand shields are added
+			return has_shield
 	return true
 
 
@@ -394,6 +408,17 @@ func import_save_data(data: Dictionary) -> void:
 	assigned_slots = [&"", &"", &"", &""]
 	for i in range(mini(SLOT_COUNT, saved_slots.size())):
 		assigned_slots[i] = StringName(String(saved_slots[i]))
+	_scrub_non_active_slots()
+
+
+func _scrub_non_active_slots() -> void:
+	for i in range(SLOT_COUNT):
+		var sid: StringName = assigned_slots[i]
+		if sid == &"":
+			continue
+		var sk: SkillData = SkillDatabase.get_skill(sid)
+		if sk == null or (sk.kind != SkillData.SkillKind.ACTIVE and sk.kind != SkillData.SkillKind.SET_BONUS):
+			assigned_slots[i] = &""
 
 	_cooldowns.clear()
 	_active_buffs.clear()

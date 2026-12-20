@@ -24,6 +24,7 @@ enum WeaponType {
 @export var attack_duration: float = 0.16
 @export var attack_cooldown: float = 0.28
 @export var swing_arc: float = 2.7
+@export var weapon_damage: int = 0
 @export var combo_steps: Array[AttackStep] = []
 @export_group("Elemental")
 @export var attack_element: ElementType.Element = ElementType.Element.PHYSICAL
@@ -138,7 +139,9 @@ func _init() -> void:
 func get_combo_steps() -> Array[AttackStep]:
 	if not combo_steps.is_empty():
 		return combo_steps
-	if weapon_type == WeaponType.SWORD or weapon_type == WeaponType.FALCHION:
+	if weapon_type == WeaponType.FALCHION:
+		return build_default_blade_combo()
+	if weapon_type == WeaponType.SWORD:
 		return build_default_sword_combo()
 	if weapon_type == WeaponType.AXE:
 		return build_default_axe_combo()
@@ -151,22 +154,102 @@ func get_combo_steps() -> Array[AttackStep]:
 	]
 
 
-static func build_default_sword_combo() -> Array[AttackStep]:
+func get_class_profile() -> Dictionary:
+	return get_weapon_class_profile(weapon_type)
+
+
+static func get_weapon_class_profile(wtype: WeaponType) -> Dictionary:
+	match wtype:
+		WeaponType.FALCHION:
+			return {
+				"speed_mult": 1.4,
+				"damage_mult": 0.75,
+				"armor_damage_mult": 0.6,
+				"startup": 0.070,
+				"active": 0.090,
+				"recovery": 0.110,
+				"hit_arc_deg": 75.0,
+				"hit_radius": 40.0,
+				"knockback_mult": 0.75,
+				"hit_stop": 0.020,
+				"screen_shake": 0.0,
+			}
+		WeaponType.AXE:
+			return {
+				"speed_mult": 0.65,
+				"damage_mult": 1.5,
+				"armor_damage_mult": 2.0,
+				"startup": 0.200,
+				"active": 0.140,
+				"recovery": 0.260,
+				"hit_arc_deg": 160.0,
+				"hit_radius": 60.0,
+				"knockback_mult": 1.85,
+				"hit_stop": 0.075,
+				"screen_shake": 2.2,
+			}
+		WeaponType.SWORD:
+			return {
+				"speed_mult": 1.0,
+				"damage_mult": 1.0,
+				"armor_damage_mult": 1.0,
+				"startup": 0.110,
+				"active": 0.120,
+				"recovery": 0.160,
+				"hit_arc_deg": 110.0,
+				"hit_radius": 52.0,
+				"knockback_mult": 1.15,
+				"hit_stop": 0.040,
+				"screen_shake": 0.0,
+			}
+	return {
+		"speed_mult": 1.0,
+		"damage_mult": 1.0,
+		"armor_damage_mult": 1.0,
+		"startup": 0.09,
+		"active": 0.10,
+		"recovery": 0.14,
+		"hit_arc_deg": 90.0,
+		"hit_radius": 42.0,
+		"knockback_mult": 0.9,
+		"hit_stop": 0.03,
+		"screen_shake": 0.0,
+	}
+
+
+static func build_default_blade_combo() -> Array[AttackStep]:
+	# Blade / Falchion:
+	# 0-2 Base 3-hit combo -> 3 Unlocked by falchion_flurry -> 4 Unlocked by falchion_final_blow (Crescent Flurry).
 	return [
-		AttackStep.create_step(AttackStep.MotionType.SLASH_CW, 0.22, 0.04, 2.5),
-		AttackStep.create_step(AttackStep.MotionType.SLASH_CCW, 0.22, 0.20, 2.5),
-		AttackStep.create_step(AttackStep.MotionType.SLASH_CW, 0.18, 0.05, 2.7),
-		AttackStep.create_step(AttackStep.MotionType.SLASH_CCW, 0.18, 0.24, 2.7),
-		AttackStep.create_step(AttackStep.MotionType.THRUST, 0.3, 0.32, 0.0, 14.0, 240.0, 0.12, 1.5, 2.2, 0.45),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CW, 0.070, 0.090, 0.110, 75.0, 40.0, 0.75, 0.6, 0.70, 0.020, 0.0, 1, 0.0, 0.0, 0.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CCW, 0.070, 0.090, 0.110, 75.0, 40.0, 0.75, 0.6, 0.70, 0.020, 0.0, 1, 0.0, 0.0, 0.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CW, 0.068, 0.095, 0.105, 85.0, 44.0, 0.90, 0.6, 0.85, 0.022, 0.0, 1, 0.0, 0.0, 4.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CCW, 0.065, 0.100, 0.100, 90.0, 46.0, 1.10, 0.7, 0.95, 0.025, 0.0, 1, 0.0, 0.0, 8.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CW, 0.065, 0.175, 0.095, 100.0, 48.0, 0.65, 0.65, 0.90, 0.020, 0.6, 2, 0.050, 0.0, 8.0),
+	]
+
+
+static func build_default_sword_combo() -> Array[AttackStep]:
+	# Sword:
+	# 0-2 Base 3-hit combo -> 3 Unlocked by sword_lunge -> 4 Unlocked by sword_final_blow (Super Thrust dash-through).
+	return [
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CW, 0.110, 0.120, 0.160, 110.0, 52.0, 1.00, 1.0, 1.15, 0.040, 0.0, 1, 0.0, 0.0, 0.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CCW, 0.110, 0.120, 0.160, 110.0, 52.0, 1.00, 1.0, 1.15, 0.040, 0.0, 1, 0.0, 0.0, 0.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CW, 0.115, 0.130, 0.165, 120.0, 56.0, 1.20, 1.1, 1.35, 0.042, 0.8, 1, 0.0, 0.0, 10.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CCW, 0.115, 0.135, 0.165, 125.0, 58.0, 1.40, 1.25, 1.55, 0.045, 1.2, 1, 0.0, 0.0, 14.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SUPER_THRUST, 0.120, 0.190, 0.180, 90.0, 34.0, 1.75, 1.5, 2.00, 0.055, 2.0, 1, 0.0, 0.0, 96.0),
 	]
 
 
 static func build_default_axe_combo() -> Array[AttackStep]:
+	# Axe:
+	# 0-2 Base 3-hit combo -> 3 Unlocked by axe_reaper -> 4 Unlocked by axe_final_blow (Leap Slam 360° shockwave).
 	return [
-		AttackStep.create_step(AttackStep.MotionType.SLASH_CW, 0.22, 0.05, 2.6, 14.0, 0.0, 0.0, 1.0, 1.1),
-		AttackStep.create_step(AttackStep.MotionType.SLASH_CCW, 0.22, 0.16, 2.6, 14.0, 0.0, 0.0, 1.05, 1.1),
-		AttackStep.create_step(AttackStep.MotionType.SLASH_CW, 0.20, 0.08, 2.8, 14.0, 0.0, 0.0, 1.15, 1.2),
-		AttackStep.create_step(AttackStep.MotionType.JUMP_SLAM, 0.42, 0.34, 2.8, 0.0, 95.0, 0.30, 1.75, 3.2, 0.50, 24.0, 58.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CW, 0.200, 0.140, 0.260, 160.0, 60.0, 1.50, 2.0, 1.80, 0.075, 2.2, 1, 0.0, 0.0, 0.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CCW, 0.200, 0.140, 0.260, 160.0, 60.0, 1.50, 2.0, 1.80, 0.075, 2.2, 1, 0.0, 0.0, 0.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.OVERHEAD_SLAM, 0.220, 0.150, 0.280, 100.0, 64.0, 1.65, 2.2, 2.10, 0.080, 2.6, 1, 0.0, 0.35, 6.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CW, 0.190, 0.145, 0.250, 175.0, 66.0, 1.85, 2.4, 2.30, 0.080, 2.8, 1, 0.0, 0.25, 10.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.JUMP_SLAM, 0.120, 0.280, 0.260, 360.0, 76.0, 2.10, 2.6, 2.80, 0.090, 3.6, 1, 0.0, 0.50, 28.0),
 	]
 
 

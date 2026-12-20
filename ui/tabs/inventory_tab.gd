@@ -83,11 +83,10 @@ func _ready() -> void:
 	_setup_equip_slot(weapon_slot_btn, ItemData.EquipSlot.WEAPON, "WPN", false)
 	_setup_equip_slot(armor_slot_btn, ItemData.EquipSlot.ARMOR, "ARM", false)
 	_setup_equip_slot(accessory_slot_btn, ItemData.EquipSlot.ACCESSORY, "ACC", false)
+	_setup_equip_slot(shield_slot_btn, ItemData.EquipSlot.SHIELD, "SHD", false)
 
 	_setup_placeholder_slot(helmet_slot_btn, "HLM", "Helmet", "Headgear slot (coming soon) for helmets and hoods.")
 	_setup_placeholder_slot(gloves_slot_btn, "GLV", "Gloves", "Handgear slot (coming soon) for gauntlets and gloves.")
-	_setup_placeholder_slot(shield_slot_btn, "SHD", "Shield / Off-Hand", "Off-hand slot (coming soon) for shields or dual-wielding.")
-	shield_slot_btn.pressed.connect(_on_offhand_slot_pressed)
 	_setup_placeholder_slot(necklace_slot_btn, "NCK", "Necklace", "Neck accessory slot (coming soon) for amulets and charms.")
 	_setup_placeholder_slot(boots_slot_btn, "BTS", "Boots", "Footwear slot (coming soon) for boots and greaves.")
 	_setup_placeholder_slot(belt_slot_btn, "BLT", "Belt", "Waist slot (coming soon) for belts and sashes.")
@@ -242,7 +241,8 @@ func _refresh_equipment_slots() -> void:
 		var rc: Color = item.get_display_color() if item != null else Color.WHITE
 		btn.call("set_slot_content", item, 1 if item != null else 0, is_sel, rc)
 
-	# When a Fishing Rod is equipped, turn the off-hand slot into a live BAIT slot!
+	# When a Fishing Rod is equipped, turn the off-hand slot into a live BAIT slot.
+	# Otherwise show the equipped Shield or Dual-Wield Off-Hand Weapon.
 	if is_instance_valid(shield_slot_btn):
 		if _has_fishing_rod_equipped() and is_instance_valid(_inventory):
 			shield_slot_btn.set("is_bait_slot", true)
@@ -254,9 +254,14 @@ func _refresh_equipment_slots() -> void:
 			shield_slot_btn.call("set_slot_content", bait, b_qty, false, b_col)
 		else:
 			shield_slot_btn.set("is_bait_slot", false)
-			shield_slot_btn.set("is_placeholder", true)
+			shield_slot_btn.set("is_placeholder", false)
 			shield_slot_btn.set("empty_tag", "SHD")
-			shield_slot_btn.call("set_slot_content", null, 0, false, Color.WHITE)
+			var off_item: ItemData = _equipment.get_equipped_shield()
+			if off_item == null:
+				off_item = _equipment.get_offhand_weapon()
+			var is_sel: bool = (_selected_equip_slot == ItemData.EquipSlot.SHIELD)
+			var o_col: Color = off_item.get_display_color() if off_item != null else Color.WHITE
+			shield_slot_btn.call("set_slot_content", off_item, 1 if off_item != null else 0, is_sel, o_col)
 
 
 func _refresh_equip_summary() -> void:
@@ -355,17 +360,15 @@ func _on_bag_slot_pressed(index: int) -> void:
 
 
 func _on_equip_slot_pressed(slot_enum: int) -> void:
-	_selected_equip_slot = slot_enum
-	_selected_bag_index = -1
-	refresh()
-
-
-func _on_offhand_slot_pressed() -> void:
-	if bool(shield_slot_btn.get("is_bait_slot")) and is_instance_valid(_inventory):
+	if slot_enum == ItemData.EquipSlot.SHIELD and bool(shield_slot_btn.get("is_bait_slot")) and is_instance_valid(_inventory):
 		_inventory.cycle_equipped_bait(1)
 		if is_instance_valid(AudioManager):
 			AudioManager.play_sfx(&"consume_fish", {"volume_db": -12.0, "pitch_min": 1.25, "pitch_max": 1.35})
 		refresh()
+		return
+	_selected_equip_slot = slot_enum
+	_selected_bag_index = -1
+	refresh()
 
 
 func _on_slot_quick_action(slot_btn: Button) -> void:

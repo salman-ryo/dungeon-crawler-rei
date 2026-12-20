@@ -8,7 +8,8 @@ const DamagePacket = preload("res://combat/damage_packet.gd")
 
 var target_node: Node2D = null
 var orb_count: int = 3
-var orbit_radius: float = 28.0
+var orbit_radius: float = 48.0
+var hit_cooldown: float = 0.50
 var duration: float = 6.0
 var damage_per_hit: int = 8
 var element: ElementType.Element = ElementType.Element.FIRE
@@ -65,7 +66,7 @@ func _check_orb_hits() -> void:
 			if _hit_cooldowns.has(eid):
 				continue
 			if orb_pos.distance_to((e as Node2D).global_position + Vector2(0, -8)) <= 16.0:
-				_hit_cooldowns[eid] = 0.55
+				_hit_cooldowns[eid] = hit_cooldown
 				if e.has_method("take_damage_packet"):
 					var kb: Vector2 = ((e as Node2D).global_position - target_node.global_position).normalized()
 					var pkt := DamagePacket.create_elemental(element, damage_per_hit, kb, 0.3, target_node, true)

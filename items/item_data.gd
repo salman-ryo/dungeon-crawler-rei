@@ -12,6 +12,7 @@ enum EquipSlot {
 	WEAPON,
 	ARMOR,
 	ACCESSORY,
+	SHIELD,
 }
 
 enum ItemCategory {

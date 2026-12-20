@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ShieldData" format=3]
+
+[ext_resource type="Script" path="res://items/shield_data.gd" id="1_shield"]
+[ext_resource type="Script" path="res://components/stat_modifier.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="StatModifier_def"]
+script = ExtResource("2_mod")
+stat = 3
+value = 4.0
+
+[sub_resource type="Resource" id="StatModifier_hp"]
+script = ExtResource("2_mod")
+value = 8.0
+
+[resource]
+script = ExtResource("1_shield")
+block_damage_reduction = 0.75
+block_angle_deg = 70.0
+parry_window_ms = 150.0
+parry_heal_flat = 4
+parry_heal_pct_max_hp = 0.05
+parry_stagger_duration = 0.75
+id = &"iron_shield"
+display_name = "Iron Shield"
+description = "Sturdy forged shield. +4 DEF, +8 Max HP. Enables Block (75% frontal DR) and timed Parry."
+weight = 5.5
+buy_price = 140
+slot = 4
+rarity = 1
+stat_modifiers = Array[ExtResource("2_mod")]([SubResource("StatModifier_def"), SubResource("StatModifier_hp")])

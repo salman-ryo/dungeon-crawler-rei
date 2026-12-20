@@ -38,10 +38,12 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 		&"sprint":
 			if not is_instance_valid(skills):
 				return false
-			var dur: float = 4.0 + float(rank)
+			# Arcuz 2 spec: 10s buff, 1.5x - 2.0x move speed and attack animation speed.
+			var dur: float = 10.0
+			var boost: float = clampf(0.50 + 0.25 * float(rank - 1), 0.50, 1.0)
 			skills.apply_buff(&"sprint", dur, {
-				"move_pct": 0.15 + 0.10 * float(rank),
-				"aspd_pct": 0.08 + 0.07 * float(rank),
+				"move_pct": boost,
+				"aspd_pct": boost,
 			})
 			_spawn_ring(player, 0, 28.0, 0.25, Color(0.38, 0.92, 0.65, 0.9), 0.0, ElementType.Element.PHYSICAL, 0.0)
 			AudioManager.play_sfx(&"player_dash")
@@ -62,17 +64,27 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 		# BRANCH 2: COMBAT TACTICS & FINESSE
 		# =====================================================================
 		&"backstab":
-			var target: Node2D = _find_nearest_enemy(player, 150.0)
+			var target: Node2D = _find_nearest_enemy(player, 180.0)
+			var dest: Vector2 = player.global_position + dir * 48.0
 			if is_instance_valid(target):
 				var t_facing = target.get("facing_dir")
 				var behind_dir: Vector2 = -(t_facing as Vector2).normalized() if (t_facing is Vector2 and (t_facing as Vector2) != Vector2.ZERO) else (player.global_position - target.global_position).normalized()
-				player.global_position = target.global_position + behind_dir * 20.0
+				dest = _find_safe_backstab_pos(player, target.global_position, behind_dir, 22.0)
+				player.global_position = dest
 				player.facing_dir = (target.global_position - player.global_position).normalized()
 			else:
-				player.global_position += dir * 48.0
+				player.global_position = dest
 
 			var strikes: int = 1 if rank == 1 else (3 if rank == 2 else 6)
-			var dmg_per: int = maxi(2, int(roundf(float(atk) * (1.4 if rank == 1 else (0.75 if rank == 2 else 0.55)))))
+			var mult_per: float = 1.6 if rank == 1 else (0.9 if rank == 2 else 0.75)
+			var dmg_per: int = maxi(2, int(roundf(float(atk) * mult_per)))
+			var total_dur: float = 0.14 + float(strikes) * 0.07
+			var combat = player.get("_combat")
+			if combat != null and combat.has_method("enter_skill_state"):
+				combat.enter_skill_state(total_dur, true)
+			if player.get("_invincibility_timer") != null:
+				player.set("_invincibility_timer", maxf(float(player.get("_invincibility_timer")), total_dur))
+
 			var player_id: int = player.get_instance_id()
 			for i in range(strikes):
 				var delay: float = float(i) * 0.07
@@ -81,7 +93,7 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 					var p := instance_from_id(player_id) as Node2D
 					if not is_instance_valid(p) or (p.has_method("is_dead") and p.is_dead()):
 						return
-					var ring := _spawn_ring(p, dmg_per, 34.0, 0.16, Color(0.95, 0.32, 0.48, 0.95), 0.6, ElementType.Element.PHYSICAL, clampf(crit + 0.25, 0.0, 1.0))
+					var ring := _spawn_ring(p, dmg_per, 34.0, 0.16, Color(0.95, 0.32, 0.48, 0.95), 0.6, weapon_elem, clampf(crit + 0.25, 0.0, 1.0))
 					ring.global_position = p.global_position + Vector2(0, -10) + p.facing_dir * 12.0
 					AudioManager.play_sfx(&"sword_swing", {"pitch_min": 1.1, "pitch_max": 1.3})
 				)
@@ -90,7 +102,8 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 		&"berserk":
 			if not is_instance_valid(skills):
 				return false
-			var dur: float = 3.0 + float(rank) * 2.0
+			# Arcuz 2 spec: 10s buff, 2.0x outgoing physical dmg & 2.0x incoming dmg taken (in player.gd).
+			var dur: float = 10.0
 			skills.apply_buff(&"berserk", dur, {"atk_pct": 1.0, "def_pct": -0.50})
 			_spawn_ring(player, 0, 38.0, 0.3, Color(0.96, 0.2, 0.22, 0.95), 0.0, ElementType.Element.PHYSICAL, 0.0)
 			AudioManager.play_sfx(&"level_up", {"pitch_min": 0.7, "pitch_max": 0.85})
@@ -110,27 +123,98 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 		# BRANCH 3: WEAPON MASTERY & BLADE ARTS
 		# =====================================================================
 		&"sword_lunge":
-			var mult: float = 1.7 + float(rank - 1) * 0.45
-			var dmg: int = int(roundf(float(atk) * mult))
-			var wave := SkillProjectile.new()
-			wave.global_position = player.global_position + Vector2(0, -12) + dir * 12.0
-			wave.setup(dir, 260.0, dmg, Color(0.45, 0.84, 1.0, 1.0), true, 14.0, 1.3, 0.45)
-			wave.element = weapon_elem
-			wave.crit_chance = crit
-			wave.source_node = player
-			_spawn_node(player, wave)
+			# Arcuz 2 spec: dash forward ~140px over 180ms, piercing 1.3x ATK, pass-through & brief i-frames.
+			var dmg: int = maxi(1, int(roundf(float(atk) * (1.3 + float(rank - 1) * 0.25))))
+			var lunge_dist: float = 140.0
+			var lunge_dur: float = 0.18
+			var combat = player.get("_combat")
+			if combat != null and combat.has_method("enter_skill_state"):
+				combat.enter_skill_state(lunge_dur + 0.04, false)
+			if player.get("_invincibility_timer") != null:
+				player.set("_invincibility_timer", maxf(float(player.get("_invincibility_timer")), lunge_dur))
+			var hit_ids: Dictionary = {}
+			var player_id: int = player.get_instance_id()
+			var start_pos: Vector2 = player.global_position
+			var tw := player.create_tween()
+			tw.tween_method(func(t: float) -> void:
+				var p := instance_from_id(player_id) as CharacterBody2D
+				if not is_instance_valid(p):
+					return
+				var target_pos: Vector2 = start_pos + dir * (lunge_dist * t)
+				p.velocity = (target_pos - p.global_position) / maxf(p.get_physics_process_delta_time(), 0.016)
+				p.move_and_slide()
+				for e in p.get_tree().get_nodes_in_group("enemies"):
+					if not is_instance_valid(e) or not (e is Node2D):
+						continue
+					var eid: int = e.get_instance_id()
+					if hit_ids.has(eid):
+						continue
+					if e.has_method("is_dead") and e.is_dead():
+						continue
+					if (e as Node2D).global_position.distance_to(p.global_position) <= 28.0:
+						hit_ids[eid] = true
+						if e.has_method("take_damage_packet"):
+							var pkt := DamagePacket.create_physical(dmg, dir, 1.1, p)
+							pkt.primary_element = weapon_elem
+							pkt.crit_chance = crit
+							pkt.is_skill = true
+							e.take_damage_packet(pkt)
+						elif e.has_method("take_damage"):
+							e.take_damage(dmg, dir, 1.1)
+			, 0.0, 1.0, lunge_dur)
 			AudioManager.play_sfx(&"sword_swing")
-			_chain_final_blow(player, &"sword_final_blow", dir, atk, aspd)
+			_chain_final_blow(player, &"sword_final_blow", dir, atk, aspd, lunge_dur)
 			return true
 
 		&"axe_reaper":
-			var mult: float = 1.9 + float(rank - 1) * 0.45
-			var radius: float = 48.0 + float(rank - 1) * 8.0
-			var dmg: int = int(roundf(float(atk) * mult))
-			var ring := _spawn_ring(player, dmg, radius, 0.28, Color(0.96, 0.38, 0.26, 1.0), 2.2, weapon_elem, crit)
-			ring.global_position = player.global_position + Vector2(0, -10) + dir * 16.0
-			AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.72, "pitch_max": 0.82})
-			_chain_final_blow(player, &"axe_final_blow", dir, atk, aspd)
+			# Arcuz 2 spec: Phase 1 Leap (280ms, super-armor) -> Phase 2 360° Slam (80px, 2.0x ATK, 2.5x armor/poise, 90ms hit-stop).
+			var dmg: int = maxi(1, int(roundf(float(atk) * (2.0 + float(rank - 1) * 0.35))))
+			var leap_dur: float = 0.28
+			var slam_radius: float = 80.0
+			var combat = player.get("_combat")
+			if combat != null and combat.has_method("enter_skill_state"):
+				combat.enter_skill_state(leap_dur + 0.14, true)
+			var sprite_node := player.get_node_or_null("CharacterSprite") as AnimatedSprite2D
+			var base_sy: float = sprite_node.position.y if is_instance_valid(sprite_node) else -14.0
+			var player_id: int = player.get_instance_id()
+			var leap_tw := player.create_tween()
+			leap_tw.tween_method(func(t: float) -> void:
+				var p := instance_from_id(player_id) as CharacterBody2D
+				if not is_instance_valid(p):
+					return
+				var sp := p.get_node_or_null("CharacterSprite") as AnimatedSprite2D
+				if is_instance_valid(sp):
+					sp.position.y = base_sy - sin(t * PI) * 28.0
+				p.velocity = dir * 130.0
+				p.move_and_slide()
+			, 0.0, 1.0, leap_dur)
+			leap_tw.tween_callback(func() -> void:
+				var p := instance_from_id(player_id) as Node2D
+				if not is_instance_valid(p):
+					return
+				var sp := p.get_node_or_null("CharacterSprite") as AnimatedSprite2D
+				if is_instance_valid(sp):
+					sp.position.y = base_sy
+				var ring := _spawn_ring(p, dmg, slam_radius, 0.30, Color(0.96, 0.38, 0.26, 1.0), 2.5, weapon_elem, crit)
+				ring.global_position = p.global_position
+				for e in p.get_tree().get_nodes_in_group("enemies"):
+					if not is_instance_valid(e) or not (e is Node2D):
+						continue
+					if (e as Node2D).global_position.distance_to(p.global_position) <= slam_radius:
+						if e.has_method("take_damage_packet"):
+							var kb: Vector2 = ((e as Node2D).global_position - p.global_position).normalized()
+							var pkt := DamagePacket.create_physical(dmg, kb, 2.5, p)
+							pkt.armor_damage_mult = 2.5
+							pkt.hit_stop_duration = 0.090
+							pkt.screen_shake_intensity = 3.5
+							pkt.stun_duration = 0.45
+							pkt.is_skill = true
+							pkt.crit_chance = crit
+							e.take_damage_packet(pkt)
+				AudioManager.play_sfx(&"sword_enemy_hit", {"pitch_min": 0.62, "pitch_max": 0.74, "volume_db": -8.0})
+			)
+			AudioManager.play_sfx(&"player_dash", {"pitch_min": 0.85, "pitch_max": 0.95})
+			_chain_final_blow(player, &"axe_final_blow", dir, atk, aspd, leap_dur + 0.05)
 			return true
 
 		&"falchion_flurry":
@@ -150,27 +234,25 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 			_chain_final_blow(player, &"falchion_final_blow", dir, atk, aspd, float(hits) * 0.08)
 			return true
 
-		&"hurricane":
-			var radius: float = 44.0 + float(rank - 1) * 8.0
-			var mult: float = 1.5 + float(rank - 1) * 0.45
-			var kb: float = 1.0 if rank == 1 else (1.8 if rank == 2 else 2.5)
-			_spawn_ring(player, int(roundf(float(atk) * mult)), radius, 0.3, Color(1.0, 0.64, 0.28, 1.0), kb, weapon_elem, crit)
-			AudioManager.play_sfx(&"sword_swing")
-			return true
-
-		&"blade_storm":
-			var hits: int = 2 + rank
-			var radius: float = 58.0 + float(rank - 1) * 8.0
-			var dmg_each: int = maxi(2, int(roundf(float(atk) * (1.0 + 0.1 * float(rank)))))
+		&"hurricane", &"blade_storm":
+			# Arcuz 2 spec: continuous 360° spin (64px radius) for 2.0s, ticks every 0.2s at 0.5x ATK, 60% move speed.
+			var spin_dur: float = 2.0
+			var tick_interval: float = 0.2
+			var ticks: int = int(roundf(spin_dur / tick_interval))
+			var radius: float = 64.0
+			var dmg_each: int = maxi(1, int(roundf(float(atk) * 0.5)))
+			if is_instance_valid(skills):
+				skills.apply_buff(&"blade_storm_spin", spin_dur, {})
 			var player_id: int = player.get_instance_id()
-			for i in range(hits):
-				var t := player.get_tree().create_timer(float(i) * 0.14)
+			for i in range(ticks):
+				var t := player.get_tree().create_timer(float(i) * tick_interval)
 				t.timeout.connect(func() -> void:
 					var p := instance_from_id(player_id) as Node2D
 					if not is_instance_valid(p) or (p.has_method("is_dead") and p.is_dead()):
 						return
-					_spawn_ring(p, dmg_each, radius, 0.22, Color(1.0, 0.34, 0.38, 0.95), 1.6, weapon_elem, crit)
-					AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.85, "pitch_max": 1.05})
+					var col: Color = Color(1.0, 0.34, 0.38, 0.90) if skill_id == &"blade_storm" else Color(1.0, 0.64, 0.28, 0.90)
+					_spawn_ring(p, dmg_each, radius, 0.16, col, 0.9, weapon_elem, crit)
+					AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.95, "pitch_max": 1.15})
 				)
 			return true
 
@@ -223,7 +305,8 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 			var orbs := SkillOrbitOrbs.new()
 			orbs.target_node = player
 			orbs.orb_count = 3
-			orbs.orbit_radius = 28.0
+			orbs.orbit_radius = 48.0
+			orbs.hit_cooldown = 0.50
 			orbs.duration = 4.0 + float(rank) * 2.0
 			orbs.damage_per_hit = 8 + rank * 4 + intl
 			orbs.element = ElementType.Element.FIRE
@@ -348,6 +431,25 @@ static func _execute_chain_lightning(player: Node2D, dmg: int, max_jumps: int) -
 	)
 	AudioManager.play_sfx(&"level_up")
 	return true
+
+
+static func _find_safe_backstab_pos(player: Node2D, target_pos: Vector2, behind_dir: Vector2, offset: float) -> Vector2:
+	var candidate: Vector2 = target_pos + behind_dir * offset
+	var space_state := player.get_world_2d().direct_space_state if player.get_world_2d() != null else null
+	if space_state == null:
+		return candidate
+	var query := PhysicsPointQueryParameters2D.new()
+	query.collision_mask = 1 # World / wall tilemap layer
+	query.position = candidate
+	if space_state.intersect_point(query, 1).is_empty():
+		return candidate
+	# Fallback: try angles around the target to avoid teleporting into a wall.
+	for deg in [45.0, -45.0, 90.0, -90.0, 135.0, -135.0, 180.0]:
+		var alt: Vector2 = target_pos + behind_dir.rotated(deg_to_rad(deg)) * offset
+		query.position = alt
+		if space_state.intersect_point(query, 1).is_empty():
+			return alt
+	return target_pos
 
 
 static func _find_nearest_enemy(player: Node2D, max_range: float) -> Node2D:

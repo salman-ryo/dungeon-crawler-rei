@@ -1,15 +1,46 @@
-## Manages player melee attacks, combo cadence, hitbox detection, slash effect, and back-sheathed weapon pose.
+## Manages player melee combat via an Arcuz 2 style Finite State Machine (FSM):
+## States: IDLE, MOVE, ATTACK_1, ATTACK_2, ATTACK_3, BLOCK, SKILL, HITSTUN, DEAD.
+## Attack sub-phases: STARTUP -> ACTIVE -> RECOVERY with 40% active / recovery input buffering,
+## recovery canceling, pure geometric arc/radius hit checks, Shield Block/Parry, and Dual Wield Cross Slash.
 
 const WeaponDataScript = preload("res://items/weapon_data.gd")
+const ShieldDataScript = preload("res://items/shield_data.gd")
 const AttackStep = preload("res://items/attack_step_data.gd")
 const ElementType = preload("res://combat/element_type.gd")
 const DamagePacket = preload("res://combat/damage_packet.gd")
-const SkillAoeRing = preload("res://skills/skill_aoe_ring.gd")
 const HitFeedback = preload("res://components/hit_feedback.gd")
 const WeaponElementVfx = preload("res://combat/vfx/weapon_element_vfx.gd")
+const SkillAoeRing = preload("res://skills/skill_aoe_ring.gd")
 
-const ATTACK_BUFFER_WINDOW: float = 0.14
+enum CombatState {
+	IDLE,
+	MOVE,
+	ATTACK_1,
+	ATTACK_2,
+	ATTACK_3,
+	ATTACK_4,
+	ATTACK_5,
+	BLOCK,
+	SKILL,
+	HITSTUN,
+	DEAD,
+}
+
+enum AttackPhase {
+	NONE,
+	STARTUP,
+	ACTIVE,
+	RECOVERY,
+}
+
 const CHARGE_THRESHOLD: float = 0.42
+const DUAL_WIELD_ASPD_MULT: float = 1.25
+const DEFAULT_PARRY_WINDOW_SEC: float = 0.150
+const DEFAULT_BLOCK_ANGLE_DEG: float = 65.0
+const DEFAULT_BLOCK_REDUCTION: float = 0.70
+
+var state: CombatState = CombatState.IDLE
+var attack_phase: AttackPhase = AttackPhase.NONE
 
 var _owner: Node2D
 var _sprite: AnimatedSprite2D
@@ -20,6 +51,7 @@ var _melee_visual: AnimatedSprite2D
 var _weapon_marker: Marker2D
 var _weapon_sprite: Sprite2D
 var _weapon_element_vfx: WeaponElementVfx = null
+
 var _default_weapon_texture: Texture2D
 var _default_region_enabled: bool = false
 var _default_region_rect: Rect2 = Rect2()
@@ -33,33 +65,61 @@ var _default_pivot_y: float = -14.0
 var _current_weapon: WeaponDataScript = null
 var _unarmed_combo: Array[AttackStep] = []
 
-var _is_attacking: bool = false
-var _attack_timer: float = 0.0
-var _attack_cooldown_timer: float = 0.0
-var _attack_duration: float = 0.16
-var _attack_damage: int = 1
-var _swing_arc: float = 2.7
+# Active attack / FSM timers
+var _phase_timer: float = 0.0
+var _startup_dur: float = 0.10
+var _active_dur: float = 0.12
+var _recovery_dur: float = 0.16
 var _attack_facing: Vector2 = Vector2.RIGHT
+var _active_step: AttackStep = null
+var _active_weapon_used: WeaponDataScript = null
+var _attack_base_dmg: int = 1
+var _attack_dmg_mult: float = 1.0
+var _attack_armor_mult: float = 1.0
+var _attack_kb_mult: float = 1.0
+var _attack_arc_deg: float = 110.0
+var _attack_radius: float = 52.0
+var _attack_hit_stop: float = 0.04
+var _attack_shake: float = 0.0
+var _attack_stun: float = 0.0
+var _attack_bonus_crit: float = 0.0
+var _attack_bonus_armor_pen: float = 0.0
+var _active_motion: AttackStep.MotionType = AttackStep.MotionType.SLASH_CW
+var _swing_arc_rad: float = 2.5
+
+# Multi-hit (Blade Final Blow) tracking
+var _multi_hit_remaining: int = 0
+var _multi_hit_timer: float = 0.0
+var _multi_hit_interval: float = 0.055
 var _hit_targets: Array[Node] = []
 
+# Combo & buffer
 var _combo_index: int = 0
-var _combo_reset_timer: float = 0.0
-var _attack_buffer_timer: float = 0.0
-var _active_motion: AttackStep.MotionType = AttackStep.MotionType.SLASH_CW
-var _active_thrust_distance: float = 14.0
-var _active_knockback_mult: float = 1.0
+var _attack_buffered: bool = false
+var _dual_wield_toggle: bool = false
+
+# Lunge / movement override
 var _lunge_velocity: Vector2 = Vector2.ZERO
 var _lunge_timer: float = 0.0
 
+# Block / Parry
+var _block_elapsed: float = 0.0
+var _shield_visual: Polygon2D = null
+
+# Skill / Hitstun / Super-armor
+var _skill_timer: float = 0.0
+var _hitstun_timer: float = 0.0
+var _super_armor_active: bool = false
+
+# Charge attack
 var _is_charging: bool = false
 var _charge_time: float = 0.0
 var _charge_ready: bool = false
-var _active_armor_shred: float = 0.0
-var _active_bonus_crit: float = 0.0
-var _active_jump_height: float = 24.0
-var _active_slam_radius: float = 52.0
-var _slam_impacted: bool = false
+
+# Slash arc debug/feedback visuals
 var _rod_hidden_for_fishing: bool = false
+var _slam_impacted: bool = false
+var _pass_through_bodies: Array[PhysicsBody2D] = []
 
 
 func setup(
@@ -91,27 +151,46 @@ func setup(
 	_default_pivot_y = _melee_pivot.position.y
 	_unarmed_combo = WeaponDataScript.build_unarmed_combo()
 
+	# Disable legacy Area2D hitbox; geometric arc/radius checks handle hits cleanly.
 	_melee_hitbox.monitoring = false
 	_melee_shape.disabled = true
 	_melee_visual.visible = false
 	_melee_visual.stop()
 	_weapon_sprite.visible = false
+
 	_weapon_element_vfx = WeaponElementVfx.new()
 	_weapon_element_vfx.name = "WeaponElementVfx"
 	_weapon_sprite.add_child(_weapon_element_vfx)
 	_weapon_element_vfx.bind_weapon_sprite(_weapon_sprite)
-	_melee_hitbox.body_entered.connect(_on_hitbox_body_entered)
-	_melee_hitbox.area_entered.connect(_on_hitbox_area_entered)
+
+	_create_shield_visual()
+
+
+func _create_shield_visual() -> void:
+	if not is_instance_valid(_owner) or is_instance_valid(_shield_visual):
+		return
+	var poly := Polygon2D.new()
+	poly.name = "ShieldBlockVisual"
+	poly.polygon = PackedVector2Array([
+		Vector2(8, -9), Vector2(14, -6), Vector2(14, 6), Vector2(8, 9), Vector2(5, 0)
+	])
+	poly.color = Color(0.68, 0.78, 0.94, 0.88)
+	poly.visible = false
+	poly.z_index = 4
+	_owner.add_child(poly)
+	_shield_visual = poly
 
 
 func set_weapon(weapon: WeaponDataScript) -> void:
 	_current_weapon = weapon
 	reset_combo()
-	if is_instance_valid(_melee_hitbox):
-		_melee_hitbox.position.x = 13.0 if _is_unarmed() else _default_hitbox_x
+	_apply_weapon_visual(weapon)
+
+
+func _apply_weapon_visual(weapon: WeaponDataScript) -> void:
 	if _weapon_sprite == null:
 		return
-	if _is_unarmed():
+	if weapon == null or weapon.weapon_type == WeaponDataScript.WeaponType.UNARMED:
 		_weapon_sprite.visible = false
 		if is_instance_valid(_weapon_element_vfx):
 			_weapon_element_vfx.configure(ElementType.Element.PHYSICAL, 0)
@@ -129,6 +208,7 @@ func set_weapon(weapon: WeaponDataScript) -> void:
 		if is_instance_valid(_weapon_element_vfx):
 			_weapon_element_vfx.configure(ElementType.Element.PHYSICAL, 0)
 		return
+
 	_weapon_sprite.scale = _default_weapon_scale
 	_weapon_sprite.position = _default_weapon_pos
 	_weapon_sprite.rotation = _default_weapon_rot
@@ -149,11 +229,55 @@ func set_weapon(weapon: WeaponDataScript) -> void:
 
 
 func can_attack() -> bool:
-	return not _is_attacking and _attack_cooldown_timer <= 0.0
+	return state == CombatState.IDLE or state == CombatState.MOVE
 
 
 func is_attacking() -> bool:
-	return _is_attacking
+	return (
+		state == CombatState.ATTACK_1
+		or state == CombatState.ATTACK_2
+		or state == CombatState.ATTACK_3
+		or state == CombatState.ATTACK_4
+		or state == CombatState.ATTACK_5
+	)
+
+
+func is_in_recovery() -> bool:
+	return is_attacking() and attack_phase == AttackPhase.RECOVERY
+
+
+func is_blocking() -> bool:
+	return state == CombatState.BLOCK
+
+
+func is_in_hitstun() -> bool:
+	return state == CombatState.HITSTUN
+
+
+func is_in_skill() -> bool:
+	return state == CombatState.SKILL
+
+
+func has_super_armor() -> bool:
+	return _super_armor_active
+
+
+func set_super_armor(enabled: bool) -> void:
+	_super_armor_active = enabled
+
+
+func can_cancel_action() -> bool:
+	return can_attack() or is_in_recovery()
+
+
+func can_cancel_to_dash() -> bool:
+	return can_attack() or is_in_recovery()
+
+
+func can_cancel_to_block() -> bool:
+	if not _has_shield_equipped():
+		return false
+	return can_attack() or is_in_recovery() or state == CombatState.BLOCK
 
 
 func is_lunging() -> bool:
@@ -164,10 +288,171 @@ func get_lunge_velocity() -> Vector2:
 	return _lunge_velocity if _lunge_timer > 0.0 else Vector2.ZERO
 
 
+func get_state_name() -> StringName:
+	match state:
+		CombatState.IDLE: return &"IDLE"
+		CombatState.MOVE: return &"MOVE"
+		CombatState.ATTACK_1: return &"ATTACK_1"
+		CombatState.ATTACK_2: return &"ATTACK_2"
+		CombatState.ATTACK_3: return &"ATTACK_3"
+		CombatState.ATTACK_4: return &"ATTACK_4"
+		CombatState.ATTACK_5: return &"ATTACK_5"
+		CombatState.BLOCK: return &"BLOCK"
+		CombatState.SKILL: return &"SKILL"
+		CombatState.HITSTUN: return &"HITSTUN"
+		CombatState.DEAD: return &"DEAD"
+	return &"IDLE"
+
+
 func reset_combo() -> void:
 	_combo_index = 0
-	_combo_reset_timer = 0.0
-	_attack_buffer_timer = 0.0
+	_attack_buffered = false
+	_dual_wield_toggle = false
+
+
+func enter_skill_state(duration: float, with_super_armor: bool = false) -> void:
+	if state == CombatState.DEAD:
+		return
+	if is_attacking():
+		_cleanup_attack_visuals()
+	_stop_block_visual()
+	state = CombatState.SKILL
+	attack_phase = AttackPhase.NONE
+	_skill_timer = maxf(0.05, duration)
+	_super_armor_active = with_super_armor
+
+
+func enter_hitstun(duration: float) -> bool:
+	if state == CombatState.DEAD or _super_armor_active:
+		return false
+	if is_attacking():
+		_cleanup_attack_visuals()
+	_stop_block_visual()
+	state = CombatState.HITSTUN
+	attack_phase = AttackPhase.NONE
+	_hitstun_timer = maxf(0.05, duration)
+	reset_combo()
+	return true
+
+
+func update_block_input(block_held: bool, facing_dir: Vector2) -> void:
+	if state == CombatState.DEAD or state == CombatState.HITSTUN or state == CombatState.SKILL:
+		return
+	if not _has_shield_equipped():
+		if state == CombatState.BLOCK:
+			_exit_block(facing_dir)
+		return
+
+	if block_held:
+		if state != CombatState.BLOCK and can_cancel_to_block():
+			if is_attacking():
+				_cleanup_attack_visuals()
+			reset_combo()
+			state = CombatState.BLOCK
+			attack_phase = AttackPhase.NONE
+			_block_elapsed = 0.0
+			_lunge_timer = 0.0
+			_lunge_velocity = Vector2.ZERO
+			_update_shield_visual(facing_dir)
+	elif state == CombatState.BLOCK:
+		_exit_block(facing_dir)
+
+
+func _exit_block(facing_dir: Vector2) -> void:
+	state = CombatState.IDLE
+	_block_elapsed = 0.0
+	_stop_block_visual()
+	sheathe(facing_dir)
+
+
+func _update_shield_visual(facing_dir: Vector2) -> void:
+	if not is_instance_valid(_shield_visual):
+		return
+	var dir: Vector2 = facing_dir.normalized() if facing_dir != Vector2.ZERO else Vector2.RIGHT
+	_shield_visual.visible = true
+	_shield_visual.position = Vector2(0, -10)
+	_shield_visual.rotation = dir.angle()
+	var shield := _get_equipped_shield()
+	var parry_sec: float = (shield.parry_window_ms * 0.001) if shield != null else DEFAULT_PARRY_WINDOW_SEC
+	if _block_elapsed <= parry_sec:
+		_shield_visual.color = Color(1.0, 0.92, 0.45, 0.95) # Bright gold during Parry window
+	else:
+		_shield_visual.color = Color(0.55, 0.74, 0.98, 0.88)
+
+
+func _stop_block_visual() -> void:
+	if is_instance_valid(_shield_visual):
+		_shield_visual.visible = false
+
+
+func resolve_incoming_block(incoming_dir: Vector2, damage: int, attacker: Node) -> Dictionary:
+	## Returns { "blocked": bool, "parried": bool, "damage": int, "negate_knockback": bool }
+	if state != CombatState.BLOCK or not _has_shield_equipped():
+		return {"blocked": false, "parried": false, "damage": damage, "negate_knockback": false}
+
+	var shield := _get_equipped_shield()
+	var max_angle_deg: float = shield.block_angle_deg if shield != null else DEFAULT_BLOCK_ANGLE_DEG
+	var reduction: float = shield.block_damage_reduction if shield != null else DEFAULT_BLOCK_REDUCTION
+	var parry_window_sec: float = (shield.parry_window_ms * 0.001) if shield != null else DEFAULT_PARRY_WINDOW_SEC
+
+	var player_facing: Vector2 = Vector2.RIGHT
+	if is_instance_valid(_owner) and _owner.get("facing_dir") is Vector2:
+		var f: Vector2 = _owner.get("facing_dir")
+		if f != Vector2.ZERO:
+			player_facing = f.normalized()
+
+	# incoming_dir points from attacker -> player, so negate it to point toward the attacker.
+	var to_attacker: Vector2 = -incoming_dir.normalized() if incoming_dir != Vector2.ZERO else player_facing
+	var cos_limit: float = cos(deg_to_rad(max_angle_deg))
+	if player_facing.dot(to_attacker) < cos_limit:
+		return {"blocked": false, "parried": false, "damage": damage, "negate_knockback": false}
+
+	if _block_elapsed <= parry_window_sec:
+		# Timed Parry: 100% damage negated, stagger attacker, heal player.
+		if is_instance_valid(attacker) and attacker.has_method("stun"):
+			var stagger_dur: float = shield.parry_stagger_duration if shield != null else 0.65
+			attacker.stun(stagger_dur)
+		elif is_instance_valid(attacker) and attacker.has_method("apply_slow"):
+			attacker.apply_slow(0.25, 1.0)
+		if is_instance_valid(_owner) and _owner.has_method("restore_hp"):
+			var heal_amt: int = shield.get_parry_heal_amount(_owner.get_max_hp()) if shield != null else 3
+			_owner.restore_hp(heal_amt)
+		AudioManager.play_sfx(&"level_up", {"pitch_min": 1.35, "pitch_max": 1.5, "volume_db": -6.0})
+		_spawn_parry_flash()
+		return {"blocked": true, "parried": true, "damage": 0, "negate_knockback": true}
+
+	# Standard frontal Block: reduce damage by 70% (shield value) and negate knockback.
+	var reduced: int = maxi(1, int(roundf(float(damage) * (1.0 - clampf(reduction, 0.0, 1.0)))))
+	AudioManager.play_sfx(&"sword_enemy_hit", {"pitch_min": 0.65, "pitch_max": 0.78, "volume_db": -10.0})
+	return {"blocked": true, "parried": false, "damage": reduced, "negate_knockback": true}
+
+
+func _spawn_parry_flash() -> void:
+	if not is_instance_valid(_owner):
+		return
+	var ring := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in range(12):
+		var a: float = (float(i) / 12.0) * TAU
+		pts.append(Vector2(cos(a) * 14.0, sin(a) * 14.0))
+	ring.polygon = pts
+	ring.color = Color(1.0, 0.94, 0.45, 0.85)
+	ring.global_position = _owner.global_position + Vector2(0, -10)
+	ring.z_index = 6
+	var p_parent := _owner.get_parent()
+	if is_instance_valid(p_parent):
+		p_parent.add_child(ring)
+	else:
+		_owner.add_child(ring)
+	var rid: int = ring.get_instance_id()
+	var tw := ring.create_tween()
+	tw.tween_property(ring, "scale", Vector2(1.8, 1.8), 0.16)
+	tw.parallel().tween_property(ring, "modulate:a", 0.0, 0.16)
+	tw.tween_callback(func() -> void:
+		var n := instance_from_id(rid) as Node
+		if is_instance_valid(n):
+			n.queue_free()
+	)
 
 
 func begin_charge() -> void:
@@ -208,18 +493,13 @@ func _execute_charge_slash(facing_dir: Vector2, base_damage: int, attack_speed: 
 	var skills = _owner.get("skills") if is_instance_valid(_owner) else null
 	var rank: int = skills.get_rank(&"charge_slash") if is_instance_valid(skills) else 1
 	var mult: float = 1.8 if rank <= 1 else 2.4
-	var shred: float = 0.40 if rank <= 1 else 0.70
-	var dmg: int = maxi(2, int(roundf(float(base_damage) * mult)))
-
-	_active_motion = AttackStep.MotionType.SLASH_CW
-	_active_knockback_mult = 2.0
-	_active_armor_shred = shred
-	_active_bonus_crit = 0.15 * float(rank)
-	_lunge_velocity = facing_dir.normalized() * 140.0
-	_lunge_timer = 0.10
-	var speed_mult: float = maxf(0.1, attack_speed)
-	_begin_strike(facing_dir, 0.24 / speed_mult, 0.34 / speed_mult, dmg, 3.1)
-	AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.72, "pitch_max": 0.82})
+	var step := AttackStep.create_arcuz_step(
+		AttackStep.MotionType.SLASH_CW, 0.11, 0.14, 0.20, 150.0, 62.0,
+		mult, 2.0 + float(rank) * 0.5, 2.0, 0.065, 2.0, 1, 0.0, 0.25, 14.0
+	)
+	_attack_bonus_crit = 0.15 * float(rank)
+	_attack_bonus_armor_pen = 4.0 * float(rank)
+	_start_step(step, _current_weapon, CombatState.ATTACK_3, facing_dir, base_damage, attack_speed, false)
 
 
 func trigger_final_blow_chain(skill_id: StringName, facing_dir: Vector2, base_damage: int, attack_speed: float = 1.0) -> void:
@@ -227,329 +507,564 @@ func trigger_final_blow_chain(skill_id: StringName, facing_dir: Vector2, base_da
 	var rank: int = skills.get_rank(skill_id) if is_instance_valid(skills) else 0
 	if rank <= 0:
 		return
-	var mult: float = 1.6 + float(rank - 1) * 0.35
-	var dmg: int = maxi(2, int(roundf(float(base_damage) * mult)))
-	_active_motion = AttackStep.MotionType.THRUST if skill_id == &"sword_final_blow" else AttackStep.MotionType.SLASH_CW
-	_active_thrust_distance = 18.0
-	_active_knockback_mult = 1.6
-	_active_armor_shred = 0.25
-	_active_bonus_crit = 0.10 * float(rank)
-	_lunge_velocity = facing_dir.normalized() * 180.0
-	_lunge_timer = 0.10
-	var speed_mult: float = maxf(0.1, attack_speed)
-	_begin_strike(facing_dir, 0.18 / speed_mult, 0.22 / speed_mult, dmg, 2.8)
+	var mult: float = 1.35 + float(rank - 1) * 0.25
+	var motion: AttackStep.MotionType = AttackStep.MotionType.OVERHEAD_SLAM if skill_id == &"axe_final_blow" else (AttackStep.MotionType.THRUST if skill_id == &"sword_final_blow" else AttackStep.MotionType.SLASH_CW)
+	var step := AttackStep.create_arcuz_step(
+		motion, 0.07, 0.13, 0.16, 130.0, 60.0, mult, 1.5, 1.6, 0.05, 1.4,
+		2 if skill_id == &"falchion_final_blow" else 1, 0.055,
+		0.35 if skill_id == &"axe_final_blow" else 0.0, 16.0
+	)
+	_attack_bonus_crit = 0.10 * float(rank)
+	_start_step(step, _current_weapon, CombatState.ATTACK_3, facing_dir, base_damage, attack_speed, false)
 
 
 func request_attack(facing_dir: Vector2, base_damage: int, attack_speed: float = 1.0) -> void:
+	if state == CombatState.DEAD or state == CombatState.HITSTUN or state == CombatState.SKILL:
+		return
 	if can_attack():
-		_attack_buffer_timer = 0.0
-		_start_next_step(facing_dir, base_damage, attack_speed)
-	else:
-		_attack_buffer_timer = ATTACK_BUFFER_WINDOW
+		_attack_buffered = false
+		_start_next_combo_step(facing_dir, base_damage, attack_speed)
+	elif is_attacking():
+		# Input buffering: allowed during last 40% of ACTIVE or anytime in RECOVERY.
+		var in_buffer_window: bool = false
+		if attack_phase == AttackPhase.RECOVERY:
+			in_buffer_window = true
+		elif attack_phase == AttackPhase.ACTIVE and _active_dur > 0.0:
+			var active_progress: float = 1.0 - (_phase_timer / _active_dur)
+			if active_progress >= 0.60:
+				in_buffer_window = true
+		if in_buffer_window:
+			_attack_buffered = true
 
 
-func update(delta: float, facing_dir: Vector2, base_damage: int = 1, attack_speed: float = 1.0) -> void:
-	if _attack_cooldown_timer > 0.0:
-		_attack_cooldown_timer = maxf(0.0, _attack_cooldown_timer - delta)
-
-	if _attack_buffer_timer > 0.0:
-		_attack_buffer_timer = maxf(0.0, _attack_buffer_timer - delta)
+func update(delta: float, facing_dir: Vector2, base_damage: int = 1, attack_speed: float = 1.0, is_moving: bool = false) -> void:
+	if state == CombatState.DEAD:
+		return
 
 	if _lunge_timer > 0.0:
 		_lunge_timer = maxf(0.0, _lunge_timer - delta)
 		if _lunge_timer <= 0.0:
 			_lunge_velocity = Vector2.ZERO
 
-	if _is_attacking:
-		_attack_timer -= delta
-		var t: float = clampf(1.0 - (_attack_timer / maxf(_attack_duration, 0.001)), 0.0, 1.0)
-		var eased_t: float = 1.0 - pow(1.0 - t, 3.0)
-		if _active_motion == AttackStep.MotionType.JUMP_SLAM:
-			var jump_arc: float = sin(t * PI)
-			_sprite.position.y = _default_sprite_y - _active_jump_height * jump_arc
-			_melee_pivot.position.y = _default_pivot_y - _active_jump_height * jump_arc
-			_weapon_marker.position = Vector2(6.0, 0.0)
-			_weapon_marker.rotation = lerpf(-PI * 0.85, PI * 0.28, eased_t)
-			if t >= 0.85 and not _slam_impacted:
-				_trigger_slam_impact()
-		elif _active_motion == AttackStep.MotionType.THRUST:
-			var poke_t: float = sin(t * PI)
-			_weapon_marker.position = Vector2(6.0 + _active_thrust_distance * poke_t, 0.0)
-			_weapon_marker.rotation = 0.0
-		else:
-			var half_arc: float = _swing_arc * 0.5
-			if _active_motion == AttackStep.MotionType.SLASH_CCW:
-				_weapon_marker.rotation = lerpf(half_arc, -half_arc, eased_t)
+	match state:
+		CombatState.IDLE, CombatState.MOVE:
+			state = CombatState.MOVE if is_moving else CombatState.IDLE
+			sheathe(facing_dir)
+
+		CombatState.BLOCK:
+			_block_elapsed += delta
+			_update_shield_visual(facing_dir)
+
+		CombatState.SKILL:
+			_skill_timer -= delta
+			if _skill_timer <= 0.0:
+				_super_armor_active = false
+				state = CombatState.IDLE
+				sheathe(facing_dir)
+
+		CombatState.HITSTUN:
+			_hitstun_timer -= delta
+			if _hitstun_timer <= 0.0:
+				state = CombatState.IDLE
+				sheathe(facing_dir)
+
+		CombatState.ATTACK_1, CombatState.ATTACK_2, CombatState.ATTACK_3, CombatState.ATTACK_4, CombatState.ATTACK_5:
+			_update_attack_fsm(delta, facing_dir, base_damage, attack_speed)
+
+
+func _update_attack_fsm(delta: float, facing_dir: Vector2, base_damage: int, attack_speed: float) -> void:
+	_phase_timer -= delta
+
+	match attack_phase:
+		AttackPhase.STARTUP:
+			var t: float = clampf(1.0 - (_phase_timer / maxf(_startup_dur, 0.001)), 0.0, 1.0)
+			_update_weapon_windup_pose(t)
+			if _phase_timer <= 0.0:
+				_enter_active_phase()
+
+		AttackPhase.ACTIVE:
+			var t: float = clampf(1.0 - (_phase_timer / maxf(_active_dur, 0.001)), 0.0, 1.0)
+			_update_weapon_swing_pose(t)
+			if _active_motion == AttackStep.MotionType.JUMP_SLAM:
+				var arc: float = sin(t * PI)
+				if is_instance_valid(_sprite):
+					_sprite.position.y = _default_sprite_y - 26.0 * arc
+				if is_instance_valid(_melee_pivot):
+					_melee_pivot.position.y = _default_pivot_y - 26.0 * arc
+				if t >= 0.85 and not _slam_impacted:
+					_trigger_jump_slam_impact()
 			else:
-				_weapon_marker.rotation = lerpf(-half_arc, half_arc, eased_t)
+				_perform_geometric_hits()
+				if _multi_hit_remaining > 0:
+					_multi_hit_timer -= delta
+					if _multi_hit_timer <= 0.0:
+						_multi_hit_remaining -= 1
+						_multi_hit_timer = _multi_hit_interval
+						_hit_targets.clear()
+						_perform_geometric_hits()
+			if _phase_timer <= 0.0:
+				if _active_motion == AttackStep.MotionType.JUMP_SLAM and not _slam_impacted:
+					_trigger_jump_slam_impact()
+				_clear_pass_through_enemies()
+				_super_armor_active = false
+				_enter_recovery_phase()
 
-		if _attack_timer <= 0.0:
-			_end_attack(facing_dir)
-	else:
-		if _combo_reset_timer > 0.0:
-			_combo_reset_timer = maxf(0.0, _combo_reset_timer - delta)
-			if _combo_reset_timer <= 0.0:
-				_combo_index = 0
-
-		sheathe(facing_dir)
-		if _attack_buffer_timer > 0.0 and can_attack():
-			_attack_buffer_timer = 0.0
-			_start_next_step(facing_dir, base_damage, attack_speed)
+		AttackPhase.RECOVERY:
+			if _phase_timer <= 0.0:
+				_cleanup_attack_visuals()
+				if _attack_buffered:
+					_attack_buffered = false
+					_start_next_combo_step(facing_dir, base_damage, attack_speed)
+				else:
+					reset_combo()
+					state = CombatState.IDLE
+					sheathe(facing_dir)
 
 
-func _start_next_step(facing_dir: Vector2, base_damage: int, attack_speed: float) -> void:
-	var steps: Array[AttackStep] = _get_active_combo_steps()
-	if _combo_index >= steps.size():
+func _get_max_combo_steps(used_wpn: WeaponDataScript, steps_size: int) -> int:
+	if used_wpn == null or used_wpn.weapon_type == WeaponDataScript.WeaponType.UNARMED:
+		return maxi(1, steps_size)
+	var skills = _owner.get("skills") if is_instance_valid(_owner) else null
+	if not is_instance_valid(skills):
+		return mini(3, steps_size)
+	var max_len: int = 3
+	match used_wpn.weapon_type:
+		WeaponDataScript.WeaponType.SWORD:
+			if skills.get_rank(&"sword_lunge") > 0:
+				max_len = 4
+			if skills.get_rank(&"sword_final_blow") > 0:
+				max_len = 5
+		WeaponDataScript.WeaponType.AXE:
+			if skills.get_rank(&"axe_reaper") > 0:
+				max_len = 4
+			if skills.get_rank(&"axe_final_blow") > 0:
+				max_len = 5
+		WeaponDataScript.WeaponType.FALCHION:
+			if skills.get_rank(&"falchion_flurry") > 0:
+				max_len = 4
+			if skills.get_rank(&"falchion_final_blow") > 0:
+				max_len = 5
+	return mini(max_len, maxi(1, steps_size))
+
+
+func _start_next_combo_step(facing_dir: Vector2, base_damage: int, attack_speed: float) -> void:
+	var is_dw: bool = _is_dual_wielding()
+	var main_wpn: WeaponDataScript = _current_weapon
+	var off_wpn: WeaponDataScript = _get_offhand_weapon()
+	var used_wpn: WeaponDataScript = main_wpn
+
+	var ref_steps: Array[AttackStep] = main_wpn.get_combo_steps() if main_wpn != null else _unarmed_combo
+	var max_steps: int = _get_max_combo_steps(main_wpn, ref_steps.size())
+
+	if is_dw and _combo_index < max_steps - 1:
+		used_wpn = off_wpn if _dual_wield_toggle else main_wpn
+		_dual_wield_toggle = not _dual_wield_toggle
+
+	var steps: Array[AttackStep] = used_wpn.get_combo_steps() if used_wpn != null else _unarmed_combo
+	if _combo_index >= max_steps or _combo_index >= steps.size():
 		_combo_index = 0
 
-	var step: AttackStep = steps[_combo_index]
+	var current_step_idx: int = _combo_index
+	var step: AttackStep = steps[current_step_idx]
+	var next_state: CombatState = CombatState.ATTACK_1
+	match current_step_idx:
+		0: next_state = CombatState.ATTACK_1
+		1: next_state = CombatState.ATTACK_2
+		2: next_state = CombatState.ATTACK_3
+		3: next_state = CombatState.ATTACK_4
+		_: next_state = CombatState.ATTACK_5
+
+	# Dual Wield final hit override: Cross Slash hits simultaneously with both weapons.
+	if is_dw and current_step_idx == max_steps - 1:
+		step = AttackStep.create_arcuz_step(
+			AttackStep.MotionType.CROSS_SLASH,
+			step.startup_duration * 0.9,
+			step.active_duration,
+			step.recovery_duration * 0.9,
+			125.0,
+			maxf(step.hit_radius, 52.0),
+			maxf(step.damage_multiplier, 1.15),
+			step.armor_damage_mult,
+			1.45,
+			0.045,
+			1.4,
+			1,
+			0.0,
+			0.0,
+			12.0
+		)
+
+	_combo_index = (current_step_idx + 1) % max_steps
+	_attack_bonus_crit = 0.0
+	_attack_bonus_armor_pen = 0.0
+	_start_step(step, used_wpn, next_state, facing_dir, base_damage, attack_speed, is_dw)
+
+
+func _start_step(
+	step: AttackStep,
+	used_wpn: WeaponDataScript,
+	target_state: CombatState,
+	facing_dir: Vector2,
+	base_damage: int,
+	attack_speed: float,
+	is_dw: bool
+) -> void:
 	var skills = _owner.get("skills") if is_instance_valid(_owner) else null
 	var prof_dmg_mult: float = 1.0
 	var prof_aspd_bonus: float = 0.0
-	var final_blow_mult: float = 1.0
 
-	if is_instance_valid(skills) and _current_weapon != null:
-		match _current_weapon.weapon_type:
+	if is_instance_valid(skills) and used_wpn != null:
+		match used_wpn.weapon_type:
 			WeaponDataScript.WeaponType.SWORD, WeaponDataScript.WeaponType.GREATSWORD:
 				var sw_rank: int = skills.get_rank(&"sword_proficiency")
 				if sw_rank > 0:
 					prof_dmg_mult += [0.0, 0.10, 0.20, 0.32][mini(sw_rank, 3)]
 					prof_aspd_bonus += 0.06 * float(sw_rank)
-				var sw_fb: int = skills.get_rank(&"sword_final_blow")
-				if sw_fb > 0 and randf() < (0.06 + 0.09 * float(sw_fb)):
-					final_blow_mult = 1.45 + 0.35 * float(sw_fb)
 			WeaponDataScript.WeaponType.AXE:
 				var ax_rank: int = skills.get_rank(&"axe_proficiency")
 				if ax_rank > 0:
 					prof_dmg_mult += [0.0, 0.12, 0.24, 0.38][mini(ax_rank, 3)]
 					prof_aspd_bonus += 0.05 * float(ax_rank)
-				var ax_fb: int = skills.get_rank(&"axe_final_blow")
-				if ax_fb > 0 and randf() < (0.06 + 0.09 * float(ax_fb)):
-					final_blow_mult = 1.60 + 0.40 * float(ax_fb)
 			WeaponDataScript.WeaponType.FALCHION:
 				var fl_rank: int = skills.get_rank(&"falchion_proficiency")
 				if fl_rank > 0:
 					prof_dmg_mult += [0.0, 0.10, 0.20, 0.30][mini(fl_rank, 3)]
 					prof_aspd_bonus += 0.08 * float(fl_rank)
-				var fl_fb: int = skills.get_rank(&"falchion_final_blow")
-				if fl_fb > 0 and randf() < (0.08 + 0.10 * float(fl_fb)):
-					final_blow_mult = 1.50 + 0.30 * float(fl_fb)
-
-		if skills.is_weapon_requirement_met(&"cross_slash"):
-			var cs_rank: int = skills.get_rank(&"cross_slash")
-			if cs_rank > 0 and randf() < (0.10 + 0.10 * float(cs_rank)):
-				final_blow_mult = maxf(final_blow_mult, 1.2 + 0.4 * float(cs_rank))
 
 	var speed_mult: float = maxf(0.1, attack_speed + prof_aspd_bonus)
-	var step_duration: float = step.duration / speed_mult
-	var step_recovery: float = step.recovery_delay / speed_mult
+	if is_dw:
+		speed_mult *= DUAL_WIELD_ASPD_MULT
 
+	var bonus_dmg_add: float = 0.0
+	var bonus_step: float = 0.0
+	var bonus_reach: float = 0.0
+	var bonus_armor: float = 0.0
+	var multi_hits: int = step.multi_hit_count
+	if is_instance_valid(skills) and used_wpn != null:
+		if target_state == CombatState.ATTACK_4:
+			match used_wpn.weapon_type:
+				WeaponDataScript.WeaponType.SWORD:
+					var r: int = skills.get_rank(&"sword_lunge")
+					if r > 0:
+						bonus_dmg_add = 0.10 + 0.15 * float(r - 1)
+						bonus_step = 4.0 * float(r - 1)
+				WeaponDataScript.WeaponType.AXE:
+					var r: int = skills.get_rank(&"axe_reaper")
+					if r > 0:
+						bonus_dmg_add = 0.10 + 0.15 * float(r - 1)
+						bonus_armor = 0.2 * float(r - 1)
+				WeaponDataScript.WeaponType.FALCHION:
+					var r: int = skills.get_rank(&"falchion_flurry")
+					if r > 0:
+						bonus_dmg_add = 0.10 + 0.15 * float(r - 1)
+		elif target_state == CombatState.ATTACK_5:
+			match used_wpn.weapon_type:
+				WeaponDataScript.WeaponType.SWORD:
+					var r: int = skills.get_rank(&"sword_final_blow")
+					if r > 0:
+						bonus_dmg_add = 0.30 * float(r - 1)
+						bonus_step = 16.0 * float(r - 1)
+				WeaponDataScript.WeaponType.AXE:
+					var r: int = skills.get_rank(&"axe_final_blow")
+					if r > 0:
+						bonus_dmg_add = 0.35 * float(r - 1)
+						bonus_reach = 8.0 * float(r - 1)
+				WeaponDataScript.WeaponType.FALCHION:
+					var r: int = skills.get_rank(&"falchion_final_blow")
+					if r > 0:
+						multi_hits = 1 + r # 2 / 3 / 4 rapid slashes
+
+	state = target_state
+	attack_phase = AttackPhase.STARTUP
+	_active_step = step
+	_active_weapon_used = used_wpn
+	_attack_facing = facing_dir.normalized() if facing_dir != Vector2.ZERO else Vector2.RIGHT
+	_slam_impacted = false
+
+	_startup_dur = maxf(0.02, step.startup_duration / speed_mult)
+	_active_dur = maxf(0.04, step.active_duration / speed_mult)
+	_recovery_dur = maxf(0.04, step.recovery_duration / speed_mult)
+	_phase_timer = _startup_dur
+
+	_attack_base_dmg = base_damage
+	_attack_dmg_mult = (step.damage_multiplier + bonus_dmg_add) * prof_dmg_mult
+	_attack_armor_mult = step.armor_damage_mult + bonus_armor
+	_attack_kb_mult = step.knockback_multiplier
+	_attack_arc_deg = step.hit_arc_deg
+	_attack_radius = step.hit_radius + bonus_reach
+	_attack_hit_stop = step.hit_stop_duration
+	_attack_shake = step.screen_shake_intensity
+	_attack_stun = step.stun_duration
 	_active_motion = step.motion_type
-	_active_thrust_distance = step.thrust_distance
-	_active_knockback_mult = step.knockback_multiplier
-	_active_jump_height = step.jump_height
-	_active_slam_radius = step.slam_radius
-	_active_armor_shred = 0.0
-	_active_bonus_crit = 0.0
+	_swing_arc_rad = deg_to_rad(clampf(step.hit_arc_deg, 45.0, 220.0))
 
-	var step_damage: int = maxi(1, int(roundf(float(base_damage) * step.damage_multiplier * prof_dmg_mult * final_blow_mult)))
-	_combo_reset_timer = step_duration + step_recovery + step.combo_window
-	_combo_index = (_combo_index + 1) % steps.size()
+	_multi_hit_remaining = maxi(0, multi_hits - 1)
+	_multi_hit_interval = maxf(0.03, step.multi_hit_interval / speed_mult)
+	_multi_hit_timer = _multi_hit_interval
+	_hit_targets.clear()
 
-	if step.lunge_speed > 0.0 and step.lunge_duration > 0.0:
-		_lunge_velocity = facing_dir.normalized() * step.lunge_speed
+	_apply_weapon_visual(used_wpn)
+	_melee_pivot.rotation = _attack_facing.angle()
+	_update_melee_order(_attack_facing)
+	var total_step: float = step.forward_step_distance + bonus_step
+	if total_step > 0.0 and _active_dur > 0.0:
+		_lunge_velocity = _attack_facing * (total_step / _active_dur)
+		_lunge_timer = _active_dur
+	elif step.lunge_speed > 0.0 and step.lunge_duration > 0.0:
+		_lunge_velocity = _attack_facing * step.lunge_speed
 		_lunge_timer = step.lunge_duration
 	else:
 		_lunge_velocity = Vector2.ZERO
 		_lunge_timer = 0.0
 
-	_begin_strike(facing_dir, step_duration, step_duration + step_recovery, step_damage, step.swing_arc)
 
-
-func _is_unarmed() -> bool:
-	return _current_weapon == null or _current_weapon.weapon_type == WeaponDataScript.WeaponType.UNARMED
-
-
-func _get_active_combo_steps() -> Array[AttackStep]:
-	if _current_weapon != null:
-		return _current_weapon.get_combo_steps()
-	return _unarmed_combo
-
-
-func _begin_strike(facing_dir: Vector2, duration: float, cooldown: float, damage: int, swing_arc: float) -> void:
-	_is_attacking = true
-	_attack_duration = duration
-	_attack_timer = duration
-	_attack_cooldown_timer = cooldown
-	_attack_damage = damage
-	_swing_arc = swing_arc
-	_attack_facing = facing_dir
-	_slam_impacted = false
-	_hit_targets.clear()
-
-	_melee_pivot.rotation = facing_dir.angle()
-	if _active_motion == AttackStep.MotionType.JUMP_SLAM:
-		_weapon_marker.position = Vector2(6.0, 0.0)
-		_weapon_marker.rotation = -PI * 0.85
-	elif _active_motion == AttackStep.MotionType.THRUST:
-		_weapon_marker.position = Vector2(6.0, 0.0)
-		_weapon_marker.rotation = 0.0
-	else:
-		_weapon_marker.position = Vector2(6.0, -3.0 if absf(_melee_pivot.rotation) > PI * 0.5 else 3.0)
-		var half_arc: float = _swing_arc * 0.5
-		_weapon_marker.rotation = half_arc if _active_motion == AttackStep.MotionType.SLASH_CCW else -half_arc
-	_update_melee_order(facing_dir)
-
-	var is_jump_slam: bool = (_active_motion == AttackStep.MotionType.JUMP_SLAM)
-	_melee_shape.disabled = is_jump_slam
-	_melee_hitbox.monitoring = not is_jump_slam
-	var unarmed: bool = _is_unarmed()
-	_weapon_sprite.visible = not unarmed
+func _enter_active_phase() -> void:
+	attack_phase = AttackPhase.ACTIVE
+	_phase_timer = _active_dur
+	var unarmed: bool = _active_weapon_used == null or _active_weapon_used.weapon_type == WeaponDataScript.WeaponType.UNARMED
 	if unarmed:
 		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 1.3, "pitch_max": 1.45, "volume_db": -6.0})
-		_melee_visual.visible = false
-		_melee_visual.stop()
-		_spawn_fist_vfx(facing_dir)
-	elif is_jump_slam:
-		AudioManager.play_sfx(&"player_dash", {"pitch_min": 1.15, "pitch_max": 1.28, "volume_db": -6.0})
-		_melee_visual.visible = false
-		_melee_visual.stop()
+		_spawn_fist_vfx(_attack_facing)
+	elif _active_motion == AttackStep.MotionType.CROSS_SLASH:
+		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 1.05, "pitch_max": 1.25})
+		_spawn_cross_slash_vfx()
+	elif _active_motion == AttackStep.MotionType.OVERHEAD_SLAM:
+		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.65, "pitch_max": 0.78})
+		_play_slash_visual(false, Color(1.0, 0.78, 0.42, 1.0))
+	elif _active_motion == AttackStep.MotionType.JUMP_SLAM:
+		_super_armor_active = true
+		AudioManager.play_sfx(&"player_dash", {"pitch_min": 0.85, "pitch_max": 0.98})
+	elif _active_motion == AttackStep.MotionType.SUPER_THRUST:
+		_apply_pass_through_enemies()
+		if is_instance_valid(_owner) and _owner.get("_invincibility_timer") != null:
+			_owner.set("_invincibility_timer", maxf(float(_owner.get("_invincibility_timer")), _active_dur + 0.05))
+		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.78, "pitch_max": 0.92})
+		_spawn_thrust_vfx()
 	elif _active_motion == AttackStep.MotionType.THRUST:
-		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.85, "pitch_max": 0.95})
-		_melee_visual.visible = false
-		_melee_visual.stop()
+		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.85, "pitch_max": 0.96})
+		_spawn_thrust_vfx()
 	else:
 		AudioManager.play_sfx(&"sword_swing")
-		_melee_visual.flip_v = (_active_motion == AttackStep.MotionType.SLASH_CCW)
-		_melee_visual.modulate = _weapon_element_vfx.get_slash_tint() if is_instance_valid(_weapon_element_vfx) else Color.WHITE
-		_melee_visual.visible = true
-		if _melee_visual.sprite_frames != null and _melee_visual.sprite_frames.has_animation(&"sword_attack_effect"):
-			var frame_count: int = _melee_visual.sprite_frames.get_frame_count(&"sword_attack_effect")
-			var fps: float = _melee_visual.sprite_frames.get_animation_speed(&"sword_attack_effect")
-			if frame_count > 0 and fps > 0.0 and _attack_duration > 0.0:
-				_melee_visual.speed_scale = float(frame_count) / (fps * _attack_duration)
-			else:
-				_melee_visual.speed_scale = 1.0
-			_melee_visual.frame = 0
-			_melee_visual.play(&"sword_attack_effect")
+		var tint: Color = _weapon_element_vfx.get_slash_tint() if is_instance_valid(_weapon_element_vfx) else Color.WHITE
+		_play_slash_visual(_active_motion == AttackStep.MotionType.SLASH_CCW, tint)
 
 
-func set_rod_hidden_for_fishing(hidden_flag: bool) -> void:
-	_rod_hidden_for_fishing = hidden_flag
-	if is_instance_valid(_weapon_sprite) and _current_weapon != null and _current_weapon.weapon_type == WeaponDataScript.WeaponType.FISHING_ROD:
-		_weapon_sprite.visible = (not hidden_flag and _current_weapon.get_display_icon() != null)
+func _enter_recovery_phase() -> void:
+	attack_phase = AttackPhase.RECOVERY
+	_phase_timer = _recovery_dur
+	_melee_visual.visible = false
+	_melee_visual.stop()
 
 
-func sheathe(facing_dir: Vector2) -> void:
-	_melee_pivot.rotation = 0.0
-	if _current_weapon != null and _current_weapon.weapon_type == WeaponDataScript.WeaponType.FISHING_ROD:
-		_weapon_sprite.visible = (not _rod_hidden_for_fishing and _current_weapon.get_display_icon() != null)
-		_weapon_sprite.scale = Vector2(1.0, 1.0)
-		_weapon_sprite.position = Vector2.ZERO
-		_weapon_sprite.rotation = 0.0
-		if facing_dir.x < -0.1:
-			_weapon_sprite.flip_h = true
-			_weapon_marker.position = Vector2(-6.0, -4.0)
-			_weapon_marker.rotation = 0.0
-		else:
-			_weapon_sprite.flip_h = false
-			_weapon_marker.position = Vector2(6.0, -4.0)
-			_weapon_marker.rotation = 0.0
-		_update_melee_order(facing_dir)
-		return
-
-	if is_instance_valid(_weapon_sprite):
-		_weapon_sprite.flip_h = false
-	if facing_dir.x < -0.1:
-		_weapon_marker.position = Vector2(-7.0, -7.0)
-		_weapon_marker.rotation = PI * 0.25
+func _update_weapon_windup_pose(t: float) -> void:
+	var half_arc: float = _swing_arc_rad * 0.5
+	if _active_motion == AttackStep.MotionType.OVERHEAD_SLAM or _active_motion == AttackStep.MotionType.JUMP_SLAM:
+		_weapon_marker.position = Vector2(4.0, -4.0)
+		_weapon_marker.rotation = lerpf(-0.4, -PI * 0.85, t)
+	elif _active_motion == AttackStep.MotionType.THRUST or _active_motion == AttackStep.MotionType.SUPER_THRUST:
+		_weapon_marker.position = Vector2(lerpf(6.0, 0.0, t), 0.0)
+		_weapon_marker.rotation = 0.0
+	elif _active_motion == AttackStep.MotionType.SLASH_CCW:
+		_weapon_marker.position = Vector2(6.0, -2.0)
+		_weapon_marker.rotation = lerpf(0.0, half_arc + 0.3, t)
 	else:
-		_weapon_marker.position = Vector2(7.0, -7.0)
-		_weapon_marker.rotation = PI * 0.75
-	_update_melee_order(facing_dir)
+		_weapon_marker.position = Vector2(6.0, 2.0)
+		_weapon_marker.rotation = lerpf(0.0, -half_arc - 0.3, t)
 
 
-func cancel_attack(facing_dir: Vector2) -> void:
-	_is_attacking = false
-	_attack_timer = 0.0
-	_lunge_timer = 0.0
-	_lunge_velocity = Vector2.ZERO
-	_slam_impacted = false
-	_restore_jump_offsets()
-	reset_combo()
-	_hit_targets.clear()
-	_melee_hitbox.set_deferred("monitoring", false)
-	_melee_shape.set_deferred("disabled", true)
-	_melee_visual.visible = false
-	_melee_visual.stop()
-	_weapon_sprite.visible = not _is_unarmed()
-	sheathe(facing_dir)
+func _update_weapon_swing_pose(t: float) -> void:
+	var eased_t: float = 1.0 - pow(1.0 - t, 3.0)
+	var half_arc: float = _swing_arc_rad * 0.5
+	if _active_motion == AttackStep.MotionType.OVERHEAD_SLAM:
+		_weapon_marker.position = Vector2(8.0, 0.0)
+		_weapon_marker.rotation = lerpf(-PI * 0.85, PI * 0.30, eased_t)
+	elif _active_motion == AttackStep.MotionType.THRUST or _active_motion == AttackStep.MotionType.SUPER_THRUST:
+		var poke_t: float = sin(t * PI)
+		var dist: float = 22.0 if _active_motion == AttackStep.MotionType.SUPER_THRUST else (_active_step.thrust_distance if (_active_step != null and _active_step.thrust_distance > 0.0) else 18.0)
+		_weapon_marker.position = Vector2(6.0 + dist * poke_t, 0.0)
+		_weapon_marker.rotation = 0.0
+	elif _active_motion == AttackStep.MotionType.JUMP_SLAM:
+		_weapon_marker.position = Vector2(6.0, 0.0)
+		_weapon_marker.rotation = lerpf(-PI * 0.85, PI * 0.30, eased_t)
+	elif _active_motion == AttackStep.MotionType.SLASH_CCW:
+		_weapon_marker.rotation = lerpf(half_arc, -half_arc, eased_t)
+	else:
+		_weapon_marker.rotation = lerpf(-half_arc, half_arc, eased_t)
 
 
-func on_death() -> void:
-	_is_attacking = false
-	_lunge_timer = 0.0
-	_lunge_velocity = Vector2.ZERO
-	_slam_impacted = false
-	_restore_jump_offsets()
-	reset_combo()
-	_melee_hitbox.set_deferred("monitoring", false)
-	_melee_shape.set_deferred("disabled", true)
-	_melee_visual.visible = false
-	_melee_visual.stop()
-	_weapon_sprite.visible = false
+func _play_slash_visual(flip_v_flag: bool, tint: Color) -> void:
+	if not is_instance_valid(_melee_visual):
+		return
+	_melee_visual.flip_v = flip_v_flag
+	_melee_visual.modulate = tint
+	_melee_visual.visible = true
+	if _melee_visual.sprite_frames != null and _melee_visual.sprite_frames.has_animation(&"sword_attack_effect"):
+		var frame_count: int = _melee_visual.sprite_frames.get_frame_count(&"sword_attack_effect")
+		var fps: float = _melee_visual.sprite_frames.get_animation_speed(&"sword_attack_effect")
+		if frame_count > 0 and fps > 0.0 and _active_dur > 0.0:
+			_melee_visual.speed_scale = float(frame_count) / (fps * _active_dur)
+		else:
+			_melee_visual.speed_scale = 1.0
+		_melee_visual.frame = 0
+		_melee_visual.play(&"sword_attack_effect")
 
 
-func _end_attack(facing_dir: Vector2) -> void:
-	if _active_motion == AttackStep.MotionType.JUMP_SLAM and not _slam_impacted:
-		_trigger_slam_impact()
-	_restore_jump_offsets()
-	_is_attacking = false
-	_melee_hitbox.monitoring = false
-	_melee_shape.disabled = true
-	_melee_visual.visible = false
-	_melee_visual.stop()
-	_weapon_sprite.visible = not _is_unarmed()
-	sheathe(facing_dir)
-	_hit_targets.clear()
+func _perform_geometric_hits() -> void:
+	if not is_instance_valid(_owner) or _owner.get_tree() == null:
+		return
+	var origin: Vector2 = _owner.global_position
+	var half_angle_rad: float = deg_to_rad(_attack_arc_deg * 0.5)
+	var cos_threshold: float = cos(half_angle_rad)
+
+	var enemies := _owner.get_tree().get_nodes_in_group("enemies")
+	for e in enemies:
+		if not is_instance_valid(e) or not (e is Node2D):
+			continue
+		if e in _hit_targets:
+			continue
+		if e.has_method("is_dead") and e.is_dead():
+			continue
+		if not e.has_method("take_damage"):
+			continue
+
+		var to_enemy: Vector2 = (e as Node2D).global_position - origin
+		var dist: float = to_enemy.length()
+		if dist > _attack_radius:
+			continue
+		if dist > 6.0:
+			var dir_to_enemy: Vector2 = to_enemy / dist
+			if _attack_facing.dot(dir_to_enemy) < cos_threshold:
+				continue
+
+		_hit_targets.append(e)
+		var kb_dir: Vector2 = to_enemy.normalized() if dist > 0.01 else _attack_facing
+		AudioManager.play_sfx(&"sword_enemy_hit")
+
+		if _active_motion == AttackStep.MotionType.CROSS_SLASH and _is_dual_wielding():
+			# Cross Slash: hit simultaneously with BOTH Main-Hand and Off-Hand weapons & procs!
+			var main_wpn := _current_weapon
+			var off_wpn := _get_offhand_weapon()
+			if e.has_method("take_damage_packet"):
+				e.take_damage_packet(_build_packet_for_weapon(main_wpn, kb_dir, e))
+				e.take_damage_packet(_build_packet_for_weapon(off_wpn, kb_dir, e))
+			else:
+				var raw_dmg: int = maxi(1, int(roundf(float(_attack_base_dmg) * _attack_dmg_mult)))
+				e.take_damage(raw_dmg, kb_dir, _attack_kb_mult)
+		elif e.has_method("take_damage_packet"):
+			e.take_damage_packet(_build_packet_for_weapon(_active_weapon_used, kb_dir, e))
+		else:
+			var raw_dmg: int = maxi(1, int(roundf(float(_attack_base_dmg) * _attack_dmg_mult)))
+			e.take_damage(raw_dmg, kb_dir, _attack_kb_mult)
+
+		var skills = _owner.get("skills") if is_instance_valid(_owner) else null
+		if is_instance_valid(skills):
+			var bf_rank: int = skills.get_rank(&"battle_frenzy")
+			if bf_rank > 0 and randf() < (0.06 + 0.12 * float(bf_rank)):
+				skills.apply_buff(&"battle_frenzy", 3.0 + float(bf_rank), {
+					"aspd_pct": 0.10 + 0.10 * float(bf_rank),
+					"atk_pct": 0.05 + 0.10 * float(bf_rank),
+				})
 
 
-func _restore_jump_offsets() -> void:
-	if is_instance_valid(_sprite):
-		_sprite.position.y = _default_sprite_y
-	if is_instance_valid(_melee_pivot):
-		_melee_pivot.position.y = _default_pivot_y
+func _build_packet_for_weapon(wpn: WeaponDataScript, knockback_dir: Vector2, target_node: Node = null) -> DamagePacket:
+	var wpn_dmg: int = wpn.weapon_damage if wpn != null else 0
+	var dmg: float = float(_attack_base_dmg + wpn_dmg) * _attack_dmg_mult
+	var bonus_crit: float = _attack_bonus_crit
+	var armor_pen: float = _attack_bonus_armor_pen
+
+	var skills = _owner.get("skills") if is_instance_valid(_owner) else null
+	if is_instance_valid(skills):
+		var asn_rank: int = skills.get_rank(&"assassin")
+		if asn_rank > 0 and is_instance_valid(target_node):
+			var t_facing = target_node.get("facing_dir")
+			if t_facing is Vector2 and (t_facing as Vector2) != Vector2.ZERO:
+				if _attack_facing.dot((t_facing as Vector2).normalized()) > 0.25:
+					dmg *= (1.0 + [0.0, 0.35, 0.60, 0.90][mini(asn_rank, 3)])
+					bonus_crit += 0.10 * float(asn_rank)
+
+		if skills.has_buff(&"divine_blessing"):
+			bonus_crit = 1.0
+			armor_pen += 8.0
+
+	var packet := DamagePacket.create_physical(maxi(1, int(roundf(dmg))), knockback_dir, _attack_kb_mult, _owner)
+	packet.armor_damage_mult = _attack_armor_mult
+	packet.stun_duration = _attack_stun
+	packet.hit_stop_duration = _attack_hit_stop
+	packet.screen_shake_intensity = _attack_shake
+
+	if is_instance_valid(_owner) and _owner.get("stats") != null:
+		var owner_stats = _owner.get("stats")
+		packet.crit_chance = clampf(owner_stats.get_crit_chance() + bonus_crit, 0.0, 1.0)
+		packet.armor_pen = owner_stats.get_armor_pen() + armor_pen
+		for elem in ElementType.ELEMENTAL_ONLY:
+			var bonus_dmg: int = owner_stats.get_elemental_damage(elem)
+			if bonus_dmg > 0:
+				packet.add_elemental(elem, bonus_dmg)
+	else:
+		packet.armor_pen = armor_pen
+
+	if wpn != null:
+		if wpn.attack_element != ElementType.Element.PHYSICAL and wpn.elemental_bonus_damage > 0:
+			packet.add_elemental(wpn.attack_element, wpn.elemental_bonus_damage)
+			packet.primary_element = wpn.attack_element
+		for proc in wpn.on_hit_procs:
+			packet.add_proc(proc)
+	return packet
 
 
-func _trigger_slam_impact() -> void:
-	_slam_impacted = true
-	_restore_jump_offsets()
+func _spawn_thrust_vfx() -> void:
 	if not is_instance_valid(_owner):
 		return
-
-	var base_packet := _build_melee_packet(Vector2.RIGHT, null)
-	var ring := SkillAoeRing.new()
-	ring.global_position = _owner.global_position
-	ring.source_node = _owner
-	ring.crit_chance = base_packet.crit_chance
-	var ring_dmg: int = _attack_damage
-	if _current_weapon != null:
-		ring.element = _current_weapon.attack_element
-		ring.status_procs = _current_weapon.on_hit_procs.duplicate()
-		if _current_weapon.attack_element != ElementType.Element.PHYSICAL:
-			ring_dmg += _current_weapon.elemental_bonus_damage
-	ring.setup(ring_dmg, _active_slam_radius, 0.26, Color(1.0, 0.72, 0.30, 1.0), _active_knockback_mult)
-
+	var line := Line2D.new()
+	line.width = 4.5
+	var tint: Color = _weapon_element_vfx.get_slash_tint() if is_instance_valid(_weapon_element_vfx) else Color(0.75, 0.92, 1.0, 0.95)
+	line.default_color = tint
+	line.z_index = 6
+	var origin: Vector2 = _owner.global_position + Vector2(0, -10) + _attack_facing * 8.0
+	var tip: Vector2 = origin + _attack_facing * maxf(24.0, _attack_radius * 0.72)
+	line.add_point(origin)
+	line.add_point(tip)
 	var parent_node := _owner.get_parent()
 	if is_instance_valid(parent_node):
-		parent_node.add_child(ring)
+		parent_node.add_child(line)
 	else:
-		_owner.add_child(ring)
+		_owner.add_child(line)
+	var lid: int = line.get_instance_id()
+	var tw := line.create_tween()
+	tw.tween_property(line, "width", 1.0, 0.14)
+	tw.parallel().tween_property(line, "modulate:a", 0.0, 0.14)
+	tw.tween_callback(func() -> void:
+		var n := instance_from_id(lid) as Node
+		if is_instance_valid(n):
+			n.queue_free()
+	)
 
-	AudioManager.play_sfx(&"sword_enemy_hit", {"pitch_min": 0.62, "pitch_max": 0.74, "volume_db": -10.0})
-	var camera := _owner.get_viewport().get_camera_2d() if _owner.get_viewport() != null else null
-	if camera != null:
-		HitFeedback.shake_camera_rumble(_owner.get_tree(), camera, 3.0, 0.18, 4)
+
+func _spawn_cross_slash_vfx() -> void:
+	if not is_instance_valid(_owner):
+		return
+	for angle_offset in [-0.7, 0.7]:
+		var line := Line2D.new()
+		line.width = 4.0
+		line.default_color = Color(1.0, 0.92, 0.72, 0.95)
+		line.z_index = 6
+		var center: Vector2 = _owner.global_position + Vector2(0, -10) + _attack_facing * 20.0
+		var dir: Vector2 = _attack_facing.rotated(angle_offset)
+		line.add_point(center - dir * 18.0)
+		line.add_point(center + dir * 18.0)
+		var parent_node := _owner.get_parent()
+		if is_instance_valid(parent_node):
+			parent_node.add_child(line)
+		else:
+			_owner.add_child(line)
+		var lid: int = line.get_instance_id()
+		var tw := line.create_tween()
+		tw.tween_property(line, "modulate:a", 0.0, 0.16)
+		tw.tween_callback(func() -> void:
+			var n := instance_from_id(lid) as Node
+			if is_instance_valid(n):
+				n.queue_free()
+		)
 
 
 func _spawn_fist_vfx(facing_dir: Vector2) -> void:
@@ -582,9 +1097,143 @@ func _spawn_fist_vfx(facing_dir: Vector2) -> void:
 	)
 
 
+func set_rod_hidden_for_fishing(hidden_flag: bool) -> void:
+	_rod_hidden_for_fishing = hidden_flag
+	if is_instance_valid(_weapon_sprite) and _current_weapon != null and _current_weapon.weapon_type == WeaponDataScript.WeaponType.FISHING_ROD:
+		_weapon_sprite.visible = (not hidden_flag and _current_weapon.get_display_icon() != null)
+
+
+func sheathe(facing_dir: Vector2) -> void:
+	_melee_pivot.rotation = 0.0
+	if _current_weapon != null and _current_weapon.weapon_type == WeaponDataScript.WeaponType.FISHING_ROD:
+		_weapon_sprite.visible = (not _rod_hidden_for_fishing and _current_weapon.get_display_icon() != null)
+		_weapon_sprite.scale = Vector2(1.0, 1.0)
+		_weapon_sprite.position = Vector2.ZERO
+		_weapon_sprite.rotation = 0.0
+		_weapon_sprite.flip_h = (facing_dir.x < -0.1)
+		_weapon_marker.position = Vector2(-6.0 if facing_dir.x < -0.1 else 6.0, -4.0)
+		_weapon_marker.rotation = 0.0
+		_update_melee_order(facing_dir)
+		return
+
+	if is_instance_valid(_weapon_sprite):
+		_weapon_sprite.flip_h = false
+	if facing_dir.x < -0.1:
+		_weapon_marker.position = Vector2(-7.0, -7.0)
+		_weapon_marker.rotation = PI * 0.25
+	else:
+		_weapon_marker.position = Vector2(7.0, -7.0)
+		_weapon_marker.rotation = PI * 0.75
+	_update_melee_order(facing_dir)
+
+
+func cancel_attack(facing_dir: Vector2) -> void:
+	_cleanup_attack_visuals()
+	_stop_block_visual()
+	_lunge_timer = 0.0
+	_lunge_velocity = Vector2.ZERO
+	_super_armor_active = false
+	reset_combo()
+	if state != CombatState.DEAD:
+		state = CombatState.IDLE
+	attack_phase = AttackPhase.NONE
+	_apply_weapon_visual(_current_weapon)
+	sheathe(facing_dir)
+
+
+func on_death() -> void:
+	_cleanup_attack_visuals()
+	_stop_block_visual()
+	_lunge_timer = 0.0
+	_lunge_velocity = Vector2.ZERO
+	_super_armor_active = false
+	reset_combo()
+	state = CombatState.DEAD
+	attack_phase = AttackPhase.NONE
+	_weapon_sprite.visible = false
+
+
+func _trigger_jump_slam_impact() -> void:
+	_slam_impacted = true
+	if is_instance_valid(_sprite):
+		_sprite.position.y = _default_sprite_y
+	if is_instance_valid(_melee_pivot):
+		_melee_pivot.position.y = _default_pivot_y
+	if not is_instance_valid(_owner) or _owner.get_tree() == null:
+		return
+	var origin: Vector2 = _owner.global_position
+	var ring := SkillAoeRing.new()
+	ring.global_position = origin
+	ring.source_node = _owner
+	ring.setup(0, _attack_radius, 0.32, Color(1.0, 0.56, 0.24, 1.0), 0.0)
+	var parent_node := _owner.get_parent()
+	if is_instance_valid(parent_node):
+		parent_node.add_child(ring)
+	else:
+		_owner.add_child(ring)
+	for e in _owner.get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(e) or not (e is Node2D):
+			continue
+		if e.has_method("is_dead") and e.is_dead():
+			continue
+		var delta_pos: Vector2 = (e as Node2D).global_position - origin
+		if delta_pos.length() > _attack_radius:
+			continue
+		var kb_dir: Vector2 = delta_pos.normalized() if delta_pos.length() > 0.01 else Vector2.RIGHT
+		if e.has_method("take_damage_packet"):
+			e.take_damage_packet(_build_packet_for_weapon(_active_weapon_used, kb_dir, e))
+		elif e.has_method("take_damage"):
+			var raw_dmg: int = maxi(1, int(roundf(float(_attack_base_dmg) * _attack_dmg_mult)))
+			e.take_damage(raw_dmg, kb_dir, _attack_kb_mult)
+	AudioManager.play_sfx(&"sword_enemy_hit", {"pitch_min": 0.60, "pitch_max": 0.72, "volume_db": -8.0})
+	var cam := _owner.get_viewport().get_camera_2d() if _owner.get_viewport() != null else null
+	if cam != null:
+		HitFeedback.shake_camera_rumble(_owner.get_tree(), cam, maxf(2.5, _attack_shake), 0.20, 4)
+
+
+func _apply_pass_through_enemies() -> void:
+	_clear_pass_through_enemies()
+	if not is_instance_valid(_owner) or not (_owner is PhysicsBody2D) or _owner.get_tree() == null:
+		return
+	var owner_body := _owner as PhysicsBody2D
+	for e in _owner.get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and e is PhysicsBody2D:
+			var eb := e as PhysicsBody2D
+			owner_body.add_collision_exception_with(eb)
+			_pass_through_bodies.append(eb)
+
+
+func _clear_pass_through_enemies() -> void:
+	if _pass_through_bodies.is_empty():
+		return
+	if is_instance_valid(_owner) and _owner is PhysicsBody2D:
+		var owner_body := _owner as PhysicsBody2D
+		for eb in _pass_through_bodies:
+			if is_instance_valid(eb):
+				owner_body.remove_collision_exception_with(eb)
+	_pass_through_bodies.clear()
+
+
+func _cleanup_attack_visuals() -> void:
+	_clear_pass_through_enemies()
+	_slam_impacted = false
+	if is_instance_valid(_sprite):
+		_sprite.position.y = _default_sprite_y
+	if is_instance_valid(_melee_pivot):
+		_melee_pivot.position.y = _default_pivot_y
+	if is_instance_valid(_melee_hitbox):
+		_melee_hitbox.set_deferred("monitoring", false)
+	if is_instance_valid(_melee_shape):
+		_melee_shape.set_deferred("disabled", true)
+	if is_instance_valid(_melee_visual):
+		_melee_visual.visible = false
+		_melee_visual.stop()
+	_hit_targets.clear()
+
+
 func _update_melee_order(facing_dir: Vector2) -> void:
 	var melee_behind: bool
-	if _is_attacking:
+	if is_attacking():
 		melee_behind = facing_dir.y < 0.0
 	else:
 		var facing_up: bool = absf(facing_dir.y) > absf(facing_dir.x) and facing_dir.y < 0.0
@@ -598,78 +1247,29 @@ func _update_melee_order(facing_dir: Vector2) -> void:
 			_owner.move_child(_sprite, _melee_pivot.get_index())
 
 
-func _on_hitbox_body_entered(body: Node2D) -> void:
-	_try_hit_target(body)
+func _has_shield_equipped() -> bool:
+	if not is_instance_valid(_owner) or _owner.get("equipment") == null:
+		return false
+	var eq = _owner.equipment
+	return eq.has_method("has_shield_equipped") and eq.has_shield_equipped()
 
 
-func _on_hitbox_area_entered(area: Area2D) -> void:
-	_try_hit_target(area)
+func _get_equipped_shield() -> ShieldDataScript:
+	if not is_instance_valid(_owner) or _owner.get("equipment") == null:
+		return null
+	var eq = _owner.equipment
+	return eq.get_equipped_shield() if eq.has_method("get_equipped_shield") else null
 
 
-func _try_hit_target(target: Node) -> void:
-	var damage_target: Node = target if target.has_method("take_damage") else target.get_parent()
-	if damage_target == null or damage_target == _owner or damage_target in _hit_targets:
-		return
-	if damage_target.has_method("take_damage"):
-		_hit_targets.append(damage_target)
-		AudioManager.play_sfx(&"sword_enemy_hit")
-		var knockback_dir: Vector2 = _attack_facing
-		if damage_target is Node2D:
-			var delta_pos: Vector2 = (damage_target as Node2D).global_position - _owner.global_position
-			if delta_pos != Vector2.ZERO:
-				knockback_dir = delta_pos.normalized()
-		if damage_target.has_method("take_damage_packet"):
-			var packet := _build_melee_packet(knockback_dir, damage_target)
-			damage_target.take_damage_packet(packet)
-		elif _active_knockback_mult != 1.0:
-			damage_target.take_damage(_attack_damage, knockback_dir, _active_knockback_mult)
-		else:
-			damage_target.take_damage(_attack_damage, knockback_dir)
-
-		var skills = _owner.get("skills") if is_instance_valid(_owner) else null
-		if is_instance_valid(skills):
-			var bf_rank: int = skills.get_rank(&"battle_frenzy")
-			if bf_rank > 0 and randf() < (0.06 + 0.12 * float(bf_rank)):
-				skills.apply_buff(&"battle_frenzy", 3.0 + float(bf_rank), {
-					"aspd_pct": 0.10 + 0.10 * float(bf_rank),
-					"atk_pct": 0.05 + 0.10 * float(bf_rank),
-				})
+func _is_dual_wielding() -> bool:
+	if not is_instance_valid(_owner) or _owner.get("equipment") == null:
+		return false
+	var eq = _owner.equipment
+	return eq.has_method("is_dual_wielding") and eq.is_dual_wielding()
 
 
-func _build_melee_packet(knockback_dir: Vector2, target_node: Node = null) -> DamagePacket:
-	var dmg: int = _attack_damage
-	var bonus_crit: float = _active_bonus_crit
-	var shred: float = _active_armor_shred
-
-	var skills = _owner.get("skills") if is_instance_valid(_owner) else null
-	if is_instance_valid(skills):
-		var asn_rank: int = skills.get_rank(&"assassin")
-		if asn_rank > 0 and is_instance_valid(target_node):
-			var t_facing = target_node.get("facing_dir")
-			if t_facing is Vector2 and (t_facing as Vector2) != Vector2.ZERO:
-				if _attack_facing.dot((t_facing as Vector2).normalized()) > 0.25:
-					dmg = int(roundf(float(dmg) * (1.0 + [0.0, 0.35, 0.60, 0.90][mini(asn_rank, 3)])))
-					bonus_crit += 0.10 * float(asn_rank)
-
-		if skills.has_buff(&"divine_blessing"):
-			var db_data: Dictionary = skills.get_buff_data(&"divine_blessing")
-			bonus_crit = 1.0
-			shred = maxf(shred, float(db_data.get("armor_shred", 0.30)))
-
-	var packet := DamagePacket.create_physical(dmg, knockback_dir, _active_knockback_mult, _owner)
-	packet.armor_shred_pct = shred
-	if is_instance_valid(_owner) and _owner.get("stats") != null:
-		var owner_stats = _owner.get("stats")
-		packet.crit_chance = clampf(owner_stats.get_crit_chance() + bonus_crit, 0.0, 1.0)
-		for elem in ElementType.ELEMENTAL_ONLY:
-			var bonus_dmg: int = owner_stats.get_elemental_damage(elem)
-			if bonus_dmg > 0:
-				packet.add_elemental(elem, bonus_dmg)
-
-	if _current_weapon != null:
-		if _current_weapon.attack_element != ElementType.Element.PHYSICAL and _current_weapon.elemental_bonus_damage > 0:
-			packet.add_elemental(_current_weapon.attack_element, _current_weapon.elemental_bonus_damage)
-			packet.primary_element = _current_weapon.attack_element
-		for proc in _current_weapon.on_hit_procs:
-			packet.add_proc(proc)
-	return packet
+func _get_offhand_weapon() -> WeaponDataScript:
+	if not is_instance_valid(_owner) or _owner.get("equipment") == null:
+		return null
+	var eq = _owner.equipment
+	return eq.get_offhand_weapon() if eq.has_method("get_offhand_weapon") else null

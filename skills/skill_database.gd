@@ -195,13 +195,13 @@ static func _ensure_loaded() -> void:
 	))
 	_register(_make_skill(
 		&"sword_lunge", "Sword Lunge", "SWL",
-		"Forward piercing dash-thrust with a sword; combos with Sword Final Blow.",
-		SkillDataScript.SkillKind.ACTIVE, SkillDataScript.Branch.WEAPONRY, 2, 3, 3, &"sword_proficiency", 1,
-		10, [4.0, 3.4, 2.8], Color(0.45, 0.84, 1.0, 1.0),
+		"Passive: unlocks the 4th combo hit for Swords and boosts its damage.",
+		SkillDataScript.SkillKind.PASSIVE, SkillDataScript.Branch.WEAPONRY, 2, 3, 3, &"sword_proficiency", 1,
+		0, [], Color(0.45, 0.84, 1.0, 1.0),
 		[
-			"Rank 1: Piercing thrust, 1.7x ATK (4.0s CD).",
-			"Rank 2: Piercing thrust, 2.1x ATK (3.4s CD).",
-			"Rank 3: Piercing thrust, 2.6x ATK (2.8s CD).",
+			"Rank 1: Expands Sword combo to 4 hits (+10% 4th-hit DMG).",
+			"Rank 2: 4th-hit DMG +25%, +4px step.",
+			"Rank 3: 4th-hit DMG +40%, +8px step.",
 		],
 		"res://assets/art/ui/skills/sword_lunge.png",
 		SkillDataScript.WeaponReq.SWORD,
@@ -209,13 +209,13 @@ static func _ensure_loaded() -> void:
 	))
 	_register(_make_skill(
 		&"sword_final_blow", "Sword Final Blow", "SWF",
-		"Rapid sword attacks have a proc chance to unleash a lunging finishing thrust.",
+		"Passive: unlocks the 5th Sword combo hit — Super Thrust (piercing dash through enemies).",
 		SkillDataScript.SkillKind.PASSIVE, SkillDataScript.Branch.WEAPONRY, 3, 3, 5, &"sword_lunge", 1,
 		0, [], Color(1.0, 0.58, 0.3, 1.0),
 		[
-			"Rank 1: 15% proc -> 1.8x lunging thrust.",
-			"Rank 2: 24% proc -> 2.1x lunging thrust.",
-			"Rank 3: 35% proc -> 2.5x lunging thrust.",
+			"Rank 1: 5th hit Super Thrust (96px dash-through, 1.75x DMG).",
+			"Rank 2: 5th hit Super Thrust (112px dash-through, 2.05x DMG).",
+			"Rank 3: 5th hit Super Thrust (128px dash-through, 2.35x DMG).",
 		],
 		"res://assets/art/ui/skills/sword_final_blow.png",
 		SkillDataScript.WeaponReq.SWORD
@@ -236,13 +236,13 @@ static func _ensure_loaded() -> void:
 	))
 	_register(_make_skill(
 		&"axe_reaper", "Axe Reaper", "AXR",
-		"Leaping overhead axe slam dealing AoE damage around impact; combos with Axe Final Blow.",
-		SkillDataScript.SkillKind.ACTIVE, SkillDataScript.Branch.WEAPONRY, 2, 3, 3, &"axe_proficiency", 1,
-		12, [4.8, 4.1, 3.4], Color(0.96, 0.38, 0.26, 1.0),
+		"Passive: unlocks the 4th combo hit for Axes and boosts its damage.",
+		SkillDataScript.SkillKind.PASSIVE, SkillDataScript.Branch.WEAPONRY, 2, 3, 3, &"axe_proficiency", 1,
+		0, [], Color(0.96, 0.38, 0.26, 1.0),
 		[
-			"Rank 1: 48px slam, 1.9x ATK (4.8s CD).",
-			"Rank 2: 56px slam, 2.3x ATK (4.1s CD).",
-			"Rank 3: 64px slam, 2.8x ATK (3.4s CD).",
+			"Rank 1: Expands Axe combo to 4 hits (+10% 4th-hit DMG).",
+			"Rank 2: 4th-hit DMG +25%, +0.2x armor break.",
+			"Rank 3: 4th-hit DMG +40%, +0.4x armor break.",
 		],
 		"res://assets/art/ui/skills/axe_reaper.png",
 		SkillDataScript.WeaponReq.AXE,
@@ -250,13 +250,13 @@ static func _ensure_loaded() -> void:
 	))
 	_register(_make_skill(
 		&"axe_final_blow", "Axe Final Blow", "AXF",
-		"Swift axe attacks have a proc chance to trigger a heavy overhead chop.",
+		"Passive: unlocks the 5th Axe combo hit — Leap Slam (airborne jump into 360° shockwave pushback).",
 		SkillDataScript.SkillKind.PASSIVE, SkillDataScript.Branch.WEAPONRY, 3, 3, 5, &"axe_reaper", 1,
 		0, [], Color(1.0, 0.32, 0.2, 1.0),
 		[
-			"Rank 1: 15% proc -> 2.0x overhead chop.",
-			"Rank 2: 24% proc -> 2.4x overhead chop.",
-			"Rank 3: 35% proc -> 2.9x overhead chop.",
+			"Rank 1: 5th hit Leap Slam (76px 360° shockwave, 2.1x DMG).",
+			"Rank 2: 5th hit Leap Slam (84px 360° shockwave, 2.45x DMG).",
+			"Rank 3: 5th hit Leap Slam (92px 360° shockwave, 2.8x DMG).",
 		],
 		"res://assets/art/ui/skills/axe_final_blow.png",
 		SkillDataScript.WeaponReq.AXE
@@ -277,13 +277,13 @@ static func _ensure_loaded() -> void:
 	))
 	_register(_make_skill(
 		&"falchion_flurry", "Falchion Flurry", "FLF",
-		"Rapid multi-hit flurry against a single target; combos with Falchion Final Blow.",
-		SkillDataScript.SkillKind.ACTIVE, SkillDataScript.Branch.WEAPONRY, 2, 3, 3, &"falchion_proficiency", 1,
-		11, [4.2, 3.6, 3.0], Color(0.36, 0.92, 0.84, 1.0),
+		"Passive: unlocks the 4th combo hit for Blades/Falchions and boosts its damage.",
+		SkillDataScript.SkillKind.PASSIVE, SkillDataScript.Branch.WEAPONRY, 2, 3, 3, &"falchion_proficiency", 1,
+		0, [], Color(0.36, 0.92, 0.84, 1.0),
 		[
-			"Rank 1: 3 rapid slashes, 0.85x each (4.2s CD).",
-			"Rank 2: 4 rapid slashes, 0.95x each (3.6s CD).",
-			"Rank 3: 5 rapid slashes, 1.05x each (3.0s CD).",
+			"Rank 1: Expands Blade combo to 4 hits (+10% 4th-hit DMG).",
+			"Rank 2: 4th-hit DMG +25%.",
+			"Rank 3: 4th-hit DMG +40%.",
 		],
 		"res://assets/art/ui/skills/falchion_flurry.png",
 		SkillDataScript.WeaponReq.FALCHION,
@@ -291,13 +291,13 @@ static func _ensure_loaded() -> void:
 	))
 	_register(_make_skill(
 		&"falchion_final_blow", "Falchion Final Blow", "FLB",
-		"Rapid falchion attacks have a proc chance to trigger extra rapid slashes.",
+		"Passive: unlocks the 5th Blade combo hit — Crescent Flurry (rapid multi-hit burst).",
 		SkillDataScript.SkillKind.PASSIVE, SkillDataScript.Branch.WEAPONRY, 3, 3, 5, &"falchion_flurry", 1,
 		0, [], Color(0.52, 1.0, 0.65, 1.0),
 		[
-			"Rank 1: 18% proc -> 2 extra rapid slashes.",
-			"Rank 2: 28% proc -> 3 extra rapid slashes.",
-			"Rank 3: 40% proc -> 4 extra rapid slashes.",
+			"Rank 1: 5th hit Crescent Flurry (2 rapid slashes).",
+			"Rank 2: 5th hit Crescent Flurry (3 rapid slashes).",
+			"Rank 3: 5th hit Crescent Flurry (4 rapid slashes).",
 		],
 		"res://assets/art/ui/skills/falchion_final_blow.png",
 		SkillDataScript.WeaponReq.FALCHION

@@ -23,6 +23,7 @@ enum Stat {
 	ARCANE_RESIST,
 	ALL_RESIST,
 	MAX_WEIGHT,
+	ARMOR_PEN,
 }
 
 enum Op {

@@ -258,11 +258,15 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 
 	if stagger_on_hit and _state == AttackState.WINDUP and not packet.is_dot:
 		_enter_cooldown(attack_cooldown * 0.6)
+	if packet.stun_duration > 0.0 and not packet.is_dot:
+		stun(packet.stun_duration)
 
 	var tree := get_tree()
 	if packet.trigger_hit_stop and not packet.is_dot:
-		HitFeedback.trigger_hit_stop(tree, hit_stop_time_scale, hit_stop_duration)
-		HitFeedback.shake_camera(tree, get_viewport().get_camera_2d(), shake_intensity, shake_duration)
+		var hs_dur: float = packet.hit_stop_duration if packet.hit_stop_duration >= 0.0 else hit_stop_duration
+		var sh_int: float = packet.screen_shake_intensity if packet.screen_shake_intensity > 0.0 else shake_intensity
+		HitFeedback.trigger_hit_stop(tree, hit_stop_time_scale, hs_dur)
+		HitFeedback.shake_camera(tree, get_viewport().get_camera_2d(), sh_int, shake_duration)
 
 	if hp <= 0:
 		result.target_killed = true
@@ -284,6 +288,15 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 		HitFeedback.flash_node(tree, visual, Color(3.0, 3.0, 3.0, 1.0), hurt_color, flash_duration, restore_check)
 
 	return result
+
+
+func stun(duration: float) -> void:
+	if _is_dead or duration <= 0.0:
+		return
+	if stagger_on_hit:
+		_enter_cooldown(duration)
+	if is_instance_valid(status_effects):
+		status_effects.apply_status(StatusProcData.StatusType.FREEZE, duration, 0.0)
 
 
 func _on_status_changed(_type: StatusProcData.StatusType, _stacks: int, _dur: float) -> void:

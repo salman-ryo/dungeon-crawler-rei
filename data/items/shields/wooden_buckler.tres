@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ShieldData" format=3]
+
+[ext_resource type="Script" path="res://items/shield_data.gd" id="1_shield"]
+[ext_resource type="Script" path="res://components/stat_modifier.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="StatModifier_def"]
+script = ExtResource("2_mod")
+stat = 3
+value = 2.0
+
+[resource]
+script = ExtResource("1_shield")
+block_damage_reduction = 0.7
+block_angle_deg = 65.0
+parry_window_ms = 150.0
+parry_heal_flat = 2
+parry_heal_pct_max_hp = 0.04
+parry_stagger_duration = 0.6
+id = &"wooden_buckler"
+display_name = "Wooden Buckler"
+description = "A light wooden shield. Enables Block (70% frontal DR) and timed Parry (150ms)."
+weight = 3.0
+buy_price = 60
+slot = 4
+stat_modifiers = Array[ExtResource("2_mod")]([SubResource("StatModifier_def")])
