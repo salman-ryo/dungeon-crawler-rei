@@ -6,18 +6,29 @@ const ItemDataScript = preload("res://items/item_data.gd")
 const WeaponDataScript = preload("res://items/weapon_data.gd")
 const PlayerInventoryScript = preload("res://entities/player/player_inventory.gd")
 
+const SLOTS_PER_PAGE: int = 48
+const INITIAL_UNLOCKED_PER_PAGE: int = 24 # Half unlocked initially; other half paid with gold later.
+const MAX_PAGES: int = 4
 const DEFAULT_UNLOCKED_SLOTS: int = 24
-const MAX_SLOTS: int = 48
+const MAX_SLOTS: int = SLOTS_PER_PAGE * MAX_PAGES
 const UPGRADE_STEP: int = 8
+## Temporary testing flag: unlocks multiple stash pages immediately so test gear fits cleanly.
+const DEV_UNLOCK_ALL_PAGES: bool = true
 
 signal stash_changed
 signal capacity_changed(unlocked_slots: int, max_slots: int)
 
 var unlocked_slots: int = DEFAULT_UNLOCKED_SLOTS
+var unlocked_pages: int = 1
+var page_unlocked_slots: Array[int] = [INITIAL_UNLOCKED_PER_PAGE, 0, 0, 0]
 var _slots: Array[Dictionary] = []
 
 
 func _ready() -> void:
+	if DEV_UNLOCK_ALL_PAGES:
+		unlocked_pages = MAX_PAGES
+		page_unlocked_slots = [SLOTS_PER_PAGE, SLOTS_PER_PAGE, SLOTS_PER_PAGE, SLOTS_PER_PAGE]
+		unlocked_slots = MAX_SLOTS
 	_ensure_slot_capacity()
 
 
@@ -34,7 +45,84 @@ func get_slot(index: int) -> Dictionary:
 
 
 func is_slot_unlocked(index: int) -> bool:
-	return index >= 0 and index < unlocked_slots
+	if index < 0 or index >= MAX_SLOTS:
+		return false
+	var page: int = index / SLOTS_PER_PAGE
+	var local_idx: int = index % SLOTS_PER_PAGE
+	if page < 0 or page >= page_unlocked_slots.size():
+		return false
+	return page < unlocked_pages and local_idx < page_unlocked_slots[page]
+
+
+func is_page_unlocked(page_index: int) -> bool:
+	return page_index >= 0 and page_index < unlocked_pages
+
+
+func get_page_slot_range(page_index: int) -> Vector2i:
+	var start: int = clampi(page_index, 0, MAX_PAGES - 1) * SLOTS_PER_PAGE
+	return Vector2i(start, start + SLOTS_PER_PAGE)
+
+
+func get_page_unlocked_count(page_index: int) -> int:
+	if page_index < 0 or page_index >= page_unlocked_slots.size():
+		return 0
+	return page_unlocked_slots[page_index]
+
+
+func get_page_used_count(page_index: int) -> int:
+	_ensure_slot_capacity()
+	var rng: Vector2i = get_page_slot_range(page_index)
+	var count: int = 0
+	for i in range(rng.x, rng.y):
+		if i < _slots.size() and _slots[i].get("item", null) != null:
+			count += 1
+	return count
+
+
+func get_slot_unlock_cost(page_index: int) -> int:
+	return 250 * (page_index + 1)
+
+
+func get_next_page_unlock_cost() -> int:
+	return 500 * maxi(1, unlocked_pages)
+
+
+func unlock_page_slots(page_index: int, gold_source: Node = null) -> bool:
+	if not is_page_unlocked(page_index):
+		return false
+	if page_unlocked_slots[page_index] >= SLOTS_PER_PAGE:
+		return false
+	var cost: int = get_slot_unlock_cost(page_index)
+	if is_instance_valid(gold_source) and gold_source.has_method("spend_gold"):
+		if not gold_source.spend_gold(cost):
+			return false
+	page_unlocked_slots[page_index] = SLOTS_PER_PAGE
+	_recalc_total_unlocked()
+	capacity_changed.emit(unlocked_slots, MAX_SLOTS)
+	stash_changed.emit()
+	return true
+
+
+func unlock_next_page(gold_source: Node = null) -> bool:
+	if unlocked_pages >= MAX_PAGES:
+		return false
+	var cost: int = get_next_page_unlock_cost()
+	if is_instance_valid(gold_source) and gold_source.has_method("spend_gold"):
+		if not gold_source.spend_gold(cost):
+			return false
+	page_unlocked_slots[unlocked_pages] = INITIAL_UNLOCKED_PER_PAGE
+	unlocked_pages += 1
+	_recalc_total_unlocked()
+	capacity_changed.emit(unlocked_slots, MAX_SLOTS)
+	stash_changed.emit()
+	return true
+
+
+func _recalc_total_unlocked() -> void:
+	var total: int = 0
+	for p in range(mini(unlocked_pages, page_unlocked_slots.size())):
+		total += page_unlocked_slots[p]
+	unlocked_slots = clampi(total, 0, MAX_SLOTS)
 
 
 func get_used_slot_count() -> int:

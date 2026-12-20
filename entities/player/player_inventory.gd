@@ -129,15 +129,56 @@ func equip_from_slot(slot_index: int) -> bool:
 		return false
 
 	var current_equipped: ItemData = _equipment.get_equipped(item.slot)
+	# Dual Wield: if a 1H weapon is already in Main-Hand and Dual Wield is unlocked,
+	# equipping another 1H weapon puts it in the Off-Hand slot automatically.
+	if item.slot == ItemData.EquipSlot.WEAPON and item is WeaponData and (item as WeaponData).is_one_handed:
+		var owner_node := _equipment.get_parent()
+		var skills_node = owner_node.get("skills") if is_instance_valid(owner_node) else null
+		var has_dw: bool = is_instance_valid(skills_node) and skills_node.has_method("is_unlocked") and skills_node.is_unlocked(&"dual_wield")
+		if has_dw and current_equipped != null and current_equipped is WeaponData and (current_equipped as WeaponData).is_one_handed and not _equipment.has_shield_equipped() and _equipment.get_offhand_weapon() == null:
+			var prev_off: WeaponData = _equipment.equip_offhand(item as WeaponData)
+			if prev_off != null:
+				_slots[slot_index] = {"item": prev_off, "quantity": 1}
+			else:
+				_slots[slot_index] = {"item": null, "quantity": 0}
+			inventory_changed.emit()
+			return true
+
 	if current_equipped == item:
 		return false
 
+	# Mutual exclusivity swap: equipping a Shield over an off-hand weapon returns the off-hand weapon to bag.
+	var displaced_offhand: ItemData = null
+	if item.slot == ItemData.EquipSlot.SHIELD and _equipment.get_offhand_weapon() != null:
+		displaced_offhand = _equipment.equip_offhand(null)
+
 	var previous_item: ItemData = _equipment.equip(item)
-	if previous_item != null:
-		_slots[slot_index] = {"item": previous_item, "quantity": 1}
+	var return_item: ItemData = previous_item if previous_item != null else displaced_offhand
+	if return_item != null:
+		_slots[slot_index] = {"item": return_item, "quantity": 1}
 	else:
 		_slots[slot_index] = {"item": null, "quantity": 0}
 
+	inventory_changed.emit()
+	return true
+
+
+func equip_offhand_from_slot(slot_index: int) -> bool:
+	_ensure_slot_capacity()
+	if not is_instance_valid(_equipment) or slot_index < 0 or slot_index >= _slots.size():
+		return false
+	var slot_data: Dictionary = _slots[slot_index]
+	var item: ItemData = slot_data.get("item", null) as ItemData
+	if item == null or not (item is WeaponData) or not (item as WeaponData).is_one_handed:
+		return false
+	# Capture any equipped Shield before equip_offhand clears it so it swaps safely back to the bag.
+	var prev_shield: ItemData = _equipment.get_equipped_shield()
+	var prev_off: WeaponData = _equipment.equip_offhand(item as WeaponData)
+	var return_item: ItemData = prev_off if prev_off != null else prev_shield
+	if return_item != null:
+		_slots[slot_index] = {"item": return_item, "quantity": 1}
+	else:
+		_slots[slot_index] = {"item": null, "quantity": 0}
 	inventory_changed.emit()
 	return true
 
@@ -148,6 +189,13 @@ func unequip_to_bag(equip_slot: ItemData.EquipSlot) -> bool:
 		return false
 
 	var equipped_item: ItemData = _equipment.get_equipped(equip_slot)
+	if equipped_item == null and equip_slot == ItemData.EquipSlot.SHIELD and _equipment.get_offhand_weapon() != null:
+		var off_w: WeaponData = _equipment.get_offhand_weapon()
+		if add_item(off_w, 1) > 0:
+			return false
+		_equipment.equip_offhand(null)
+		inventory_changed.emit()
+		return true
 	if equipped_item == null:
 		return false
 

@@ -320,7 +320,13 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	if is_equip_slot:
 		if is_placeholder or from_equip or from_bait:
 			return false
-		return int(dragged_item.slot) == equip_slot
+		if int(dragged_item.slot) == equip_slot:
+			return true
+		# Allow dropping a 1H weapon onto the Shield / Off-Hand slot when Dual Wield is unlocked.
+		if equip_slot == ItemData.EquipSlot.SHIELD and dragged_item is WeaponData and (dragged_item as WeaponData).is_one_handed:
+			if is_instance_valid(_owner_tab) and _owner_tab.has_method("_has_dual_wield_unlocked"):
+				return bool(_owner_tab.call("_has_dual_wield_unlocked"))
+		return false
 
 	# Target is a bag slot.
 	if from_equip or from_bait:

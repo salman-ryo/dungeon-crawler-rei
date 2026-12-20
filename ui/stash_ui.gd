@@ -40,6 +40,8 @@ var _bag_slots: Array[Button] = []
 var _chest_slots: Array[Button] = []
 var _active_filter: StringName = &"all"
 var _filter_buttons: Dictionary = {}
+var _active_page: int = 0
+var _page_buttons: Array[Button] = []
 var _toast_timer: float = 0.0
 var _hovered_slot: Button = null
 
@@ -157,7 +159,33 @@ func _build_filter_buttons() -> void:
 		btn.pressed.connect(_set_filter.bind(fid))
 		filter_bar.add_child(btn)
 		_filter_buttons[fid] = btn
+	_build_page_buttons()
 	_refresh_filter_styles()
+
+
+func _build_page_buttons() -> void:
+	_page_buttons.clear()
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	filter_bar.add_child(spacer)
+	var max_pages: int = StashManager.MAX_PAGES if is_instance_valid(StashManager) else 4
+	for p in range(max_pages):
+		var pbtn := Button.new()
+		pbtn.text = "P%d" % (p + 1)
+		pbtn.focus_mode = Control.FOCUS_NONE
+		pbtn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		pbtn.add_theme_font_size_override("font_size", 6)
+		pbtn.custom_minimum_size = Vector2(20, 14)
+		pbtn.pressed.connect(_set_page.bind(p))
+		filter_bar.add_child(pbtn)
+		_page_buttons.append(pbtn)
+
+
+func _set_page(page_idx: int) -> void:
+	_active_page = clampi(page_idx, 0, (StashManager.MAX_PAGES - 1) if is_instance_valid(StashManager) else 3)
+	_build_slot_grids()
+	_refresh_filter_styles()
+	_refresh_all()
 
 
 func _set_filter(fid: StringName) -> void:
@@ -178,6 +206,18 @@ func _refresh_filter_styles() -> void:
 			MenuThemeScript.COLOR_ACCENT_GOLD if active else Color(0.28, 0.31, 0.42, 1.0),
 			4, 1, 1
 		))
+	for p in range(_page_buttons.size()):
+		var pbtn: Button = _page_buttons[p]
+		if not is_instance_valid(pbtn):
+			continue
+		var p_active: bool = (p == _active_page)
+		var p_unlocked: bool = is_instance_valid(StashManager) and StashManager.is_page_unlocked(p)
+		pbtn.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD if p_active else (MenuThemeScript.COLOR_TEXT_SECONDARY if p_unlocked else Color(0.45, 0.45, 0.52, 1.0)))
+		pbtn.add_theme_stylebox_override("normal", MenuThemeScript.make_button_style(
+			Color(0.20, 0.22, 0.34, 1.0) if p_active else Color(0.08, 0.09, 0.13, 1.0),
+			MenuThemeScript.COLOR_ACCENT_GOLD if p_active else Color(0.26, 0.29, 0.40, 1.0),
+			4, 1, 1
+		))
 
 
 func _build_slot_grids() -> void:
@@ -194,10 +234,11 @@ func _build_slot_grids() -> void:
 		bag_grid.add_child(slot)
 		_bag_slots.append(slot)
 
-	var max_chest: int = StashManager.MAX_SLOTS if is_instance_valid(StashManager) else 48
-	for i in range(max_chest):
+	var per_page: int = StashManager.SLOTS_PER_PAGE if is_instance_valid(StashManager) else 48
+	var start_idx: int = _active_page * per_page
+	for i in range(per_page):
 		var slot := StashSlotScript.new()
-		slot.setup_slot(self, StashSlotScript.ContainerKind.CHEST, i)
+		slot.setup_slot(self, StashSlotScript.ContainerKind.CHEST, start_idx + i)
 		chest_grid.add_child(slot)
 		_chest_slots.append(slot)
 
@@ -233,20 +274,26 @@ func _refresh_all() -> void:
 	if is_instance_valid(_player.progression):
 		_on_gold_changed(_player.progression.gold)
 
-	var unlocked: int = StashManager.unlocked_slots
-	var used_chest: int = StashManager.get_used_slot_count()
-	chest_count_label.text = "%d/%d (%d max)" % [used_chest, unlocked, StashManager.MAX_SLOTS]
+	var page_used: int = StashManager.get_page_used_count(_active_page)
+	var page_unlocked: int = StashManager.get_page_unlocked_count(_active_page)
+	chest_count_label.text = "P%d: %d/%d (%d total)" % [_active_page + 1, page_used, page_unlocked, StashManager.unlocked_slots]
 
+	var start_idx: int = _active_page * StashManager.SLOTS_PER_PAGE
 	for i in range(_chest_slots.size()):
 		var slot := _chest_slots[i]
-		if not StashManager.is_slot_unlocked(i):
+		var global_idx: int = start_idx + i
+		if not StashManager.is_slot_unlocked(global_idx):
 			slot.call("set_locked_state", true)
 			continue
-		var data: Dictionary = StashManager.get_slot(i)
+		var data: Dictionary = StashManager.get_slot(global_idx)
 		var item: ItemDataScript = data.get("item", null) as ItemDataScript
 		var qty: int = int(data.get("quantity", 0))
 		var dimmed: bool = (item != null and not StashManager.matches_filter(item, _active_filter))
 		slot.call("set_slot_content", item, qty, _get_rarity_color(item), dimmed)
+
+	if is_instance_valid(_hovered_slot) and _hovered_slot.get("current_item") == null:
+		hover_card.visible = false
+		_hovered_slot = null
 
 
 func _on_gold_changed(amount: int) -> void:
@@ -257,6 +304,8 @@ func _on_gold_changed(amount: int) -> void:
 func _on_slot_quick_transfer(slot: Button) -> void:
 	if not is_instance_valid(_player) or not is_instance_valid(_player.inventory) or not is_instance_valid(StashManager):
 		return
+	hover_card.visible = false
+	_hovered_slot = null
 	var kind: int = int(slot.get("container_kind"))
 	var idx: int = int(slot.get("slot_index"))
 	if kind == StashSlotScript.ContainerKind.BAG:

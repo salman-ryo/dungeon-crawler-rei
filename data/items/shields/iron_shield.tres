@@ -23,6 +23,7 @@ parry_stagger_duration = 0.75
 id = &"iron_shield"
 display_name = "Iron Shield"
 description = "Sturdy forged shield. +4 DEF, +8 Max HP. Enables Block (75% frontal DR) and timed Parry."
+icon_path = "res://assets/art/items/shields/iron_shield.png"
 weight = 5.5
 buy_price = 140
 slot = 4

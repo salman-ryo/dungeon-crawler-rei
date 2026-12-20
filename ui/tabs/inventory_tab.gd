@@ -455,7 +455,7 @@ func _on_slot_hold_started(slot_btn: Button) -> void:
 	elif item is BaitData and _has_fishing_rod_equipped() and is_instance_valid(shield_slot_btn):
 		shield_slot_btn.call("set_glow_active", true)
 	elif item.slot != ItemData.EquipSlot.NONE:
-		_glow_matching_equip_slot(item.slot)
+		_glow_matching_equip_slot(item.slot, item)
 
 
 func _on_slot_hold_ended(_slot_btn: Button) -> void:
@@ -502,10 +502,24 @@ func _handle_slot_drop(data: Dictionary, target_btn: Button) -> void:
 
 	if target_is_equip and not from_equip:
 		var from_bag: int = int(data.get("bag_index", -1))
-		if from_bag >= 0 and _inventory.equip_from_slot(from_bag):
-			_selected_bag_index = -1
-			_selected_equip_slot = ItemData.EquipSlot.NONE
-			refresh()
+		var target_slot: int = int(target_btn.get("equip_slot"))
+		var dragged_item: ItemData = data.get("item", null) as ItemData
+		if from_bag >= 0:
+			var equipped_ok: bool = false
+			if (
+				target_slot == ItemData.EquipSlot.SHIELD
+				and dragged_item is WeaponData
+				and (dragged_item as WeaponData).is_one_handed
+				and _has_dual_wield_unlocked()
+				and _inventory.has_method("equip_offhand_from_slot")
+			):
+				equipped_ok = _inventory.equip_offhand_from_slot(from_bag)
+			else:
+				equipped_ok = _inventory.equip_from_slot(from_bag)
+			if equipped_ok:
+				_selected_bag_index = -1
+				_selected_equip_slot = ItemData.EquipSlot.NONE
+				refresh()
 	elif not target_is_equip and from_equip:
 		var eq_slot: int = int(data.get("equip_slot", ItemData.EquipSlot.NONE))
 		if _inventory.unequip_to_bag(eq_slot):
@@ -521,10 +535,25 @@ func _handle_slot_drop(data: Dictionary, target_btn: Button) -> void:
 			refresh()
 
 
-func _glow_matching_equip_slot(slot_enum: int) -> void:
+func _has_dual_wield_unlocked() -> bool:
+	if not is_instance_valid(_player) or not is_instance_valid(_player.skills):
+		return false
+	return _player.skills.is_unlocked(&"dual_wield")
+
+
+func _glow_matching_equip_slot(slot_enum: int, item: ItemData = null) -> void:
 	var target: Button = _equip_slot_map.get(slot_enum, null) as Button
 	if is_instance_valid(target):
 		target.call("set_glow_active", true)
+	if (
+		slot_enum == ItemData.EquipSlot.WEAPON
+		and item is WeaponData
+		and (item as WeaponData).is_one_handed
+		and _has_dual_wield_unlocked()
+		and is_instance_valid(shield_slot_btn)
+		and not bool(shield_slot_btn.get("is_bait_slot"))
+	):
+		shield_slot_btn.call("set_glow_active", true)
 
 
 func _clear_all_glows() -> void:

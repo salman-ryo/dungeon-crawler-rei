@@ -49,6 +49,8 @@ signal died
 @export var grant_test_gem_bundle: bool = true
 ## Temporary testing flag: grants a Wooden Fishing Rod and starter baits so fishing can be tested near any water.
 @export var grant_test_fishing_bundle: bool = true
+## Temporary testing flag: grants core weapons and shields so all combat styles can be tested immediately.
+@export var grant_test_weapons_bundle: bool = true
 
 @export_group("Level Up Skill")
 @export var level_up_spin_duration: float = 0.6
@@ -141,6 +143,8 @@ func _ready() -> void:
 		_grant_starter_gem_bundle()
 	if grant_test_fishing_bundle:
 		_grant_starter_fishing_bundle()
+	if grant_test_weapons_bundle:
+		_grant_starter_weapons_bundle()
 	_combat.sheathe(facing_dir)
 	_animator.update_movement(false, false, facing_dir, _dash_dir)
 
@@ -673,6 +677,33 @@ func _grant_starter_fishing_bundle() -> void:
 				inventory.add_item(bait_item, int(b["qty"]))
 	if inventory.equipped_bait_id == &"" and inventory.get_item_count(&"earthworm_bait") > 0:
 		inventory.set_equipped_bait(&"earthworm_bait")
+
+
+func _grant_starter_weapons_bundle() -> void:
+	if not is_instance_valid(StashManager):
+		return
+	var weapon_paths := [
+		"res://data/items/weapons/iron_sword.tres",
+		"res://data/items/weapons/heavy_axe.tres",
+		"res://data/items/weapons/tempered_blade.tres",
+		"res://data/items/weapons/ember_blade.tres",
+		"res://data/items/weapons/frostbrand.tres",
+		"res://data/items/shields/wooden_buckler.tres",
+		"res://data/items/shields/iron_shield.tres",
+	]
+	for wp in weapon_paths:
+		if ResourceLoader.exists(wp):
+			var item := load(wp) as ItemData
+			if item == null:
+				continue
+			var already_in_stash: bool = false
+			for s in StashManager.get_slots():
+				var s_item: ItemData = s.get("item", null) as ItemData
+				if s_item != null and s_item.id == item.id:
+					already_in_stash = true
+					break
+			if not already_in_stash:
+				StashManager.add_item(item, 1)
 
 
 func _grant_starter_gem_bundle() -> void:

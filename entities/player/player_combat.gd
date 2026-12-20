@@ -105,6 +105,9 @@ var _lunge_timer: float = 0.0
 # Block / Parry
 var _block_elapsed: float = 0.0
 var _shield_visual: Polygon2D = null
+var _back_shield_sprite: Sprite2D = null
+var _back_offhand_marker: Marker2D = null
+var _back_offhand_sprite: Sprite2D = null
 
 # Skill / Hitstun / Super-armor
 var _skill_timer: float = 0.0
@@ -164,6 +167,94 @@ func setup(
 	_weapon_element_vfx.bind_weapon_sprite(_weapon_sprite)
 
 	_create_shield_visual()
+	_create_back_offhand_visuals()
+
+
+func _create_back_offhand_visuals() -> void:
+	if not is_instance_valid(_melee_pivot):
+		return
+	var insert_idx: int = _weapon_marker.get_index() if is_instance_valid(_weapon_marker) else 0
+	if not is_instance_valid(_back_shield_sprite):
+		var sh := Sprite2D.new()
+		sh.name = "BackShieldSprite"
+		sh.visible = false
+		sh.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sh.scale = Vector2(0.85, 0.85)
+		sh.z_index = 0
+		_melee_pivot.add_child(sh)
+		_melee_pivot.move_child(sh, insert_idx)
+		_back_shield_sprite = sh
+	if not is_instance_valid(_back_offhand_marker):
+		var mk := Marker2D.new()
+		mk.name = "BackOffhandMarker"
+		mk.visible = false
+		mk.z_index = 0
+		_melee_pivot.add_child(mk)
+		_melee_pivot.move_child(mk, insert_idx)
+		_back_offhand_marker = mk
+		var ow := Sprite2D.new()
+		ow.name = "BackOffhandWeaponSprite"
+		ow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ow.position = _default_weapon_pos
+		ow.rotation = _default_weapon_rot
+		ow.scale = _default_weapon_scale
+		mk.add_child(ow)
+		_back_offhand_sprite = ow
+
+
+func _update_back_offhand_visuals(facing_dir: Vector2) -> void:
+	var show_back: bool = (state == CombatState.IDLE or state == CombatState.MOVE) and (_current_weapon == null or _current_weapon.weapon_type != WeaponDataScript.WeaponType.FISHING_ROD)
+	if not show_back:
+		if is_instance_valid(_back_shield_sprite):
+			_back_shield_sprite.visible = false
+		if is_instance_valid(_back_offhand_marker):
+			_back_offhand_marker.visible = false
+		return
+
+	if _has_shield_equipped():
+		if is_instance_valid(_back_offhand_marker):
+			_back_offhand_marker.visible = false
+		if is_instance_valid(_back_shield_sprite):
+			var sh_data := _get_equipped_shield()
+			var sh_tex: Texture2D = sh_data.get_display_icon() if sh_data != null else null
+			if sh_tex != null:
+				_back_shield_sprite.texture = sh_tex
+				_back_shield_sprite.region_enabled = false
+				_back_shield_sprite.position = Vector2(0.0, 2.0)
+				_back_shield_sprite.rotation = 0.0
+				_back_shield_sprite.visible = true
+			else:
+				_back_shield_sprite.visible = false
+	elif _is_dual_wielding():
+		if is_instance_valid(_back_shield_sprite):
+			_back_shield_sprite.visible = false
+		if is_instance_valid(_back_offhand_marker) and is_instance_valid(_back_offhand_sprite):
+			var off_w := _get_offhand_weapon()
+			if off_w != null:
+				_back_offhand_sprite.texture = off_w.weapon_texture if off_w.weapon_texture != null else _default_weapon_texture
+				if off_w.weapon_texture != null and off_w.weapon_region_rect.size != Vector2.ZERO:
+					_back_offhand_sprite.region_enabled = true
+					_back_offhand_sprite.region_rect = off_w.weapon_region_rect
+				else:
+					_back_offhand_sprite.region_enabled = false
+				_back_offhand_sprite.position = _default_weapon_pos
+				_back_offhand_sprite.rotation = _default_weapon_rot
+				_back_offhand_sprite.scale = _default_weapon_scale
+				# Exact mirrored Marker2D opposite to main-hand weapon so both form a symmetric X on the back.
+				if facing_dir.x < -0.1:
+					_back_offhand_marker.position = Vector2(7.0, -7.0)
+					_back_offhand_marker.rotation = PI * 0.75
+				else:
+					_back_offhand_marker.position = Vector2(-7.0, -7.0)
+					_back_offhand_marker.rotation = PI * 0.25
+				_back_offhand_marker.visible = true
+			else:
+				_back_offhand_marker.visible = false
+	else:
+		if is_instance_valid(_back_shield_sprite):
+			_back_shield_sprite.visible = false
+		if is_instance_valid(_back_offhand_marker):
+			_back_offhand_marker.visible = false
 
 
 func _create_shield_visual() -> void:
@@ -589,6 +680,13 @@ func _update_attack_fsm(delta: float, facing_dir: Vector2, base_damage: int, att
 				var arc: float = sin(t * PI)
 				if is_instance_valid(_sprite):
 					_sprite.position.y = _default_sprite_y - 26.0 * arc
+					# Purely visual 360° front-flip spin from jump takeoff (t=0) to landing/slam (t=0.85).
+					if not _slam_impacted:
+						var spin_t: float = clampf(t / 0.85, 0.0, 1.0)
+						var spin_dir: float = -1.0 if _attack_facing.x < -0.1 else 1.0
+						_sprite.rotation = spin_t * TAU * spin_dir
+					else:
+						_sprite.rotation = 0.0
 				if is_instance_valid(_melee_pivot):
 					_melee_pivot.position.y = _default_pivot_y - 26.0 * arc
 				if t >= 0.85 and not _slam_impacted:
@@ -1124,6 +1222,7 @@ func sheathe(facing_dir: Vector2) -> void:
 	else:
 		_weapon_marker.position = Vector2(7.0, -7.0)
 		_weapon_marker.rotation = PI * 0.75
+	_update_back_offhand_visuals(facing_dir)
 	_update_melee_order(facing_dir)
 
 
@@ -1157,11 +1256,12 @@ func _trigger_jump_slam_impact() -> void:
 	_slam_impacted = true
 	if is_instance_valid(_sprite):
 		_sprite.position.y = _default_sprite_y
+		_sprite.rotation = 0.0
 	if is_instance_valid(_melee_pivot):
 		_melee_pivot.position.y = _default_pivot_y
 	if not is_instance_valid(_owner) or _owner.get_tree() == null:
 		return
-	var origin: Vector2 = _owner.global_position
+	var origin: Vector2 = _owner.global_position + _attack_facing * 20.0
 	var ring := SkillAoeRing.new()
 	ring.global_position = origin
 	ring.source_node = _owner
@@ -1217,8 +1317,13 @@ func _clear_pass_through_enemies() -> void:
 func _cleanup_attack_visuals() -> void:
 	_clear_pass_through_enemies()
 	_slam_impacted = false
+	if is_instance_valid(_back_shield_sprite):
+		_back_shield_sprite.visible = false
+	if is_instance_valid(_back_offhand_marker):
+		_back_offhand_marker.visible = false
 	if is_instance_valid(_sprite):
 		_sprite.position.y = _default_sprite_y
+		_sprite.rotation = 0.0
 	if is_instance_valid(_melee_pivot):
 		_melee_pivot.position.y = _default_pivot_y
 	if is_instance_valid(_melee_hitbox):
