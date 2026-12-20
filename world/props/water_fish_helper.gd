@@ -6,8 +6,8 @@ class_name WaterFishHelper
 const RIPPLE_PATH: String = "res://assets/art/props/fishing_spot/fishing_ripple_sheet.png"
 const BOBBER_PATH: String = "res://assets/art/props/fishing_spot/fishing_bobber.png"
 ## Minimum distance (in world px) a hook landing point must stay away from dry land / grass edges.
-const SHORE_DEPTH_MARGIN_PX: float = 10.0
-const MIN_CAST_DISTANCE_PX: float = 28.0
+const SHORE_DEPTH_MARGIN_PX: float = 20.0
+const MIN_CAST_DISTANCE_PX: float = 36.0
 
 var _player_ref: Node2D = null
 var _water_world_pos: Vector2 = Vector2.ZERO
@@ -95,17 +95,70 @@ static func check_water_point(player: Node2D, world_pt: Vector2, margin_px: floa
 		return false
 	if not _has_water_cell(water_layers, world_pt):
 		return false
-	# Require surrounding cardinal points to also be water so shallow shoreline edges touching grass are rejected.
+	# Require surrounding cardinal and diagonal points to also be water so shallow shoreline edges are rejected.
 	if margin_px > 0.0:
+		var diag: float = margin_px * 0.72
 		for offset in [
 			Vector2(margin_px, 0.0),
 			Vector2(-margin_px, 0.0),
 			Vector2(0.0, margin_px),
 			Vector2(0.0, -margin_px),
+			Vector2(diag, diag),
+			Vector2(-diag, diag),
+			Vector2(diag, -diag),
+			Vector2(-diag, -diag),
 		]:
 			if not _has_water_cell(water_layers, world_pt + offset):
 				return false
 	return true
+
+
+static func show_head_bubble(player: Node2D, message: String = "Too shallow!") -> void:
+	if not is_instance_valid(player):
+		return
+	var tree := player.get_tree()
+	if tree == null or tree.current_scene == null:
+		return
+	var parent_node: Node = player.get_parent() if is_instance_valid(player.get_parent()) else tree.current_scene
+
+	var bubble := PanelContainer.new()
+	bubble.z_index = 20
+	var style := StyleBoxFlat.new()
+	# Match DialogueUI's Final Fantasy royal-blue speech box + gold-ivory rim.
+	style.bg_color = Color(0.0509804, 0.0941176, 0.247059, 0.98)
+	style.border_color = Color(0.901961, 0.831373, 0.603922, 1.0)
+	style.border_width_left = 1
+	style.border_width_top = 1
+	style.border_width_right = 1
+	style.border_width_bottom = 1
+	style.corner_radius_top_left = 3
+	style.corner_radius_top_right = 3
+	style.corner_radius_bottom_right = 3
+	style.corner_radius_bottom_left = 3
+	style.content_margin_left = 5
+	style.content_margin_right = 5
+	style.content_margin_top = 2
+	style.content_margin_bottom = 2
+	bubble.add_theme_stylebox_override("panel", style)
+
+	var lbl := Label.new()
+	lbl.text = message
+	lbl.add_theme_font_size_override("font_size", 7)
+	lbl.add_theme_color_override("font_color", Color(0.96, 0.96, 0.98, 1.0))
+	lbl.add_theme_color_override("font_outline_color", Color(0.0235294, 0.0470588, 0.14902, 0.95))
+	lbl.add_theme_constant_override("outline_size", 1)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bubble.add_child(lbl)
+
+	parent_node.add_child(bubble)
+	bubble.reset_size()
+	bubble.global_position = player.global_position + Vector2(-bubble.size.x * 0.5, -36.0)
+
+	var tween := bubble.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(bubble, "global_position:y", bubble.global_position.y - 10.0, 1.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(bubble, "modulate:a", 0.0, 0.45).set_delay(0.85)
+	tween.chain().tween_callback(bubble.queue_free)
 
 
 static func find_water_at_distance(player: Node2D, cast_dir: Vector2, desired_dist: float, max_dist: float) -> Dictionary:

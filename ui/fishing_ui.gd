@@ -311,10 +311,11 @@ func _lock_cast() -> void:
 
 	if _allow_dynamic_range and is_instance_valid(_player):
 		var target_pos: Vector2 = _player.global_position + _cast_dir * desired_dist
-		# Strict water check (no auto-correct): hitting land cancels the cast cleanly!
+		# Strict water check (no auto-correct): hitting land/shallow water cancels immediately with a head bubble!
 		if not WaterFishHelper.check_water_point(_player, target_pos):
 			if is_instance_valid(AudioManager):
 				AudioManager.play_sfx(&"altar_error")
+			WaterFishHelper.show_head_bubble(_player, "Too shallow!")
 			_close()
 			return
 		if is_instance_valid(_active_spot) and _active_spot.has_method("start_cast_arc"):
