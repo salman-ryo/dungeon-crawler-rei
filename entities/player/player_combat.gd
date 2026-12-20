@@ -174,15 +174,15 @@ func _create_back_offhand_visuals() -> void:
 	if not is_instance_valid(_melee_pivot):
 		return
 	var insert_idx: int = _weapon_marker.get_index() if is_instance_valid(_weapon_marker) else 0
-	if not is_instance_valid(_back_shield_sprite):
+	if not is_instance_valid(_back_shield_sprite) and is_instance_valid(_owner):
 		var sh := Sprite2D.new()
 		sh.name = "BackShieldSprite"
 		sh.visible = false
 		sh.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		sh.scale = Vector2(0.85, 0.85)
+		sh.scale = Vector2(1.25, 1.25)
+		sh.position = Vector2(0.0, _default_pivot_y + 2.0)
 		sh.z_index = 0
-		_melee_pivot.add_child(sh)
-		_melee_pivot.move_child(sh, insert_idx)
+		_owner.add_child(sh)
 		_back_shield_sprite = sh
 	if not is_instance_valid(_back_offhand_marker):
 		var mk := Marker2D.new()
@@ -203,15 +203,11 @@ func _create_back_offhand_visuals() -> void:
 
 
 func _update_back_offhand_visuals(facing_dir: Vector2) -> void:
-	var show_back: bool = (state == CombatState.IDLE or state == CombatState.MOVE) and (_current_weapon == null or _current_weapon.weapon_type != WeaponDataScript.WeaponType.FISHING_ROD)
-	if not show_back:
-		if is_instance_valid(_back_shield_sprite):
-			_back_shield_sprite.visible = false
-		if is_instance_valid(_back_offhand_marker):
-			_back_offhand_marker.visible = false
-		return
+	var is_fishing: bool = (_current_weapon != null and _current_weapon.weapon_type == WeaponDataScript.WeaponType.FISHING_ROD)
+	var show_shield_back: bool = (state != CombatState.BLOCK and state != CombatState.DEAD) and not is_fishing
+	var show_offhand_back: bool = (state == CombatState.IDLE or state == CombatState.MOVE) and not is_fishing
 
-	if _has_shield_equipped():
+	if _has_shield_equipped() and show_shield_back:
 		if is_instance_valid(_back_offhand_marker):
 			_back_offhand_marker.visible = false
 		if is_instance_valid(_back_shield_sprite):
@@ -220,12 +216,15 @@ func _update_back_offhand_visuals(facing_dir: Vector2) -> void:
 			if sh_tex != null:
 				_back_shield_sprite.texture = sh_tex
 				_back_shield_sprite.region_enabled = false
-				_back_shield_sprite.position = Vector2(0.0, 2.0)
+				_back_shield_sprite.position = Vector2(0.0, _default_pivot_y + 2.0)
 				_back_shield_sprite.rotation = 0.0
+				_back_shield_sprite.scale = Vector2(1.25, 1.25)
+				var facing_up: bool = absf(facing_dir.y) > absf(facing_dir.x) and facing_dir.y < 0.0
+				_back_shield_sprite.z_index = 1 if facing_up else -1
 				_back_shield_sprite.visible = true
 			else:
 				_back_shield_sprite.visible = false
-	elif _is_dual_wielding():
+	elif _is_dual_wielding() and show_offhand_back:
 		if is_instance_valid(_back_shield_sprite):
 			_back_shield_sprite.visible = false
 		if is_instance_valid(_back_offhand_marker) and is_instance_valid(_back_offhand_sprite):
@@ -262,10 +261,11 @@ func _create_shield_visual() -> void:
 		return
 	var poly := Polygon2D.new()
 	poly.name = "ShieldBlockVisual"
+	# Body-width frontal shield silhouette (~20px tall, ~8px thick).
 	poly.polygon = PackedVector2Array([
-		Vector2(8, -9), Vector2(14, -6), Vector2(14, 6), Vector2(8, 9), Vector2(5, 0)
+		Vector2(8, -11), Vector2(16, -8), Vector2(17, 0), Vector2(16, 8), Vector2(8, 11), Vector2(5, 0)
 	])
-	poly.color = Color(0.68, 0.78, 0.94, 0.88)
+	poly.color = Color(0.68, 0.78, 0.94, 0.92)
 	poly.visible = false
 	poly.z_index = 4
 	_owner.add_child(poly)
@@ -453,10 +453,16 @@ func _exit_block(facing_dir: Vector2) -> void:
 	state = CombatState.IDLE
 	_block_elapsed = 0.0
 	_stop_block_visual()
+	_apply_weapon_visual(_current_weapon)
 	sheathe(facing_dir)
 
 
 func _update_shield_visual(facing_dir: Vector2) -> void:
+	# During active block, show ONLY the frontal body-width shield (hide weapon & back shield).
+	if is_instance_valid(_weapon_sprite):
+		_weapon_sprite.visible = false
+	if is_instance_valid(_back_shield_sprite):
+		_back_shield_sprite.visible = false
 	if not is_instance_valid(_shield_visual):
 		return
 	var dir: Vector2 = facing_dir.normalized() if facing_dir != Vector2.ZERO else Vector2.RIGHT
@@ -1317,8 +1323,6 @@ func _clear_pass_through_enemies() -> void:
 func _cleanup_attack_visuals() -> void:
 	_clear_pass_through_enemies()
 	_slam_impacted = false
-	if is_instance_valid(_back_shield_sprite):
-		_back_shield_sprite.visible = false
 	if is_instance_valid(_back_offhand_marker):
 		_back_offhand_marker.visible = false
 	if is_instance_valid(_sprite):
@@ -1337,11 +1341,13 @@ func _cleanup_attack_visuals() -> void:
 
 
 func _update_melee_order(facing_dir: Vector2) -> void:
+	var facing_up: bool = absf(facing_dir.y) > absf(facing_dir.x) and facing_dir.y < 0.0
+	if is_instance_valid(_back_shield_sprite):
+		_back_shield_sprite.z_index = 1 if facing_up else -1
 	var melee_behind: bool
 	if is_attacking():
 		melee_behind = facing_dir.y < 0.0
 	else:
-		var facing_up: bool = absf(facing_dir.y) > absf(facing_dir.x) and facing_dir.y < 0.0
 		melee_behind = not facing_up
 
 	if melee_behind:
