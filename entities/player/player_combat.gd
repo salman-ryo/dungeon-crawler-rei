@@ -1344,6 +1344,10 @@ func _update_melee_order(facing_dir: Vector2) -> void:
 	var facing_up: bool = absf(facing_dir.y) > absf(facing_dir.x) and facing_dir.y < 0.0
 	if is_instance_valid(_back_shield_sprite):
 		_back_shield_sprite.z_index = 1 if facing_up else -1
+	if is_instance_valid(_melee_pivot):
+		_melee_pivot.z_index = 2 if facing_up else 0
+	if is_instance_valid(_weapon_element_vfx):
+		_weapon_element_vfx.visible = is_attacking() or facing_up
 	var melee_behind: bool
 	if is_attacking():
 		melee_behind = facing_dir.y < 0.0
