@@ -459,6 +459,10 @@ func update_block_input(block_held: bool, facing_dir: Vector2) -> void:
 			_block_elapsed = 0.0
 			_lunge_timer = 0.0
 			_lunge_velocity = Vector2.ZERO
+			if is_instance_valid(_back_rig):
+				_back_rig.set_shield_visible(true)
+				_back_rig.set_blocking(true)
+				_back_rig.trigger_block_flash()
 			_update_shield_visual(facing_dir)
 	elif state == CombatState.BLOCK:
 		_exit_block(facing_dir)
@@ -467,21 +471,26 @@ func update_block_input(block_held: bool, facing_dir: Vector2) -> void:
 func _exit_block(facing_dir: Vector2) -> void:
 	state = CombatState.IDLE
 	_block_elapsed = 0.0
+	if is_instance_valid(_back_rig):
+		_back_rig.set_blocking(false)
 	_stop_block_visual()
 	_apply_weapon_visual(_current_weapon)
 	sheathe(facing_dir)
 
 
 func _update_shield_visual(facing_dir: Vector2) -> void:
-	# During active block, show ONLY the frontal body-width shield (hide weapon & back shield).
+	# During active block, show ONLY the actual equipped shield raised in front (hide weapon & placeholder).
 	if is_instance_valid(_weapon_sprite):
 		_weapon_sprite.visible = false
+	if is_instance_valid(_shield_visual):
+		_shield_visual.visible = false
 	if is_instance_valid(_back_rig):
-		_back_rig.set_shield_visible(false)
+		_back_rig.set_shield_visible(true)
+		_back_rig.set_blocking(true)
+		_back_rig.update_facing(facing_dir)
+		return
 	if is_instance_valid(_back_shield_sprite):
 		_back_shield_sprite.visible = false
-	if not is_instance_valid(_shield_visual):
-		return
 	var dir: Vector2 = facing_dir.normalized() if facing_dir != Vector2.ZERO else Vector2.RIGHT
 	_shield_visual.visible = true
 	_shield_visual.position = Vector2(0, -10)
@@ -532,11 +541,15 @@ func resolve_incoming_block(incoming_dir: Vector2, damage: int, attacker: Node) 
 			var heal_amt: int = shield.get_parry_heal_amount(_owner.get_max_hp()) if shield != null else 3
 			_owner.restore_hp(heal_amt)
 		AudioManager.play_sfx(&"level_up", {"pitch_min": 1.35, "pitch_max": 1.5, "volume_db": -6.0})
+		if is_instance_valid(_back_rig):
+			_back_rig.trigger_block_flash()
 		_spawn_parry_flash()
 		return {"blocked": true, "parried": true, "damage": 0, "negate_knockback": true}
 
 	# Standard frontal Block: reduce damage by 70% (shield value) and negate knockback.
 	var reduced: int = maxi(1, int(roundf(float(damage) * (1.0 - clampf(reduction, 0.0, 1.0)))))
+	if is_instance_valid(_back_rig):
+		_back_rig.trigger_block_flash()
 	AudioManager.play_sfx(&"sword_enemy_hit", {"pitch_min": 0.65, "pitch_max": 0.78, "volume_db": -10.0})
 	return {"blocked": true, "parried": false, "damage": reduced, "negate_knockback": true}
 

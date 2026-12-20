@@ -16,6 +16,14 @@ class_name BackEquipmentRig
 @export var anchor_up: Vector2 = Vector2(0.0, 4.0)
 @export var anchor_down: Vector2 = Vector2(0.0, 2.0)
 
+@export_group("Block Pose")
+@export var block_scale: Vector2 = Vector2(1.30, 1.30)
+@export var block_side_scale_x: float = 0.38
+@export var block_pos_down: Vector2 = Vector2(0.0, 7.0)
+@export var block_pos_up: Vector2 = Vector2(0.0, -2.0)
+@export var block_pos_right: Vector2 = Vector2(10.0, 4.0)
+@export var block_pos_left: Vector2 = Vector2(-10.0, 4.0)
+
 @export_group("Weapon Scale & Colors")
 @export var sword_base_scale: Vector2 = Vector2(0.3, 0.3)
 @export var off_side_tint: Color = Color(0.70, 0.70, 0.75, 1.0)
@@ -55,6 +63,8 @@ var _off_weapon_tex: Texture2D = null
 var _show_shield: bool = true
 var _show_sword: bool = false
 var _show_off_weapon: bool = false
+var _is_blocking: bool = false
+var _flash_tween: Tween = null
 var _last_dir: Vector2 = Vector2.DOWN
 
 
@@ -160,6 +170,22 @@ func set_off_weapon_visible(enabled: bool) -> void:
 	update_facing(_last_dir)
 
 
+func set_blocking(active: bool) -> void:
+	_is_blocking = active
+	update_facing(_last_dir)
+
+
+func trigger_block_flash() -> void:
+	_ensure_sprites()
+	if not is_instance_valid(shield_front):
+		return
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	shield_front.modulate = Color(1.5, 1.8, 2.2, 1.0)
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(shield_front, "modulate", Color.WHITE, 0.12)
+
+
 func update_facing(dir: Vector2) -> void:
 	_ensure_sprites()
 	var d: Vector2 = dir if dir.length_squared() > 0.0001 else _last_dir
@@ -180,6 +206,32 @@ func update_facing(dir: Vector2) -> void:
 	off_weapon_sprite.modulate = Color.WHITE
 
 	var horizontal: bool = absf(d.x) >= absf(d.y)
+	if _is_blocking and has_shield:
+		main_weapon_sprite.visible = false
+		off_weapon_sprite.visible = false
+		shield_front.visible = true
+		shield_front.rotation_degrees = 0.0
+		if horizontal:
+			var facing_right: bool = d.x > 0.0
+			z_index = 2
+			shield_front.position = block_pos_right if facing_right else block_pos_left
+			shield_front.scale = Vector2(block_side_scale_x * shield_base_scale.x, block_scale.y * shield_base_scale.y)
+			shield_edge.visible = true
+			shield_edge.position = shield_front.position + Vector2(-edge_offset_x if facing_right else edge_offset_x, 0.0)
+			shield_edge.scale = shield_front.scale
+			shield_edge.rotation_degrees = 0.0
+		elif d.y < 0.0:
+			z_index = -1
+			shield_front.position = block_pos_up
+			shield_front.scale = Vector2(block_scale.x * shield_base_scale.x, block_scale.y * shield_base_scale.y)
+			shield_edge.visible = false
+		else:
+			z_index = 2
+			shield_front.position = block_pos_down
+			shield_front.scale = Vector2(block_scale.x * shield_base_scale.x, block_scale.y * shield_base_scale.y)
+			shield_edge.visible = false
+		return
+
 	if horizontal:
 		var facing_right: bool = d.x > 0.0
 		var back_side: float = -1.0 if facing_right else 1.0
