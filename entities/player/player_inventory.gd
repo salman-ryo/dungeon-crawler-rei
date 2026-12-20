@@ -3,14 +3,17 @@ class_name PlayerInventory
 ## Fixed-slot player inventory supporting item stacking, swapping, and equipping to PlayerEquipment.
 
 const ItemData = preload("res://items/item_data.gd")
+const BaitData = preload("res://items/bait_data.gd")
 const PlayerEquipment = preload("res://entities/player/player_equipment.gd")
 const StatsComponent = preload("res://components/stats_component.gd")
 
 signal inventory_changed
 signal weight_changed(current_weight: float, max_weight: float)
+signal bait_changed(bait_id: StringName)
 
 @export var max_slots: int = 16
 
+var equipped_bait_id: StringName = &""
 var _slots: Array[Dictionary] = []
 var _equipment: PlayerEquipment = null
 var _stats: StatsComponent = null
@@ -281,6 +284,83 @@ func _on_equipment_or_stats_changed(_slot: ItemData.EquipSlot, _new_item: ItemDa
 	_emit_weight_changed()
 
 
+func set_equipped_bait(bait_id: StringName) -> void:
+	if bait_id != &"" and get_item_count(bait_id) <= 0:
+		bait_id = &""
+	if equipped_bait_id == bait_id:
+		return
+	equipped_bait_id = bait_id
+	bait_changed.emit(equipped_bait_id)
+
+
+func get_equipped_bait_item() -> BaitData:
+	if equipped_bait_id == &"":
+		return null
+	_ensure_slot_capacity()
+	for slot_data in _slots:
+		var item: Variant = slot_data.get("item", null)
+		if item is BaitData and (item as BaitData).id == equipped_bait_id and int(slot_data.get("quantity", 0)) > 0:
+			return item as BaitData
+	equipped_bait_id = &""
+	return null
+
+
+func get_equipped_bait_count() -> int:
+	if equipped_bait_id == &"":
+		return 0
+	return get_item_count(equipped_bait_id)
+
+
+func get_available_baits() -> Array[Dictionary]:
+	_ensure_slot_capacity()
+	var seen: Dictionary = {}
+	var out: Array[Dictionary] = []
+	for slot_data in _slots:
+		var item: Variant = slot_data.get("item", null)
+		var qty: int = int(slot_data.get("quantity", 0))
+		if item is BaitData and qty > 0:
+			var b := item as BaitData
+			if seen.has(b.id):
+				var idx: int = int(seen[b.id])
+				out[idx]["quantity"] = int(out[idx]["quantity"]) + qty
+			else:
+				seen[b.id] = out.size()
+				out.append({"item": b, "quantity": qty})
+	return out
+
+
+func cycle_equipped_bait(step: int = 1) -> BaitData:
+	var baits := get_available_baits()
+	if baits.is_empty():
+		set_equipped_bait(&"")
+		return null
+	# Order: [&"" (None), bait_0, bait_1, ...]
+	var ids: Array[StringName] = [&""]
+	for entry in baits:
+		var b := entry["item"] as BaitData
+		ids.append(b.id)
+	var cur_idx: int = ids.find(equipped_bait_id)
+	if cur_idx < 0:
+		cur_idx = 0
+	var next_idx: int = (cur_idx + step) % ids.size()
+	if next_idx < 0:
+		next_idx += ids.size()
+	set_equipped_bait(ids[next_idx])
+	return get_equipped_bait_item()
+
+
+func consume_equipped_bait() -> BaitData:
+	var bait := get_equipped_bait_item()
+	if bait == null:
+		return null
+	if consume_item(bait.id, 1):
+		if get_item_count(bait.id) <= 0:
+			equipped_bait_id = &""
+			bait_changed.emit(&"")
+		return bait
+	return null
+
+
 func _emit_weight_changed() -> void:
 	weight_changed.emit(get_total_weight(), get_max_weight())
 
@@ -306,12 +386,14 @@ func export_save_data() -> Dictionary:
 			serialized.append(entry)
 	return {
 		"max_slots": max_slots,
+		"equipped_bait_id": String(equipped_bait_id),
 		"slots": serialized,
 	}
 
 
 func import_save_data(data: Dictionary) -> void:
 	max_slots = maxi(1, int(data.get("max_slots", max_slots)))
+	equipped_bait_id = StringName(String(data.get("equipped_bait_id", "")))
 	_slots.clear()
 	_ensure_slot_capacity()
 
@@ -340,4 +422,7 @@ func import_save_data(data: Dictionary) -> void:
 		if item != null:
 			_slots[idx] = {"item": item, "quantity": qty}
 
+	if equipped_bait_id != &"" and get_item_count(equipped_bait_id) <= 0:
+		equipped_bait_id = &""
+	bait_changed.emit(equipped_bait_id)
 	inventory_changed.emit()

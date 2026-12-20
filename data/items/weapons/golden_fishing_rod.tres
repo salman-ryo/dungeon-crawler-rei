@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://items/weapon_data.gd" id="1_wpn"]
+
+[resource]
+script = ExtResource("1_wpn")
+id = &"golden_fishing_rod"
+display_name = "Golden Fishing Rod"
+description = "A masterwork golden rod tuned for legendary catches. Exceptional reach, bite speed, and catch window."
+icon_path = "res://assets/art/items/fish/golden_fishing_rod.png"
+category = 0
+slot = 1
+rarity = 3
+max_stack = 1
+weight = 0.9
+buy_price = 900
+sell_price = 360
+weapon_type = 6
+is_one_handed = true
+attack_duration = 0.16
+attack_cooldown = 0.28
+swing_arc = 2.0
+rod_tier = 4
+max_cast_distance = 104.0
+rod_rarity_bonus = 0.95
+rod_bite_speed_mult = 0.68
+rod_zone_bonus = 0.1
+rod_color = Color(0.95, 0.78, 0.24, 1)

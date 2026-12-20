@@ -20,6 +20,7 @@ const ZoneSelectUIScript = preload("res://ui/zone_select_ui.gd")
 const SettingsMenuUIScript = preload("res://ui/settings_menu_ui.gd")
 const StashUIScript = preload("res://ui/stash_ui.gd")
 const SaveLoadUIScript = preload("res://ui/save_load_ui.gd")
+const FishingUIScript = preload("res://ui/fishing_ui.gd")
 
 @onready var zone_container: Node2D = $CurrentZone
 @onready var player: PlayerScript = $Player
@@ -38,6 +39,7 @@ const SaveLoadUIScript = preload("res://ui/save_load_ui.gd")
 @onready var settings_menu: SettingsMenuUIScript = get_node_or_null("UI/SettingsMenuUI") as SettingsMenuUIScript
 @onready var stash_ui: StashUIScript = get_node_or_null("UI/StashUI") as StashUIScript
 @onready var save_load_ui: SaveLoadUIScript = get_node_or_null("UI/SaveLoadUI") as SaveLoadUIScript
+@onready var fishing_ui: FishingUIScript = get_node_or_null("UI/FishingUI") as FishingUIScript
 @onready var skill_hotbar: SkillHotbarScript = $UI/SkillHotbar
 @onready var player_menu: PlayerMenuUIScript = $UI/PlayerMenuUI
 @onready var dialogue_ui: DialogueUIScript = get_node_or_null("UI/DialogueUI") as DialogueUIScript
@@ -102,6 +104,9 @@ func _ready() -> void:
 		if is_instance_valid(stash_ui):
 			stash_ui.bind_player(player)
 			stash_ui.visibility_toggled.connect(_on_stash_ui_visibility_toggled)
+		if is_instance_valid(fishing_ui):
+			fishing_ui.bind_player(player)
+			fishing_ui.visibility_toggled.connect(_on_fishing_ui_visibility_toggled)
 		if is_instance_valid(player.status_effects):
 			player.status_effects.status_applied.connect(_on_player_status_changed)
 			player.status_effects.status_removed.connect(_on_player_status_removed)
@@ -191,6 +196,8 @@ func _is_menu_shortcut_blocked() -> bool:
 	if is_instance_valid(stash_ui) and stash_ui.is_open():
 		return true
 	if is_instance_valid(save_load_ui) and save_load_ui.visible:
+		return true
+	if is_instance_valid(fishing_ui) and fishing_ui.is_open():
 		return true
 	return false
 
@@ -468,6 +475,15 @@ func _on_settings_menu_visibility_toggled(is_open: bool) -> void:
 
 
 func _on_stash_ui_visibility_toggled(is_open: bool) -> void:
+	if is_instance_valid(player) and not player.is_dead() and not _match_ended:
+		player.set_input_enabled(not is_open)
+
+
+func _on_fishing_ui_visibility_toggled(is_open: bool) -> void:
+	if is_instance_valid(skill_hotbar):
+		skill_hotbar.visible = not is_open
+	if is_instance_valid(quest_tracker_hud):
+		quest_tracker_hud.set_dialogue_hidden(is_open)
 	if is_instance_valid(player) and not player.is_dead() and not _match_ended:
 		player.set_input_enabled(not is_open)
 

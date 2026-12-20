@@ -19,6 +19,8 @@ const ItemData = preload("res://items/item_data.gd")
 const WeaponData = preload("res://items/weapon_data.gd")
 const GemRegistry = preload("res://items/gem_registry.gd")
 const ElementType = preload("res://combat/element_type.gd")
+const WaterFishHelper = preload("res://world/props/water_fish_helper.gd")
+const FishRegistry = preload("res://items/fish_registry.gd")
 
 signal health_changed(current_hp: int, max_hp: int)
 signal mana_changed(current_mp: int, max_mp: int)
@@ -45,6 +47,8 @@ signal died
 @export var starting_inventory: Array[ItemData] = []
 ## Temporary testing flag: grants 3 Small gems of each element + 1000g so the town Elemental Altar can be tested immediately.
 @export var grant_test_gem_bundle: bool = true
+## Temporary testing flag: grants a Wooden Fishing Rod and starter baits so fishing can be tested near any water.
+@export var grant_test_fishing_bundle: bool = true
 
 @export_group("Level Up Skill")
 @export var level_up_spin_duration: float = 0.6
@@ -135,6 +139,8 @@ func _ready() -> void:
 			inventory.add_item(starter_item)
 	if grant_test_gem_bundle:
 		_grant_starter_gem_bundle()
+	if grant_test_fishing_bundle:
+		_grant_starter_fishing_bundle()
 	_combat.sheathe(facing_dir)
 	_animator.update_movement(false, false, facing_dir, _dash_dir)
 
@@ -176,7 +182,10 @@ func _physics_process(delta: float) -> void:
 		elif Input.is_action_just_pressed("skill_slot_4"):
 			skills.try_cast_slot(3)
 
-	if is_instance_valid(skills) and skills.get_rank(&"charge_slash") > 0:
+	if has_fishing_rod_equipped():
+		if Input.is_action_just_pressed("attack"):
+			try_cast_fishing_rod()
+	elif is_instance_valid(skills) and skills.get_rank(&"charge_slash") > 0:
 		if Input.is_action_just_pressed("attack"):
 			_combat.begin_charge()
 		elif Input.is_action_pressed("attack"):
@@ -562,6 +571,85 @@ func _update_level_up_spin(delta: float) -> void:
 			sprite.modulate = Color.WHITE
 		_animator.force_pose(facing_dir)
 		_combat.sheathe(facing_dir)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _is_dead or not _input_enabled:
+		return
+	if has_fishing_rod_equipped() and event.is_action_pressed(&"interact"):
+		if try_cast_fishing_rod():
+			get_viewport().set_input_as_handled()
+
+
+func has_fishing_rod_equipped() -> bool:
+	if not is_instance_valid(equipment):
+		return false
+	var wpn: WeaponData = equipment.get_equipped_weapon()
+	return wpn != null and wpn.weapon_type == WeaponData.WeaponType.FISHING_ROD
+
+
+func set_rod_hidden_for_fishing(hidden_flag: bool) -> void:
+	_combat.set_rod_hidden_for_fishing(hidden_flag)
+
+
+func try_cast_fishing_rod() -> bool:
+	var tree := get_tree()
+	if tree == null:
+		return false
+	var fishing_ui: Node = tree.get_first_node_in_group("fishing_ui")
+	if not is_instance_valid(fishing_ui) or not fishing_ui.has_method("start_fishing"):
+		return false
+	if fishing_ui.has_method("is_open") and bool(fishing_ui.call("is_open")):
+		return false
+	var rod: WeaponData = equipment.get_equipped_weapon() if is_instance_valid(equipment) else null
+	var max_dist: float = rod.max_cast_distance if rod != null else 60.0
+	var water_hit: Dictionary = WaterFishHelper.find_nearby_water(self, max_dist)
+	if not bool(water_hit.get("found", false)):
+		if is_instance_valid(AudioManager):
+			AudioManager.play_sfx(&"altar_error")
+		return false
+	var water_pos: Vector2 = water_hit.get("water_pos", global_position)
+	var cast_dir: Vector2 = water_hit.get("dir", facing_dir)
+	if cast_dir.length_squared() > 0.01:
+		facing_dir = cast_dir.normalized()
+	var pool := FishRegistry.load_default_pool()
+	if pool.is_empty():
+		return false
+	var rod_col: Color = rod.rod_color if rod != null else Color(0.76, 0.50, 0.25, 1.0)
+	var rig := WaterFishHelper.spawn_rig(self, water_pos, rod_col)
+	var started: bool = bool(fishing_ui.call("start_fishing", rig, pool, 1.5, 3.6, rod, facing_dir, true))
+	if not started and is_instance_valid(rig):
+		rig.queue_free()
+	return started
+
+
+func _grant_starter_fishing_bundle() -> void:
+	if not is_instance_valid(inventory):
+		return
+	var rods := [
+		"res://data/items/weapons/wooden_fishing_rod.tres",
+		"res://data/items/weapons/copper_fishing_rod.tres",
+		"res://data/items/weapons/silver_fishing_rod.tres",
+		"res://data/items/weapons/golden_fishing_rod.tres",
+	]
+	for rp in rods:
+		if ResourceLoader.exists(rp):
+			var rod := load(rp) as ItemData
+			if rod != null and inventory.get_item_count(rod.id) == 0 and (equipment.get_equipped_weapon() == null or equipment.get_equipped_weapon().id != rod.id):
+				inventory.add_item(rod, 1)
+	var baits := [
+		{"path": "res://data/items/fish/bait/earthworm_bait.tres", "qty": 10},
+		{"path": "res://data/items/fish/bait/shiny_lure_bait.tres", "qty": 5},
+		{"path": "res://data/items/fish/bait/golden_crumb_bait.tres", "qty": 2},
+	]
+	for b in baits:
+		var bp: String = String(b["path"])
+		if ResourceLoader.exists(bp):
+			var bait_item := load(bp) as ItemData
+			if bait_item != null and inventory.get_item_count(bait_item.id) == 0:
+				inventory.add_item(bait_item, int(b["qty"]))
+	if inventory.equipped_bait_id == &"" and inventory.get_item_count(&"earthworm_bait") > 0:
+		inventory.set_equipped_bait(&"earthworm_bait")
 
 
 func _grant_starter_gem_bundle() -> void:

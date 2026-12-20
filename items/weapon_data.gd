@@ -14,6 +14,7 @@ enum WeaponType {
 	SPEAR,
 	UNARMED,
 	GREATSWORD,
+	FISHING_ROD,
 }
 
 @export var weapon_type: WeaponType = WeaponType.SWORD
@@ -31,6 +32,13 @@ enum WeaponType {
 ## 0 = not gem-imbued (may still have innate attack_element), 1 = Small, 2 = Medium, 3 = Large.
 @export var imbued_gem_tier: int = 0
 @export var imbued_element: ElementType.Element = ElementType.Element.PHYSICAL
+@export_group("Fishing Rod")
+@export_range(1, 4, 1) var rod_tier: int = 1
+@export var max_cast_distance: float = 60.0
+@export var rod_rarity_bonus: float = 0.0
+@export var rod_bite_speed_mult: float = 1.0
+@export var rod_zone_bonus: float = 0.0
+@export var rod_color: Color = Color(0.76, 0.50, 0.25, 1.0)
 
 
 func has_active_element() -> bool:

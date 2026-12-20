@@ -6,6 +6,7 @@ const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
 
 var is_equip_slot: bool = false
 var is_placeholder: bool = false
+var is_bait_slot: bool = false
 var bag_index: int = -1
 var equip_slot: int = 0 # ItemData.EquipSlot
 var placeholder_name: String = ""
@@ -183,6 +184,15 @@ func set_slot_content(item: ItemData, qty: int, is_selected: bool, rarity_color:
 		_apply_base_style()
 
 
+func set_custom_badge(badge_text: String, badge_color: Color) -> void:
+	if _badge_label == null:
+		return
+	_badge_label.text = badge_text
+	_badge_label.visible = not badge_text.is_empty()
+	if not badge_text.is_empty():
+		_badge_label.add_theme_color_override("font_color", badge_color)
+
+
 func set_glow_active(active: bool) -> void:
 	if _is_glowing == active:
 		return
@@ -288,6 +298,7 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 
 	return {
 		"from_equip": is_equip_slot,
+		"from_bait": is_bait_slot,
 		"bag_index": bag_index,
 		"equip_slot": equip_slot,
 		"item": current_item,
@@ -303,13 +314,16 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 		return false
 
 	var from_equip: bool = bool(d.get("from_equip", false))
+	var from_bait: bool = bool(d.get("from_bait", false))
+	if is_bait_slot:
+		return not from_bait and dragged_item.get_script() == preload("res://items/bait_data.gd")
 	if is_equip_slot:
-		if is_placeholder or from_equip:
+		if is_placeholder or from_equip or from_bait:
 			return false
 		return int(dragged_item.slot) == equip_slot
 
 	# Target is a bag slot.
-	if from_equip:
+	if from_equip or from_bait:
 		return true
 	var from_bag: int = int(d.get("bag_index", -1))
 	return from_bag >= 0 and from_bag != bag_index

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BaitData" format=3]
+
+[ext_resource type="Script" path="res://items/bait_data.gd" id="1_bait"]
+
+[resource]
+script = ExtResource("1_bait")
+id = &"earthworm_bait"
+display_name = "Earthworm Bait"
+description = "A wiggly garden worm. Slightly speeds up bites and widens the catch zone."
+icon_path = "res://assets/art/items/fish/earthworm_bait.png"
+category = 1
+slot = 0
+rarity = 0
+max_stack = 50
+weight = 0.05
+buy_price = 10
+sell_price = 4
+bite_speed_mult = 0.85
+rarity_boost = 0.0
+zone_bonus = 0.04

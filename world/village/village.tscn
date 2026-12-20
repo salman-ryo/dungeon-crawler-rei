@@ -44,6 +44,7 @@
 [ext_resource type="PackedScene" path="res://entities/npc/npc_base.tscn" id="50_npc_base"]
 [ext_resource type="PackedScene" path="res://world/props/stash_chest.tscn" id="50_stash_chest"]
 [ext_resource type="PackedScene" path="res://world/props/elemental_altar_pole.tscn" id="50_gem_altar_pole"]
+[ext_resource type="PackedScene" path="res://world/props/fishing_spot.tscn" id="50_fishing_spot"]
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot/sir_kidnot_intro.tres" id="51_kidnot_intro"]
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot/sir_kidnot_repeat.tres" id="52_kidnot_repeat"]
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot/sir_kidnot_cinematic_intro.tres" id="53_kidnot_cinematic"]
@@ -305,6 +306,9 @@ position = Vector2(408, 348)
 
 [node name="ElementalAltarPole" parent="NPCs" instance=ExtResource("50_gem_altar_pole")]
 position = Vector2(368, 348)
+
+[node name="PierFishingSpot" parent="NPCs" instance=ExtResource("50_fishing_spot")]
+position = Vector2(796, 513)
 
 [node name="Buildings" type="Node2D" parent="." unique_id=892751443]
 y_sort_enabled = true

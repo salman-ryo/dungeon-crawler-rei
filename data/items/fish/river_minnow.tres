@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://items/fish_data.gd" id="1_fish"]
+
+[resource]
+script = ExtResource("1_fish")
+id = &"river_minnow"
+display_name = "River Minnow"
+description = "A darting silver minnow common in Oakhaven's river. A quick snack."
+icon_path = "res://assets/art/items/fish/river_minnow.png"
+category = 1
+slot = 0
+rarity = 0
+max_stack = 20
+weight = 0.2
+buy_price = 30
+sell_price = 12
+restore_hp = 4
+restore_mp = 0
+size_range_cm = Vector2(8, 16)
+catch_difficulty = 0.25
+catch_weight = 34.0
+required_hits = 1

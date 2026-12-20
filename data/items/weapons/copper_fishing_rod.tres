@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://items/weapon_data.gd" id="1_wpn"]
+
+[resource]
+script = ExtResource("1_wpn")
+id = &"copper_fishing_rod"
+display_name = "Copper Fishing Rod"
+description = "A balanced copper-bound rod. Casts farther with faster bites and better odds for uncommon fish."
+icon_path = "res://assets/art/items/fish/copper_fishing_rod.png"
+category = 0
+slot = 1
+rarity = 1
+max_stack = 1
+weight = 1.1
+buy_price = 180
+sell_price = 72
+weapon_type = 6
+is_one_handed = true
+attack_duration = 0.16
+attack_cooldown = 0.28
+swing_arc = 2.0
+rod_tier = 2
+max_cast_distance = 72.0
+rod_rarity_bonus = 0.25
+rod_bite_speed_mult = 0.9
+rod_zone_bonus = 0.03
+rod_color = Color(0.84, 0.48, 0.26, 1)

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://items/fish_data.gd" id="1_fish"]
+
+[resource]
+script = ExtResource("1_fish")
+id = &"ember_koi"
+display_name = "Ember Koi"
+description = "A radiant crimson-gold koi shimmering like living embers."
+icon_path = "res://assets/art/items/fish/ember_koi.png"
+category = 1
+slot = 0
+rarity = 3
+max_stack = 20
+weight = 0.9
+buy_price = 350
+sell_price = 140
+restore_hp = 28
+restore_mp = 18
+size_range_cm = Vector2(40, 78)
+catch_difficulty = 0.82
+catch_weight = 1.6
+required_hits = 3

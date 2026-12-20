@@ -23,6 +23,9 @@ var _weapon_element_vfx: WeaponElementVfx = null
 var _default_weapon_texture: Texture2D
 var _default_region_enabled: bool = false
 var _default_region_rect: Rect2 = Rect2()
+var _default_weapon_scale: Vector2 = Vector2(0.3, 0.3)
+var _default_weapon_pos: Vector2 = Vector2(10.0, 0.0)
+var _default_weapon_rot: float = 0.7853982
 var _default_hitbox_x: float = 20.0
 var _default_sprite_y: float = -14.0
 var _default_pivot_y: float = -14.0
@@ -56,6 +59,7 @@ var _active_bonus_crit: float = 0.0
 var _active_jump_height: float = 24.0
 var _active_slam_radius: float = 52.0
 var _slam_impacted: bool = false
+var _rod_hidden_for_fishing: bool = false
 
 
 func setup(
@@ -79,6 +83,9 @@ func setup(
 	_default_weapon_texture = _weapon_sprite.texture
 	_default_region_enabled = _weapon_sprite.region_enabled
 	_default_region_rect = _weapon_sprite.region_rect
+	_default_weapon_scale = _weapon_sprite.scale
+	_default_weapon_pos = _weapon_sprite.position
+	_default_weapon_rot = _weapon_sprite.rotation
 	_default_hitbox_x = _melee_hitbox.position.x
 	_default_sprite_y = _sprite.position.y
 	_default_pivot_y = _melee_pivot.position.y
@@ -111,6 +118,21 @@ func set_weapon(weapon: WeaponDataScript) -> void:
 		return
 
 	_weapon_sprite.visible = true
+	if weapon.weapon_type == WeaponDataScript.WeaponType.FISHING_ROD:
+		var rod_icon := weapon.get_display_icon()
+		_weapon_sprite.texture = rod_icon
+		_weapon_sprite.region_enabled = false
+		_weapon_sprite.scale = Vector2(1.0, 1.0)
+		_weapon_sprite.position = Vector2.ZERO
+		_weapon_sprite.rotation = 0.0
+		_weapon_sprite.visible = (rod_icon != null and not _rod_hidden_for_fishing)
+		if is_instance_valid(_weapon_element_vfx):
+			_weapon_element_vfx.configure(ElementType.Element.PHYSICAL, 0)
+		return
+	_weapon_sprite.scale = _default_weapon_scale
+	_weapon_sprite.position = _default_weapon_pos
+	_weapon_sprite.rotation = _default_weapon_rot
+	_weapon_sprite.flip_h = false
 	if weapon.weapon_texture != null:
 		_weapon_sprite.texture = weapon.weapon_texture
 		if weapon.weapon_region_rect.size != Vector2.ZERO:
@@ -412,8 +434,32 @@ func _begin_strike(facing_dir: Vector2, duration: float, cooldown: float, damage
 			_melee_visual.play(&"sword_attack_effect")
 
 
+func set_rod_hidden_for_fishing(hidden_flag: bool) -> void:
+	_rod_hidden_for_fishing = hidden_flag
+	if is_instance_valid(_weapon_sprite) and _current_weapon != null and _current_weapon.weapon_type == WeaponDataScript.WeaponType.FISHING_ROD:
+		_weapon_sprite.visible = (not hidden_flag and _current_weapon.get_display_icon() != null)
+
+
 func sheathe(facing_dir: Vector2) -> void:
 	_melee_pivot.rotation = 0.0
+	if _current_weapon != null and _current_weapon.weapon_type == WeaponDataScript.WeaponType.FISHING_ROD:
+		_weapon_sprite.visible = (not _rod_hidden_for_fishing and _current_weapon.get_display_icon() != null)
+		_weapon_sprite.scale = Vector2(1.0, 1.0)
+		_weapon_sprite.position = Vector2.ZERO
+		_weapon_sprite.rotation = 0.0
+		if facing_dir.x < -0.1:
+			_weapon_sprite.flip_h = true
+			_weapon_marker.position = Vector2(-6.0, -4.0)
+			_weapon_marker.rotation = 0.0
+		else:
+			_weapon_sprite.flip_h = false
+			_weapon_marker.position = Vector2(6.0, -4.0)
+			_weapon_marker.rotation = 0.0
+		_update_melee_order(facing_dir)
+		return
+
+	if is_instance_valid(_weapon_sprite):
+		_weapon_sprite.flip_h = false
 	if facing_dir.x < -0.1:
 		_weapon_marker.position = Vector2(-7.0, -7.0)
 		_weapon_marker.rotation = PI * 0.25

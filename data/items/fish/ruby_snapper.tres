@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://items/fish_data.gd" id="1_fish"]
+
+[resource]
+script = ExtResource("1_fish")
+id = &"ruby_snapper"
+display_name = "Ruby Snapper"
+description = "A bright crimson fighter with spiny fins and rich, restorative flesh."
+icon_path = "res://assets/art/items/fish/ruby_snapper.png"
+category = 1
+slot = 0
+rarity = 1
+max_stack = 20
+weight = 0.6
+buy_price = 100
+sell_price = 40
+restore_hp = 14
+restore_mp = 0
+size_range_cm = Vector2(26, 52)
+catch_difficulty = 0.50
+catch_weight = 12.0
+required_hits = 1

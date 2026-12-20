@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://items/fish_data.gd" id="1_fish"]
+
+[resource]
+script = ExtResource("1_fish")
+id = &"jade_trout"
+display_name = "Jade Trout"
+description = "A speckled emerald trout from cool shaded currents."
+icon_path = "res://assets/art/items/fish/jade_trout.png"
+category = 1
+slot = 0
+rarity = 1
+max_stack = 20
+weight = 0.5
+buy_price = 80
+sell_price = 32
+restore_hp = 10
+restore_mp = 4
+size_range_cm = Vector2(24, 46)
+catch_difficulty = 0.45
+catch_weight = 16.0
+required_hits = 1

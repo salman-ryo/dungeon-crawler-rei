@@ -6,6 +6,8 @@ class_name InventoryTab
 
 const PlayerScript = preload("res://entities/player/player.gd")
 const WeaponData = preload("res://items/weapon_data.gd")
+const FishData = preload("res://items/fish_data.gd")
+const BaitData = preload("res://items/bait_data.gd")
 const RarityConfig = preload("res://items/rarity_config.gd")
 const ElementType = preload("res://combat/element_type.gd")
 const StatusProcData = preload("res://combat/status_proc_data.gd")
@@ -85,6 +87,7 @@ func _ready() -> void:
 	_setup_placeholder_slot(helmet_slot_btn, "HLM", "Helmet", "Headgear slot (coming soon) for helmets and hoods.")
 	_setup_placeholder_slot(gloves_slot_btn, "GLV", "Gloves", "Handgear slot (coming soon) for gauntlets and gloves.")
 	_setup_placeholder_slot(shield_slot_btn, "SHD", "Shield / Off-Hand", "Off-hand slot (coming soon) for shields or dual-wielding.")
+	shield_slot_btn.pressed.connect(_on_offhand_slot_pressed)
 	_setup_placeholder_slot(necklace_slot_btn, "NCK", "Necklace", "Neck accessory slot (coming soon) for amulets and charms.")
 	_setup_placeholder_slot(boots_slot_btn, "BTS", "Boots", "Footwear slot (coming soon) for boots and greaves.")
 	_setup_placeholder_slot(belt_slot_btn, "BLT", "Belt", "Waist slot (coming soon) for belts and sashes.")
@@ -137,6 +140,8 @@ func bind_player(player: PlayerScript) -> void:
 		_equipment.equipment_changed.connect(_on_equipment_changed)
 	if is_instance_valid(_stats) and not _stats.stats_changed.is_connected(_on_data_changed):
 		_stats.stats_changed.connect(_on_data_changed)
+	if is_instance_valid(_inventory) and not _inventory.bait_changed.is_connected(_on_bait_changed):
+		_inventory.bait_changed.connect(_on_bait_changed)
 	if is_instance_valid(_progression) and not _progression.gold_changed.is_connected(_on_gold_changed):
 		_progression.gold_changed.connect(_on_gold_changed)
 
@@ -220,6 +225,13 @@ func _build_bag_grid() -> void:
 		_bag_slots.append(btn)
 
 
+func _has_fishing_rod_equipped() -> bool:
+	if not is_instance_valid(_equipment):
+		return false
+	var wpn := _equipment.get_equipped_weapon()
+	return wpn != null and wpn.weapon_type == WeaponData.WeaponType.FISHING_ROD
+
+
 func _refresh_equipment_slots() -> void:
 	if not is_instance_valid(_equipment):
 		return
@@ -229,6 +241,22 @@ func _refresh_equipment_slots() -> void:
 		var is_sel: bool = (_selected_equip_slot == slot_enum)
 		var rc: Color = item.get_display_color() if item != null else Color.WHITE
 		btn.call("set_slot_content", item, 1 if item != null else 0, is_sel, rc)
+
+	# When a Fishing Rod is equipped, turn the off-hand slot into a live BAIT slot!
+	if is_instance_valid(shield_slot_btn):
+		if _has_fishing_rod_equipped() and is_instance_valid(_inventory):
+			shield_slot_btn.set("is_bait_slot", true)
+			shield_slot_btn.set("is_placeholder", false)
+			shield_slot_btn.set("empty_tag", "BAIT")
+			var bait: BaitData = _inventory.get_equipped_bait_item()
+			var b_qty: int = _inventory.get_equipped_bait_count() if bait != null else 0
+			var b_col: Color = bait.get_display_color() if bait != null else Color.WHITE
+			shield_slot_btn.call("set_slot_content", bait, b_qty, false, b_col)
+		else:
+			shield_slot_btn.set("is_bait_slot", false)
+			shield_slot_btn.set("is_placeholder", true)
+			shield_slot_btn.set("empty_tag", "SHD")
+			shield_slot_btn.call("set_slot_content", null, 0, false, Color.WHITE)
 
 
 func _refresh_equip_summary() -> void:
@@ -269,10 +297,10 @@ func _refresh_bag_grid() -> void:
 		return
 	var slots: Array[Dictionary] = _inventory.get_slots()
 	if slots.size() != _bag_slots.size():
-		_build_filter_bar()
-	_build_bag_grid()
+		_build_bag_grid()
 
 	var used_count: int = 0
+	var eq_bait_id: StringName = _inventory.equipped_bait_id
 	for i in range(_bag_slots.size()):
 		var btn: Button = _bag_slots[i]
 		var slot_data: Dictionary = slots[i] if i < slots.size() else {"item": null, "quantity": 0}
@@ -283,6 +311,8 @@ func _refresh_bag_grid() -> void:
 		var is_sel: bool = (i == _selected_bag_index)
 		var rc: Color = item.get_display_color() if item != null else Color.WHITE
 		btn.call("set_slot_content", item, qty, is_sel, rc)
+		if item is BaitData and eq_bait_id != &"" and item.id == eq_bait_id:
+			btn.call("set_custom_badge", "EQP", Color(1.0, 0.88, 0.35, 1.0))
 		var dimmed: bool = (item != null and is_instance_valid(StashManager) and not StashManager.matches_filter(item, _active_filter))
 		btn.modulate = Color(1, 1, 1, 0.30 if dimmed else 1.0)
 
@@ -301,6 +331,12 @@ func _trigger_selected_equip_action() -> bool:
 				_selected_equip_slot = ItemData.EquipSlot.NONE
 				_hide_hover_card()
 				refresh()
+				return true
+		elif item != null and item is BaitData:
+			_toggle_equip_bait(item as BaitData)
+			return true
+		elif item != null and item.is_usable_consumable():
+			if _consume_bag_slot(_selected_bag_index, item):
 				return true
 	elif _selected_equip_slot != ItemData.EquipSlot.NONE:
 		if _inventory.unequip_to_bag(_selected_equip_slot):
@@ -324,8 +360,22 @@ func _on_equip_slot_pressed(slot_enum: int) -> void:
 	refresh()
 
 
+func _on_offhand_slot_pressed() -> void:
+	if bool(shield_slot_btn.get("is_bait_slot")) and is_instance_valid(_inventory):
+		_inventory.cycle_equipped_bait(1)
+		if is_instance_valid(AudioManager):
+			AudioManager.play_sfx(&"consume_fish", {"volume_db": -12.0, "pitch_min": 1.25, "pitch_max": 1.35})
+		refresh()
+
+
 func _on_slot_quick_action(slot_btn: Button) -> void:
 	if not is_instance_valid(_inventory):
+		return
+	if bool(slot_btn.get("is_bait_slot")):
+		_inventory.set_equipped_bait(&"")
+		if is_instance_valid(AudioManager):
+			AudioManager.play_sfx(&"consume_fish", {"volume_db": -12.0, "pitch_min": 1.05, "pitch_max": 1.15})
+		refresh()
 		return
 	var is_equip: bool = bool(slot_btn.get("is_equip_slot"))
 	if is_equip:
@@ -345,6 +395,46 @@ func _on_slot_quick_action(slot_btn: Button) -> void:
 				_selected_equip_slot = ItemData.EquipSlot.NONE
 				_hide_hover_card()
 				refresh()
+		elif item != null and item is BaitData:
+			_toggle_equip_bait(item as BaitData)
+		elif item != null and item.is_usable_consumable():
+			_consume_bag_slot(idx, item)
+
+
+func _toggle_equip_bait(bait: BaitData) -> void:
+	if not is_instance_valid(_inventory) or bait == null:
+		return
+	if _inventory.equipped_bait_id == bait.id:
+		_inventory.set_equipped_bait(&"")
+	else:
+		_inventory.set_equipped_bait(bait.id)
+	if is_instance_valid(AudioManager):
+		AudioManager.play_sfx(&"consume_fish", {"volume_db": -12.0, "pitch_min": 1.25, "pitch_max": 1.35})
+	refresh()
+
+
+func _consume_bag_slot(slot_index: int, item: ItemData) -> bool:
+	if not is_instance_valid(_player) or not is_instance_valid(_inventory) or item == null:
+		return false
+	if not item.is_usable_consumable():
+		return false
+	var needs_hp: bool = item.restore_hp > 0 and _player.hp < _player.get_max_hp()
+	var needs_mp: bool = item.restore_mp > 0 and _player.mp < _player.get_max_mp()
+	if not needs_hp and not needs_mp:
+		return false
+	if item.restore_hp > 0:
+		_player.restore_hp(item.restore_hp)
+	if item.restore_mp > 0:
+		_player.restore_mp(item.restore_mp)
+	_inventory.remove_item(slot_index, 1)
+	if is_instance_valid(AudioManager):
+		AudioManager.play_sfx(&"consume_fish")
+	var updated_slot: Dictionary = _inventory.get_slot(slot_index)
+	if updated_slot.get("item", null) == null:
+		_selected_bag_index = -1
+		_hide_hover_card()
+	refresh()
+	return true
 
 
 func _on_slot_hold_started(slot_btn: Button) -> void:
@@ -353,11 +443,14 @@ func _on_slot_hold_started(slot_btn: Button) -> void:
 	if item == null:
 		return
 	var is_equip: bool = bool(slot_btn.get("is_equip_slot"))
-	if is_equip:
+	var is_bait: bool = bool(slot_btn.get("is_bait_slot"))
+	if is_equip or is_bait:
 		# Highlight empty bag slots so the user knows where to drop to unequip.
 		for b in _bag_slots:
 			if b.get("current_item") == null:
 				b.call("set_glow_active", true)
+	elif item is BaitData and _has_fishing_rod_equipped() and is_instance_valid(shield_slot_btn):
+		shield_slot_btn.call("set_glow_active", true)
 	elif item.slot != ItemData.EquipSlot.NONE:
 		_glow_matching_equip_slot(item.slot)
 
@@ -385,7 +478,24 @@ func _handle_slot_drop(data: Dictionary, target_btn: Button) -> void:
 		return
 
 	var from_equip: bool = bool(data.get("from_equip", false))
+	var from_bait: bool = bool(data.get("from_bait", false))
 	var target_is_equip: bool = bool(target_btn.get("is_equip_slot"))
+	var target_is_bait: bool = bool(target_btn.get("is_bait_slot"))
+
+	if target_is_bait:
+		var dragged: ItemData = data.get("item", null) as ItemData
+		if dragged is BaitData:
+			_inventory.set_equipped_bait(dragged.id)
+			if is_instance_valid(AudioManager):
+				AudioManager.play_sfx(&"consume_fish", {"volume_db": -12.0, "pitch_min": 1.25, "pitch_max": 1.35})
+			refresh()
+		return
+	elif from_bait and not target_is_equip:
+		_inventory.set_equipped_bait(&"")
+		if is_instance_valid(AudioManager):
+			AudioManager.play_sfx(&"consume_fish", {"volume_db": -12.0, "pitch_min": 1.05, "pitch_max": 1.15})
+		refresh()
+		return
 
 	if target_is_equip and not from_equip:
 		var from_bag: int = int(data.get("bag_index", -1))
@@ -421,6 +531,8 @@ func _clear_all_glows() -> void:
 	for btn in _bag_slots:
 		if is_instance_valid(btn):
 			btn.call("set_glow_active", false)
+	if is_instance_valid(shield_slot_btn):
+		shield_slot_btn.call("set_glow_active", false)
 
 
 func _on_slot_hover_entered(slot_btn: Button) -> void:
@@ -441,7 +553,16 @@ func _show_hover_card_for_slot(slot_btn: Button) -> void:
 	var item: ItemData = slot_btn.get("current_item") as ItemData
 
 	if item == null:
-		if is_placeholder:
+		if bool(slot_btn.get("is_bait_slot")):
+			hover_title.text = "Fishing Bait"
+			hover_title.add_theme_color_override("font_color", Color(0.98, 0.84, 0.42))
+			hover_slot.text = "Off-Hand • Active while Fishing Rod is equipped"
+			hover_desc.text = "Drag any bait here, click to cycle, or double-click / right-click a bait in your bag to equip it."
+			hover_meta.visible = false
+			hover_hint.visible = false
+			hover_card.visible = true
+			_position_hover_card(slot_btn)
+		elif is_placeholder:
 			hover_title.text = String(slot_btn.get("placeholder_name"))
 			hover_title.add_theme_color_override("font_color", Color(0.72, 0.78, 0.9))
 			hover_slot.text = "Equipment Slot • Coming Soon"
@@ -466,11 +587,42 @@ func _show_hover_card_for_slot(slot_btn: Button) -> void:
 		desc_lines.append(item.description)
 	if item is WeaponData:
 		var wpn := item as WeaponData
+		if wpn.weapon_type == WeaponData.WeaponType.FISHING_ROD:
+			desc_lines.append("Rod Tier %d  •  Max Cast: %d px" % [wpn.rod_tier, int(wpn.max_cast_distance)])
+			if wpn.rod_rarity_bonus > 0.0:
+				desc_lines.append("Rarity Bonus: +%d%%" % int(roundf(wpn.rod_rarity_bonus * 100.0)))
+			var bite_faster: int = int(roundf((1.0 - wpn.rod_bite_speed_mult) * 100.0))
+			if bite_faster > 0:
+				desc_lines.append("Bite Speed: +%d%%" % bite_faster)
+			if wpn.rod_zone_bonus > 0.0:
+				desc_lines.append("Catch Zone: +%d%%" % int(roundf(wpn.rod_zone_bonus * 100.0)))
 		if wpn.attack_element != ElementType.Element.PHYSICAL or wpn.elemental_bonus_damage > 0:
 			desc_lines.append("Element: %s (+%d DMG)" % [ElementType.get_label(wpn.attack_element), wpn.elemental_bonus_damage])
 		for proc in wpn.on_hit_procs:
 			if proc != null and proc.status_type != StatusProcData.StatusType.NONE:
 				desc_lines.append("On Hit: %d%% %s (%.1fs)" % [int(roundf(proc.chance * 100.0)), StatusProcData.get_label(proc.status_type), proc.duration])
+	if item.is_usable_consumable():
+		var parts: Array[String] = []
+		if item.restore_hp > 0:
+			parts.append("+%d HP" % item.restore_hp)
+		if item.restore_mp > 0:
+			parts.append("+%d MP" % item.restore_mp)
+		desc_lines.append("Use: Restores %s" % " / ".join(parts))
+	if item is FishData:
+		var fish_item := item as FishData
+		desc_lines.append("Catch Difficulty: %s" % fish_item.get_difficulty_label())
+	if item is BaitData:
+		var bait_item := item as BaitData
+		var is_eq: bool = is_instance_valid(_inventory) and _inventory.equipped_bait_id == bait_item.id
+		if is_eq:
+			desc_lines.append("★ EQUIPPED ON ROD")
+		var faster_pct: int = int(roundf((1.0 - bait_item.bite_speed_mult) * 100.0))
+		if faster_pct > 0:
+			desc_lines.append("Bait: %d%% faster bites" % faster_pct)
+		if bait_item.rarity_boost > 0.0:
+			desc_lines.append("Rarity Boost: +%d%%" % int(roundf(bait_item.rarity_boost * 100.0)))
+		if bait_item.zone_bonus > 0.0:
+			desc_lines.append("Catch Zone: +%d%%" % int(roundf(bait_item.zone_bonus * 100.0)))
 	for mod in item.stat_modifiers:
 		var mod_txt: String = RarityConfig.format_modifier(mod)
 		if not mod_txt.is_empty():
@@ -500,6 +652,13 @@ func _show_hover_card_for_slot(slot_btn: Button) -> void:
 		hover_hint.visible = true
 	elif item.slot != ItemData.EquipSlot.NONE:
 		hover_hint.text = "R-Click / Drag to equip"
+		hover_hint.visible = true
+	elif item is BaitData:
+		var is_eq_hint: bool = is_instance_valid(_inventory) and _inventory.equipped_bait_id == item.id
+		hover_hint.text = "R-Click / Dbl-Click to unequip bait" if is_eq_hint else "R-Click / Dbl-Click to equip bait"
+		hover_hint.visible = true
+	elif item.is_usable_consumable():
+		hover_hint.text = "R-Click / Dbl-Click to use"
 		hover_hint.visible = true
 	else:
 		hover_hint.visible = false
@@ -536,6 +695,11 @@ func _on_data_changed() -> void:
 
 
 func _on_equipment_changed(_slot: ItemData.EquipSlot, _new_item: ItemData, _old_item: ItemData) -> void:
+	if is_visible_in_tree():
+		refresh()
+
+
+func _on_bait_changed(_bait_id: StringName) -> void:
 	if is_visible_in_tree():
 		refresh()
 

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://items/fish_data.gd" id="1_fish"]
+
+[resource]
+script = ExtResource("1_fish")
+id = &"golden_carp"
+display_name = "Golden Carp"
+description = "A plump amber carp prized by villagers for its mild, hearty flavor."
+icon_path = "res://assets/art/items/fish/golden_carp.png"
+category = 1
+slot = 0
+rarity = 0
+max_stack = 20
+weight = 0.4
+buy_price = 45
+sell_price = 18
+restore_hp = 6
+restore_mp = 3
+size_range_cm = Vector2(18, 36)
+catch_difficulty = 0.32
+catch_weight = 26.0
+required_hits = 1

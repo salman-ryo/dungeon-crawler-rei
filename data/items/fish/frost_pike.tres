@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://items/fish_data.gd" id="1_fish"]
+
+[resource]
+script = ExtResource("1_fish")
+id = &"frost_pike"
+display_name = "Frost Pike"
+description = "A sleek crystalline pike said to thrive in glacial springs."
+icon_path = "res://assets/art/items/fish/frost_pike.png"
+category = 1
+slot = 0
+rarity = 2
+max_stack = 20
+weight = 0.8
+buy_price = 190
+sell_price = 75
+restore_hp = 20
+restore_mp = 8
+size_range_cm = Vector2(52, 108)
+catch_difficulty = 0.68
+catch_weight = 4.0
+required_hits = 2

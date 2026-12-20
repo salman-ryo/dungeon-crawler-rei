@@ -1,0 +1,171 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://ui/fishing_ui.gd" id="1_fishing_ui"]
+[ext_resource type="Script" path="res://ui/fishing_timing_bar.gd" id="2_timing_bar"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bite_bg"]
+bg_color = Color(0.08, 0.09, 0.14, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.36, 0.48, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bite_fill"]
+bg_color = Color(0.98, 0.78, 0.28, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_icon_frame"]
+bg_color = Color(0.09, 0.11, 0.17, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.55, 0.6, 0.76, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="FishingUI" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_fishing_ui")
+
+[node name="MainPanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -132.0
+offset_top = -90.0
+offset_right = 132.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="MainPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 5
+
+[node name="Root" type="VBoxContainer" parent="MainPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="HeaderRow" type="HBoxContainer" parent="MainPanel/Margin/Root"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="TitleIcon" type="TextureRect" parent="MainPanel/Margin/Root/HeaderRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleLabel" type="Label" parent="MainPanel/Margin/Root/HeaderRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 8
+text = "FISHING"
+
+[node name="Spacer" type="Control" parent="MainPanel/Margin/Root/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BaitButton" type="Button" parent="MainPanel/Margin/Root/HeaderRow"]
+focus_mode = 0
+layout_mode = 2
+theme_override_font_sizes/font_size = 6
+text = "Bait: None ▾"
+
+[node name="StatusBadge" type="Label" parent="MainPanel/Margin/Root/HeaderRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.8, 0.92, 1)
+theme_override_font_sizes/font_size = 7
+horizontal_alignment = 2
+
+[node name="StatusLabel" type="Label" parent="MainPanel/Margin/Root"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.98, 1)
+theme_override_font_sizes/font_size = 7
+text = "Waiting for a bite..."
+horizontal_alignment = 1
+
+[node name="BiteBar" type="ProgressBar" parent="MainPanel/Margin/Root"]
+visible = false
+custom_minimum_size = Vector2(0, 7)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bite_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_bite_fill")
+max_value = 1.0
+step = 0.01
+value = 1.0
+show_percentage = false
+
+[node name="TimingBar" type="Control" parent="MainPanel/Margin/Root"]
+visible = false
+custom_minimum_size = Vector2(236, 24)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_timing_bar")
+
+[node name="ResultRow" type="HBoxContainer" parent="MainPanel/Margin/Root"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="IconFrame" type="PanelContainer" parent="MainPanel/Margin/Root/ResultRow"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_icon_frame")
+
+[node name="FishIcon" type="TextureRect" parent="MainPanel/Margin/Root/ResultRow/IconFrame"]
+texture_filter = 1
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Info" type="VBoxContainer" parent="MainPanel/Margin/Root/ResultRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 1
+alignment = 1
+
+[node name="FishName" type="Label" parent="MainPanel/Margin/Root/ResultRow/Info"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "River Minnow"
+
+[node name="FishMeta" type="Label" parent="MainPanel/Margin/Root/ResultRow/Info"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.82, 0.94, 1)
+theme_override_font_sizes/font_size = 7
+text = "12.4 cm  •  +4 HP  •  Sell 12G"
+
+[node name="FishNote" type="Label" parent="MainPanel/Margin/Root/ResultRow/Info"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.95, 0.68, 1)
+theme_override_font_sizes/font_size = 6
+text = "Added to Bag!"
+
+[node name="HintLabel" type="Label" parent="MainPanel/Margin/Root"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.68, 0.82, 1)
+theme_override_font_sizes/font_size = 6
+text = "Esc: Cancel"
+horizontal_alignment = 1

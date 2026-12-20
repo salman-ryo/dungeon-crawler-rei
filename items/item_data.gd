@@ -57,6 +57,9 @@ enum Rarity {
 @export var bonus_affixes: Array[ItemAffixData] = []
 @export_group("Stats")
 @export var stat_modifiers: Array[StatModifier] = []
+@export_group("Consumable")
+@export var restore_hp: int = 0
+@export var restore_mp: int = 0
 
 var _cached_fallback_icon: Texture2D = null
 
@@ -82,6 +85,10 @@ func get_display_icon() -> Texture2D:
 
 func is_protected_item() -> bool:
 	return is_quest_item or is_key_item or category == ItemCategory.QUEST or category == ItemCategory.KEY
+
+
+func is_usable_consumable() -> bool:
+	return get_effective_category() == ItemCategory.CONSUMABLE and (restore_hp > 0 or restore_mp > 0)
 
 
 func is_set_item() -> bool:

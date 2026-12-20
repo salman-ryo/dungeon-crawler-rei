@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BaitData" format=3]
+
+[ext_resource type="Script" path="res://items/bait_data.gd" id="1_bait"]
+
+[resource]
+script = ExtResource("1_bait")
+id = &"golden_crumb_bait"
+display_name = "Golden Crumb"
+description = "A radiant honey-dusted crumb prized by rare river spirits and leviathans."
+icon_path = "res://assets/art/items/fish/golden_crumb_bait.png"
+category = 1
+slot = 0
+rarity = 2
+max_stack = 50
+weight = 0.05
+buy_price = 60
+sell_price = 24
+bite_speed_mult = 0.62
+rarity_boost = 0.75
+zone_bonus = 0.10

@@ -122,6 +122,55 @@ const ENTRIES: Dictionary = {
 		"pitch_min": 0.65,
 		"pitch_max": 0.72,
 	},
+	&"fish_cast": {
+		"path": "res://assets/audio/sfx/player/dash.wav",
+		"category": AudioDefaults.SfxCategory.PLAYER_MOVEMENT,
+		"volume_db": -6.0,
+		"pitch_min": 0.82,
+		"pitch_max": 0.94,
+	},
+	&"fish_bite": {
+		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -4.0,
+		"pitch_min": 1.38,
+		"pitch_max": 1.50,
+	},
+	&"fish_hit_zone": {
+		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -6.0,
+		"pitch_min": 1.18,
+		"pitch_max": 1.26,
+	},
+	&"fish_catch": {
+		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -2.0,
+		"pitch_min": 1.05,
+		"pitch_max": 1.12,
+	},
+	&"fish_catch_rare": {
+		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": 0.0,
+		"pitch_min": 1.28,
+		"pitch_max": 1.36,
+	},
+	&"fish_escape": {
+		"path": "res://assets/audio/sfx/player/dash.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -6.0,
+		"pitch_min": 0.58,
+		"pitch_max": 0.68,
+	},
+	&"consume_fish": {
+		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -8.0,
+		"pitch_min": 1.10,
+		"pitch_max": 1.20,
+	},
 }
 
 

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="FishData" format=3]
+
+[ext_resource type="Script" path="res://items/fish_data.gd" id="1_fish"]
+
+[resource]
+script = ExtResource("1_fish")
+id = &"sunscale_leviathan"
+display_name = "Sunscale Leviathan"
+description = "A mythical crowned river-wyrm gleaming with sun-gold and sea-jade scales."
+icon_path = "res://assets/art/items/fish/sunscale_leviathan.png"
+category = 1
+slot = 0
+rarity = 4
+max_stack = 20
+weight = 1.2
+buy_price = 750
+sell_price = 300
+restore_hp = 50
+restore_mp = 40
+size_range_cm = Vector2(95, 165)
+catch_difficulty = 0.92
+catch_weight = 0.4
+required_hits = 3
