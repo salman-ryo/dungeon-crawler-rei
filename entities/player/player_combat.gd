@@ -11,6 +11,7 @@ const DamagePacket = preload("res://combat/damage_packet.gd")
 const HitFeedback = preload("res://components/hit_feedback.gd")
 const WeaponElementVfx = preload("res://combat/vfx/weapon_element_vfx.gd")
 const SkillAoeRing = preload("res://skills/skill_aoe_ring.gd")
+const BackEquipmentRigScript = preload("res://components/back_equipment_rig.gd")
 
 enum CombatState {
 	IDLE,
@@ -105,6 +106,7 @@ var _lunge_timer: float = 0.0
 # Block / Parry
 var _block_elapsed: float = 0.0
 var _shield_visual: Polygon2D = null
+var _back_rig: BackEquipmentRigScript = null
 var _back_shield_sprite: Sprite2D = null
 var _back_offhand_marker: Marker2D = null
 var _back_offhand_sprite: Sprite2D = null
@@ -173,8 +175,12 @@ func setup(
 func _create_back_offhand_visuals() -> void:
 	if not is_instance_valid(_melee_pivot):
 		return
+	if is_instance_valid(_owner):
+		_back_rig = _owner.get_node_or_null("BackEquipmentRig") as BackEquipmentRigScript
+		if is_instance_valid(_back_rig):
+			_back_rig.set_sword_visible(false) # Active/sheathed sword stays on _melee_pivot for swinging & dual-wield X.
 	var insert_idx: int = _weapon_marker.get_index() if is_instance_valid(_weapon_marker) else 0
-	if not is_instance_valid(_back_shield_sprite) and is_instance_valid(_owner):
+	if not is_instance_valid(_back_rig) and not is_instance_valid(_back_shield_sprite) and is_instance_valid(_owner):
 		var sh := Sprite2D.new()
 		sh.name = "BackShieldSprite"
 		sh.visible = false
@@ -210,9 +216,13 @@ func _update_back_offhand_visuals(facing_dir: Vector2) -> void:
 	if _has_shield_equipped() and show_shield_back:
 		if is_instance_valid(_back_offhand_marker):
 			_back_offhand_marker.visible = false
-		if is_instance_valid(_back_shield_sprite):
-			var sh_data := _get_equipped_shield()
-			var sh_tex: Texture2D = sh_data.get_display_icon() if sh_data != null else null
+		var sh_data := _get_equipped_shield()
+		var sh_tex: Texture2D = sh_data.get_display_icon() if sh_data != null else null
+		if is_instance_valid(_back_rig):
+			_back_rig.set_shield_texture(sh_tex)
+			_back_rig.set_shield_visible(sh_tex != null)
+			_back_rig.update_facing(facing_dir)
+		elif is_instance_valid(_back_shield_sprite):
 			if sh_tex != null:
 				_back_shield_sprite.texture = sh_tex
 				_back_shield_sprite.region_enabled = false
@@ -225,6 +235,9 @@ func _update_back_offhand_visuals(facing_dir: Vector2) -> void:
 			else:
 				_back_shield_sprite.visible = false
 	elif _is_dual_wielding() and show_offhand_back:
+		if is_instance_valid(_back_rig):
+			_back_rig.set_shield_texture(null)
+			_back_rig.set_shield_visible(false)
 		if is_instance_valid(_back_shield_sprite):
 			_back_shield_sprite.visible = false
 		if is_instance_valid(_back_offhand_marker) and is_instance_valid(_back_offhand_sprite):
@@ -250,6 +263,8 @@ func _update_back_offhand_visuals(facing_dir: Vector2) -> void:
 			else:
 				_back_offhand_marker.visible = false
 	else:
+		if is_instance_valid(_back_rig):
+			_back_rig.set_shield_visible(false)
 		if is_instance_valid(_back_shield_sprite):
 			_back_shield_sprite.visible = false
 		if is_instance_valid(_back_offhand_marker):
@@ -461,6 +476,8 @@ func _update_shield_visual(facing_dir: Vector2) -> void:
 	# During active block, show ONLY the frontal body-width shield (hide weapon & back shield).
 	if is_instance_valid(_weapon_sprite):
 		_weapon_sprite.visible = false
+	if is_instance_valid(_back_rig):
+		_back_rig.set_shield_visible(false)
 	if is_instance_valid(_back_shield_sprite):
 		_back_shield_sprite.visible = false
 	if not is_instance_valid(_shield_visual):
@@ -1342,6 +1359,8 @@ func _cleanup_attack_visuals() -> void:
 
 func _update_melee_order(facing_dir: Vector2) -> void:
 	var facing_up: bool = absf(facing_dir.y) > absf(facing_dir.x) and facing_dir.y < 0.0
+	if is_instance_valid(_back_rig):
+		_back_rig.update_facing(facing_dir)
 	if is_instance_valid(_back_shield_sprite):
 		_back_shield_sprite.z_index = 1 if facing_up else -1
 	if is_instance_valid(_melee_pivot):
