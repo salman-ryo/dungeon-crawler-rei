@@ -5,6 +5,9 @@ class_name WaterFishHelper
 
 const RIPPLE_PATH: String = "res://assets/art/props/fishing_spot/fishing_ripple_sheet.png"
 const BOBBER_PATH: String = "res://assets/art/props/fishing_spot/fishing_bobber.png"
+## Minimum distance (in world px) a hook landing point must stay away from dry land / grass edges.
+const SHORE_DEPTH_MARGIN_PX: float = 10.0
+const MIN_CAST_DISTANCE_PX: float = 28.0
 
 var _player_ref: Node2D = null
 var _water_world_pos: Vector2 = Vector2.ZERO
@@ -63,31 +66,46 @@ static func find_nearby_water(player: Node2D, max_dist: float = 64.0) -> Diction
 			dirs.append(d)
 
 	var step: float = 8.0
-	var max_d: float = maxf(24.0, max_dist)
+	var max_d: float = maxf(MIN_CAST_DISTANCE_PX + 8.0, max_dist)
 	for dir in dirs:
-		var dist: float = 18.0
+		var dist: float = MIN_CAST_DISTANCE_PX
 		while dist <= max_d:
 			var pt: Vector2 = player.global_position + dir * dist
-			for wl in water_layers:
-				var cell: Vector2i = wl.local_to_map(wl.to_local(pt))
-				if wl.get_cell_source_id(cell) != -1:
-					var center_world: Vector2 = wl.to_global(wl.map_to_local(cell))
-					return {
-						"found": true,
-						"water_pos": center_world,
-						"dir": dir,
-					}
+			if check_water_point(player, pt):
+				return {
+					"found": true,
+					"water_pos": pt,
+					"dir": dir,
+				}
 			dist += step
 	return {"found": false}
 
 
-static func check_water_point(player: Node2D, world_pt: Vector2) -> bool:
-	var water_layers := _get_water_layers(player)
+static func _has_water_cell(water_layers: Array[TileMapLayer], world_pt: Vector2) -> bool:
 	for wl in water_layers:
 		var cell: Vector2i = wl.local_to_map(wl.to_local(world_pt))
 		if wl.get_cell_source_id(cell) != -1:
 			return true
 	return false
+
+
+static func check_water_point(player: Node2D, world_pt: Vector2, margin_px: float = SHORE_DEPTH_MARGIN_PX) -> bool:
+	var water_layers := _get_water_layers(player)
+	if water_layers.is_empty():
+		return false
+	if not _has_water_cell(water_layers, world_pt):
+		return false
+	# Require surrounding cardinal points to also be water so shallow shoreline edges touching grass are rejected.
+	if margin_px > 0.0:
+		for offset in [
+			Vector2(margin_px, 0.0),
+			Vector2(-margin_px, 0.0),
+			Vector2(0.0, margin_px),
+			Vector2(0.0, -margin_px),
+		]:
+			if not _has_water_cell(water_layers, world_pt + offset):
+				return false
+	return true
 
 
 static func find_water_at_distance(player: Node2D, cast_dir: Vector2, desired_dist: float, max_dist: float) -> Dictionary:

@@ -26,7 +26,7 @@ enum State {
 }
 
 const BITE_WINDOW_SEC: float = 1.75
-const MAX_ATTEMPTS_BASE: int = 3
+const GRIP_MAX: float = 100.0
 const PHASE_INPUT_GUARD_SEC: float = 0.14
 
 const WORD_POOLS: Dictionary = {
@@ -45,6 +45,8 @@ const WORD_POOLS: Dictionary = {
 @onready var status_label: Label = $MainPanel/Margin/Root/StatusLabel
 @onready var bite_bar: ProgressBar = $MainPanel/Margin/Root/BiteBar
 @onready var timing_bar: TimingBarScript = $MainPanel/Margin/Root/TimingBar
+@onready var grip_row: HBoxContainer = $MainPanel/Margin/Root/GripRow
+@onready var grip_bar: ProgressBar = $MainPanel/Margin/Root/GripRow/GripBar
 @onready var result_row: HBoxContainer = $MainPanel/Margin/Root/ResultRow
 @onready var result_icon_frame: PanelContainer = $MainPanel/Margin/Root/ResultRow/IconFrame
 @onready var result_icon: TextureRect = $MainPanel/Margin/Root/ResultRow/IconFrame/FishIcon
@@ -84,7 +86,10 @@ var _slot_matched: Array[bool] = []
 var _slot_target_order: Array[int] = [] # Maps bar_index -> which step index in _word_target it matches
 var _target_bar_index: int = 0
 var _hit_padding: float = 0.03
-var _attempts_left: int = MAX_ATTEMPTS_BASE
+var _grip: float = GRIP_MAX
+var _grip_display: float = GRIP_MAX
+var _grip_miss_penalty: float = 34.0
+var _grip_fill_style: StyleBoxFlat = null
 var _shake_timer: float = 0.0
 var _panel_base_offset_left: float = 0.0
 var _panel_base_offset_right: float = 0.0
@@ -101,6 +106,10 @@ func _ready() -> void:
 		)
 		_panel_base_offset_left = main_panel.offset_left
 		_panel_base_offset_right = main_panel.offset_right
+	if is_instance_valid(grip_bar):
+		_grip_fill_style = StyleBoxFlat.new()
+		_grip_fill_style.bg_color = Color(0.32, 0.88, 0.56, 1.0)
+		grip_bar.add_theme_stylebox_override("fill", _grip_fill_style)
 	if is_instance_valid(bait_button):
 		bait_button.pressed.connect(_on_bait_button_pressed)
 		MenuThemeScript.apply_button_styles(
@@ -222,11 +231,11 @@ func _process(delta: float) -> void:
 			status_badge.text = "%d%%" % int(roundf(_needle_pos * 100.0))
 			if is_instance_valid(_player) and is_instance_valid(_active_spot) and _active_spot.has_method("update_aim_preview"):
 				var max_d: float = _active_rod.max_cast_distance if _active_rod != null else 60.0
-				var aim_d: float = lerpf(22.0, max_d, _needle_pos)
+				var aim_d: float = lerpf(WaterFishHelper.MIN_CAST_DISTANCE_PX, max_d, _needle_pos)
 				var aim_pt: Vector2 = _player.global_position + _cast_dir * aim_d
 				var is_w: bool = WaterFishHelper.check_water_point(_player, aim_pt)
 				_active_spot.call("update_aim_preview", aim_pt, is_w)
-				status_label.text = "Aim: %s  (%d px)" % ["WATER ✓" if is_w else "LAND ✕", int(roundf(aim_d))]
+				status_label.text = "Aim: %s  (%d px)" % ["WATER ✓" if is_w else "TOO SHALLOW ✕", int(roundf(aim_d))]
 		State.WAITING:
 			var dots: int = int(floor(_anim_time * 2.5)) % 4
 			var cast_pct: int = int(roundf(_cast_power * 100.0))
@@ -252,6 +261,8 @@ func _process(delta: float) -> void:
 			timing_bar.needle_pos = _needle_pos
 			timing_bar.anim_time = _anim_time
 			timing_bar.queue_redraw()
+			_grip_display = move_toward(_grip_display, _grip, 140.0 * delta)
+			_refresh_grip_bar()
 		State.RESULT:
 			pass
 
@@ -274,6 +285,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	var is_action: bool = (
 		event.is_action_pressed(&"interact")
+		or event.is_action_pressed(&"attack")
 		or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).physical_keycode == KEY_SPACE)
 		or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT)
 	)
@@ -295,7 +307,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _lock_cast() -> void:
 	_cast_power = clampf(_needle_pos, 0.0, 1.0)
 	var max_dist: float = _active_rod.max_cast_distance if _active_rod != null else 60.0
-	var desired_dist: float = lerpf(22.0, max_dist, _cast_power)
+	var desired_dist: float = lerpf(WaterFishHelper.MIN_CAST_DISTANCE_PX, max_dist, _cast_power)
 
 	if _allow_dynamic_range and is_instance_valid(_player):
 		var target_pos: Vector2 = _player.global_position + _cast_dir * desired_dist
@@ -360,7 +372,21 @@ func _begin_reeling() -> void:
 	_hit_padding = clampf(0.025 + (rod_zone + bait_zone) * 0.45, 0.02, 0.08)
 	_needle_speed = lerpf(0.56, 1.05, diff)
 	var rarity_int: int = clampi(int(_hooked_fish.rarity), 0, 4)
-	_attempts_left = 4 if rarity_int == 0 else MAX_ATTEMPTS_BASE
+	_grip = GRIP_MAX
+	_grip_display = GRIP_MAX
+	# Harder/rarer fish drain more grip per slip!
+	match rarity_int:
+		0:
+			_grip_miss_penalty = 25.0
+		1:
+			_grip_miss_penalty = 30.0
+		2:
+			_grip_miss_penalty = 34.0
+		3:
+			_grip_miss_penalty = 38.0
+		_:
+			_grip_miss_penalty = 42.0
+	_refresh_grip_bar()
 
 	_build_word_puzzle(rarity_int)
 	_needle_pos = 0.0
@@ -450,6 +476,7 @@ func _attempt_strike() -> void:
 			if is_instance_valid(AudioManager):
 				var pitch_step: float = 1.0 + float(_word_letter_index) * 0.08
 				AudioManager.play_sfx(&"fish_hit_zone", {"pitch_min": pitch_step, "pitch_max": pitch_step + 0.03})
+			_grip = minf(GRIP_MAX, _grip + 6.0)
 			_target_bar_index = _find_bar_index_for_step(_word_letter_index)
 			timing_bar.target_bar_index = _target_bar_index
 			_needle_speed *= 1.06
@@ -459,18 +486,33 @@ func _attempt_strike() -> void:
 			timing_bar.queue_redraw()
 			_update_reel_badges()
 	else:
-		_attempts_left -= 1
+		_grip = maxf(0.0, _grip - _grip_miss_penalty)
 		_shake_timer = 0.2
 		timing_bar.flash_color = Color(1.0, 0.35, 0.35)
 		timing_bar.flash_alpha = 0.45
 		timing_bar.queue_redraw()
 		if is_instance_valid(AudioManager):
 			AudioManager.play_sfx(&"fish_escape")
-		if _attempts_left <= 0:
-			_finish_escape("It broke free!")
+		if _grip <= 0.0:
+			_grip_display = 0.0
+			_refresh_grip_bar()
+			_finish_escape("Lost your grip! It broke free!")
 		else:
 			_update_reel_badges()
-			status_label.text = "Missed '%s'! %d chance%s left." % [_word_target.substr(_word_letter_index, 1), _attempts_left, "" if _attempts_left == 1 else "s"]
+			status_label.text = "Slip! Missed '%s' — hold tight!" % _word_target.substr(_word_letter_index, 1)
+
+
+func _refresh_grip_bar() -> void:
+	if is_instance_valid(grip_bar):
+		grip_bar.value = clampf(_grip_display, 0.0, GRIP_MAX)
+	if _grip_fill_style != null:
+		var pct: float = _grip_display / GRIP_MAX
+		if pct > 0.60:
+			_grip_fill_style.bg_color = Color(0.32, 0.88, 0.56, 1.0)
+		elif pct > 0.30:
+			_grip_fill_style.bg_color = Color(0.98, 0.72, 0.24, 1.0)
+		else:
+			_grip_fill_style.bg_color = Color(0.98, 0.34, 0.32, 1.0)
 
 
 func _update_reel_badges() -> void:
@@ -483,7 +525,7 @@ func _update_reel_badges() -> void:
 			progress += "[" + ch + "] "
 		else:
 			progress += ch.to_lower() + " "
-	status_badge.text = "Hooks: %d" % _attempts_left
+	status_badge.text = "GRIP %d%%" % int(roundf(_grip))
 	status_label.text = "Spell:  %s" % progress.strip_edges()
 
 
@@ -570,7 +612,13 @@ func _set_state(next: State) -> void:
 	status_label.visible = (next == State.CASTING or next == State.WAITING or next == State.BITE or next == State.REELING)
 	bite_bar.visible = (next == State.BITE)
 	timing_bar.visible = (next == State.CASTING or next == State.REELING)
+	if is_instance_valid(grip_row):
+		grip_row.visible = (next == State.REELING)
 	result_row.visible = (next == State.RESULT)
+	if is_instance_valid(grip_bar):
+		_grip_fill_style = StyleBoxFlat.new()
+		_grip_fill_style.bg_color = Color(0.32, 0.88, 0.56, 1.0)
+		grip_bar.add_theme_stylebox_override("fill", _grip_fill_style)
 	if is_instance_valid(bait_button):
 		bait_button.visible = (next == State.CASTING or next == State.WAITING)
 		bait_button.disabled = (next != State.CASTING)

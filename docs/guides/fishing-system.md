@@ -12,6 +12,7 @@ This guide explains how the **Fishing System** and **Fish Items** work in Godot,
   - **Wait** for a bite → **Hook (`!`)** with `Space` / `G` / Click before the yellow bar empties → **Spell to Reel!** Press `Space` / `G` / Click as the sweeping gold underbar reaches each **glowing gold target letter** in order (`Spell: F [I] s h`).
   - Difficulty scales with fish rarity: **Common** words (`FISH`, `SWIM`, `HOOK`, `FIN`) stay in order with `4` hooks; **Uncommon** swaps one pair; **Rare / Epic / Legendary** use longer **fully jumbled** 5–7 letter words (`TROUT`, `SPLASH`, `SERPENT`, etc.) with faster sweeps and direction flips!
   - Higher-tier rods & baits add extra hit forgiveness padding around each target letter box.
+  - **Grip Bar:** Instead of a plain hit counter, a dynamic **`GRIP` bar (`0–100%`)** tracks your hold on the line — misses drain grip (faster on rarer fish) and shift the bar **green → amber → red**, while hitting a letter recovers `+6%` grip. If your grip hits `0%`, the fish escapes and you lose the bait!
 - **8 Tiered Fish Items** (`data/items/fish/` + `items/fish_data.gd` + `items/fish_registry.gd`).
   - Fish are **stackable consumables** (eat in your Bag with **Right-Click**, **Double-Click**, or **`[E]`** to restore HP/MP!) and have **sell prices** scaled by rarity.
 - **7 Registered Fishing SFX** in `core/audio/sfx_config.gd` routed through `AudioManager`.
