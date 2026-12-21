@@ -86,7 +86,7 @@ func _draw_word_bar(w: float, h: float) -> void:
 	if count <= 0:
 		return
 	var font: Font = ThemeDB.fallback_font
-	var font_size: int = 10 if count <= 5 else 9
+	var font_size: int = 28 if count <= 5 else 24
 	var pulse: float = 0.5 + 0.5 * sin(anim_time * 8.0)
 
 	# Draw each letter slot box
