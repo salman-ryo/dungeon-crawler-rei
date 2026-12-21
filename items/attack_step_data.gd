@@ -41,6 +41,14 @@ enum MotionType {
 @export var stun_duration: float = 0.0
 @export var forward_step_distance: float = 0.0
 
+@export_group("Vertical Reach (2.5D Z)")
+## Lower bound of the attack hitbox in pixels (relative to caster_z if relative_to_caster_z is true).
+@export var hit_z_min: float = 0.0
+## Upper bound of the attack hitbox in pixels (basic ground swings miss high-flying enemies).
+@export var hit_z_max: float = 22.0
+## When true, [hit_z_min, hit_z_max] shifts upward with the attacker's jump height.
+@export var relative_to_caster_z: bool = true
+
 
 static func create_step(
 	p_motion: MotionType,

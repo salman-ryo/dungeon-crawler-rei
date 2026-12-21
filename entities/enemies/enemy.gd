@@ -2,6 +2,7 @@ extends CharacterBody2D
 class_name Enemy
 
 const HitFeedback = preload("res://components/hit_feedback.gd")
+const ElevationComponent = preload("res://components/elevation_component.gd")
 const EnemyAnimator = preload("res://entities/enemies/enemy_animator.gd")
 const EnemyHPBar = preload("res://entities/enemies/enemy_hp_bar.gd")
 const FloatingDamageNumber = preload("res://combat/vfx/floating_damage_number.gd")
@@ -24,6 +25,7 @@ signal defeated
 
 enum AttackState { CHASE, WINDUP, ATTACK, COOLDOWN }
 enum AttackMode { MELEE, RANGED, HYBRID }
+enum EnemyDomain { GROUND, FLYING, WATER, AMPHIBIOUS }
 
 @export var max_hp: int = 30
 @export var enemy_id: StringName = &""
@@ -68,6 +70,15 @@ enum AttackMode { MELEE, RANGED, HYBRID }
 @export var shake_intensity: float = 0.6
 @export var hp_bar_offset: Vector2 = Vector2(-10.0, -18.0)
 @export var hp_bar_size: Vector2 = Vector2(20.0, 3.0)
+@export_group("Elevation & Domain")
+@export var domain: EnemyDomain = EnemyDomain.GROUND
+@export var body_height: float = 18.0
+@export var cruise_z: float = 0.0
+@export var swoop_z: float = 6.0
+@export var descend_speed: float = 85.0
+@export var ascend_speed: float = 55.0
+@export var melee_hit_z_max: float = 32.0
+@export var cc_ground_duration: float = 1.25
 
 @onready var detection_area: Area2D = $DetectionArea
 @onready var detection_shape: CollisionShape2D = $DetectionArea/DetectionShape
@@ -88,6 +99,11 @@ var _pending_ranged: bool = false
 var _ranged_fired: bool = false
 var _telegraph: AttackTelegraph = null
 var _animator := EnemyAnimator.new()
+var elevation: ElevationComponent = null
+var _base_visual_y: float = 0.0
+var _target_z: float = 0.0
+var _grounded_cc_timer: float = 0.0
+var _hover_time: float = 0.0
 
 
 func _ready() -> void:
@@ -108,6 +124,7 @@ func _ready() -> void:
 
 	_hp_bar = EnemyHPBar.create_or_get(self, hp_bar_offset, hp_bar_size, max_hp)
 	EnemyHPBar.update_value(_hp_bar, hp, max_hp)
+	_setup_elevation()
 
 	if variant_data != null:
 		apply_variant(variant_data)
@@ -193,6 +210,7 @@ func _physics_process(delta: float) -> void:
 
 	velocity = move_velocity + _knockback_velocity
 	move_and_slide()
+	_update_elevation_ai(delta, is_stunned)
 	_animator.update(
 		delta,
 		velocity,
@@ -297,6 +315,85 @@ func stun(duration: float) -> void:
 		_enter_cooldown(duration)
 	if is_instance_valid(status_effects):
 		status_effects.apply_status(StatusProcData.StatusType.FREEZE, duration, 0.0)
+	if domain == EnemyDomain.FLYING:
+		force_descend(maxf(duration, cc_ground_duration))
+
+
+func _setup_elevation() -> void:
+	elevation = get_node_or_null("ElevationComponent") as ElevationComponent
+	if elevation == null:
+		elevation = ElevationComponent.new()
+		elevation.name = "ElevationComponent"
+		add_child(elevation)
+	elevation.body_height = body_height
+	elevation.shadow_radius_x = 8.0
+	elevation.shadow_radius_y = 3.5
+	elevation.auto_apply_gravity = (domain != EnemyDomain.FLYING)
+	if is_instance_valid(visual):
+		_base_visual_y = visual.position.y
+	if domain == EnemyDomain.FLYING:
+		_target_z = cruise_z
+		elevation.set_z(cruise_z)
+		_hover_time = randf() * TAU
+	else:
+		_target_z = 0.0
+		elevation.set_z(0.0)
+	_apply_elevation_visuals(elevation.z)
+
+
+func _update_elevation_ai(delta: float, is_stunned: bool) -> void:
+	if not is_instance_valid(elevation):
+		return
+	if _grounded_cc_timer > 0.0:
+		_grounded_cc_timer = maxf(0.0, _grounded_cc_timer - delta)
+	if domain == EnemyDomain.FLYING:
+		if is_stunned or _grounded_cc_timer > 0.0:
+			_target_z = 0.0
+		elif _state in [AttackState.WINDUP, AttackState.ATTACK] and not _pending_ranged:
+			_target_z = swoop_z
+		else:
+			_target_z = cruise_z
+		var speed: float = descend_speed if _target_z < elevation.z else ascend_speed
+		var next_z: float = move_toward(elevation.z, _target_z, speed * delta)
+		var display_z: float = next_z
+		if not is_stunned and _grounded_cc_timer <= 0.0 and is_equal_approx(_target_z, cruise_z) and cruise_z > 0.0:
+			_hover_time += delta * 3.2
+			display_z = maxf(0.0, next_z + sin(_hover_time) * 2.5)
+		elevation.set_z(next_z)
+		_apply_elevation_visuals(display_z)
+	else:
+		elevation.update_physics(delta)
+		_apply_elevation_visuals(elevation.z)
+
+
+func _apply_elevation_visuals(display_z: float) -> void:
+	if is_instance_valid(visual):
+		visual.position.y = _base_visual_y - display_z
+	if is_instance_valid(_hp_bar):
+		_hp_bar.position.y = hp_bar_offset.y - display_z
+
+
+func force_descend(duration: float = -1.0) -> void:
+	if domain != EnemyDomain.FLYING:
+		return
+	_grounded_cc_timer = maxf(_grounded_cc_timer, cc_ground_duration if duration < 0.0 else duration)
+	_target_z = 0.0
+
+
+func get_elevation_z() -> float:
+	return elevation.z if is_instance_valid(elevation) else 0.0
+
+
+func is_airborne() -> bool:
+	return elevation.is_airborne() if is_instance_valid(elevation) else false
+
+
+func get_z_min() -> float:
+	return elevation.get_z_min() if is_instance_valid(elevation) else 0.0
+
+
+func get_z_max() -> float:
+	return elevation.get_z_max() if is_instance_valid(elevation) else body_height
 
 
 func _on_status_changed(_type: StatusProcData.StatusType, _stacks: int, _dur: float) -> void:

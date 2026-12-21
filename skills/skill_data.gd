@@ -48,6 +48,10 @@ enum WeaponReq {
 @export var rank_descriptions: Array[String] = []
 @export var element: ElementType.Element = ElementType.Element.PHYSICAL
 @export var status_procs: Array[StatusProcData] = []
+@export_group("Vertical Reach (2.5D Z)")
+@export var hit_z_min: float = 0.0
+@export var hit_z_max: float = 64.0
+@export var relative_to_caster_z: bool = false
 
 
 func get_cooldown(rank: int) -> float:

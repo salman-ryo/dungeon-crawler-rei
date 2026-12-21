@@ -41,6 +41,7 @@ const REBINDABLE_ACTIONS: Array[Dictionary] = [
 	{"action": &"move_down", "label": "Move Down", "category": "Movement", "description": "Walk downward"},
 	{"action": &"move_left", "label": "Move Left", "category": "Movement", "description": "Walk left"},
 	{"action": &"move_right", "label": "Move Right", "category": "Movement", "description": "Walk right"},
+	{"action": &"jump", "label": "Jump", "category": "Movement", "description": "Jump to reach airborne enemies"},
 	{"action": &"attack", "label": "Attack", "category": "Combat", "description": "Perform primary weapon attack"},
 	{"action": &"skill_slot_1", "label": "Skill Slot 1", "category": "Combat", "description": "Cast equipped skill in slot 1"},
 	{"action": &"skill_slot_2", "label": "Skill Slot 2", "category": "Combat", "description": "Cast equipped skill in slot 2"},

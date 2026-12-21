@@ -12,6 +12,7 @@ const HitFeedback = preload("res://components/hit_feedback.gd")
 const WeaponElementVfx = preload("res://combat/vfx/weapon_element_vfx.gd")
 const SkillAoeRing = preload("res://skills/skill_aoe_ring.gd")
 const BackEquipmentRigScript = preload("res://components/back_equipment_rig.gd")
+const ElevationComponent = preload("res://components/elevation_component.gd")
 
 enum CombatState {
 	IDLE,
@@ -673,6 +674,8 @@ func update(delta: float, facing_dir: Vector2, base_damage: int = 1, attack_spee
 		if _lunge_timer <= 0.0:
 			_lunge_velocity = Vector2.ZERO
 
+	_update_air_hang_time()
+
 	match state:
 		CombatState.IDLE, CombatState.MOVE:
 			state = CombatState.MOVE if is_moving else CombatState.IDLE
@@ -1052,6 +1055,17 @@ func _perform_geometric_hits() -> void:
 	var half_angle_rad: float = deg_to_rad(_attack_arc_deg * 0.5)
 	var cos_threshold: float = cos(half_angle_rad)
 
+	var caster_z: float = float(_owner.call("get_elevation_z")) if _owner.has_method("get_elevation_z") else 0.0
+	var hit_z_min: float = 0.0
+	var hit_z_max: float = 22.0
+	if _active_step != null:
+		if _active_step.relative_to_caster_z:
+			hit_z_min = caster_z + _active_step.hit_z_min
+			hit_z_max = caster_z + _active_step.hit_z_max
+		else:
+			hit_z_min = _active_step.hit_z_min
+			hit_z_max = _active_step.hit_z_max
+
 	var enemies := _owner.get_tree().get_nodes_in_group("enemies")
 	for e in enemies:
 		if not is_instance_valid(e) or not (e is Node2D):
@@ -1071,6 +1085,11 @@ func _perform_geometric_hits() -> void:
 			var dir_to_enemy: Vector2 = to_enemy / dist
 			if _attack_facing.dot(dir_to_enemy) < cos_threshold:
 				continue
+
+		var e_z_min: float = float(e.call("get_z_min")) if e.has_method("get_z_min") else 0.0
+		var e_z_max: float = float(e.call("get_z_max")) if e.has_method("get_z_max") else 18.0
+		if not ElevationComponent.overlaps_band(hit_z_min, hit_z_max, e_z_min, e_z_max):
+			continue
 
 		_hit_targets.append(e)
 		var kb_dir: Vector2 = to_enemy.normalized() if dist > 0.01 else _attack_facing
@@ -1317,6 +1336,11 @@ func _trigger_jump_slam_impact() -> void:
 		var delta_pos: Vector2 = (e as Node2D).global_position - origin
 		if delta_pos.length() > _attack_radius:
 			continue
+		# Ground shockwave hugs the floor [0, 12] — airborne enemies above 12px are not hit.
+		var e_z_min: float = float(e.call("get_z_min")) if e.has_method("get_z_min") else 0.0
+		var e_z_max: float = float(e.call("get_z_max")) if e.has_method("get_z_max") else 18.0
+		if not ElevationComponent.overlaps_band(0.0, 12.0, e_z_min, e_z_max):
+			continue
 		var kb_dir: Vector2 = delta_pos.normalized() if delta_pos.length() > 0.01 else Vector2.RIGHT
 		if e.has_method("take_damage_packet"):
 			e.take_damage_packet(_build_packet_for_weapon(_active_weapon_used, kb_dir, e))
@@ -1352,9 +1376,32 @@ func _clear_pass_through_enemies() -> void:
 	_pass_through_bodies.clear()
 
 
+func _update_air_hang_time() -> void:
+	if not is_instance_valid(_owner):
+		return
+	var elev = _owner.get("elevation")
+	if not is_instance_valid(elev):
+		return
+	var is_attacking: bool = state in [
+		CombatState.ATTACK_1,
+		CombatState.ATTACK_2,
+		CombatState.ATTACK_3,
+		CombatState.ATTACK_4,
+		CombatState.ATTACK_5,
+	]
+	if is_attacking and elev.is_airborne() and attack_phase in [AttackPhase.STARTUP, AttackPhase.ACTIVE]:
+		elev.gravity_scale = 0.25
+	else:
+		elev.gravity_scale = 1.0
+
+
 func _cleanup_attack_visuals() -> void:
 	_clear_pass_through_enemies()
 	_slam_impacted = false
+	if is_instance_valid(_owner):
+		var elev = _owner.get("elevation")
+		if is_instance_valid(elev):
+			elev.gravity_scale = 1.0
 	if is_instance_valid(_back_offhand_marker):
 		_back_offhand_marker.visible = false
 	if is_instance_valid(_sprite):

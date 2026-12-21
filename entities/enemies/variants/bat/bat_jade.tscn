@@ -9,6 +9,12 @@ elemental_profile = ExtResource("3_profile")
 max_hp = 20
 move_speed = 75.0
 attack_lunge_speed = 130.0
+domain = 1
+body_height = 16.0
+cruise_z = 28.0
+swoop_z = 6.0
+descend_speed = 90.0
+ascend_speed = 55.0
 
 [node name="EnemyVisual" parent="." index="3"]
 sprite_frames = ExtResource("2_frames")

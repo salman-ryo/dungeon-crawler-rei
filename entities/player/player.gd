@@ -19,6 +19,7 @@ const ItemData = preload("res://items/item_data.gd")
 const WeaponData = preload("res://items/weapon_data.gd")
 const GemRegistry = preload("res://items/gem_registry.gd")
 const ElementType = preload("res://combat/element_type.gd")
+const ElevationComponent = preload("res://components/elevation_component.gd")
 const WaterFishHelper = preload("res://world/props/water_fish_helper.gd")
 const FishRegistry = preload("res://items/fish_registry.gd")
 
@@ -43,6 +44,10 @@ signal died
 @export var weapon_swing_arc: float = 2.7
 @export var walk_anim_speed_scale: float = 2.0
 @export var dash_anim_speed_scale: float = 4.0
+@export_group("Jump")
+@export var jump_velocity: float = 165.0
+@export var jump_gravity: float = 520.0
+@export var jump_body_height: float = 18.0
 @export var starting_weapon: WeaponData
 @export var starting_inventory: Array[ItemData] = []
 ## Temporary testing flag: grants 3 Small gems of each element + 1000g so the town Elemental Altar can be tested immediately.
@@ -102,6 +107,11 @@ var _level_up_dir_index: int = 0
 var _animator := PlayerAnimator.new()
 var _combat := PlayerCombat.new()
 var status_effects: StatusEffectComponent = null
+var elevation: ElevationComponent = null
+var _base_sprite_y: float = -14.0
+var _base_pivot_y: float = -14.0
+var _base_back_rig_y: float = -14.0
+var _back_equipment_rig: Node2D = null
 
 
 func _ready() -> void:
@@ -126,6 +136,7 @@ func _ready() -> void:
 
 	_animator.setup(sprite, walk_anim_speed_scale, dash_anim_speed_scale)
 	_combat.setup(self, sprite, melee_pivot, melee_hitbox, melee_shape, melee_visual, weapon_marker, weapon_sprite)
+	_setup_elevation()
 	status_effects = get_node_or_null("StatusEffectComponent") as StatusEffectComponent
 	if status_effects == null:
 		status_effects = StatusEffectComponent.new()
@@ -167,12 +178,16 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_update_timers(delta)
+	_update_elevation(delta)
 	_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, hurt_knockback_decay * delta)
 
 	var input_dir: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	_last_input_dir = input_dir
 	if input_dir != Vector2.ZERO and not _is_dashing:
 		facing_dir = input_dir.normalized()
+
+	if InputMap.has_action("jump") and Input.is_action_just_pressed("jump"):
+		try_jump()
 
 	_combat.update(delta, facing_dir, stats.get_attack_damage(), stats.get_attack_speed(), input_dir != Vector2.ZERO)
 
@@ -295,6 +310,72 @@ func set_input_enabled(enabled: bool) -> void:
 
 func is_dead() -> bool:
 	return _is_dead
+
+
+func _setup_elevation() -> void:
+	elevation = get_node_or_null("ElevationComponent") as ElevationComponent
+	if elevation == null:
+		elevation = ElevationComponent.new()
+		elevation.name = "ElevationComponent"
+		add_child(elevation)
+	elevation.body_height = jump_body_height
+	elevation.gravity = jump_gravity
+	elevation.shadow_radius_x = 9.0
+	elevation.shadow_radius_y = 4.0
+	elevation.auto_apply_gravity = true
+	if is_instance_valid(sprite):
+		_base_sprite_y = sprite.position.y
+	if is_instance_valid(melee_pivot):
+		_base_pivot_y = melee_pivot.position.y
+	_back_equipment_rig = get_node_or_null("BackEquipmentRig") as Node2D
+	if is_instance_valid(_back_equipment_rig):
+		_base_back_rig_y = _back_equipment_rig.position.y
+	elevation.elevation_changed.connect(_on_elevation_changed)
+	_on_elevation_changed(elevation.z)
+
+
+func _update_elevation(delta: float) -> void:
+	if not is_instance_valid(elevation):
+		return
+	elevation.update_physics(delta)
+
+
+func _on_elevation_changed(new_z: float) -> void:
+	if is_instance_valid(sprite):
+		sprite.position.y = _base_sprite_y - new_z
+	if is_instance_valid(melee_pivot):
+		melee_pivot.position.y = _base_pivot_y - new_z
+	if is_instance_valid(_back_equipment_rig):
+		_back_equipment_rig.position.y = _base_back_rig_y - new_z
+
+
+func try_jump() -> bool:
+	if _is_dead or not _input_enabled or not is_instance_valid(elevation):
+		return false
+	if elevation.is_airborne():
+		return false
+	if _is_dashing or _combat.is_blocking() or _combat.is_in_hitstun():
+		return false
+	elevation.jump(jump_velocity)
+	if is_instance_valid(AudioManager):
+		AudioManager.play_sfx(&"player_dash", {"pitch_min": 1.18, "pitch_max": 1.30, "volume_db": -8.0})
+	return true
+
+
+func get_elevation_z() -> float:
+	return elevation.z if is_instance_valid(elevation) else 0.0
+
+
+func is_airborne() -> bool:
+	return elevation.is_airborne() if is_instance_valid(elevation) else false
+
+
+func get_z_min() -> float:
+	return elevation.get_z_min() if is_instance_valid(elevation) else 0.0
+
+
+func get_z_max() -> float:
+	return elevation.get_z_max() if is_instance_valid(elevation) else jump_body_height
 
 
 func revive() -> void:
