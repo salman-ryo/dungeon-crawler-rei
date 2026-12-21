@@ -99,7 +99,7 @@ func _rebuild_slots() -> void:
 func _build_slot_card(slot_index: int, info: Dictionary) -> Control:
 	var occupied: bool = bool(info.get("occupied", false))
 	var card_btn := Button.new()
-	card_btn.custom_minimum_size = Vector2(0, 38)
+	card_btn.custom_minimum_size = Vector2(0, 96)
 	card_btn.focus_mode = Control.FOCUS_NONE
 	card_btn.disabled = (_mode == Mode.LOAD and not occupied)
 
@@ -118,18 +118,18 @@ func _build_slot_card(slot_index: int, info: Dictionary) -> Control:
 
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 8
-	row.offset_right = -8
+	row.offset_left = 20
+	row.offset_right = -20
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 16)
 	card_btn.add_child(row)
 
 	var slot_badge := Label.new()
 	slot_badge.text = "SLOT %d" % (slot_index + 1)
-	slot_badge.custom_minimum_size = Vector2(40, 0)
+	slot_badge.custom_minimum_size = Vector2(100, 0)
 	slot_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	slot_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slot_badge.add_theme_font_size_override("font_size", 20)
+	slot_badge.add_theme_font_size_override("font_size", 24)
 	slot_badge.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD if occupied else MenuThemeScript.COLOR_TEXT_MUTED)
 	row.add_child(slot_badge)
 
@@ -137,7 +137,7 @@ func _build_slot_card(slot_index: int, info: Dictionary) -> Control:
 	info_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info_vbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	info_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	info_vbox.add_theme_constant_override("separation", 1)
+	info_vbox.add_theme_constant_override("separation", 4)
 	row.add_child(info_vbox)
 
 	if occupied:
@@ -148,7 +148,7 @@ func _build_slot_card(slot_index: int, info: Dictionary) -> Control:
 			int(info.get("gold", 0)),
 		]
 		top_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		top_lbl.add_theme_font_size_override("font_size", 20)
+		top_lbl.add_theme_font_size_override("font_size", 24)
 		top_lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_PRIMARY)
 		info_vbox.add_child(top_lbl)
 
@@ -158,14 +158,14 @@ func _build_slot_card(slot_index: int, info: Dictionary) -> Control:
 			String(info.get("timestamp", "")),
 		]
 		sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sub_lbl.add_theme_font_size_override("font_size", 16)
+		sub_lbl.add_theme_font_size_override("font_size", 20)
 		sub_lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_SECONDARY)
 		info_vbox.add_child(sub_lbl)
 	else:
 		var empty_lbl := Label.new()
 		empty_lbl.text = "— Empty Slot —"
 		empty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		empty_lbl.add_theme_font_size_override("font_size", 20)
+		empty_lbl.add_theme_font_size_override("font_size", 24)
 		empty_lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_MUTED)
 		info_vbox.add_child(empty_lbl)
 

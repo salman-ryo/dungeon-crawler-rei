@@ -31,7 +31,7 @@ func _ready() -> void:
 
 	_content = VBoxContainer.new()
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content.add_theme_constant_override("separation", 4)
+	_content.add_theme_constant_override("separation", 12)
 	margin.add_child(_content)
 
 	_build_rows()
@@ -108,7 +108,7 @@ func _build_rows() -> void:
 
 	var info_lbl := Label.new()
 	info_lbl.text = "Click a slot to rebind (Esc cancels). Conflicting keys swap automatically."
-	info_lbl.add_theme_font_size_override("font_size", 18)
+	info_lbl.add_theme_font_size_override("font_size", 20)
 	info_lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_MUTED)
 	_content.add_child(info_lbl)
 
@@ -119,19 +119,29 @@ func _build_rows() -> void:
 			current_category = cat
 			var hdr := Label.new()
 			hdr.text = cat.to_upper()
-			hdr.add_theme_font_size_override("font_size", 18)
+			hdr.add_theme_font_size_override("font_size", 22)
 			hdr.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD)
 			_content.add_child(hdr)
 
 		var action: StringName = entry["action"]
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var st := MenuThemeScript.make_panel_style(Color(0.075, 0.085, 0.135, 0.92), Color(0.20, 0.23, 0.34, 0.85), 1, 4)
+		st.content_margin_left = 16
+		st.content_margin_right = 16
+		st.content_margin_top = 8
+		st.content_margin_bottom = 8
+		card.add_theme_stylebox_override("panel", st)
+
 		var row := HBoxContainer.new()
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_theme_constant_override("separation", 6)
+		row.add_theme_constant_override("separation", 12)
+		card.add_child(row)
 
 		var lbl := Label.new()
 		lbl.text = String(entry["label"])
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl.add_theme_font_size_override("font_size", 20)
+		lbl.add_theme_font_size_override("font_size", 24)
 		lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_PRIMARY)
 		row.add_child(lbl)
 
@@ -139,15 +149,15 @@ func _build_rows() -> void:
 		for slot_idx in 2:
 			var btn := Button.new()
 			btn.focus_mode = Control.FOCUS_NONE
-			btn.custom_minimum_size = Vector2(78, 17)
-			btn.add_theme_font_size_override("font_size", 18)
+			btn.custom_minimum_size = Vector2(170, 40)
+			btn.add_theme_font_size_override("font_size", 20)
 			btn.clip_text = true
 			btn.pressed.connect(_start_listening.bind(action, slot_idx, btn))
 			row.add_child(btn)
 			buttons_for_action.append(btn)
 
 		_slot_buttons[action] = buttons_for_action
-		_content.add_child(row)
+		_content.add_child(card)
 
 	refresh()
 

@@ -154,8 +154,8 @@ func register_settings_tab(tab_id: StringName, title: String, control: Control) 
 
 	var btn := Button.new()
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.custom_minimum_size = Vector2(0, 18)
-	btn.add_theme_font_size_override("font_size", 18)
+	btn.custom_minimum_size = Vector2(0, 42)
+	btn.add_theme_font_size_override("font_size", 22)
 	btn.text = title
 	btn.pressed.connect(_select_settings_tab.bind(tab_id))
 
@@ -200,7 +200,7 @@ func _rebuild_help_content() -> void:
 
 	var tip_lbl := Label.new()
 	tip_lbl.text = "Showing your live key bindings. Customize them anytime under Settings -> Controls."
-	tip_lbl.add_theme_font_size_override("font_size", 18)
+	tip_lbl.add_theme_font_size_override("font_size", 20)
 	tip_lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_MUTED)
 	tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help_content.add_child(tip_lbl)
@@ -212,7 +212,7 @@ func _rebuild_help_content() -> void:
 			current_category = cat
 			var hdr := Label.new()
 			hdr.text = cat.to_upper()
-			hdr.add_theme_font_size_override("font_size", 18)
+			hdr.add_theme_font_size_override("font_size", 22)
 			hdr.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD)
 			help_content.add_child(hdr)
 
@@ -222,30 +222,40 @@ func _rebuild_help_content() -> void:
 
 	var sys_hdr := Label.new()
 	sys_hdr.text = "SYSTEM"
-	sys_hdr.add_theme_font_size_override("font_size", 18)
+	sys_hdr.add_theme_font_size_override("font_size", 22)
 	sys_hdr.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD)
 	help_content.add_child(sys_hdr)
 	_add_help_row("Pause / Back / Close", "Pause the game, open this menu, or close active windows", "Esc")
 
 
 func _add_help_row(title: String, description: String, key_text: String) -> void:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var st := MenuThemeScript.make_panel_style(Color(0.075, 0.085, 0.135, 0.92), Color(0.20, 0.23, 0.34, 0.85), 1, 4)
+	st.content_margin_left = 16
+	st.content_margin_right = 16
+	st.content_margin_top = 10
+	st.content_margin_bottom = 10
+	card.add_theme_stylebox_override("panel", st)
+
 	var row := HBoxContainer.new()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 16)
+	card.add_child(row)
 
 	var info_vbox := VBoxContainer.new()
 	info_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info_vbox.add_theme_constant_override("separation", 0)
+	info_vbox.add_theme_constant_override("separation", 2)
 
 	var name_lbl := Label.new()
 	name_lbl.text = title
-	name_lbl.add_theme_font_size_override("font_size", 20)
+	name_lbl.add_theme_font_size_override("font_size", 24)
 	name_lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_PRIMARY)
 	info_vbox.add_child(name_lbl)
 
 	var desc_lbl := Label.new()
 	desc_lbl.text = description
-	desc_lbl.add_theme_font_size_override("font_size", 16)
+	desc_lbl.add_theme_font_size_override("font_size", 20)
 	desc_lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_SECONDARY)
 	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info_vbox.add_child(desc_lbl)
@@ -253,7 +263,7 @@ func _add_help_row(title: String, description: String, key_text: String) -> void
 	row.add_child(info_vbox)
 
 	var key_badge := PanelContainer.new()
-	key_badge.custom_minimum_size = Vector2(96, 18)
+	key_badge.custom_minimum_size = Vector2(180, 40)
 	key_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	key_badge.add_theme_stylebox_override("panel", MenuThemeScript.make_button_style(
 		Color(0.11, 0.13, 0.2, 1.0),
@@ -265,12 +275,12 @@ func _add_help_row(title: String, description: String, key_text: String) -> void
 	key_lbl.text = key_text
 	key_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	key_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	key_lbl.add_theme_font_size_override("font_size", 18)
+	key_lbl.add_theme_font_size_override("font_size", 22)
 	key_lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD)
 	key_badge.add_child(key_lbl)
 	row.add_child(key_badge)
 
-	help_content.add_child(row)
+	help_content.add_child(card)
 
 
 func get_help_content() -> VBoxContainer:

@@ -110,45 +110,49 @@ vertical_alignment = 1
 [node name="SettingsPanel" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.06
-anchor_top = 0.06
-anchor_right = 0.94
-anchor_bottom = 0.94
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -510.0
+offset_top = -340.0
+offset_right = 510.0
+offset_bottom = 340.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Margin" type="MarginContainer" parent="SettingsPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
 
 [node name="RootVBox" type="VBoxContainer" parent="SettingsPanel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 14
 
 [node name="Header" type="HBoxContainer" parent="SettingsPanel/Margin/RootVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 16
 
 [node name="TitleLabel" type="Label" parent="SettingsPanel/Margin/RootVBox/Header"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 30
 text = "SETTINGS"
 
 [node name="TabBar" type="HBoxContainer" parent="SettingsPanel/Margin/RootVBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 3
+theme_override_constants/separation = 8
 
 [node name="BackButton" type="Button" parent="SettingsPanel/Margin/RootVBox/Header"]
-custom_minimum_size = Vector2(44, 18)
+custom_minimum_size = Vector2(110, 42)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 22
 text = "Back"
 
 [node name="Divider" type="HSeparator" parent="SettingsPanel/Margin/RootVBox"]
@@ -164,61 +168,65 @@ layout_mode = 2
 
 [node name="Footer" type="HBoxContainer" parent="SettingsPanel/Margin/RootVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 14
 
 [node name="ResetTabButton" type="Button" parent="SettingsPanel/Margin/RootVBox/Footer"]
-custom_minimum_size = Vector2(86, 17)
+custom_minimum_size = Vector2(220, 42)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 22
 text = "Reset to Defaults"
 
 [node name="StatusLabel" type="Label" parent="SettingsPanel/Margin/RootVBox/Footer"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 0.9)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 20
 horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="HelpPanel" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.06
-anchor_top = 0.06
-anchor_right = 0.94
-anchor_bottom = 0.94
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -510.0
+offset_top = -340.0
+offset_right = 510.0
+offset_bottom = 340.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Margin" type="MarginContainer" parent="HelpPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
 
 [node name="RootVBox" type="VBoxContainer" parent="HelpPanel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 14
 
 [node name="Header" type="HBoxContainer" parent="HelpPanel/Margin/RootVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 16
 
 [node name="TitleLabel" type="Label" parent="HelpPanel/Margin/RootVBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 30
 text = "HELP — CONTROLS & KEY BINDINGS"
 
 [node name="BackButton" type="Button" parent="HelpPanel/Margin/RootVBox/Header"]
-custom_minimum_size = Vector2(44, 18)
+custom_minimum_size = Vector2(110, 42)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 22
 text = "Back"
 
 [node name="Divider" type="HSeparator" parent="HelpPanel/Margin/RootVBox"]
@@ -232,4 +240,4 @@ horizontal_scroll_mode = 0
 [node name="HelpContent" type="VBoxContainer" parent="HelpPanel/Margin/RootVBox/HelpScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 4
+theme_override_constants/separation = 12

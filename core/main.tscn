@@ -84,6 +84,7 @@ position = Vector2(240, 135)
 layer = 5
 
 [node name="UI" type="CanvasLayer" parent="." unique_id=1999980619]
+layer = 10
 visible = false
 
 [node name="PlayerLevelLabel" type="Label" parent="UI"]

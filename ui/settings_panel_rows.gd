@@ -35,7 +35,7 @@ static func make_page() -> SettingsPage:
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 5)
+	vbox.add_theme_constant_override("separation", 14)
 	margin.add_child(vbox)
 	page.content = vbox
 	return page
@@ -44,7 +44,7 @@ static func make_page() -> SettingsPage:
 static func add_section_header(page: SettingsPage, text: String) -> void:
 	var lbl := Label.new()
 	lbl.text = text.to_upper()
-	lbl.add_theme_font_size_override("font_size", 18)
+	lbl.add_theme_font_size_override("font_size", 22)
 	lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD)
 	page.content.add_child(lbl)
 
@@ -58,14 +58,24 @@ static func add_slider_row(
 	max_val: float = 1.0,
 	step: float = 0.05
 ) -> void:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var st := MenuThemeScript.make_panel_style(Color(0.075, 0.085, 0.135, 0.92), Color(0.20, 0.23, 0.34, 0.85), 1, 4)
+	st.content_margin_left = 16
+	st.content_margin_right = 16
+	st.content_margin_top = 10
+	st.content_margin_bottom = 10
+	card.add_theme_stylebox_override("panel", st)
+
 	var row := HBoxContainer.new()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 12)
+	card.add_child(row)
 
 	var lbl := Label.new()
 	lbl.text = label_text
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl.add_theme_font_size_override("font_size", 20)
+	lbl.add_theme_font_size_override("font_size", 24)
 	lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_PRIMARY)
 	row.add_child(lbl)
 
@@ -73,16 +83,16 @@ static func add_slider_row(
 	slider.min_value = min_val
 	slider.max_value = max_val
 	slider.step = step
-	slider.custom_minimum_size = Vector2(140, 14)
+	slider.custom_minimum_size = Vector2(300, 28)
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.focus_mode = Control.FOCUS_NONE
 	slider.value = float(getter.call())
 	row.add_child(slider)
 
 	var val_lbl := Label.new()
-	val_lbl.custom_minimum_size = Vector2(34, 0)
+	val_lbl.custom_minimum_size = Vector2(76, 0)
 	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	val_lbl.add_theme_font_size_override("font_size", 18)
+	val_lbl.add_theme_font_size_override("font_size", 22)
 	val_lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_SECONDARY)
 	val_lbl.text = "%d%%" % roundi(slider.value * 100.0)
 	row.add_child(val_lbl)
@@ -101,7 +111,7 @@ static func add_slider_row(
 		val_lbl.text = "%d%%" % roundi(cur * 100.0)
 		updating["flag"] = false
 	)
-	page.content.add_child(row)
+	page.content.add_child(card)
 
 
 static func add_toggle_row(
@@ -110,23 +120,33 @@ static func add_toggle_row(
 	getter: Callable,
 	setter: Callable
 ) -> void:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var st := MenuThemeScript.make_panel_style(Color(0.075, 0.085, 0.135, 0.92), Color(0.20, 0.23, 0.34, 0.85), 1, 4)
+	st.content_margin_left = 16
+	st.content_margin_right = 16
+	st.content_margin_top = 10
+	st.content_margin_bottom = 10
+	card.add_theme_stylebox_override("panel", st)
+
 	var row := HBoxContainer.new()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 12)
+	card.add_child(row)
 
 	var lbl := Label.new()
 	lbl.text = label_text
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl.add_theme_font_size_override("font_size", 20)
+	lbl.add_theme_font_size_override("font_size", 24)
 	lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_PRIMARY)
 	row.add_child(lbl)
 
 	var btn := CheckButton.new()
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.custom_minimum_size = Vector2(46, 16)
+	btn.custom_minimum_size = Vector2(110, 38)
 	btn.button_pressed = bool(getter.call())
 	btn.text = "ON" if btn.button_pressed else "OFF"
-	btn.add_theme_font_size_override("font_size", 18)
+	btn.add_theme_font_size_override("font_size", 22)
 	row.add_child(btn)
 
 	var updating := {"flag": false}
@@ -143,7 +163,7 @@ static func add_toggle_row(
 		btn.text = "ON" if cur else "OFF"
 		updating["flag"] = false
 	)
-	page.content.add_child(row)
+	page.content.add_child(card)
 
 
 static func add_option_row(
@@ -153,21 +173,31 @@ static func add_option_row(
 	getter: Callable,
 	setter: Callable
 ) -> void:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var st := MenuThemeScript.make_panel_style(Color(0.075, 0.085, 0.135, 0.92), Color(0.20, 0.23, 0.34, 0.85), 1, 4)
+	st.content_margin_left = 16
+	st.content_margin_right = 16
+	st.content_margin_top = 10
+	st.content_margin_bottom = 10
+	card.add_theme_stylebox_override("panel", st)
+
 	var row := HBoxContainer.new()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 12)
+	card.add_child(row)
 
 	var lbl := Label.new()
 	lbl.text = label_text
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl.add_theme_font_size_override("font_size", 20)
+	lbl.add_theme_font_size_override("font_size", 24)
 	lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_PRIMARY)
 	row.add_child(lbl)
 
 	var opt := OptionButton.new()
 	opt.focus_mode = Control.FOCUS_NONE
-	opt.custom_minimum_size = Vector2(128, 17)
-	opt.add_theme_font_size_override("font_size", 18)
+	opt.custom_minimum_size = Vector2(260, 40)
+	opt.add_theme_font_size_override("font_size", 22)
 	for i in options.size():
 		opt.add_item(String(options[i]["label"]), i)
 	row.add_child(opt)
@@ -195,4 +225,4 @@ static func add_option_row(
 		sync_selection.call()
 		updating["flag"] = false
 	)
-	page.content.add_child(row)
+	page.content.add_child(card)
