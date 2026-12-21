@@ -145,14 +145,17 @@ grow_vertical = 2
 
 [node name="AltarStage" type="Control" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView"]
 layout_mode = 1
-anchors_preset = 5
+anchors_preset = 8
 anchor_left = 0.5
+anchor_top = 0.45
 anchor_right = 0.5
-offset_left = -74.0
-offset_top = 2.0
-offset_right = 74.0
-offset_bottom = 140.0
+anchor_bottom = 0.45
+offset_left = -210.0
+offset_top = -195.0
+offset_right = 210.0
+offset_bottom = 195.0
 grow_horizontal = 2
+grow_vertical = 2
 
 [node name="Ring" type="Control" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/AltarStage"]
 layout_mode = 1
@@ -165,34 +168,34 @@ script = ExtResource("2_ring")
 
 [node name="SlotIn0" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/AltarStage"]
 layout_mode = 0
-offset_left = 59.0
+offset_left = 170.0
 offset_top = 0.0
-offset_right = 89.0
-offset_bottom = 30.0
+offset_right = 250.0
+offset_bottom = 80.0
 script = ExtResource("3_slot")
 
 [node name="SlotIn1" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/AltarStage"]
 layout_mode = 0
-offset_left = 112.0
-offset_top = 86.0
-offset_right = 142.0
-offset_bottom = 116.0
+offset_left = 320.0
+offset_top = 240.0
+offset_right = 400.0
+offset_bottom = 320.0
 script = ExtResource("3_slot")
 
 [node name="SlotIn2" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/AltarStage"]
 layout_mode = 0
-offset_left = 6.0
-offset_top = 86.0
-offset_right = 36.0
-offset_bottom = 116.0
+offset_left = 20.0
+offset_top = 240.0
+offset_right = 100.0
+offset_bottom = 320.0
 script = ExtResource("3_slot")
 
 [node name="SlotOut" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/AltarStage"]
 layout_mode = 0
-offset_left = 58.0
-offset_top = 53.0
-offset_right = 90.0
-offset_bottom = 85.0
+offset_left = 166.0
+offset_top = 146.0
+offset_right = 254.0
+offset_bottom = 234.0
 script = ExtResource("3_slot")
 
 [node name="Footer" type="HBoxContainer" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView"]
@@ -201,31 +204,31 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 6.0
-offset_top = -24.0
-offset_right = -6.0
-offset_bottom = -4.0
+offset_left = 12.0
+offset_top = -54.0
+offset_right = -12.0
+offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_constants/separation = 6
+theme_override_constants/separation = 12
 
 [node name="InfoLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/Footer"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 20
 text = "Drag or double-click 3 gems"
 clip_text = true
 
 [node name="CostLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/Footer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.4, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 22
 text = "Cost: —"
 
 [node name="BtnDoCombine" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/Footer"]
-custom_minimum_size = Vector2(60, 18)
+custom_minimum_size = Vector2(140, 42)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 20
 text = "COMBINE"
 
 [node name="ImbueView" type="Control" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews"]
@@ -240,14 +243,17 @@ grow_vertical = 2
 
 [node name="ImbueStage" type="Control" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView"]
 layout_mode = 1
-anchors_preset = 5
+anchors_preset = 8
 anchor_left = 0.5
+anchor_top = 0.45
 anchor_right = 0.5
-offset_left = -74.0
-offset_top = 2.0
-offset_right = 74.0
-offset_bottom = 140.0
+anchor_bottom = 0.45
+offset_left = -210.0
+offset_top = -195.0
+offset_right = 210.0
+offset_bottom = 195.0
 grow_horizontal = 2
+grow_vertical = 2
 
 [node name="Ring" type="Control" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView/ImbueStage"]
 layout_mode = 1
@@ -260,18 +266,18 @@ script = ExtResource("2_ring")
 
 [node name="WeaponSlot" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView/ImbueStage"]
 layout_mode = 0
-offset_left = 8.0
-offset_top = 53.0
-offset_right = 40.0
-offset_bottom = 85.0
+offset_left = 24.0
+offset_top = 150.0
+offset_right = 112.0
+offset_bottom = 238.0
 script = ExtResource("3_slot")
 
 [node name="GemSlot" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView/ImbueStage"]
 layout_mode = 0
-offset_left = 108.0
-offset_top = 53.0
-offset_right = 140.0
-offset_bottom = 85.0
+offset_left = 308.0
+offset_top = 150.0
+offset_right = 396.0
+offset_bottom = 238.0
 script = ExtResource("3_slot")
 
 [node name="Footer" type="HBoxContainer" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView"]
@@ -280,31 +286,31 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 6.0
-offset_top = -24.0
-offset_right = -6.0
-offset_bottom = -4.0
+offset_left = 12.0
+offset_top = -54.0
+offset_right = -12.0
+offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_constants/separation = 6
+theme_override_constants/separation = 12
 
 [node name="InfoLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView/Footer"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 20
 text = "Drop Weapon + Gem"
 clip_text = true
 
 [node name="CostLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView/Footer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.4, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 22
 text = "Cost: —"
 
 [node name="BtnDoImbue" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView/Footer"]
-custom_minimum_size = Vector2(56, 18)
+custom_minimum_size = Vector2(140, 42)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 20
 text = "IMBUE"
 
 [node name="BagColumn" type="VBoxContainer" parent="Root/MainPanel/Margin/RootVBox/Body"]
@@ -324,12 +330,12 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="EqMainSlot" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/BagColumn/EquipRow"]
-custom_minimum_size = Vector2(30, 30)
+custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
 script = ExtResource("3_slot")
 
 [node name="EqOffSlot" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/BagColumn/EquipRow"]
-custom_minimum_size = Vector2(30, 30)
+custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
 script = ExtResource("3_slot")
 

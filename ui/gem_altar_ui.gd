@@ -207,7 +207,7 @@ func _set_mode(mode: Mode) -> void:
 func _ensure_bag_grid(count: int) -> void:
 	while _bag_slots.size() < count:
 		var s := GemAltarSlotScript.new()
-		s.custom_minimum_size = Vector2(30, 30)
+		s.custom_minimum_size = Vector2(88, 88)
 		bag_grid.add_child(s)
 		s.setup_slot(self, GemAltarSlotScript.SlotRole.BAG, _bag_slots.size(), "")
 		_bag_slots.append(s)
