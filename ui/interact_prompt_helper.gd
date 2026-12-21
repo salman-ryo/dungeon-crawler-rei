@@ -37,7 +37,7 @@ static func update_hd_prompt(
 	if not is_instance_valid(anchor):
 		return
 	var meta_key := &"__hd_prompt_node"
-	var pill := anchor.get_meta(meta_key, null) as PanelContainer
+	var pill: PanelContainer = (anchor.get_meta(meta_key) if anchor.has_meta(meta_key) else null) as PanelContainer
 	if not visible_flag:
 		if is_instance_valid(pill):
 			pill.visible = false

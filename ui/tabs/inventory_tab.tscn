@@ -108,7 +108,7 @@ alignment = 1
 
 [node name="AtkIcon" type="TextureRect" parent="Body/LeftCol/StatsStrip/StatsStripMargin/StatsStripRow/AtkGroup"]
 texture_filter = 1
-custom_minimum_size = Vector2(10, 10)
+custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -128,7 +128,7 @@ alignment = 1
 
 [node name="DefIcon" type="TextureRect" parent="Body/LeftCol/StatsStrip/StatsStripMargin/StatsStripRow/DefGroup"]
 texture_filter = 1
-custom_minimum_size = Vector2(10, 10)
+custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -148,7 +148,7 @@ alignment = 1
 
 [node name="SpdIcon" type="TextureRect" parent="Body/LeftCol/StatsStrip/StatsStripMargin/StatsStripRow/SpdGroup"]
 texture_filter = 1
-custom_minimum_size = Vector2(10, 10)
+custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -168,7 +168,7 @@ alignment = 1
 
 [node name="CritIcon" type="TextureRect" parent="Body/LeftCol/StatsStrip/StatsStripMargin/StatsStripRow/CritGroup"]
 texture_filter = 1
-custom_minimum_size = Vector2(10, 10)
+custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -193,18 +193,18 @@ layout_mode = 2
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.36
-anchor_top = 0.61
+anchor_top = 0.56
 anchor_right = 0.64
-anchor_bottom = 0.69
+anchor_bottom = 0.63
 theme_override_styles/panel = SubResource("StyleBoxFlat_pedestal")
 
 [node name="HeroPreview" type="TextureRect" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.32
-anchor_top = 0.22
+anchor_top = 0.28
 anchor_right = 0.68
-anchor_bottom = 0.68
+anchor_bottom = 0.61
 mouse_filter = 2
 texture = SubResource("AtlasTexture_hero_idle")
 expand_mode = 1
@@ -213,10 +213,10 @@ stretch_mode = 5
 [node name="AccessorySlot" type="Button" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.78
-anchor_top = 0.38
-anchor_right = 0.95
-anchor_bottom = 0.61
+anchor_left = 0.77
+anchor_top = 0.41
+anchor_right = 0.94
+anchor_bottom = 0.56
 focus_mode = 0
 script = ExtResource("2_inv_slot")
 
@@ -224,29 +224,29 @@ script = ExtResource("2_inv_slot")
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.415
-anchor_top = 0.05
+anchor_top = 0.06
 anchor_right = 0.585
-anchor_bottom = 0.28
+anchor_bottom = 0.21
 focus_mode = 0
 script = ExtResource("2_inv_slot")
 
 [node name="WeaponSlot" type="Button" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.05
-anchor_top = 0.06
-anchor_right = 0.22
-anchor_bottom = 0.29
+anchor_left = 0.06
+anchor_top = 0.08
+anchor_right = 0.23
+anchor_bottom = 0.23
 focus_mode = 0
 script = ExtResource("2_inv_slot")
 
 [node name="GlovesSlot" type="Button" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.05
-anchor_top = 0.38
-anchor_right = 0.22
-anchor_bottom = 0.61
+anchor_left = 0.06
+anchor_top = 0.41
+anchor_right = 0.23
+anchor_bottom = 0.56
 focus_mode = 0
 script = ExtResource("2_inv_slot")
 
@@ -254,29 +254,29 @@ script = ExtResource("2_inv_slot")
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.415
-anchor_top = 0.38
+anchor_top = 0.65
 anchor_right = 0.585
-anchor_bottom = 0.61
+anchor_bottom = 0.8
 focus_mode = 0
 script = ExtResource("2_inv_slot")
 
 [node name="ShieldSlot" type="Button" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.78
-anchor_top = 0.06
-anchor_right = 0.95
-anchor_bottom = 0.29
+anchor_left = 0.77
+anchor_top = 0.08
+anchor_right = 0.94
+anchor_bottom = 0.23
 focus_mode = 0
 script = ExtResource("2_inv_slot")
 
 [node name="NecklaceSlot" type="Button" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.05
-anchor_top = 0.7
-anchor_right = 0.22
-anchor_bottom = 0.93
+anchor_left = 0.06
+anchor_top = 0.74
+anchor_right = 0.23
+anchor_bottom = 0.89
 focus_mode = 0
 script = ExtResource("2_inv_slot")
 
@@ -284,19 +284,19 @@ script = ExtResource("2_inv_slot")
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.415
-anchor_top = 0.71
+anchor_top = 0.82
 anchor_right = 0.585
-anchor_bottom = 0.94
+anchor_bottom = 0.97
 focus_mode = 0
 script = ExtResource("2_inv_slot")
 
 [node name="BeltSlot" type="Button" parent="Body/LeftCol/PaperdollPanel/PaperdollCanvas"]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.78
-anchor_top = 0.7
-anchor_right = 0.95
-anchor_bottom = 0.93
+anchor_left = 0.77
+anchor_top = 0.74
+anchor_right = 0.94
+anchor_bottom = 0.89
 focus_mode = 0
 script = ExtResource("2_inv_slot")
 
@@ -304,10 +304,10 @@ script = ExtResource("2_inv_slot")
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 0.6
-theme_override_constants/separation = 5
+theme_override_constants/separation = 14
 
 [node name="ResourceStrip" type="PanelContainer" parent="Body/RightCol"]
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
 

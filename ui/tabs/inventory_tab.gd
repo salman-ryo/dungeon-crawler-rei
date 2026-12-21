@@ -177,7 +177,7 @@ func _build_filter_bar() -> void:
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.text = String(d["label"])
 		btn.add_theme_font_size_override("font_size", 16)
-		btn.custom_minimum_size = Vector2(28, 13)
+		btn.custom_minimum_size = Vector2(48, 34)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(_set_filter.bind(fid))
 		bar.add_child(btn)
@@ -217,7 +217,7 @@ func _build_bag_grid() -> void:
 	for i in range(slot_count):
 		var btn: Button = InventorySlotScript.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 34)
+		btn.custom_minimum_size = Vector2(0, 108)
 		btn.call("setup_slot", self, false, i, "", false)
 		btn.pressed.connect(_on_bag_slot_pressed.bind(i))
 		bag_grid.add_child(btn)
