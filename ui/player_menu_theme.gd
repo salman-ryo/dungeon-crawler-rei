@@ -32,6 +32,27 @@ const FONT_SMALL: int = 22
 const FONT_TINY: int = 18
 const CUSTOM_FONT_PATH: String = "res://assets/fonts/pixel_font.ttf"
 
+# Universal Screen Safe Margins (1920x1080 HD UI)
+const SAFE_MARGIN_BOTTOM: float = 84.0
+const SAFE_MARGIN_TOP: float = 36.0
+const SAFE_MARGIN_SIDE: float = 40.0
+
+
+static func apply_bottom_safe_margin(ctrl: Control, height: float, bottom_margin: float = SAFE_MARGIN_BOTTOM) -> void:
+	if not is_instance_valid(ctrl):
+		return
+	ctrl.offset_bottom = -bottom_margin
+	ctrl.offset_top = -(bottom_margin + height)
+
+
+static func apply_bottom_right_safe_margin(ctrl: Control, size: Vector2, bottom_margin: float = SAFE_MARGIN_BOTTOM, right_margin: float = SAFE_MARGIN_SIDE) -> void:
+	if not is_instance_valid(ctrl):
+		return
+	ctrl.offset_right = -right_margin
+	ctrl.offset_left = -(right_margin + size.x)
+	ctrl.offset_bottom = -bottom_margin
+	ctrl.offset_top = -(bottom_margin + size.y)
+
 static var _cached_theme: Theme = null
 static var _empty_icon: ImageTexture = null
 static var _cached_font: Font = null

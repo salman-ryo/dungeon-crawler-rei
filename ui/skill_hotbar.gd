@@ -6,6 +6,7 @@ const PlayerScript = preload("res://entities/player/player.gd")
 const PlayerSkills = preload("res://entities/player/player_skills.gd")
 const SkillData = preload("res://skills/skill_data.gd")
 const SkillDatabase = preload("res://skills/skill_database.gd")
+const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
 
 @onready var slots_row: HBoxContainer = $SlotsRow
 
@@ -15,6 +16,7 @@ var _slot_widgets: Array[Dictionary] = []
 
 
 func _ready() -> void:
+	MenuThemeScript.apply_bottom_safe_margin(self, 84.0)
 	_build_slots()
 
 

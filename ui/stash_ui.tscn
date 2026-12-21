@@ -192,22 +192,23 @@ text = "Right-click / Double-click / Shift+Click or drag to move items"
 [node name="HoverCard" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 0
-offset_right = 148.0
-offset_bottom = 60.0
+custom_minimum_size = Vector2(340, 0)
+offset_right = 340.0
+offset_bottom = 120.0
 mouse_filter = 2
 
 [node name="Margin" type="MarginContainer" parent="HoverCard"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 6
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 6
-theme_override_constants/margin_bottom = 4
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
 
 [node name="VBox" type="VBoxContainer" parent="HoverCard/Margin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 6
 
 [node name="TitleLabel" type="Label" parent="HoverCard/Margin/VBox"]
 layout_mode = 2

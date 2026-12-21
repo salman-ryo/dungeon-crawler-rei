@@ -427,6 +427,7 @@ func _on_slot_hover_exited(slot: Button) -> void:
 
 
 func _position_hover_card() -> void:
+	hover_card.reset_size()
 	var vp: Vector2 = get_viewport_rect().size
 	var mp: Vector2 = get_viewport().get_mouse_position()
 	var card_size: Vector2 = hover_card.size

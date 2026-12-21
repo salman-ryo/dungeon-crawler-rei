@@ -100,6 +100,7 @@ func _ready() -> void:
 	visible = false
 	theme = MenuThemeScript.get_theme()
 	if is_instance_valid(main_panel):
+		MenuThemeScript.apply_bottom_safe_margin(main_panel, 256.0)
 		main_panel.add_theme_stylebox_override(
 			"panel",
 			MenuThemeScript.make_panel_style(Color(0.065, 0.08, 0.13, 0.96), MenuThemeScript.COLOR_ACCENT_GOLD_DIM, 2, 3)

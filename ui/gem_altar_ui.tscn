@@ -453,7 +453,7 @@ text = "CANCEL"
 visible = false
 z_index = 5
 layout_mode = 0
-custom_minimum_size = Vector2(128, 0)
+custom_minimum_size = Vector2(320, 0)
 mouse_filter = 2
 
 [node name="Margin" type="MarginContainer" parent="Root/HoverCard"]
