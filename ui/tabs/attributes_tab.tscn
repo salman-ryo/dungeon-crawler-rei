@@ -60,7 +60,7 @@ theme_override_constants/separation = 14
 [node name="InfoHeader" type="Label" parent="Body/LeftCol"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.72, 0.77, 0.88, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 24
 text = "CHARACTER INFO"
 
 [node name="InfoPanel" type="PanelContainer" parent="Body/LeftCol"]
@@ -86,7 +86,7 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.86, 0.45, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 30
 text = "Level 1"
 clip_text = true
 text_overrun_behavior = 3
@@ -94,11 +94,11 @@ text_overrun_behavior = 3
 [node name="NextLvLabel" type="Label" parent="Body/LeftCol/InfoPanel/InfoMargin/InfoVBox/TopInfoRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.86, 1, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 24
 text = "Next LV: 50 EXP"
 
 [node name="ExpBar" type="ProgressBar" parent="Body/LeftCol/InfoPanel/InfoMargin/InfoVBox"]
-custom_minimum_size = Vector2(0, 6)
+custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_exp_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_exp_fill")
@@ -109,7 +109,7 @@ show_percentage = false
 [node name="VitalsLabel" type="Label" parent="Body/LeftCol/InfoPanel/InfoMargin/InfoVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.86, 0.92, 0.9, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 24
 text = "HP: 100 / 100    MP: 50 / 50"
 clip_text = true
 text_overrun_behavior = 3
@@ -121,13 +121,13 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.72, 0.77, 0.88, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 24
 text = "ATTRIBUTES"
 
 [node name="APLabel" type="Label" parent="Body/LeftCol/AttrHeader"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 24
 text = "AP: 0"
 
 [node name="AttrPanel" type="PanelContainer" parent="Body/LeftCol"]
@@ -138,21 +138,21 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
 
 [node name="AttrMargin" type="MarginContainer" parent="Body/LeftCol/AttrPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 7
-theme_override_constants/margin_top = 5
-theme_override_constants/margin_right = 7
-theme_override_constants/margin_bottom = 5
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
 
 [node name="AttributesBox" type="VBoxContainer" parent="Body/LeftCol/AttrPanel/AttrMargin"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 4
+theme_override_constants/separation = 10
 
 [node name="RightCol" type="VBoxContainer" parent="Body"]
 clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 5
+theme_override_constants/separation = 14
 
 [node name="StatsHeaderRow" type="HBoxContainer" parent="Body/RightCol"]
 layout_mode = 2
@@ -161,21 +161,22 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.72, 0.77, 0.88, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 24
 text = "COMBAT STATS"
 
 [node name="StatsPanel" type="PanelContainer" parent="Body/RightCol"]
 clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
+size_flags_stretch_ratio = 0.62
 theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
 
 [node name="StatsMargin" type="MarginContainer" parent="Body/RightCol/StatsPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 7
-theme_override_constants/margin_top = 5
-theme_override_constants/margin_right = 7
-theme_override_constants/margin_bottom = 5
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
 
 [node name="StatsScroll" type="ScrollContainer" parent="Body/RightCol/StatsPanel/StatsMargin"]
 layout_mode = 2
@@ -187,26 +188,30 @@ vertical_scroll_mode = 3
 [node name="StatsVBox" type="VBoxContainer" parent="Body/RightCol/StatsPanel/StatsMargin/StatsScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
 
 [node name="GearHeader" type="Label" parent="Body/RightCol"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.72, 0.77, 0.88, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 24
 text = "EQUIPPED SUMMARY"
 
 [node name="GearPanel" type="PanelContainer" parent="Body/RightCol"]
 clip_contents = true
 layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.38
 theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
 
 [node name="GearMargin" type="MarginContainer" parent="Body/RightCol/GearPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 7
-theme_override_constants/margin_top = 5
-theme_override_constants/margin_right = 7
-theme_override_constants/margin_bottom = 5
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
 
 [node name="GearVBox" type="VBoxContainer" parent="Body/RightCol/GearPanel/GearMargin"]
 layout_mode = 2
-theme_override_constants/separation = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6

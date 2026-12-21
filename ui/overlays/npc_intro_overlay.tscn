@@ -132,5 +132,5 @@ scroll_following = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.839216, 0.713726, 0.419608, 1)
 theme_override_font_sizes/font_size = 22
-text = "▼ [G / Space]"
+text = "▼ [G]"
 horizontal_alignment = 2

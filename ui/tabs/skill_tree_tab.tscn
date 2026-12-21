@@ -120,31 +120,31 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 28
 
 [node name="DetailsPanel" type="PanelContainer" parent="Body"]
 clip_contents = true
-custom_minimum_size = Vector2(210, 0)
+custom_minimum_size = Vector2(480, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
 
 [node name="DetailsMargin" type="MarginContainer" parent="Body/DetailsPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 7
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 7
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
 
 [node name="DetailsVBox" type="VBoxContainer" parent="Body/DetailsPanel/DetailsMargin"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 14
 
 [node name="DetailHeader" type="HBoxContainer" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
 layout_mode = 2
-theme_override_constants/separation = 7
+theme_override_constants/separation = 14
 
 [node name="DetailIconBox" type="PanelContainer" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailHeader"]
-custom_minimum_size = Vector2(34, 34)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_icon_box")
 
@@ -162,7 +162,7 @@ alignment = 1
 [node name="DetailTitle" type="Label" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailHeader/DetailHeaderText"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 30
 text = "Dash"
 clip_text = true
 text_overrun_behavior = 3
@@ -170,12 +170,12 @@ text_overrun_behavior = 3
 [node name="DetailRankTag" type="Label" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailHeader/DetailHeaderText"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.82, 0.95, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 22
 text = "Active • Rank 1/3"
 
 [node name="DetailMeta" type="RichTextLabel" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
 layout_mode = 2
-theme_override_font_sizes/normal_font_size = 18
+theme_override_font_sizes/normal_font_size = 22
 bbcode_enabled = true
 text = "[color=#6ad4ff]MP 0[/color]  [color=#ffd966]CD 0.45s[/color]  [color=#b8c4e0]REQ LV 1[/color]"
 fit_content = true
@@ -186,15 +186,15 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_colors/default_color = Color(0.88, 0.88, 0.94, 1)
-theme_override_font_sizes/normal_font_size = 18
+theme_override_font_sizes/normal_font_size = 22
 bbcode_enabled = true
 text = "Description"
 
 [node name="LearnButton" type="Button" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 24
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_hover")
@@ -208,12 +208,12 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.78, 0.83, 0.94, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 22
 text = "Assign to Hotbar:"
 
 [node name="SlotGrid" type="GridContainer" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/h_separation = 4
-theme_override_constants/v_separation = 4
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
 columns = 2

@@ -176,7 +176,7 @@ func _build_filter_bar() -> void:
 		var btn := Button.new()
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.text = String(d["label"])
-		btn.add_theme_font_size_override("font_size", 16)
+		btn.add_theme_font_size_override("font_size", 22)
 		btn.custom_minimum_size = Vector2(48, 34)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(_set_filter.bind(fid))

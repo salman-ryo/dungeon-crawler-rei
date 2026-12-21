@@ -155,6 +155,9 @@ func _handle_advance_input(event: InputEvent, label: RichTextLabel, continue_hin
 	if not _is_open or _just_opened_frame or _is_closing:
 		return false
 
+	if event is InputEventKey and ((event as InputEventKey).keycode == KEY_SPACE or (event as InputEventKey).physical_keycode == KEY_SPACE):
+		return false
+
 	var advance: bool = event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept")
 	if not advance and event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton

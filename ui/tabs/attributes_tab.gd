@@ -87,18 +87,18 @@ func _build_attribute_rows() -> void:
 	for attr in PlayerProgression.Attribute.values():
 		var row := HBoxContainer.new()
 		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		row.add_theme_constant_override("separation", 5)
+		row.add_theme_constant_override("separation", 12)
 
 		var name_lbl := Label.new()
-		name_lbl.custom_minimum_size = Vector2(52, 0)
-		name_lbl.add_theme_font_size_override("font_size", 20)
+		name_lbl.custom_minimum_size = Vector2(110, 0)
+		name_lbl.add_theme_font_size_override("font_size", 24)
 		name_lbl.add_theme_color_override("font_color", Color(0.95, 0.96, 0.99))
 		name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(name_lbl)
 
 		var hint_lbl := Label.new()
 		hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		hint_lbl.add_theme_font_size_override("font_size", 18)
+		hint_lbl.add_theme_font_size_override("font_size", 20)
 		hint_lbl.add_theme_color_override("font_color", Color(0.6, 0.66, 0.78))
 		hint_lbl.text = PlayerProgression.get_attribute_hint(attr)
 		hint_lbl.clip_text = true
@@ -109,9 +109,9 @@ func _build_attribute_rows() -> void:
 
 		var add_btn := Button.new()
 		add_btn.text = "+"
-		add_btn.custom_minimum_size = Vector2(20, 16)
+		add_btn.custom_minimum_size = Vector2(44, 36)
 		add_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		add_btn.add_theme_font_size_override("font_size", 20)
+		add_btn.add_theme_font_size_override("font_size", 24)
 		MenuThemeScript.apply_button_styles(
 			add_btn,
 			Color(0.16, 0.21, 0.29, 1.0),
@@ -212,11 +212,12 @@ func _refresh_gear_summary() -> void:
 
 func _add_kv_row(parent: VBoxContainer, key_text: String, val_text: String, val_color: Color) -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 12)
 
 	var key_lbl := Label.new()
 	key_lbl.text = key_text
-	key_lbl.add_theme_font_size_override("font_size", 18)
+	key_lbl.add_theme_font_size_override("font_size", 22)
 	key_lbl.add_theme_color_override("font_color", Color(0.64, 0.69, 0.8))
 	row.add_child(key_lbl)
 
@@ -227,7 +228,7 @@ func _add_kv_row(parent: VBoxContainer, key_text: String, val_text: String, val_
 	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	val_lbl.clip_text = true
 	val_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	val_lbl.add_theme_font_size_override("font_size", 18)
+	val_lbl.add_theme_font_size_override("font_size", 22)
 	val_lbl.add_theme_color_override("font_color", val_color)
 	row.add_child(val_lbl)
 

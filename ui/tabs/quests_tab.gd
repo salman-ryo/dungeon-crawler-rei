@@ -1,21 +1,24 @@
 extends Control
 class_name QuestsTab
-## [Q] Quests journal tab inside PlayerMenuUI showing Active Quests by default,
-## a collapsible Completed Quests section (collapsed by default), and HUD tracking pins.
+## Modern two-pane Quest Journal tab inside PlayerMenuUI:
+## Left pane: selectable quest list cards (Active + collapsible Completed).
+## Right pane: rich quest details with lore box, objective progress bars, and reward chips.
 
 const QuestDataScript = preload("res://quests/quest_data.gd")
 const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
 const ScrollCueScript = preload("res://ui/scroll_cue.gd")
 
-@onready var scroll_container: ScrollContainer = $Scroll
-
-@onready var active_header: Label = $Scroll/ContentMargin/ContentVBox/ActiveHeader
-@onready var active_empty_label: Label = $Scroll/ContentMargin/ContentVBox/ActiveEmptyLabel
-@onready var active_list: VBoxContainer = $Scroll/ContentMargin/ContentVBox/ActiveList
-@onready var completed_toggle_btn: Button = $Scroll/ContentMargin/ContentVBox/CompletedToggleButton
-@onready var completed_list: VBoxContainer = $Scroll/ContentMargin/ContentVBox/CompletedList
+@onready var scroll_container: ScrollContainer = $Body/LeftPanel/LeftMargin/LeftVBox/Scroll
+@onready var active_header: Label = $Body/LeftPanel/LeftMargin/LeftVBox/ActiveHeader
+@onready var active_empty_label: Label = $Body/LeftPanel/LeftMargin/LeftVBox/Scroll/ListVBox/ActiveEmptyLabel
+@onready var active_list: VBoxContainer = $Body/LeftPanel/LeftMargin/LeftVBox/Scroll/ListVBox/ActiveList
+@onready var completed_toggle_btn: Button = $Body/LeftPanel/LeftMargin/LeftVBox/Scroll/ListVBox/CompletedToggleButton
+@onready var completed_list: VBoxContainer = $Body/LeftPanel/LeftMargin/LeftVBox/Scroll/ListVBox/CompletedList
+@onready var detail_vbox: VBoxContainer = $Body/DetailPanel/DetailMargin/DetailScroll/DetailVBox
 
 var _completed_expanded: bool = false
+var _selected_quest_id: StringName = &""
+var _selected_is_completed: bool = false
 
 
 func _ready() -> void:
@@ -67,14 +70,18 @@ func refresh() -> void:
 	if is_instance_valid(active_empty_label):
 		active_empty_label.visible = active_quests.is_empty()
 
+	# Ensure valid selection
+	var selected_quest: QuestDataScript = _find_selected_quest(active_quests, completed_quests, tracked_id)
+
 	for q_var in active_quests:
 		var q := q_var as QuestDataScript
 		if q != null:
-			active_list.add_child(_build_quest_card(q, false, q.quest_id == tracked_id))
+			var is_sel: bool = (selected_quest != null and q.quest_id == selected_quest.quest_id and not _selected_is_completed)
+			active_list.add_child(_build_list_item(q, false, q.quest_id == tracked_id, is_sel))
 
 	if is_instance_valid(completed_toggle_btn):
 		var arrow: String = "▼" if _completed_expanded else "▶"
-		completed_toggle_btn.text = "%s Completed Quests (%d)" % [arrow, completed_quests.size()]
+		completed_toggle_btn.text = "%s Completed (%d)" % [arrow, completed_quests.size()]
 
 	if is_instance_valid(completed_list):
 		completed_list.visible = _completed_expanded
@@ -89,176 +96,376 @@ func refresh() -> void:
 				for q_var in completed_quests:
 					var q := q_var as QuestDataScript
 					if q != null:
-						completed_list.add_child(_build_quest_card(q, true, false))
+						var is_sel: bool = (selected_quest != null and q.quest_id == selected_quest.quest_id and _selected_is_completed)
+						completed_list.add_child(_build_list_item(q, true, false, is_sel))
+
+	_render_details(selected_quest, _selected_is_completed, tracked_id)
 
 
-func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: bool) -> PanelContainer:
+func _find_selected_quest(active_quests: Array, completed_quests: Array, tracked_id: StringName) -> QuestDataScript:
+	if _selected_quest_id != &"":
+		var pool: Array = completed_quests if _selected_is_completed else active_quests
+		for q_var in pool:
+			var q := q_var as QuestDataScript
+			if q != null and q.quest_id == _selected_quest_id:
+				return q
+
+	# Fallback: tracked quest, then first active, then first completed
+	if tracked_id != &"":
+		for q_var in active_quests:
+			var q := q_var as QuestDataScript
+			if q != null and q.quest_id == tracked_id:
+				_selected_quest_id = q.quest_id
+				_selected_is_completed = false
+				return q
+	if not active_quests.is_empty():
+		var q := active_quests[0] as QuestDataScript
+		if q != null:
+			_selected_quest_id = q.quest_id
+			_selected_is_completed = false
+			return q
+	if not completed_quests.is_empty():
+		var q := completed_quests[0] as QuestDataScript
+		if q != null:
+			_selected_quest_id = q.quest_id
+			_selected_is_completed = true
+			return q
+	_selected_quest_id = &""
+	return null
+
+
+func _build_list_item(quest: QuestDataScript, is_completed: bool, is_tracked: bool, is_selected: bool) -> Button:
 	var qm := _get_qm()
 	var q_state: int = int(qm.get_quest_state(quest.quest_id)) if is_instance_valid(qm) else 0
-	var is_ready: bool = (q_state == 2) # READY_TO_TURN_IN
+	var is_ready: bool = (q_state == 2)
+	var is_main: bool = (quest.category == 0)
 
-	var card := PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.clip_contents = true
-	var bg := Color(0.06, 0.072, 0.115, 0.96) if not is_completed else Color(0.055, 0.062, 0.095, 0.85)
-	var border := Color(0.28, 0.32, 0.44, 1.0)
-	if is_ready:
-		border = MenuThemeScript.COLOR_ACCENT_GOLD
-	elif is_tracked:
-		border = Color(0.84, 0.71, 0.42, 0.95)
-	var style := MenuThemeScript.make_panel_style(bg, border, 1, 2)
-	style.content_margin_left = 7
-	style.content_margin_right = 7
-	style.content_margin_top = 5
-	style.content_margin_bottom = 5
-	card.add_theme_stylebox_override("panel", style)
+	var btn := Button.new()
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.custom_minimum_size = Vector2(0, 74)
+
+	var bg := Color(0.11, 0.13, 0.21, 0.98) if is_selected else Color(0.075, 0.085, 0.13, 0.92)
+	var border := MenuThemeScript.COLOR_ACCENT_GOLD if is_selected else Color(0.22, 0.25, 0.36, 0.9)
+	MenuThemeScript.apply_button_styles(
+		btn,
+		bg,
+		border,
+		Color(0.14, 0.17, 0.27, 1.0),
+		Color(0.65, 0.72, 0.92, 1.0),
+		bg,
+		6,
+		2 if is_selected else 1
+	)
+	btn.pressed.connect(func() -> void:
+		_selected_quest_id = quest.quest_id
+		_selected_is_completed = is_completed
+		refresh()
+	)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
+	btn.add_child(margin)
 
 	var vbox := VBoxContainer.new()
-	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 3)
-	card.add_child(vbox)
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_theme_constant_override("separation", 4)
+	margin.add_child(vbox)
 
-	# Header row: badge + title + actions
+	var top_row := HBoxContainer.new()
+	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_row.add_theme_constant_override("separation", 8)
+	vbox.add_child(top_row)
+
+	var cat_lbl := Label.new()
+	cat_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cat_lbl.text = "MAIN" if is_main else "SIDE"
+	cat_lbl.add_theme_font_size_override("font_size", 16)
+	cat_lbl.add_theme_color_override("font_color", Color(0.98, 0.84, 0.42, 1.0) if is_main else Color(0.56, 0.82, 0.98, 1.0))
+	top_row.add_child(cat_lbl)
+
+	var spacer := Control.new()
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_row.add_child(spacer)
+
+	if is_completed:
+		var done_lbl := Label.new()
+		done_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		done_lbl.text = "✓ DONE"
+		done_lbl.add_theme_font_size_override("font_size", 16)
+		done_lbl.add_theme_color_override("font_color", Color(0.55, 0.65, 0.60, 1.0))
+		top_row.add_child(done_lbl)
+	elif is_ready:
+		var ready_lbl := Label.new()
+		ready_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ready_lbl.text = "✓ READY"
+		ready_lbl.add_theme_font_size_override("font_size", 16)
+		ready_lbl.add_theme_color_override("font_color", Color(0.45, 0.95, 0.55, 1.0))
+		top_row.add_child(ready_lbl)
+	elif is_tracked:
+		var pin_lbl := Label.new()
+		pin_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pin_lbl.text = "★ PINNED"
+		pin_lbl.add_theme_font_size_override("font_size", 16)
+		pin_lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD)
+		top_row.add_child(pin_lbl)
+
+	var title_lbl := Label.new()
+	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_lbl.text = quest.title
+	title_lbl.clip_text = true
+	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title_lbl.add_theme_font_size_override("font_size", 22)
+	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.96, 0.98, 1.0) if not is_completed else Color(0.62, 0.65, 0.72, 1.0))
+	vbox.add_child(title_lbl)
+
+	return btn
+
+
+func _render_details(quest: QuestDataScript, is_completed: bool, tracked_id: StringName) -> void:
+	if not is_instance_valid(detail_vbox):
+		return
+	_clear_container(detail_vbox)
+
+	if quest == null:
+		var empty := Label.new()
+		empty.text = "Select a quest to view its details."
+		empty.add_theme_font_size_override("font_size", 22)
+		empty.add_theme_color_override("font_color", Color(0.6, 0.65, 0.76, 1.0))
+		detail_vbox.add_child(empty)
+		return
+
+	var qm := _get_qm()
+	var is_main: bool = (quest.category == 0)
+	var is_tracked: bool = (quest.quest_id == tracked_id)
+	var q_state: int = int(qm.get_quest_state(quest.quest_id)) if is_instance_valid(qm) else 0
+	var is_ready: bool = (q_state == 2)
+
+	# 1. Header Row: Category Pill + Title + Action Buttons
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 5)
-	vbox.add_child(header)
+	header.add_theme_constant_override("separation", 12)
+	detail_vbox.add_child(header)
 
-	var badge := Label.new()
-	var is_main: bool = (quest.category == QuestDataScript.Category.MAIN)
-	badge.text = "[MAIN]" if is_main else "[SIDE]"
-	badge.add_theme_font_size_override("font_size", 18)
-	badge.add_theme_color_override(
-		"font_color",
-		Color(1.0, 0.86, 0.25, 1.0) if is_main else Color(0.88, 0.62, 0.28, 1.0)
-	)
-	header.add_child(badge)
+	var title_col := VBoxContainer.new()
+	title_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_col.add_theme_constant_override("separation", 6)
+	header.add_child(title_col)
+
+	var badge_row := HBoxContainer.new()
+	badge_row.add_theme_constant_override("separation", 10)
+	title_col.add_child(badge_row)
+
+	badge_row.add_child(_make_pill(
+		"MAIN QUEST" if is_main else "SIDE QUEST",
+		Color(0.22, 0.18, 0.08, 0.95) if is_main else Color(0.08, 0.16, 0.24, 0.95),
+		Color(0.98, 0.84, 0.42, 1.0) if is_main else Color(0.56, 0.82, 0.98, 1.0)
+	))
+	if is_ready and not is_completed:
+		badge_row.add_child(_make_pill("READY TO TURN IN", Color(0.08, 0.22, 0.12, 0.95), Color(0.45, 0.95, 0.55, 1.0)))
+	elif is_completed:
+		badge_row.add_child(_make_pill("COMPLETED", Color(0.12, 0.14, 0.18, 0.95), Color(0.65, 0.70, 0.78, 1.0)))
 
 	var title_lbl := Label.new()
 	title_lbl.text = quest.title
-	title_lbl.tooltip_text = quest.title
-	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_lbl.clip_text = true
-	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	title_lbl.add_theme_font_size_override("font_size", 20)
-	title_lbl.add_theme_color_override(
-		"font_color",
-		Color(0.96, 0.94, 0.86, 1.0) if not is_completed else Color(0.68, 0.72, 0.8, 1.0)
-	)
-	header.add_child(title_lbl)
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_lbl.add_theme_font_size_override("font_size", 32)
+	title_lbl.add_theme_color_override("font_color", Color(0.98, 0.96, 0.92, 1.0))
+	title_col.add_child(title_lbl)
 
 	if not is_completed:
-		if is_ready:
-			var ready_lbl := Label.new()
-			ready_lbl.text = "TURN IN"
-			ready_lbl.add_theme_font_size_override("font_size", 16)
-			ready_lbl.add_theme_color_override("font_color", Color(1.0, 0.9, 0.35, 1.0))
-			header.add_child(ready_lbl)
+		var btn_box := HBoxContainer.new()
+		btn_box.add_theme_constant_override("separation", 10)
+		btn_box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		header.add_child(btn_box)
 
 		var pin_btn := Button.new()
-		pin_btn.text = "Pinned" if is_tracked else "Pin"
-		pin_btn.add_theme_font_size_override("font_size", 18)
-		pin_btn.custom_minimum_size = Vector2(36, 14)
-		if is_tracked:
-			MenuThemeScript.apply_button_styles(
-				pin_btn,
-				Color(0.22, 0.19, 0.1, 1.0),
-				MenuThemeScript.COLOR_ACCENT_GOLD_DIM,
-				Color(0.28, 0.24, 0.12, 1.0),
-				MenuThemeScript.COLOR_ACCENT_GOLD,
-				Color(0.18, 0.15, 0.08, 1.0),
-				4,
-				1
-			)
-			pin_btn.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD)
-		else:
-			MenuThemeScript.apply_button_styles(pin_btn, MenuThemeScript.COLOR_BTN_BG, MenuThemeScript.COLOR_BTN_BORDER, MenuThemeScript.COLOR_BTN_BG_HOVER, MenuThemeScript.COLOR_BTN_BORDER_HOVER, MenuThemeScript.COLOR_BTN_BG_PRESSED, 4, 1)
-		pin_btn.pressed.connect(_on_pin_pressed.bind(quest.quest_id, is_tracked))
-		header.add_child(pin_btn)
+		pin_btn.focus_mode = Control.FOCUS_NONE
+		pin_btn.text = "★ Pinned" if is_tracked else "Pin"
+		pin_btn.custom_minimum_size = Vector2(110, 42)
+		pin_btn.add_theme_font_size_override("font_size", 20)
+		MenuThemeScript.apply_button_styles(
+			pin_btn,
+			Color(0.22, 0.18, 0.08, 1.0) if is_tracked else Color(0.13, 0.15, 0.23, 1.0),
+			MenuThemeScript.COLOR_ACCENT_GOLD if is_tracked else Color(0.36, 0.4, 0.54, 1.0),
+			Color(0.26, 0.22, 0.1, 1.0),
+			MenuThemeScript.COLOR_ACCENT_GOLD,
+			Color(0.1, 0.12, 0.18, 1.0),
+			6, 2
+		)
+		pin_btn.pressed.connect(func() -> void:
+			var mgr := _get_qm()
+			if is_instance_valid(mgr):
+				mgr.pin_quest(&"" if is_tracked else quest.quest_id)
+		)
+		btn_box.add_child(pin_btn)
 
 		if not is_main:
-			var abandon_btn := Button.new()
-			abandon_btn.text = "Drop"
-			abandon_btn.add_theme_font_size_override("font_size", 18)
-			abandon_btn.custom_minimum_size = Vector2(30, 14)
+			var drop_btn := Button.new()
+			drop_btn.focus_mode = Control.FOCUS_NONE
+			drop_btn.text = "Drop"
+			drop_btn.custom_minimum_size = Vector2(92, 42)
+			drop_btn.add_theme_font_size_override("font_size", 20)
 			MenuThemeScript.apply_button_styles(
-				abandon_btn,
-				Color(0.14, 0.1, 0.12, 1.0),
-				Color(0.42, 0.26, 0.3, 1.0),
-				Color(0.25, 0.13, 0.16, 1.0),
-				Color(0.84, 0.42, 0.46, 1.0),
-				Color(0.12, 0.08, 0.1, 1.0),
-				4,
-				1
+				drop_btn,
+				Color(0.2, 0.09, 0.1, 1.0),
+				Color(0.65, 0.3, 0.32, 1.0),
+				Color(0.3, 0.12, 0.13, 1.0),
+				Color(0.95, 0.45, 0.45, 1.0),
+				Color(0.15, 0.07, 0.08, 1.0),
+				6, 2
 			)
-			abandon_btn.pressed.connect(_on_abandon_pressed.bind(quest.quest_id))
-			header.add_child(abandon_btn)
+			drop_btn.pressed.connect(func() -> void:
+				var mgr := _get_qm()
+				if is_instance_valid(mgr):
+					mgr.abandon_quest(quest.quest_id)
+			)
+			btn_box.add_child(drop_btn)
 
+	# 2. Lore / Description Card
 	if not quest.description.is_empty():
+		var desc_card := PanelContainer.new()
+		var desc_style := MenuThemeScript.make_panel_style(Color(0.08, 0.095, 0.145, 0.95), Color(0.22, 0.25, 0.36, 1.0), 1, 4)
+		desc_style.content_margin_left = 18
+		desc_style.content_margin_right = 18
+		desc_style.content_margin_top = 14
+		desc_style.content_margin_bottom = 14
+		desc_card.add_theme_stylebox_override("panel", desc_style)
+
 		var desc_lbl := Label.new()
 		desc_lbl.text = quest.description
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc_lbl.add_theme_font_size_override("font_size", 18)
-		desc_lbl.add_theme_color_override("font_color", Color(0.76, 0.8, 0.9, 1.0))
-		vbox.add_child(desc_lbl)
+		desc_lbl.add_theme_font_size_override("font_size", 22)
+		desc_lbl.add_theme_color_override("font_color", Color(0.84, 0.87, 0.94, 1.0))
+		desc_card.add_child(desc_lbl)
+		detail_vbox.add_child(desc_card)
 
-	# Objectives
-	for obj in quest.objectives:
+	# 3. Objectives Section with Progress Bars
+	var obj_header := Label.new()
+	obj_header.text = "OBJECTIVES"
+	obj_header.add_theme_font_size_override("font_size", 20)
+	obj_header.add_theme_color_override("font_color", Color(0.72, 0.77, 0.88, 1.0))
+	detail_vbox.add_child(obj_header)
+
+	for i in range(quest.objectives.size()):
+		var obj := quest.objectives[i]
 		if obj == null:
 			continue
-		var cur: int = int(qm.get_objective_progress(quest.quest_id, obj.id)) if is_instance_valid(qm) else 0
-		if is_completed:
-			cur = obj.target_count
-		var obj_lbl := Label.new()
-		var done: bool = obj.is_complete(cur)
-		obj_lbl.text = ("✓ " if done else "• ") + obj.get_progress_text(cur)
-		obj_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		obj_lbl.add_theme_font_size_override("font_size", 18)
-		obj_lbl.add_theme_color_override(
-			"font_color",
-			Color(0.55, 0.9, 0.62, 1.0) if done else Color(0.9, 0.92, 0.98, 1.0)
+		var req: int = maxi(1, obj.target_count)
+		var cur: int = req if is_completed else (int(qm.get_objective_progress(quest.quest_id, obj.id)) if is_instance_valid(qm) else 0)
+		var done_obj: bool = is_completed or (cur >= req)
+
+		var obj_row := PanelContainer.new()
+		var obj_style := MenuThemeScript.make_panel_style(
+			Color(0.07, 0.12, 0.09, 0.9) if done_obj else Color(0.075, 0.085, 0.13, 0.95),
+			Color(0.35, 0.75, 0.45, 0.8) if done_obj else Color(0.22, 0.25, 0.36, 1.0),
+			1, 4
 		)
-		vbox.add_child(obj_lbl)
+		obj_style.content_margin_left = 16
+		obj_style.content_margin_right = 16
+		obj_style.content_margin_top = 12
+		obj_style.content_margin_bottom = 12
+		obj_row.add_theme_stylebox_override("panel", obj_style)
 
-	# Reward preview
-	var reward_texts: Array[String] = []
+		var obj_hbox := HBoxContainer.new()
+		obj_hbox.add_theme_constant_override("separation", 14)
+		obj_row.add_child(obj_hbox)
+
+		var icon_lbl := Label.new()
+		icon_lbl.text = "✓" if done_obj else "◆"
+		icon_lbl.add_theme_font_size_override("font_size", 22)
+		icon_lbl.add_theme_color_override("font_color", Color(0.45, 0.95, 0.55, 1.0) if done_obj else MenuThemeScript.COLOR_ACCENT_GOLD)
+		obj_hbox.add_child(icon_lbl)
+
+		var text_lbl := Label.new()
+		text_lbl.text = obj.description
+		text_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text_lbl.add_theme_font_size_override("font_size", 22)
+		text_lbl.add_theme_color_override("font_color", Color(0.65, 0.92, 0.70, 1.0) if done_obj else Color(0.92, 0.94, 0.98, 1.0))
+		obj_hbox.add_child(text_lbl)
+
+		var bar := ProgressBar.new()
+		bar.custom_minimum_size = Vector2(140, 22)
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bar.max_value = float(req)
+		bar.value = float(mini(cur, req))
+		bar.show_percentage = false
+		var bar_bg := StyleBoxFlat.new()
+		bar_bg.bg_color = Color(0.12, 0.14, 0.2, 1.0)
+		bar_bg.set_corner_radius_all(3)
+		var bar_fill := StyleBoxFlat.new()
+		bar_fill.bg_color = Color(0.42, 0.88, 0.52, 1.0) if done_obj else Color(0.92, 0.76, 0.32, 1.0)
+		bar_fill.set_corner_radius_all(3)
+		bar.add_theme_stylebox_override("background", bar_bg)
+		bar.add_theme_stylebox_override("fill", bar_fill)
+		obj_hbox.add_child(bar)
+
+		var count_lbl := Label.new()
+		count_lbl.text = "%d / %d" % [mini(cur, req), req]
+		count_lbl.custom_minimum_size = Vector2(64, 0)
+		count_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		count_lbl.add_theme_font_size_override("font_size", 20)
+		count_lbl.add_theme_color_override("font_color", Color(0.65, 0.92, 0.70, 1.0) if done_obj else Color(0.86, 0.88, 0.94, 1.0))
+		obj_hbox.add_child(count_lbl)
+
+		detail_vbox.add_child(obj_row)
+
+	# 4. Rewards & Turn-In Chips
+	var rew_header := Label.new()
+	rew_header.text = "REWARDS"
+	rew_header.add_theme_font_size_override("font_size", 20)
+	rew_header.add_theme_color_override("font_color", Color(0.72, 0.77, 0.88, 1.0))
+	detail_vbox.add_child(rew_header)
+
+	var chips_flow := HFlowContainer.new()
+	chips_flow.add_theme_constant_override("h_separation", 10)
+	chips_flow.add_theme_constant_override("v_separation", 10)
+	detail_vbox.add_child(chips_flow)
+
 	for rew in quest.rewards:
-		if rew != null:
-			var t: String = rew.get_display_text()
-			if not t.is_empty():
-				reward_texts.append(t)
-	if not reward_texts.is_empty():
-		var rew_lbl := Label.new()
-		rew_lbl.text = "Rewards: " + ", ".join(reward_texts)
-		rew_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rew_lbl.add_theme_font_size_override("font_size", 18)
-		rew_lbl.add_theme_color_override("font_color", Color(0.94, 0.82, 0.44, 1.0))
-		vbox.add_child(rew_lbl)
+		if rew == null:
+			continue
+		var rew_text: String = rew.get_display_text()
+		if rew_text.is_empty():
+			continue
+		var pill_bg := Color(0.16, 0.14, 0.22, 0.95)
+		var pill_col := Color(0.88, 0.78, 1.0, 1.0)
+		if rew_text.contains("XP"):
+			pill_bg = Color(0.09, 0.14, 0.24, 0.95)
+			pill_col = Color(0.55, 0.84, 1.0, 1.0)
+		elif rew_text.contains("Gold"):
+			pill_bg = Color(0.20, 0.16, 0.07, 0.95)
+			pill_col = Color(0.98, 0.84, 0.42, 1.0)
+		elif rew_text.contains("Skill"):
+			pill_bg = Color(0.10, 0.20, 0.14, 0.95)
+			pill_col = Color(0.55, 0.96, 0.68, 1.0)
+		chips_flow.add_child(_make_pill(rew_text, pill_bg, pill_col))
 
-	if not is_completed and is_instance_valid(qm) and qm.has_method("get_npc_display_name"):
-		var turn_in_id: StringName = quest.turn_in_npc_id if quest.turn_in_npc_id != &"" else quest.giver_npc_id
-		var npc_label: String = str(qm.get_npc_display_name(turn_in_id))
-		if not npc_label.is_empty():
-			var turn_lbl := Label.new()
-			turn_lbl.text = ("Return to: " if is_ready else "Turn in: ") + npc_label
-			turn_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			turn_lbl.add_theme_font_size_override("font_size", 18)
-			turn_lbl.add_theme_color_override("font_color", Color(0.66, 0.86, 0.96, 1.0))
-			vbox.add_child(turn_lbl)
-
-	return card
+	if not is_completed and quest.turn_in_npc_id != &"":
+		var turn_in_name: String = String(quest.turn_in_npc_id).replace("_", " ").capitalize()
+		chips_flow.add_child(_make_pill("Turn in: %s" % turn_in_name, Color(0.08, 0.12, 0.18, 0.95), Color(0.62, 0.88, 1.0, 1.0)))
 
 
-func _on_pin_pressed(quest_id: StringName, currently_tracked: bool) -> void:
-	var qm := _get_qm()
-	if not is_instance_valid(qm):
-		return
-	qm.set_tracked_quest(&"" if currently_tracked else quest_id)
-
-
-func _on_abandon_pressed(quest_id: StringName) -> void:
-	var qm := _get_qm()
-	if is_instance_valid(qm) and qm.has_method("abandon_quest"):
-		qm.abandon_quest(quest_id)
+func _make_pill(text: String, bg: Color, border_and_text: Color) -> PanelContainer:
+	var pill := PanelContainer.new()
+	var style := MenuThemeScript.make_panel_style(bg, border_and_text, 1, 4)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 6
+	style.content_margin_bottom = 6
+	pill.add_theme_stylebox_override("panel", style)
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.add_theme_font_size_override("font_size", 18)
+	lbl.add_theme_color_override("font_color", border_and_text)
+	pill.add_child(lbl)
+	return pill
 
 
 func _on_completed_toggle_pressed() -> void:
@@ -266,14 +473,14 @@ func _on_completed_toggle_pressed() -> void:
 	refresh()
 
 
-func _on_quests_changed(_quest_id: StringName) -> void:
+func _on_quests_changed(_arg1: Variant = null, _arg2: Variant = null) -> void:
 	refresh()
 
 
-func _clear_container(box: Control) -> void:
-	if not is_instance_valid(box):
+func _clear_container(container: Node) -> void:
+	if not is_instance_valid(container):
 		return
-	for child in box.get_children():
+	for child in container.get_children():
 		child.queue_free()
 
 

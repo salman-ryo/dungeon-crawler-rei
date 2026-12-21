@@ -117,7 +117,7 @@ stretch_mode = 5
 [node name="AtkValue" type="Label" parent="Body/LeftCol/StatsStrip/StatsStripMargin/StatsStripRow/AtkGroup"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.92, 0.82, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 24
 text = "10"
 
 [node name="DefGroup" type="HBoxContainer" parent="Body/LeftCol/StatsStrip/StatsStripMargin/StatsStripRow"]
@@ -137,7 +137,7 @@ stretch_mode = 5
 [node name="DefValue" type="Label" parent="Body/LeftCol/StatsStrip/StatsStripMargin/StatsStripRow/DefGroup"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.88, 1, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 24
 text = "2"
 
 [node name="SpdGroup" type="HBoxContainer" parent="Body/LeftCol/StatsStrip/StatsStripMargin/StatsStripRow"]
@@ -157,7 +157,7 @@ stretch_mode = 5
 [node name="SpdValue" type="Label" parent="Body/LeftCol/StatsStrip/StatsStripMargin/StatsStripRow/SpdGroup"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.72, 0.96, 0.8, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 24
 text = "135"
 
 [node name="CritGroup" type="HBoxContainer" parent="Body/LeftCol/StatsStrip/StatsStripMargin/StatsStripRow"]
@@ -177,7 +177,7 @@ stretch_mode = 5
 [node name="CritValue" type="Label" parent="Body/LeftCol/StatsStrip/StatsStripMargin/StatsStripRow/CritGroup"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.42, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 24
 text = "0%"
 
 [node name="PaperdollPanel" type="PanelContainer" parent="Body/LeftCol"]
@@ -366,7 +366,7 @@ stretch_mode = 5
 [node name="WeightValue" type="Label" parent="Body/RightCol/ResourceStrip/ResourceMargin/ResourceRow/WeightGroup"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.86, 0.94, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 24
 text = "0 / 60 kg"
 
 [node name="Spacer" type="Control" parent="Body/RightCol/ResourceStrip/ResourceMargin/ResourceRow"]
@@ -377,7 +377,7 @@ size_flags_horizontal = 3
 layout_mode = 2
 tooltip_text = "Bag Slots Used"
 theme_override_colors/font_color = Color(0.62, 0.68, 0.8, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 24
 text = "0 / 16"
 
 [node name="BagPanel" type="PanelContainer" parent="Body/RightCol"]
@@ -439,7 +439,7 @@ autowrap_mode = 3
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.62, 0.68, 0.8, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 22
 text = "Weapon • Common"
 
 [node name="HoverDivider" type="ColorRect" parent="HoverCard/HoverMargin/HoverVBox"]
@@ -453,7 +453,7 @@ custom_minimum_size = Vector2(142, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.82, 0.85, 0.92, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 24
 text = "Item description."
 autowrap_mode = 3
 
@@ -461,12 +461,12 @@ autowrap_mode = 3
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.76, 0.8, 0.62, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 22
 text = "WT: 0.0  |  Sell: 0 G"
 
 [node name="HoverHint" type="Label" parent="HoverCard/HoverMargin/HoverVBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 0.9)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 22
 text = "R-Click / Drag to equip"

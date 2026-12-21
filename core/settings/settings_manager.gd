@@ -60,10 +60,22 @@ var _default_bindings: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_strip_space_from_ui_accept()
 	_snapshot_default_bindings()
 	_reset_data_to_defaults()
 	load_settings()
 	apply_all_settings()
+
+
+func _strip_space_from_ui_accept() -> void:
+	for action_name in [&"ui_accept", &"ui_select"]:
+		if not InputMap.has_action(action_name):
+			continue
+		for ev in InputMap.action_get_events(action_name):
+			if ev is InputEventKey:
+				var kev := ev as InputEventKey
+				if kev.keycode == KEY_SPACE or kev.physical_keycode == KEY_SPACE:
+					InputMap.action_erase_event(action_name, ev)
 
 
 func _reset_data_to_defaults() -> void:
@@ -119,6 +131,8 @@ func load_settings() -> void:
 				(_data[section] as Dictionary)[key] = cfg.get_value(section, key, defaults_dict[key])
 
 	if cfg.has_section("controls"):
+		var migrated_interact: bool = false
+		var has_custom_jump: bool = cfg.has_section_key("controls", "jump")
 		for entry in REBINDABLE_ACTIONS:
 			var action: StringName = entry["action"]
 			var cfg_key: String = String(action)
@@ -131,9 +145,16 @@ func load_settings() -> void:
 					if raw_item is Dictionary:
 						var ev := _deserialize_event(raw_item as Dictionary)
 						if ev != null:
+							if action == &"interact" and not has_custom_jump and ev is InputEventKey:
+								var kev := ev as InputEventKey
+								if kev.keycode == KEY_SPACE or kev.physical_keycode == KEY_SPACE:
+									migrated_interact = true
+									continue
 							restored.append(ev)
 				if not restored.is_empty():
 					_replace_action_events(action, restored)
+		if migrated_interact:
+			call_deferred("save_settings")
 
 
 func save_settings() -> void:

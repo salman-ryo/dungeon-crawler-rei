@@ -25,11 +25,11 @@ const COLOR_BTN_BORDER_HOVER := Color(0.62, 0.72, 0.94, 1.0)
 const COLOR_BTN_BORDER_DISABLED := Color(0.2, 0.22, 0.3, 0.75)
 
 # Standardized HD UI Typography Tokens (1920x1080)
-const FONT_TITLE: int = 38
-const FONT_HEADING: int = 28
-const FONT_BODY: int = 20
-const FONT_SMALL: int = 16
-const FONT_TINY: int = 14
+const FONT_TITLE: int = 44
+const FONT_HEADING: int = 34
+const FONT_BODY: int = 26
+const FONT_SMALL: int = 22
+const FONT_TINY: int = 18
 const CUSTOM_FONT_PATH: String = "res://assets/fonts/pixel_font.ttf"
 
 static var _cached_theme: Theme = null

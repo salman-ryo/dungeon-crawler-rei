@@ -242,6 +242,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close_dialogue()
 		return
 
+	if event is InputEventKey and ((event as InputEventKey).keycode == KEY_SPACE or (event as InputEventKey).physical_keycode == KEY_SPACE):
+		return
+
 	if event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept"):
 		get_viewport().set_input_as_handled()
 		_handle_advance_or_select()

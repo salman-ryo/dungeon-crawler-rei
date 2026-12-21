@@ -11,9 +11,9 @@ const PLACEHOLDER_ACTIVE_PATH := "res://assets/art/ui/skills/placeholder_active.
 const PLACEHOLDER_PASSIVE_PATH := "res://assets/art/ui/skills/placeholder_passive.png"
 
 const MAX_TIER: int = 6
-const NODE_SIZE := Vector2(36, 36)
-const ROW_SEP: int = 12
-const SUBCOL_SEP: int = 8
+const NODE_SIZE := Vector2(72, 72)
+const ROW_SEP: int = 44
+const SUBCOL_SEP: int = 18
 
 @onready var tree_scroll: ScrollContainer = $Body/TreePanel/TreeMargin/TreeScroll
 @onready var tree_canvas: SkillTreeCanvasScript = $Body/TreePanel/TreeMargin/TreeScroll/TreeCanvas
@@ -130,35 +130,35 @@ func _build_tree_columns() -> void:
 
 	# Leftmost vertical tier indicator rail (T6 at top -> T1 at bottom + SET row).
 	var tier_rail := VBoxContainer.new()
-	tier_rail.custom_minimum_size = Vector2(22, 0)
+	tier_rail.custom_minimum_size = Vector2(48, 0)
 	tier_rail.add_theme_constant_override("separation", ROW_SEP)
 	tier_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var rail_header := Label.new()
-	rail_header.custom_minimum_size = Vector2(0, 12)
+	rail_header.custom_minimum_size = Vector2(0, 26)
 	rail_header.text = "TIERS"
 	rail_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rail_header.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	rail_header.add_theme_font_size_override("font_size", 16)
+	rail_header.add_theme_font_size_override("font_size", 22)
 	rail_header.add_theme_color_override("font_color", Color(0.5, 0.54, 0.68, 0.85))
 	tier_rail.add_child(rail_header)
 
 	for t in range(MAX_TIER, 0, -1):
 		var tier_lbl := Label.new()
-		tier_lbl.custom_minimum_size = Vector2(22, NODE_SIZE.y)
+		tier_lbl.custom_minimum_size = Vector2(48, NODE_SIZE.y)
 		tier_lbl.text = "T%d" % t
 		tier_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tier_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		tier_lbl.add_theme_font_size_override("font_size", 18)
+		tier_lbl.add_theme_font_size_override("font_size", 22)
 		tier_lbl.add_theme_color_override("font_color", Color(0.58, 0.64, 0.78, 0.9))
 		tier_rail.add_child(tier_lbl)
 
 	var set_lbl := Label.new()
-	set_lbl.custom_minimum_size = Vector2(22, NODE_SIZE.y)
+	set_lbl.custom_minimum_size = Vector2(48, NODE_SIZE.y)
 	set_lbl.text = "SET"
 	set_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	set_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	set_lbl.add_theme_font_size_override("font_size", 18)
+	set_lbl.add_theme_font_size_override("font_size", 22)
 	set_lbl.add_theme_color_override("font_color", Color(0.52, 0.92, 0.65, 0.95))
 	tier_rail.add_child(set_lbl)
 	branches_row.add_child(tier_rail)
@@ -194,11 +194,11 @@ func _add_branch_group(title: String, sub_columns: Array[Dictionary], set_row_id
 	group_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var header := Label.new()
-	header.custom_minimum_size = Vector2(0, 12)
+	header.custom_minimum_size = Vector2(0, 26)
 	header.text = title
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	header.add_theme_font_size_override("font_size", 18)
+	header.add_theme_font_size_override("font_size", 24)
 	header.add_theme_color_override("font_color", Color(0.88, 0.9, 1.0, 1.0))
 	group_vbox.add_child(header)
 
@@ -259,11 +259,11 @@ func _build_slot_buttons() -> void:
 
 	for i in range(PlayerSkills.SLOT_COUNT):
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(0, 20)
+		btn.custom_minimum_size = Vector2(0, 44)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.clip_text = true
 		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		btn.add_theme_font_size_override("font_size", 18)
+		btn.add_theme_font_size_override("font_size", 22)
 		btn.pressed.connect(_on_assign_slot_pressed.bind(i))
 		MenuThemeScript.apply_button_styles(
 			btn,

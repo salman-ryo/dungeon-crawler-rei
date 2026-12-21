@@ -131,5 +131,5 @@ scroll_active = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.960784, 0.827451, 0.470588, 1)
 theme_override_font_sizes/font_size = 22
-text = "[G / Space] Continue"
+text = "[G] Continue"
 horizontal_alignment = 2

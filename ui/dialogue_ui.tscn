@@ -322,7 +322,7 @@ theme_override_colors/font_shadow_color = Color(0.0156863, 0.027451, 0.0941176, 
 theme_override_constants/shadow_offset_x = 2
 theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 18
-text = "▼ [G / Space]"
+text = "▼ [G]"
 horizontal_alignment = 2
 
 [node name="PortraitFrame" type="PanelContainer" parent="."]
