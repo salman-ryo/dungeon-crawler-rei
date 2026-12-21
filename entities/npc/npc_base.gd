@@ -136,12 +136,16 @@ func _process(delta: float) -> void:
 	var intro_overlay: NPCIntroOverlayScript = _get_intro_overlay()
 	var ui_open: bool = (is_instance_valid(dialogue_ui) and dialogue_ui.is_open()) or (is_instance_valid(intro_overlay) and intro_overlay.is_open())
 	var should_show: bool = _player_in_range and not ui_open
-	prompt_panel.visible = should_show
+	if is_instance_valid(prompt_panel):
+		prompt_panel.visible = false
 	if is_instance_valid(quest_marker) and quest_marker.has_method("set_suppressed"):
 		quest_marker.set_suppressed(should_show)
 	if should_show:
 		_bob_time += delta * 4.5
-		prompt_panel.position.y = _prompt_base_y + sin(_bob_time) * 1.5
+	var bob_y: float = sin(_bob_time) * 1.5 if should_show else 0.0
+	var prompt_y: float = minf(_prompt_base_y, -34.0) + bob_y
+	var p_text: String = prompt_text if not prompt_text.is_empty() else InteractPromptHelperScript.get_prompt_text()
+	InteractPromptHelperScript.update_hd_prompt(self, Vector2(0.0, prompt_y), p_text, should_show)
 
 
 func _unhandled_input(event: InputEvent) -> void:
