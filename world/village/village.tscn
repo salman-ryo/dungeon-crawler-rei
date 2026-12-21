@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://o0nau64x81fb" path="res://world/props/zone_portal.gd" id="3_portal"]
 [ext_resource type="Texture2D" uid="uid://ch2wjcaaf74aj" path="res://assets/art/village/others/dungeon_portal-export.png" id="4_portal_tex"]
 [ext_resource type="Script" uid="uid://c8w6aashlsbeo" path="res://components/portal_swirl.gd" id="5_swirl"]
+[ext_resource type="Script" path="res://components/interact_prompt_component.gd" id="5_interact_prompt"]
 [ext_resource type="Texture2D" uid="uid://chm7kagfijm3w" path="res://assets/art/village/props/bridge_main.png" id="6_bridge_main"]
 [ext_resource type="Texture2D" uid="uid://djrkllp66yly2" path="res://assets/art/village/props/bridge_shrine.png" id="7_bridge_shrine"]
 [ext_resource type="Script" uid="uid://n3uryxiwp0ij" path="res://world/dungeon/zone_biome_data.gd" id="8_kiacu"]
@@ -91,22 +92,6 @@ size = Vector2(84, 32)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_cat_god_interact"]
 radius = 44.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_shrine_prompt"]
-content_margin_left = 4.0
-content_margin_top = 2.0
-content_margin_right = 4.0
-content_margin_bottom = 2.0
-bg_color = Color(0.0627451, 0.0784314, 0.141176, 0.92)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.839216, 0.713726, 0.419608, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_well"]
 size = Vector2(28, 14)
@@ -504,31 +489,11 @@ collision_mask = 2
 position = Vector2(0, -4)
 shape = SubResource("CircleShape2D_cat_god_interact")
 
-[node name="PromptPivot" type="Node2D" parent="Buildings/CatGodStatue" unique_id=2017119685]
-z_index = 10
+[node name="InteractPromptComponent" type="Node2D" parent="Buildings/CatGodStatue" unique_id=2017119685]
 position = Vector2(0, -64)
-
-[node name="PromptPanel" type="PanelContainer" parent="Buildings/CatGodStatue/PromptPivot" unique_id=2017119686]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -38.0
-offset_top = -9.0
-offset_right = 38.0
-offset_bottom = 9.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_shrine_prompt")
-
-[node name="PromptLabel" type="Label" parent="Buildings/CatGodStatue/PromptPivot/PromptPanel" unique_id=2017119687]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.960784, 0.827451, 0.470588, 1)
-theme_override_font_sizes/font_size = 7
-text = "[G] Interact"
-horizontal_alignment = 1
-vertical_alignment = 1
+script = ExtResource("5_interact_prompt")
+prompt_verb = "Pray"
+color_variant = 1
 
 [node name="Props" type="Node2D" parent="." unique_id=1123649099]
 y_sort_enabled = true

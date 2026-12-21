@@ -13,11 +13,12 @@ const NPCIntroDataScript = preload("res://entities/npc/npc_intro_data.gd")
 const NPCIntroOverlayScript = preload("res://ui/overlays/npc_intro_overlay.gd")
 const QuestDataScript = preload("res://quests/quest_data.gd")
 const QuestDialogueBuilderScript = preload("res://entities/npc/quest_dialogue_builder.gd")
-const InteractPromptHelperScript = preload("res://ui/interact_prompt_helper.gd")
+const InteractPromptComponentScript = preload("res://components/interact_prompt_component.gd")
 
 @export var npc_id: StringName = &""
 @export var npc_name: String = "Villager"
 @export var prompt_text: String = ""
+@export var prompt_color_variant: InteractPromptComponentScript.ColorVariant = InteractPromptComponentScript.ColorVariant.GOLD
 @export var sprite_texture: Texture2D:
 	set(value):
 		sprite_texture = value
@@ -56,16 +57,12 @@ const InteractPromptHelperScript = preload("res://ui/interact_prompt_helper.gd")
 @export var talk_sfx_id_override: StringName = &""
 
 @onready var sprite: Sprite2D = $Sprite2D
-@onready var prompt_panel: PanelContainer = $PromptPivot/PromptPanel
-@onready var prompt_label: Label = $PromptPivot/PromptPanel/PromptLabel
+@onready var interact_prompt: InteractPromptComponentScript = $InteractPromptComponent
 @onready var interaction_area: Area2D = $InteractionArea
 @onready var quest_marker: Node2D = get_node_or_null("QuestMarker") as Node2D
 
 const BASE_SPRITE_POS := Vector2(0, -15)
 
-var _player_in_range: bool = false
-var _prompt_base_y: float = 0.0
-var _bob_time: float = 0.0
 var _idle_anim_time: float = 0.0
 var _pending_quest: QuestDataScript = null
 var _pending_quest_state: int = -1
@@ -78,17 +75,11 @@ func _ready() -> void:
 		return
 	add_to_group(&"npcs")
 
-	if is_instance_valid(prompt_label):
-		prompt_label.text = prompt_text if not prompt_text.is_empty() else InteractPromptHelperScript.get_prompt_text()
-	if is_instance_valid(prompt_panel):
-		_prompt_base_y = prompt_panel.position.y
-		prompt_panel.visible = false
-
-	if is_instance_valid(interaction_area):
-		interaction_area.collision_layer = 0
-		interaction_area.collision_mask = 2
-		interaction_area.body_entered.connect(_on_body_entered)
-		interaction_area.body_exited.connect(_on_body_exited)
+	if is_instance_valid(interact_prompt):
+		interact_prompt.prompt_text_override = prompt_text
+		interact_prompt.color_variant = prompt_color_variant
+		interact_prompt.interacted.connect(_on_interacted)
+		interact_prompt.prompt_visibility_changed.connect(_on_prompt_visibility_changed)
 
 	if is_instance_valid(quest_marker) and quest_marker.has_method("set_npc_id"):
 		quest_marker.set_npc_id(npc_id)
@@ -109,17 +100,19 @@ func _apply_sprite_visuals() -> void:
 	spr.position = BASE_SPRITE_POS + sprite_offset
 	spr.modulate = sprite_tint
 
-	var anchor_y: float = -34.0 + head_ui_offset_y
+	var marker_y: float = -38.0 + head_ui_offset_y
+	var prompt_y: float = -48.0 + head_ui_offset_y
 	if spr.texture != null:
 		var frame_h: float = float(spr.texture.get_height()) / float(maxi(1, spr.vframes))
 		var top_y: float = spr.position.y + (spr.offset.y * spr.scale.y) - (frame_h * 0.5 * spr.scale.y)
-		anchor_y = top_y - 8.0 + head_ui_offset_y
-	var prompt_pivot := get_node_or_null("PromptPivot") as Node2D
-	if is_instance_valid(prompt_pivot):
-		prompt_pivot.position.y = anchor_y
+		marker_y = top_y - 8.0 + head_ui_offset_y
+		prompt_y = top_y - 1.0 + head_ui_offset_y
+	var prompt_node := get_node_or_null("InteractPromptComponent") as Node2D
+	if is_instance_valid(prompt_node):
+		prompt_node.position.y = prompt_y
 	var qm_node := get_node_or_null("QuestMarker") as Node2D
 	if is_instance_valid(qm_node):
-		qm_node.position.y = anchor_y
+		qm_node.position.y = marker_y
 
 
 func _process(delta: float) -> void:
@@ -130,31 +123,13 @@ func _process(delta: float) -> void:
 		_idle_anim_time += delta * idle_fps
 		sprite.frame = int(floor(_idle_anim_time)) % total_frames
 
-	if not is_instance_valid(prompt_panel):
-		return
-	var dialogue_ui: DialogueUIScript = _get_dialogue_ui()
-	var intro_overlay: NPCIntroOverlayScript = _get_intro_overlay()
-	var ui_open: bool = (is_instance_valid(dialogue_ui) and dialogue_ui.is_open()) or (is_instance_valid(intro_overlay) and intro_overlay.is_open())
-	var should_show: bool = _player_in_range and not ui_open
-	if is_instance_valid(prompt_panel):
-		prompt_panel.visible = false
+
+func _on_prompt_visibility_changed(is_visible: bool) -> void:
 	if is_instance_valid(quest_marker) and quest_marker.has_method("set_suppressed"):
-		quest_marker.set_suppressed(should_show)
-	if should_show:
-		_bob_time += delta * 4.5
-	var bob_y: float = sin(_bob_time) * 1.5 if should_show else 0.0
-	var prompt_y: float = minf(_prompt_base_y, -34.0) + bob_y
-	var p_text: String = prompt_text if not prompt_text.is_empty() else InteractPromptHelperScript.get_prompt_text()
-	InteractPromptHelperScript.update_hd_prompt(self, Vector2(0.0, prompt_y), p_text, should_show)
+		quest_marker.set_suppressed(is_visible)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if Engine.is_editor_hint():
-		return
-	if not _player_in_range:
-		return
-	if not event.is_action_pressed(&"interact"):
-		return
+func _on_interacted() -> void:
 	var dialogue_ui: DialogueUIScript = _get_dialogue_ui()
 	var intro_overlay: NPCIntroOverlayScript = _get_intro_overlay()
 	if not is_instance_valid(dialogue_ui) or dialogue_ui.is_open():
@@ -435,14 +410,3 @@ func _get_dialogue_ui() -> DialogueUIScript:
 	if tree == null:
 		return null
 	return tree.get_first_node_in_group(&"dialogue_ui") as DialogueUIScript
-
-
-func _on_body_entered(body: Node2D) -> void:
-	if body is PlayerScript and not (body as PlayerScript).is_dead():
-		_player_in_range = true
-		_bob_time = 0.0
-
-
-func _on_body_exited(body: Node2D) -> void:
-	if body is PlayerScript:
-		_player_in_range = false

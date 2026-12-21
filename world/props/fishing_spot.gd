@@ -3,9 +3,9 @@ class_name FishingSpot
 ## Interactive shoreline/pier fishing spot with animated water ripples,
 ## bobber, curved fishing rod + line visuals, and a bite exclamation indicator.
 
-const InteractPromptHelperScript = preload("res://ui/interact_prompt_helper.gd")
 const FishData = preload("res://items/fish_data.gd")
 const FishRegistry = preload("res://items/fish_registry.gd")
+const InteractPromptComponentScript = preload("res://components/interact_prompt_component.gd")
 
 @export var prompt_verb: String = "Fish"
 ## Offset from this node (player standing spot on pier/bank) to open water where ripples & bobber float.
@@ -19,15 +19,12 @@ const FishRegistry = preload("res://items/fish_registry.gd")
 @export_file("*.png") var bobber_texture_path: String = "res://assets/art/props/fishing_spot/fishing_bobber.png"
 
 @onready var interaction_area: Area2D = $InteractionArea
-@onready var prompt_panel: PanelContainer = $PromptPivot/PromptPanel
-@onready var prompt_label: Label = $PromptPivot/PromptPanel/PromptLabel
+@onready var interact_prompt: InteractPromptComponentScript = $InteractPromptComponent
 @onready var ripple_sprite: AnimatedSprite2D = $RippleSprite
 @onready var bobber_sprite: Sprite2D = $BobberSprite
 @onready var bite_badge: Label = $BiteBadge
 
-var _player_in_range: bool = false
 var _player_ref: Node2D = null
-var _prompt_base_y: float = 0.0
 var _time: float = 0.0
 var _fishing_state: String = "idle"
 var _is_fishing_here: bool = false
@@ -46,14 +43,10 @@ func _ready() -> void:
 	if is_instance_valid(bite_badge):
 		bite_badge.position = water_offset + Vector2(-4.0, -24.0)
 		bite_badge.visible = false
-	if is_instance_valid(prompt_label):
-		prompt_label.text = InteractPromptHelperScript.get_prompt_text(prompt_verb)
-	if is_instance_valid(prompt_panel):
-		_prompt_base_y = prompt_panel.position.y
-		prompt_panel.visible = false
+	if is_instance_valid(interact_prompt):
+		interact_prompt.prompt_verb = prompt_verb
+		interact_prompt.interacted.connect(_on_interacted)
 	if is_instance_valid(interaction_area):
-		interaction_area.collision_layer = 0
-		interaction_area.collision_mask = 2
 		interaction_area.body_entered.connect(_on_body_entered)
 		interaction_area.body_exited.connect(_on_body_exited)
 
@@ -95,14 +88,10 @@ func _setup_ripple_animation() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 
-	if is_instance_valid(prompt_panel):
-		var should_show: bool = _player_in_range and not _is_fishing_here and not _is_any_overlay_open()
-		prompt_panel.visible = should_show
-		if should_show:
-			prompt_panel.position.y = _prompt_base_y + sin(_time * 4.5) * 1.5
-			if is_instance_valid(prompt_label):
-				var has_rod: bool = _player_has_rod()
-				prompt_label.text = InteractPromptHelperScript.get_prompt_text(prompt_verb) if has_rod else "Equip Rod to Fish"
+	if is_instance_valid(interact_prompt):
+		interact_prompt.enabled = not _is_fishing_here
+		if not _is_fishing_here and interact_prompt.is_player_in_range():
+			interact_prompt.set_prompt_override("" if _player_has_rod() else "Equip Rod to Fish")
 
 	if _is_fishing_here:
 		if _fishing_state == "casting":
@@ -177,12 +166,8 @@ func _draw() -> void:
 		prev = p
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not _player_in_range or _is_fishing_here:
-		return
-	if not event.is_action_pressed(&"interact"):
-		return
-	if _is_any_overlay_open():
+func _on_interacted() -> void:
+	if _is_fishing_here:
 		return
 
 	if not _player_has_rod():
@@ -198,8 +183,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if pool.is_empty():
 		return
 
-	get_viewport().set_input_as_handled()
 	_is_fishing_here = true
+	if is_instance_valid(interact_prompt):
+		interact_prompt.enabled = false
 	if is_instance_valid(bobber_sprite):
 		bobber_sprite.visible = true
 	var rod_ref: Resource = null
@@ -233,15 +219,11 @@ func set_fishing_state(state_name: String) -> void:
 
 func _on_body_entered(body: Node) -> void:
 	if body != null and body.is_in_group("player"):
-		_player_in_range = true
 		_player_ref = body as Node2D
-		if is_instance_valid(prompt_label):
-			prompt_label.text = InteractPromptHelperScript.get_prompt_text(prompt_verb)
 
 
 func _on_body_exited(body: Node) -> void:
 	if body != null and body.is_in_group("player"):
-		_player_in_range = false
 		if not _is_fishing_here:
 			_player_ref = null
 
@@ -253,24 +235,3 @@ func _player_has_rod() -> bool:
 func _get_fishing_ui() -> Node:
 	var tree := get_tree()
 	return tree.get_first_node_in_group("fishing_ui") if tree != null else null
-
-
-func _is_any_overlay_open() -> bool:
-	var tree := get_tree()
-	if tree == null or tree.current_scene == null:
-		return false
-	for node_name in [
-		"UI/SettingsMenuUI",
-		"UI/PlayerMenuUI",
-		"UI/DialogueUI",
-		"UI/NPCIntroOverlay",
-		"UI/ShrineCinematicOverlay",
-		"UI/ZoneSelectUI",
-		"UI/StashUI",
-		"UI/GemAltarUI",
-		"UI/FishingUI",
-	]:
-		var node := tree.current_scene.get_node_or_null(node_name)
-		if is_instance_valid(node) and node.visible:
-			return true
-	return false

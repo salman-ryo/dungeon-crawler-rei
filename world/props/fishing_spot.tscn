@@ -1,25 +1,10 @@
 [gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://world/props/fishing_spot.gd" id="1_fishing_spot"]
+[ext_resource type="Script" path="res://components/interact_prompt_component.gd" id="2_interact_prompt"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_interact"]
 radius = 28.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt"]
-content_margin_left = 4.0
-content_margin_top = 2.0
-content_margin_right = 4.0
-content_margin_bottom = 2.0
-bg_color = Color(0.0627451, 0.0784314, 0.141176, 0.92)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.839216, 0.713726, 0.419608, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
 
 [node name="FishingSpot" type="Node2D"]
 z_index = 2
@@ -58,26 +43,8 @@ collision_mask = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionArea"]
 shape = SubResource("CircleShape2D_interact")
 
-[node name="PromptPivot" type="Node2D" parent="."]
+[node name="InteractPromptComponent" type="Node2D" parent="."]
 position = Vector2(0, -24)
-
-[node name="PromptPanel" type="PanelContainer" parent="PromptPivot"]
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -26.0
-offset_top = -14.0
-offset_right = 26.0
-grow_horizontal = 2
-grow_vertical = 0
-theme_override_styles/panel = SubResource("StyleBoxFlat_prompt")
-
-[node name="PromptLabel" type="Label" parent="PromptPivot/PromptPanel"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.921569, 0.560784, 1)
-theme_override_font_sizes/font_size = 7
-text = "[G] Fish"
-horizontal_alignment = 1
-vertical_alignment = 1
+script = ExtResource("2_interact_prompt")
+prompt_verb = "Fish"
+color_variant = 4
