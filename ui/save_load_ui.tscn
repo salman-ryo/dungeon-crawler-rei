@@ -28,23 +28,23 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -205.0
-offset_top = -112.0
-offset_right = 205.0
-offset_bottom = 112.0
+offset_left = -560.0
+offset_top = -320.0
+offset_right = 560.0
+offset_bottom = 320.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Margin" type="MarginContainer" parent="MainPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 8
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 24
 
 [node name="RootVBox" type="VBoxContainer" parent="MainPanel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 16
 
 [node name="Header" type="HBoxContainer" parent="MainPanel/Margin/RootVBox"]
 layout_mode = 2
@@ -53,25 +53,25 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 28
 text = "SAVE GAME"
 
 [node name="BackButton" type="Button" parent="MainPanel/Margin/RootVBox/Header"]
-custom_minimum_size = Vector2(44, 18)
+custom_minimum_size = Vector2(110, 44)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "Back"
 
 [node name="SlotsVBox" type="VBoxContainer" parent="MainPanel/Margin/RootVBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 5
+theme_override_constants/separation = 12
 
 [node name="StatusLabel" type="Label" parent="MainPanel/Margin/RootVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.86, 1, 1)
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = ""
 
 [node name="ConfirmOverlay" type="ColorRect" parent="."]
@@ -113,7 +113,7 @@ alignment = 1
 [node name="ConfirmLabel" type="Label" parent="ConfirmOverlay/ConfirmPanel/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.86, 0.45, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 22
 text = "Overwrite Slot 1?"
 horizontal_alignment = 1
 
@@ -126,12 +126,12 @@ alignment = 1
 custom_minimum_size = Vector2(52, 20)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "Yes"
 
 [node name="NoButton" type="Button" parent="ConfirmOverlay/ConfirmPanel/Margin/VBox/Buttons"]
 custom_minimum_size = Vector2(52, 20)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "Cancel"

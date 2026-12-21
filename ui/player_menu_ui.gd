@@ -111,15 +111,15 @@ func register_tab(
 
 	var btn := Button.new()
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.custom_minimum_size = Vector2(0, 18)
-	btn.add_theme_font_size_override("font_size", 7)
+	btn.custom_minimum_size = Vector2(0, 42)
+	btn.add_theme_font_size_override("font_size", 20)
 	btn.text = title
 	btn.pressed.connect(_on_tab_button_pressed.bind(tab_id))
 
 	var style_normal := MenuThemeScript.make_button_style(
 		Color(0.11, 0.12, 0.17, 1.0),
 		Color(0.26, 0.29, 0.4, 1.0),
-		7, 2, 2
+		18, 6, 4
 	)
 	style_normal.corner_radius_bottom_left = 0
 	style_normal.corner_radius_bottom_right = 0

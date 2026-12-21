@@ -54,23 +54,23 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -132.0
-offset_top = -98.0
-offset_right = 132.0
-offset_bottom = -8.0
+offset_left = -380.0
+offset_top = -270.0
+offset_right = 380.0
+offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 0
 
 [node name="Margin" type="MarginContainer" parent="MainPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 5
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 16
 
 [node name="Root" type="VBoxContainer" parent="MainPanel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 10
 
 [node name="HeaderRow" type="HBoxContainer" parent="MainPanel/Margin/Root"]
 layout_mode = 2
@@ -86,7 +86,7 @@ stretch_mode = 5
 [node name="TitleLabel" type="Label" parent="MainPanel/Margin/Root/HeaderRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 20
 text = "FISHING"
 
 [node name="Spacer" type="Control" parent="MainPanel/Margin/Root/HeaderRow"]
@@ -96,19 +96,19 @@ size_flags_horizontal = 3
 [node name="BaitButton" type="Button" parent="MainPanel/Margin/Root/HeaderRow"]
 focus_mode = 0
 layout_mode = 2
-theme_override_font_sizes/font_size = 6
+theme_override_font_sizes/font_size = 16
 text = "Bait: None ▾"
 
 [node name="StatusBadge" type="Label" parent="MainPanel/Margin/Root/HeaderRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.8, 0.92, 1)
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 horizontal_alignment = 2
 
 [node name="StatusLabel" type="Label" parent="MainPanel/Margin/Root"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.94, 0.98, 1)
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "Waiting for a bite..."
 horizontal_alignment = 1
 
@@ -139,7 +139,7 @@ theme_override_constants/separation = 6
 [node name="GripLabel" type="Label" parent="MainPanel/Margin/Root/GripRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.84, 0.96, 1)
-theme_override_font_sizes/font_size = 6
+theme_override_font_sizes/font_size = 16
 text = "GRIP"
 
 [node name="GripBar" type="ProgressBar" parent="MainPanel/Margin/Root/GripRow"]
@@ -183,24 +183,24 @@ alignment = 1
 
 [node name="FishName" type="Label" parent="MainPanel/Margin/Root/ResultRow/Info"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 22
 text = "River Minnow"
 
 [node name="FishMeta" type="Label" parent="MainPanel/Margin/Root/ResultRow/Info"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.82, 0.94, 1)
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "12.4 cm  •  +4 HP  •  Sell 12G"
 
 [node name="FishNote" type="Label" parent="MainPanel/Margin/Root/ResultRow/Info"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.95, 0.68, 1)
-theme_override_font_sizes/font_size = 6
+theme_override_font_sizes/font_size = 16
 text = "Added to Bag!"
 
 [node name="HintLabel" type="Label" parent="MainPanel/Margin/Root"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.62, 0.68, 0.82, 1)
-theme_override_font_sizes/font_size = 6
+theme_override_font_sizes/font_size = 16
 text = "Esc: Cancel"
 horizontal_alignment = 1

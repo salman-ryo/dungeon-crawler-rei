@@ -155,7 +155,7 @@ func register_settings_tab(tab_id: StringName, title: String, control: Control) 
 	var btn := Button.new()
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = Vector2(0, 18)
-	btn.add_theme_font_size_override("font_size", 7)
+	btn.add_theme_font_size_override("font_size", 18)
 	btn.text = title
 	btn.pressed.connect(_select_settings_tab.bind(tab_id))
 
@@ -200,7 +200,7 @@ func _rebuild_help_content() -> void:
 
 	var tip_lbl := Label.new()
 	tip_lbl.text = "Showing your live key bindings. Customize them anytime under Settings -> Controls."
-	tip_lbl.add_theme_font_size_override("font_size", 7)
+	tip_lbl.add_theme_font_size_override("font_size", 18)
 	tip_lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_MUTED)
 	tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help_content.add_child(tip_lbl)
@@ -212,7 +212,7 @@ func _rebuild_help_content() -> void:
 			current_category = cat
 			var hdr := Label.new()
 			hdr.text = cat.to_upper()
-			hdr.add_theme_font_size_override("font_size", 7)
+			hdr.add_theme_font_size_override("font_size", 18)
 			hdr.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD)
 			help_content.add_child(hdr)
 
@@ -222,7 +222,7 @@ func _rebuild_help_content() -> void:
 
 	var sys_hdr := Label.new()
 	sys_hdr.text = "SYSTEM"
-	sys_hdr.add_theme_font_size_override("font_size", 7)
+	sys_hdr.add_theme_font_size_override("font_size", 18)
 	sys_hdr.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD)
 	help_content.add_child(sys_hdr)
 	_add_help_row("Pause / Back / Close", "Pause the game, open this menu, or close active windows", "Esc")
@@ -239,13 +239,13 @@ func _add_help_row(title: String, description: String, key_text: String) -> void
 
 	var name_lbl := Label.new()
 	name_lbl.text = title
-	name_lbl.add_theme_font_size_override("font_size", 8)
+	name_lbl.add_theme_font_size_override("font_size", 20)
 	name_lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_PRIMARY)
 	info_vbox.add_child(name_lbl)
 
 	var desc_lbl := Label.new()
 	desc_lbl.text = description
-	desc_lbl.add_theme_font_size_override("font_size", 6)
+	desc_lbl.add_theme_font_size_override("font_size", 16)
 	desc_lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_SECONDARY)
 	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info_vbox.add_child(desc_lbl)
@@ -265,7 +265,7 @@ func _add_help_row(title: String, description: String, key_text: String) -> void
 	key_lbl.text = key_text
 	key_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	key_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	key_lbl.add_theme_font_size_override("font_size", 7)
+	key_lbl.add_theme_font_size_override("font_size", 18)
 	key_lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD)
 	key_badge.add_child(key_lbl)
 	row.add_child(key_badge)
@@ -331,11 +331,11 @@ func _build_display_tab() -> Control:
 	SettingsRowsScript.add_option_row(
 		page, "Window Scale",
 		[
-			{"label": "1x (639x270)", "value": 1},
-			{"label": "2x (1278x540)", "value": 2},
-			{"label": "3x (1917x810)", "value": 3},
+			{"label": "2x (960x540)", "value": 2},
+			{"label": "3x (1440x810)", "value": 3},
+			{"label": "4x (1920x1080)", "value": 4},
 		],
-		func() -> Variant: return int(SettingsManager.get_value("display", "window_scale", 2)),
+		func() -> Variant: return int(SettingsManager.get_value("display", "window_scale", 3)),
 		func(v: Variant) -> void: SettingsManager.set_value("display", "window_scale", int(v))
 	)
 	SettingsRowsScript.add_toggle_row(

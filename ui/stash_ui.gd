@@ -154,7 +154,7 @@ func _build_filter_buttons() -> void:
 		var btn := Button.new()
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.text = String(d["label"])
-		btn.add_theme_font_size_override("font_size", 6)
+		btn.add_theme_font_size_override("font_size", 16)
 		btn.custom_minimum_size = Vector2(26, 14)
 		btn.pressed.connect(_set_filter.bind(fid))
 		filter_bar.add_child(btn)
@@ -174,7 +174,7 @@ func _build_page_buttons() -> void:
 		pbtn.text = "P%d" % (p + 1)
 		pbtn.focus_mode = Control.FOCUS_NONE
 		pbtn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		pbtn.add_theme_font_size_override("font_size", 6)
+		pbtn.add_theme_font_size_override("font_size", 16)
 		pbtn.custom_minimum_size = Vector2(20, 14)
 		pbtn.pressed.connect(_set_page.bind(p))
 		filter_bar.add_child(pbtn)

@@ -91,7 +91,7 @@ func refresh() -> void:
 		var turn_in_id: StringName = quest.turn_in_npc_id if quest.turn_in_npc_id != &"" else quest.giver_npc_id
 		var npc_label: String = str(qm.get_npc_display_name(turn_in_id)) if qm.has_method("get_npc_display_name") else ""
 		ready_lbl.text = ("✓ Return to %s!" % npc_label) if not npc_label.is_empty() else "✓ Ready to turn in!"
-		ready_lbl.add_theme_font_size_override("font_size", 7)
+		ready_lbl.add_theme_font_size_override("font_size", 16)
 		ready_lbl.add_theme_color_override("font_color", Color(0.62, 0.94, 0.65, 1.0))
 		objectives_box.add_child(ready_lbl)
 		return
@@ -103,7 +103,7 @@ func refresh() -> void:
 		var lbl := Label.new()
 		var done: bool = obj.is_complete(cur)
 		lbl.text = ("✓ " if done else "• ") + obj.get_progress_text(cur)
-		lbl.add_theme_font_size_override("font_size", 7)
+		lbl.add_theme_font_size_override("font_size", 18)
 		lbl.add_theme_color_override(
 			"font_color",
 			Color(0.55, 0.90, 0.62, 1.0) if done else Color(0.88, 0.91, 0.98, 1.0)

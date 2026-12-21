@@ -13,7 +13,7 @@ shader_parameter/spotlight_radius = 0.02
 shader_parameter/spotlight_softness = 0.16
 shader_parameter/spotlight_intensity = 0.0
 shader_parameter/cone_spread = 0.24
-shader_parameter/aspect_ratio = 2.366
+shader_parameter/aspect_ratio = 1.77778
 shader_parameter/min_spotlight_alpha = 1.0
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_glow_add"]
@@ -57,26 +57,30 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 48.0
-offset_top = 12.0
-offset_right = -48.0
-offset_bottom = -12.0
+offset_left = 140.0
+offset_top = 48.0
+offset_right = -140.0
+offset_bottom = -120.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 16
 alignment = 1
 
 [node name="TitleLabel" type="Label" parent="VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.960784, 0.827451, 0.470588, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 44
 text = "CAT GOD STATUE"
 horizontal_alignment = 1
 
 [node name="SubtitleLabel" type="Label" parent="VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.752941, 0.807843, 0.917647, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 26
 text = "Shrine of Mystic Restoration"
 horizontal_alignment = 1
 
@@ -86,7 +90,7 @@ size_flags_vertical = 3
 
 [node name="GlowAura" type="TextureRect" parent="VBox/SpriteBox"]
 material = SubResource("CanvasItemMaterial_glow_add")
-custom_minimum_size = Vector2(128, 128)
+custom_minimum_size = Vector2(512, 512)
 layout_mode = 2
 texture = ExtResource("3_glow_tex")
 expand_mode = 1
@@ -94,7 +98,7 @@ stretch_mode = 5
 
 [node name="CenterSprite" type="TextureRect" parent="VBox/SpriteBox"]
 texture_filter = 1
-custom_minimum_size = Vector2(72, 96)
+custom_minimum_size = Vector2(288, 384)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
@@ -105,20 +109,20 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_shrine_msg")
 
 [node name="Margin" type="MarginContainer" parent="VBox/MessagePanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 5
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 20
 
 [node name="VBox" type="VBoxContainer" parent="VBox/MessagePanel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 10
 
 [node name="RecoveryText" type="RichTextLabel" parent="VBox/MessagePanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 110)
 layout_mode = 2
 theme_override_colors/default_color = Color(0.941176, 0.94902, 0.980392, 1)
-theme_override_font_sizes/normal_font_size = 10
+theme_override_font_sizes/normal_font_size = 28
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
@@ -126,6 +130,6 @@ scroll_active = false
 [node name="ContinueHint" type="Label" parent="VBox/MessagePanel/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.960784, 0.827451, 0.470588, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 22
 text = "[G / Space] Continue"
 horizontal_alignment = 2

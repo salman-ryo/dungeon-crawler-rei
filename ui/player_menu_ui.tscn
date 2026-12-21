@@ -48,28 +48,28 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
 [node name="Margin" type="MarginContainer" parent="Panel"]
 layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 18
 
 [node name="RootVBox" type="VBoxContainer" parent="Panel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 5
+theme_override_constants/separation = 14
 
 [node name="Header" type="HBoxContainer" parent="Panel/Margin/RootVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 16
 
 [node name="TabBar" type="HBoxContainer" parent="Panel/Margin/RootVBox/Header"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 10
 
 [node name="SummaryLabel" type="Label" parent="Panel/Margin/RootVBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.84, 0.9, 1, 1)
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 20
 text = "LV 1  |  AP: 0  |  SP: 1"
 horizontal_alignment = 2
 vertical_alignment = 1
@@ -77,14 +77,14 @@ clip_text = true
 text_overrun_behavior = 3
 
 [node name="CloseButton" type="Button" parent="Panel/Margin/RootVBox/Header"]
-custom_minimum_size = Vector2(22, 18)
+custom_minimum_size = Vector2(48, 42)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 20
 text = "X"
 
 [node name="HeaderDivider" type="ColorRect" parent="Panel/Margin/RootVBox"]
-custom_minimum_size = Vector2(0, 1)
+custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
 color = Color(0.26, 0.29, 0.42, 1)
 

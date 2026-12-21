@@ -85,7 +85,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 20
 
 [node name="TreePanel" type="PanelContainer" parent="Body"]
 clip_contents = true
@@ -95,9 +95,9 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_subpanel")
 
 [node name="TreeMargin" type="MarginContainer" parent="Body/TreePanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 6
-theme_override_constants/margin_top = 5
-theme_override_constants/margin_right = 6
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
 theme_override_constants/margin_bottom = 5
 
 [node name="TreeScroll" type="ScrollContainer" parent="Body/TreePanel/TreeMargin"]
@@ -162,7 +162,7 @@ alignment = 1
 [node name="DetailTitle" type="Label" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailHeader/DetailHeaderText"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 22
 text = "Dash"
 clip_text = true
 text_overrun_behavior = 3
@@ -170,12 +170,12 @@ text_overrun_behavior = 3
 [node name="DetailRankTag" type="Label" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox/DetailHeader/DetailHeaderText"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.82, 0.95, 1)
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "Active • Rank 1/3"
 
 [node name="DetailMeta" type="RichTextLabel" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]
 layout_mode = 2
-theme_override_font_sizes/normal_font_size = 7
+theme_override_font_sizes/normal_font_size = 18
 bbcode_enabled = true
 text = "[color=#6ad4ff]MP 0[/color]  [color=#ffd966]CD 0.45s[/color]  [color=#b8c4e0]REQ LV 1[/color]"
 fit_content = true
@@ -186,7 +186,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_colors/default_color = Color(0.88, 0.88, 0.94, 1)
-theme_override_font_sizes/normal_font_size = 7
+theme_override_font_sizes/normal_font_size = 18
 bbcode_enabled = true
 text = "Description"
 
@@ -194,7 +194,7 @@ text = "Description"
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 20
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_btn_hover")
@@ -208,7 +208,7 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.78, 0.83, 0.94, 1)
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "Assign to Hotbar:"
 
 [node name="SlotGrid" type="GridContainer" parent="Body/DetailsPanel/DetailsMargin/DetailsVBox"]

@@ -32,7 +32,7 @@ func open_for_zones(zones: Array[ZoneBiomeDataScript]) -> void:
 	for z in zones:
 		var btn := Button.new()
 		btn.text = "%d. %s" % [z.zone_order, z.display_name]
-		btn.add_theme_font_size_override("font_size", 10)
+		btn.add_theme_font_size_override("font_size", 24)
 		btn.pressed.connect(_on_zone_chosen.bind(z))
 		list_box.add_child(btn)
 

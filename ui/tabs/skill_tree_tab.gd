@@ -139,7 +139,7 @@ func _build_tree_columns() -> void:
 	rail_header.text = "TIERS"
 	rail_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rail_header.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	rail_header.add_theme_font_size_override("font_size", 6)
+	rail_header.add_theme_font_size_override("font_size", 16)
 	rail_header.add_theme_color_override("font_color", Color(0.5, 0.54, 0.68, 0.85))
 	tier_rail.add_child(rail_header)
 
@@ -149,7 +149,7 @@ func _build_tree_columns() -> void:
 		tier_lbl.text = "T%d" % t
 		tier_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tier_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		tier_lbl.add_theme_font_size_override("font_size", 7)
+		tier_lbl.add_theme_font_size_override("font_size", 18)
 		tier_lbl.add_theme_color_override("font_color", Color(0.58, 0.64, 0.78, 0.9))
 		tier_rail.add_child(tier_lbl)
 
@@ -158,7 +158,7 @@ func _build_tree_columns() -> void:
 	set_lbl.text = "SET"
 	set_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	set_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	set_lbl.add_theme_font_size_override("font_size", 7)
+	set_lbl.add_theme_font_size_override("font_size", 18)
 	set_lbl.add_theme_color_override("font_color", Color(0.52, 0.92, 0.65, 0.95))
 	tier_rail.add_child(set_lbl)
 	branches_row.add_child(tier_rail)
@@ -198,7 +198,7 @@ func _add_branch_group(title: String, sub_columns: Array[Dictionary], set_row_id
 	header.text = title
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	header.add_theme_font_size_override("font_size", 7)
+	header.add_theme_font_size_override("font_size", 18)
 	header.add_theme_color_override("font_color", Color(0.88, 0.9, 1.0, 1.0))
 	group_vbox.add_child(header)
 
@@ -263,7 +263,7 @@ func _build_slot_buttons() -> void:
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.clip_text = true
 		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		btn.add_theme_font_size_override("font_size", 7)
+		btn.add_theme_font_size_override("font_size", 18)
 		btn.pressed.connect(_on_assign_slot_pressed.bind(i))
 		MenuThemeScript.apply_button_styles(
 			btn,

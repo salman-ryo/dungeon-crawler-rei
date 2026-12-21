@@ -457,8 +457,8 @@ func _populate_choices(choices: Array[DialogueChoiceScript]) -> void:
 		var idx: int = _choice_buttons.size()
 		btn.text = "   " + choice.label
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.custom_minimum_size = Vector2(0, 18)
-		btn.add_theme_font_size_override("font_size", 9)
+		btn.custom_minimum_size = Vector2(0, 44)
+		btn.add_theme_font_size_override("font_size", 22)
 		btn.add_theme_color_override("font_shadow_color", Color(0.015, 0.025, 0.09, 0.95))
 		btn.add_theme_constant_override("shadow_offset_x", 1)
 		btn.add_theme_constant_override("shadow_offset_y", 1)
@@ -486,8 +486,8 @@ func _populate_choices(choices: Array[DialogueChoiceScript]) -> void:
 		_choice_labels.append(choice.label)
 		valid_count += 1
 
-	var needed_h: float = float(valid_count) * 18.0 + float(maxi(0, valid_count - 1)) * 2.0
-	choices_scroll.custom_minimum_size = Vector2(150.0, minf(needed_h, 114.0))
+	var needed_h: float = float(valid_count) * 44.0 + float(maxi(0, valid_count - 1)) * 8.0
+	choices_scroll.custom_minimum_size = Vector2(420.0, needed_h)
 
 	if first_enabled != null:
 		first_enabled.grab_focus()

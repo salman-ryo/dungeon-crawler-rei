@@ -108,7 +108,7 @@ func _build_rows() -> void:
 
 	var info_lbl := Label.new()
 	info_lbl.text = "Click a slot to rebind (Esc cancels). Conflicting keys swap automatically."
-	info_lbl.add_theme_font_size_override("font_size", 7)
+	info_lbl.add_theme_font_size_override("font_size", 18)
 	info_lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_MUTED)
 	_content.add_child(info_lbl)
 
@@ -119,7 +119,7 @@ func _build_rows() -> void:
 			current_category = cat
 			var hdr := Label.new()
 			hdr.text = cat.to_upper()
-			hdr.add_theme_font_size_override("font_size", 7)
+			hdr.add_theme_font_size_override("font_size", 18)
 			hdr.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD)
 			_content.add_child(hdr)
 
@@ -131,7 +131,7 @@ func _build_rows() -> void:
 		var lbl := Label.new()
 		lbl.text = String(entry["label"])
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl.add_theme_font_size_override("font_size", 8)
+		lbl.add_theme_font_size_override("font_size", 20)
 		lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_PRIMARY)
 		row.add_child(lbl)
 
@@ -140,7 +140,7 @@ func _build_rows() -> void:
 			var btn := Button.new()
 			btn.focus_mode = Control.FOCUS_NONE
 			btn.custom_minimum_size = Vector2(78, 17)
-			btn.add_theme_font_size_override("font_size", 7)
+			btn.add_theme_font_size_override("font_size", 18)
 			btn.clip_text = true
 			btn.pressed.connect(_start_listening.bind(action, slot_idx, btn))
 			row.add_child(btn)

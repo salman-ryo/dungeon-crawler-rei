@@ -39,20 +39,20 @@ func _build_slots() -> void:
 
 	for i in range(PlayerSkills.SLOT_COUNT):
 		var panel := PanelContainer.new()
-		panel.custom_minimum_size = Vector2(30, 26)
+		panel.custom_minimum_size = Vector2(76, 76)
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color(0.09, 0.09, 0.14, 0.88)
-		style.border_width_left = 1
-		style.border_width_top = 1
-		style.border_width_right = 1
-		style.border_width_bottom = 1
+		style.border_width_left = 2
+		style.border_width_top = 2
+		style.border_width_right = 2
+		style.border_width_bottom = 2
 		style.border_color = Color(0.32, 0.34, 0.44, 1.0)
-		style.corner_radius_top_left = 2
-		style.corner_radius_top_right = 2
-		style.corner_radius_bottom_right = 2
-		style.corner_radius_bottom_left = 2
+		style.corner_radius_top_left = 6
+		style.corner_radius_top_right = 6
+		style.corner_radius_bottom_right = 6
+		style.corner_radius_bottom_left = 6
 		panel.add_theme_stylebox_override("panel", style)
 
 		var root := Control.new()
@@ -70,33 +70,33 @@ func _build_slots() -> void:
 		code_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 		code_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		code_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		code_label.add_theme_font_size_override("font_size", 8)
+		code_label.add_theme_font_size_override("font_size", 20)
 		code_label.add_theme_color_override("font_outline_color", Color.BLACK)
-		code_label.add_theme_constant_override("outline_size", 2)
+		code_label.add_theme_constant_override("outline_size", 4)
 		code_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(code_label)
 
 		var key_label := Label.new()
-		key_label.position = Vector2(2, 0)
+		key_label.position = Vector2(6, 2)
 		key_label.text = PlayerSkills.SLOT_KEYS[i]
-		key_label.add_theme_font_size_override("font_size", 7)
+		key_label.add_theme_font_size_override("font_size", 16)
 		key_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.45, 1.0))
 		key_label.add_theme_color_override("font_outline_color", Color.BLACK)
-		key_label.add_theme_constant_override("outline_size", 2)
+		key_label.add_theme_constant_override("outline_size", 4)
 		key_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(key_label)
 
 		var mp_label := Label.new()
 		mp_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		mp_label.offset_left = -16
-		mp_label.offset_top = -10
-		mp_label.offset_right = -1
-		mp_label.offset_bottom = 0
+		mp_label.offset_left = -44
+		mp_label.offset_top = -24
+		mp_label.offset_right = -4
+		mp_label.offset_bottom = -2
 		mp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		mp_label.add_theme_font_size_override("font_size", 6)
+		mp_label.add_theme_font_size_override("font_size", 14)
 		mp_label.add_theme_color_override("font_color", Color(0.55, 0.85, 1.0, 1.0))
 		mp_label.add_theme_color_override("font_outline_color", Color.BLACK)
-		mp_label.add_theme_constant_override("outline_size", 1)
+		mp_label.add_theme_constant_override("outline_size", 3)
 		mp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(mp_label)
 
@@ -111,7 +111,7 @@ func _build_slots() -> void:
 		cd_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 		cd_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cd_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		cd_label.add_theme_font_size_override("font_size", 8)
+		cd_label.add_theme_font_size_override("font_size", 20)
 		cd_label.add_theme_color_override("font_color", Color.WHITE)
 		cd_label.add_theme_color_override("font_outline_color", Color.BLACK)
 		cd_label.add_theme_constant_override("outline_size", 2)

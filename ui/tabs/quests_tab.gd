@@ -82,7 +82,7 @@ func refresh() -> void:
 			if completed_quests.is_empty():
 				var empty_lbl := Label.new()
 				empty_lbl.text = "No completed quests yet."
-				empty_lbl.add_theme_font_size_override("font_size", 7)
+				empty_lbl.add_theme_font_size_override("font_size", 18)
 				empty_lbl.add_theme_color_override("font_color", Color(0.55, 0.58, 0.68, 1.0))
 				completed_list.add_child(empty_lbl)
 			else:
@@ -126,7 +126,7 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 	var badge := Label.new()
 	var is_main: bool = (quest.category == QuestDataScript.Category.MAIN)
 	badge.text = "[MAIN]" if is_main else "[SIDE]"
-	badge.add_theme_font_size_override("font_size", 7)
+	badge.add_theme_font_size_override("font_size", 18)
 	badge.add_theme_color_override(
 		"font_color",
 		Color(1.0, 0.86, 0.25, 1.0) if is_main else Color(0.88, 0.62, 0.28, 1.0)
@@ -139,7 +139,7 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_lbl.clip_text = true
 	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	title_lbl.add_theme_font_size_override("font_size", 8)
+	title_lbl.add_theme_font_size_override("font_size", 20)
 	title_lbl.add_theme_color_override(
 		"font_color",
 		Color(0.96, 0.94, 0.86, 1.0) if not is_completed else Color(0.68, 0.72, 0.8, 1.0)
@@ -150,13 +150,13 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 		if is_ready:
 			var ready_lbl := Label.new()
 			ready_lbl.text = "TURN IN"
-			ready_lbl.add_theme_font_size_override("font_size", 6)
+			ready_lbl.add_theme_font_size_override("font_size", 16)
 			ready_lbl.add_theme_color_override("font_color", Color(1.0, 0.9, 0.35, 1.0))
 			header.add_child(ready_lbl)
 
 		var pin_btn := Button.new()
 		pin_btn.text = "Pinned" if is_tracked else "Pin"
-		pin_btn.add_theme_font_size_override("font_size", 7)
+		pin_btn.add_theme_font_size_override("font_size", 18)
 		pin_btn.custom_minimum_size = Vector2(36, 14)
 		if is_tracked:
 			MenuThemeScript.apply_button_styles(
@@ -178,7 +178,7 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 		if not is_main:
 			var abandon_btn := Button.new()
 			abandon_btn.text = "Drop"
-			abandon_btn.add_theme_font_size_override("font_size", 7)
+			abandon_btn.add_theme_font_size_override("font_size", 18)
 			abandon_btn.custom_minimum_size = Vector2(30, 14)
 			MenuThemeScript.apply_button_styles(
 				abandon_btn,
@@ -197,7 +197,7 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 		var desc_lbl := Label.new()
 		desc_lbl.text = quest.description
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc_lbl.add_theme_font_size_override("font_size", 7)
+		desc_lbl.add_theme_font_size_override("font_size", 18)
 		desc_lbl.add_theme_color_override("font_color", Color(0.76, 0.8, 0.9, 1.0))
 		vbox.add_child(desc_lbl)
 
@@ -212,7 +212,7 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 		var done: bool = obj.is_complete(cur)
 		obj_lbl.text = ("✓ " if done else "• ") + obj.get_progress_text(cur)
 		obj_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		obj_lbl.add_theme_font_size_override("font_size", 7)
+		obj_lbl.add_theme_font_size_override("font_size", 18)
 		obj_lbl.add_theme_color_override(
 			"font_color",
 			Color(0.55, 0.9, 0.62, 1.0) if done else Color(0.9, 0.92, 0.98, 1.0)
@@ -230,7 +230,7 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 		var rew_lbl := Label.new()
 		rew_lbl.text = "Rewards: " + ", ".join(reward_texts)
 		rew_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rew_lbl.add_theme_font_size_override("font_size", 7)
+		rew_lbl.add_theme_font_size_override("font_size", 18)
 		rew_lbl.add_theme_color_override("font_color", Color(0.94, 0.82, 0.44, 1.0))
 		vbox.add_child(rew_lbl)
 
@@ -241,7 +241,7 @@ func _build_quest_card(quest: QuestDataScript, is_completed: bool, is_tracked: b
 			var turn_lbl := Label.new()
 			turn_lbl.text = ("Return to: " if is_ready else "Turn in: ") + npc_label
 			turn_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			turn_lbl.add_theme_font_size_override("font_size", 7)
+			turn_lbl.add_theme_font_size_override("font_size", 18)
 			turn_lbl.add_theme_color_override("font_color", Color(0.66, 0.86, 0.96, 1.0))
 			vbox.add_child(turn_lbl)
 

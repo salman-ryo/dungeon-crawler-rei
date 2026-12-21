@@ -56,23 +56,23 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -224.0
-offset_top = -120.0
-offset_right = 224.0
-offset_bottom = 120.0
+offset_left = -640.0
+offset_top = -360.0
+offset_right = 640.0
+offset_bottom = 360.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Margin" type="MarginContainer" parent="Root/MainPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 5
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 18
 
 [node name="RootVBox" type="VBoxContainer" parent="Root/MainPanel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 12
 
 [node name="Header" type="HBoxContainer" parent="Root/MainPanel/Margin/RootVBox"]
 layout_mode = 2
@@ -81,13 +81,13 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.88, 0.48, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 22
 text = "ELEMENTAL ALTAR"
 
 [node name="GoldLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Header"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.42, 1)
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 20
 text = "Gold: 0g"
 
 [node name="Gap" type="Control" parent="Root/MainPanel/Margin/RootVBox/Header"]
@@ -97,7 +97,7 @@ layout_mode = 2
 [node name="BtnClose" type="Button" parent="Root/MainPanel/Margin/RootVBox/Header"]
 custom_minimum_size = Vector2(18, 15)
 layout_mode = 2
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "X"
 
 [node name="Body" type="HBoxContainer" parent="Root/MainPanel/Margin/RootVBox"]
@@ -120,14 +120,14 @@ theme_override_constants/separation = 4
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 18)
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "COMBINE (3 → 1)"
 
 [node name="BtnImbueMode" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/ModeBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 18)
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "IMBUE WEAPON"
 
 [node name="AltarViews" type="Control" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn"]
@@ -212,20 +212,20 @@ theme_override_constants/separation = 6
 [node name="InfoLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/Footer"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 6
+theme_override_font_sizes/font_size = 16
 text = "Drag or double-click 3 gems"
 clip_text = true
 
 [node name="CostLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/Footer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.4, 1)
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "Cost: —"
 
 [node name="BtnDoCombine" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/CombineView/Footer"]
 custom_minimum_size = Vector2(60, 18)
 layout_mode = 2
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "COMBINE"
 
 [node name="ImbueView" type="Control" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews"]
@@ -291,20 +291,20 @@ theme_override_constants/separation = 6
 [node name="InfoLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView/Footer"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 6
+theme_override_font_sizes/font_size = 16
 text = "Drop Weapon + Gem"
 clip_text = true
 
 [node name="CostLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView/Footer"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.4, 1)
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "Cost: —"
 
 [node name="BtnDoImbue" type="Button" parent="Root/MainPanel/Margin/RootVBox/Body/AltarColumn/AltarViews/ImbueView/Footer"]
 custom_minimum_size = Vector2(56, 18)
 layout_mode = 2
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "IMBUE"
 
 [node name="BagColumn" type="VBoxContainer" parent="Root/MainPanel/Margin/RootVBox/Body"]
@@ -316,7 +316,7 @@ theme_override_constants/separation = 3
 [node name="EquipHeader" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/BagColumn"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.86, 0.96, 1)
-theme_override_font_sizes/font_size = 6
+theme_override_font_sizes/font_size = 16
 text = "EQUIPPED WEAPONS"
 
 [node name="EquipRow" type="HBoxContainer" parent="Root/MainPanel/Margin/RootVBox/Body/BagColumn"]
@@ -340,13 +340,13 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.82, 0.86, 0.96, 1)
-theme_override_font_sizes/font_size = 6
+theme_override_font_sizes/font_size = 16
 text = "INVENTORY"
 
 [node name="BagCountLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox/Body/BagColumn/BagHeader"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.7, 0.82, 1)
-theme_override_font_sizes/font_size = 6
+theme_override_font_sizes/font_size = 16
 text = "0/16"
 
 [node name="BagScroll" type="ScrollContainer" parent="Root/MainPanel/Margin/RootVBox/Body/BagColumn"]
@@ -364,7 +364,7 @@ columns = 4
 [node name="FeedbackLabel" type="Label" parent="Root/MainPanel/Margin/RootVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.78, 0.88, 1)
-theme_override_font_sizes/font_size = 6
+theme_override_font_sizes/font_size = 16
 text = "Drag or double-click gems/weapons from your bag"
 horizontal_alignment = 1
 
@@ -415,13 +415,13 @@ theme_override_constants/separation = 8
 [node name="WarnTitle" type="Label" parent="Root/WarningOverlay/Card/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.62, 0.25, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 22
 text = "REPLACE ELEMENT?"
 horizontal_alignment = 1
 
 [node name="WarningLabel" type="Label" parent="Root/WarningOverlay/Card/Margin/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "Replace existing element?"
 horizontal_alignment = 1
 autowrap_mode = 2
@@ -434,13 +434,13 @@ alignment = 1
 [node name="BtnConfirm" type="Button" parent="Root/WarningOverlay/Card/Margin/VBox/Buttons"]
 custom_minimum_size = Vector2(72, 20)
 layout_mode = 2
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "REPLACE"
 
 [node name="BtnCancel" type="Button" parent="Root/WarningOverlay/Card/Margin/VBox/Buttons"]
 custom_minimum_size = Vector2(72, 20)
 layout_mode = 2
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 text = "CANCEL"
 
 [node name="HoverCard" type="PanelContainer" parent="Root"]
@@ -465,24 +465,24 @@ theme_override_constants/separation = 2
 
 [node name="TitleLabel" type="Label" parent="Root/HoverCard/Margin/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 18
 mouse_filter = 2
 
 [node name="MetaLabel" type="Label" parent="Root/HoverCard/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.8, 0.9, 1)
-theme_override_font_sizes/font_size = 6
+theme_override_font_sizes/font_size = 16
 mouse_filter = 2
 
 [node name="DescLabel" type="Label" parent="Root/HoverCard/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.72, 0.82, 1)
-theme_override_font_sizes/font_size = 6
+theme_override_font_sizes/font_size = 16
 autowrap_mode = 2
 mouse_filter = 2
 
 [node name="HintLabel" type="Label" parent="Root/HoverCard/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.82, 0.42, 1)
-theme_override_font_sizes/font_size = 5
+theme_override_font_sizes/font_size = 14
 mouse_filter = 2

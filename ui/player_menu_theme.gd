@@ -24,8 +24,28 @@ const COLOR_BTN_BORDER := Color(0.34, 0.38, 0.52, 1.0)
 const COLOR_BTN_BORDER_HOVER := Color(0.62, 0.72, 0.94, 1.0)
 const COLOR_BTN_BORDER_DISABLED := Color(0.2, 0.22, 0.3, 0.75)
 
+# Standardized HD UI Typography Tokens (1920x1080)
+const FONT_TITLE: int = 38
+const FONT_HEADING: int = 28
+const FONT_BODY: int = 20
+const FONT_SMALL: int = 16
+const FONT_TINY: int = 14
+const CUSTOM_FONT_PATH: String = "res://assets/fonts/pixel_font.ttf"
+
 static var _cached_theme: Theme = null
 static var _empty_icon: ImageTexture = null
+static var _cached_font: Font = null
+static var _font_checked: bool = false
+
+
+static func get_font() -> Font:
+	if not _font_checked:
+		_font_checked = true
+		if ResourceLoader.exists(CUSTOM_FONT_PATH):
+			var loaded := load(CUSTOM_FONT_PATH)
+			if loaded is Font:
+				_cached_font = loaded as Font
+	return _cached_font
 
 
 static func get_theme() -> Theme:
@@ -38,8 +58,8 @@ static func get_theme() -> Theme:
 static func make_panel_style(
 	bg_color: Color = COLOR_SUBPANEL_BG,
 	border_color: Color = COLOR_SUBPANEL_BORDER,
-	border_width: int = 1,
-	corner_radius: int = 2
+	border_width: int = 2,
+	corner_radius: int = 4
 ) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg_color
@@ -58,11 +78,11 @@ static func make_panel_style(
 static func make_button_style(
 	bg_color: Color,
 	border_color: Color,
-	pad_h: int = 6,
-	pad_v: int = 2,
-	corner_radius: int = 2
+	pad_h: int = 14,
+	pad_v: int = 6,
+	corner_radius: int = 4
 ) -> StyleBoxFlat:
-	var s := make_panel_style(bg_color, border_color, 1, corner_radius)
+	var s := make_panel_style(bg_color, border_color, 2, corner_radius)
 	s.content_margin_left = pad_h
 	s.content_margin_right = pad_h
 	s.content_margin_top = pad_v
@@ -134,14 +154,17 @@ static func _build_theme() -> Theme:
 		theme.set_icon("decrement_pressed", sb_type, empty_icon)
 
 	# --- Tooltip Panel ---
-	var tooltip_panel := make_panel_style(Color(0.05, 0.06, 0.1, 0.96), Color(0.55, 0.58, 0.72, 1.0), 1, 2)
-	tooltip_panel.content_margin_left = 5
-	tooltip_panel.content_margin_right = 5
-	tooltip_panel.content_margin_top = 3
-	tooltip_panel.content_margin_bottom = 3
+	var tooltip_panel := make_panel_style(Color(0.05, 0.06, 0.1, 0.96), Color(0.55, 0.58, 0.72, 1.0), 2, 4)
+	tooltip_panel.content_margin_left = 12
+	tooltip_panel.content_margin_right = 12
+	tooltip_panel.content_margin_top = 8
+	tooltip_panel.content_margin_bottom = 8
 	theme.set_stylebox("panel", "TooltipPanel", tooltip_panel)
 	theme.set_color("font_color", "TooltipLabel", COLOR_TEXT_PRIMARY)
-	theme.set_font_size("font_size", "TooltipLabel", 7)
+	theme.set_font_size("font_size", "TooltipLabel", FONT_SMALL)
+	var custom_font := get_font()
+	if custom_font != null:
+		theme.default_font = custom_font
 
 	# --- RichTextLabel ---
 	theme.set_color("default_color", "RichTextLabel", COLOR_TEXT_PRIMARY)

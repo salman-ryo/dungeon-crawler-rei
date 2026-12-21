@@ -27,33 +27,58 @@ static func spawn(parent: Node, world_pos: Vector2, result: DamageResult) -> voi
 	elif result.effectiveness == DamageResult.Effectiveness.IMMUNE:
 		color = Color(0.7, 0.72, 0.78, 1.0)
 
+	var main_node := tree.current_scene if tree != null else null
+	var hd_overlay: CanvasLayer = null
+	var use_hd: bool = false
+	if main_node != null and main_node.has_method("get_hd_world_overlay") and main_node.has_method("world_to_hd_screen"):
+		hd_overlay = main_node.call("get_hd_world_overlay") as CanvasLayer
+		use_hd = is_instance_valid(hd_overlay)
+
 	var popup := new()
-	popup.global_position = world_pos + Vector2(randf_range(-6.0, 6.0), -18.0)
+	if use_hd:
+		var hd_pos: Vector2 = main_node.call("world_to_hd_screen", world_pos + Vector2(randf_range(-6.0, 6.0), -18.0))
+		popup.position = hd_pos
+	else:
+		popup.global_position = world_pos + Vector2(randf_range(-6.0, 6.0), -18.0)
 	popup.z_index = 20
 
 	var lbl := Label.new()
 	lbl.text = text
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var font_size: int = 10 if result.was_crit else 8
-	if result.effectiveness == DamageResult.Effectiveness.RESISTED:
-		font_size = 7
-	lbl.add_theme_font_size_override("font_size", font_size)
+	if use_hd:
+		var hd_font_size: int = 32 if result.was_crit else 24
+		if result.effectiveness == DamageResult.Effectiveness.RESISTED:
+			hd_font_size = 20
+		lbl.add_theme_font_size_override("font_size", hd_font_size)
+		lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.08, 0.95))
+		lbl.add_theme_constant_override("outline_size", 5)
+		lbl.position = Vector2(-80.0, -24.0)
+		lbl.size = Vector2(160.0, 48.0)
+	else:
+		var font_size: int = 10 if result.was_crit else 8
+		if result.effectiveness == DamageResult.Effectiveness.RESISTED:
+			font_size = 7
+		lbl.add_theme_font_size_override("font_size", font_size)
+		lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.08, 0.95))
+		lbl.add_theme_constant_override("outline_size", 2)
+		lbl.position = Vector2(-20.0, -8.0)
+		lbl.size = Vector2(40.0, 16.0)
 	lbl.add_theme_color_override("font_color", color)
-	lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.08, 0.95))
-	lbl.add_theme_constant_override("outline_size", 2)
-	lbl.position = Vector2(-20.0, -8.0)
-	lbl.size = Vector2(40.0, 16.0)
 	popup.add_child(lbl)
 
 	if result.was_crit:
 		popup.scale = Vector2(1.25, 1.25)
 
-	parent.add_child(popup)
+	if use_hd:
+		hd_overlay.add_child(popup)
+	else:
+		parent.add_child(popup)
 
+	var rise_dist: float = 64.0 if use_hd else 16.0
 	var popup_id: int = popup.get_instance_id()
 	var tween := popup.create_tween()
-	tween.tween_property(popup, "position:y", popup.position.y - 16.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(popup, "position:y", popup.position.y - rise_dist, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(popup, "modulate:a", 0.0, 0.55).set_delay(0.18)
 	tween.tween_callback(func() -> void:
 		var node := instance_from_id(popup_id) as Node

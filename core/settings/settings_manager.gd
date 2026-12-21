@@ -7,7 +7,7 @@ signal controls_changed()
 
 const SETTINGS_PATH: String = "user://settings.cfg"
 
-const BASE_VIEWPORT_SIZE := Vector2i(639, 270)
+const BASE_VIEWPORT_SIZE := Vector2i(480, 270)
 
 const DEFAULTS: Dictionary = {
 	"audio": {
@@ -18,7 +18,7 @@ const DEFAULTS: Dictionary = {
 	},
 	"display": {
 		"display_mode": "windowed",
-		"window_scale": 2,
+		"window_scale": 3,
 		"vsync": true,
 	},
 	"gameplay": {

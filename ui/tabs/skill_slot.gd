@@ -18,7 +18,7 @@ var _base_icon_tint: Color = Color.WHITE
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(36, 36)
+	custom_minimum_size = Vector2(88, 88)
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	focus_mode = Control.FOCUS_NONE
 
@@ -57,8 +57,8 @@ func _init() -> void:
 	overlay.add_child(_icon_rect)
 
 	_slot_badge = Label.new()
-	_slot_badge.position = Vector2(2, 1)
-	_slot_badge.add_theme_font_size_override("font_size", 6)
+	_slot_badge.position = Vector2(6, 4)
+	_slot_badge.add_theme_font_size_override("font_size", 16)
 	_slot_badge.add_theme_color_override("font_color", Color(1.0, 0.9, 0.45, 1.0))
 	_slot_badge.add_theme_color_override("font_outline_color", Color.BLACK)
 	_slot_badge.add_theme_constant_override("outline_size", 2)
@@ -72,7 +72,7 @@ func _init() -> void:
 	_kind_badge.offset_right = -2
 	_kind_badge.offset_bottom = 10
 	_kind_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_kind_badge.add_theme_font_size_override("font_size", 6)
+	_kind_badge.add_theme_font_size_override("font_size", 16)
 	_kind_badge.add_theme_color_override("font_color", Color(0.62, 0.85, 1.0, 0.95))
 	_kind_badge.add_theme_color_override("font_outline_color", Color.BLACK)
 	_kind_badge.add_theme_constant_override("outline_size", 2)
@@ -86,7 +86,7 @@ func _init() -> void:
 	_rank_badge.offset_right = -2
 	_rank_badge.offset_bottom = -1
 	_rank_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_rank_badge.add_theme_font_size_override("font_size", 6)
+	_rank_badge.add_theme_font_size_override("font_size", 16)
 	_rank_badge.add_theme_color_override("font_outline_color", Color.BLACK)
 	_rank_badge.add_theme_constant_override("outline_size", 2)
 	_rank_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE

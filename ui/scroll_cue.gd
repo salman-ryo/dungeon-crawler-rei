@@ -41,7 +41,7 @@ static func _create_base() -> Label:
 	cue.name = "ScrollCue"
 	cue.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cue.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	cue.add_theme_font_size_override("font_size", 6)
+	cue.add_theme_font_size_override("font_size", 16)
 	cue.add_theme_color_override("font_color", Color(0.98, 0.84, 0.42, 0.9))
 	cue.add_theme_color_override("font_outline_color", Color(0.04, 0.045, 0.08, 0.95))
 	cue.add_theme_constant_override("outline_size", 2)

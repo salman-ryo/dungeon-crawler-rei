@@ -22,9 +22,12 @@ const StashUIScript = preload("res://ui/stash_ui.gd")
 const SaveLoadUIScript = preload("res://ui/save_load_ui.gd")
 const FishingUIScript = preload("res://ui/fishing_ui.gd")
 
-@onready var zone_container: Node2D = $CurrentZone
-@onready var player: PlayerScript = $Player
-@onready var camera: Camera2D = $Camera2D
+@onready var world_viewport_container: SubViewportContainer = $WorldViewportContainer
+@onready var world_viewport: SubViewport = $WorldViewportContainer/WorldViewport
+@onready var zone_container: Node2D = $WorldViewportContainer/WorldViewport/CurrentZone
+@onready var player: PlayerScript = $WorldViewportContainer/WorldViewport/Player
+@onready var camera: Camera2D = $WorldViewportContainer/WorldViewport/Camera2D
+@onready var hd_world_overlay: CanvasLayer = get_node_or_null("HDWorldOverlay") as CanvasLayer
 @onready var win_label: Label = $UI/WinLabel
 @onready var retry_button: Button = $UI/RetryButton
 @onready var player_level_label: Label = $UI/PlayerLevelLabel
@@ -143,11 +146,11 @@ func _setup_fps_counter() -> void:
 	_fps_label = Label.new()
 	_fps_label.name = "FPSCounter"
 	_fps_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fps_label.position = Vector2(8.0, 252.0)
-	_fps_label.add_theme_font_size_override("font_size", 8)
+	_fps_label.position = Vector2(20.0, 1036.0)
+	_fps_label.add_theme_font_size_override("font_size", 20)
 	_fps_label.add_theme_color_override("font_color", Color(0.65, 1.0, 0.65, 0.9))
 	_fps_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
-	_fps_label.add_theme_constant_override("outline_size", 2)
+	_fps_label.add_theme_constant_override("outline_size", 4)
 	_fps_label.text = "-- FPS"
 	$UI.add_child(_fps_label)
 	if is_instance_valid(SettingsManager):
@@ -353,14 +356,36 @@ func _set_iris_radius(value: float) -> void:
 func _update_iris_center() -> void:
 	if not is_instance_valid(iris_reveal) or not (iris_reveal.material is ShaderMaterial):
 		return
-	var vp_size: Vector2 = get_viewport_rect().size
-	if vp_size.x <= 0.0 or vp_size.y <= 0.0:
+	var ui_vp_size: Vector2 = get_viewport_rect().size
+	if ui_vp_size.x <= 0.0 or ui_vp_size.y <= 0.0:
 		return
 	var mat: ShaderMaterial = iris_reveal.material as ShaderMaterial
-	mat.set_shader_parameter("aspect_ratio", vp_size.x / vp_size.y)
-	if is_instance_valid(player):
-		var screen_pos: Vector2 = player.get_global_transform_with_canvas().origin
-		mat.set_shader_parameter("center_uv", Vector2(clampf(screen_pos.x / vp_size.x, 0.0, 1.0), clampf(screen_pos.y / vp_size.y, 0.0, 1.0)))
+	mat.set_shader_parameter("aspect_ratio", ui_vp_size.x / ui_vp_size.y)
+	if is_instance_valid(player) and is_instance_valid(world_viewport):
+		var world_vp_size: Vector2 = world_viewport.get_visible_rect().size
+		if world_vp_size.x > 0.0 and world_vp_size.y > 0.0:
+			var screen_pos: Vector2 = player.get_global_transform_with_canvas().origin
+			mat.set_shader_parameter("center_uv", Vector2(clampf(screen_pos.x / world_vp_size.x, 0.0, 1.0), clampf(screen_pos.y / world_vp_size.y, 0.0, 1.0)))
+
+
+func get_world_viewport() -> SubViewport:
+	return world_viewport
+
+
+func get_hd_world_overlay() -> CanvasLayer:
+	return hd_world_overlay
+
+
+func world_to_hd_screen(world_pos: Vector2) -> Vector2:
+	if not is_instance_valid(world_viewport):
+		return world_pos
+	var world_vp_size: Vector2 = world_viewport.get_visible_rect().size
+	var ui_vp_size: Vector2 = get_viewport_rect().size
+	if world_vp_size.x <= 0.0 or world_vp_size.y <= 0.0:
+		return world_pos
+	var canvas_pos: Vector2 = world_viewport.get_canvas_transform() * world_pos
+	var uv: Vector2 = canvas_pos / world_vp_size
+	return uv * ui_vp_size
 
 
 func _finish_intro_iris() -> void:
@@ -398,7 +423,7 @@ func _apply_camera_limits(floor_layer: TileMapLayer) -> void:
 	var top_lim: float = minf(top_left.y, bottom_right.y)
 	var bottom_lim: float = maxf(top_left.y, bottom_right.y)
 
-	var vp_size: Vector2 = get_viewport_rect().size
+	var vp_size: Vector2 = world_viewport.get_visible_rect().size if is_instance_valid(world_viewport) else Vector2(480.0, 270.0)
 	var zoom_vec: Vector2 = camera.zoom if camera.zoom.x > 0.0 and camera.zoom.y > 0.0 else Vector2.ONE
 	var view_w: float = vp_size.x / zoom_vec.x
 	var view_h: float = vp_size.y / zoom_vec.y

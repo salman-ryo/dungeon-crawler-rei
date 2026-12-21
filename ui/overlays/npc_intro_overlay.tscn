@@ -12,7 +12,7 @@ shader_parameter/spotlight_radius = 0.02
 shader_parameter/spotlight_softness = 0.16
 shader_parameter/spotlight_intensity = 0.0
 shader_parameter/cone_spread = 0.22
-shader_parameter/aspect_ratio = 2.366
+shader_parameter/aspect_ratio = 1.77778
 shader_parameter/min_spotlight_alpha = 1.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mono"]
@@ -50,27 +50,33 @@ color = Color(0.01, 0.012, 0.032, 1)
 
 [node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 1
-anchors_preset = 10
+anchors_preset = 15
 anchor_right = 1.0
-offset_left = 48.0
-offset_top = 12.0
-offset_right = -48.0
-offset_bottom = 196.0
+anchor_bottom = 1.0
+offset_left = 140.0
+offset_top = 48.0
+offset_right = -140.0
+offset_bottom = -280.0
 grow_horizontal = 2
-theme_override_constants/separation = 4
+grow_vertical = 2
+theme_override_constants/separation = 16
 alignment = 1
 
 [node name="TitleLabel" type="Label" parent="VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.960784, 0.827451, 0.470588, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 44
 text = "NPC NAME"
 horizontal_alignment = 1
 
 [node name="SubtitleLabel" type="Label" parent="VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.752941, 0.807843, 0.917647, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 26
 text = "Title"
 horizontal_alignment = 1
 
@@ -80,51 +86,51 @@ size_flags_vertical = 3
 
 [node name="CenterSprite" type="TextureRect" parent="VBox/SpriteBox"]
 texture_filter = 1
-custom_minimum_size = Vector2(72, 96)
+custom_minimum_size = Vector2(288, 384)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
 [node name="MonologuePanel" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 160)
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 48.0
-offset_top = -62.0
-offset_right = -48.0
-offset_bottom = -12.0
+offset_left = 180.0
+offset_top = -280.0
+offset_right = -180.0
+offset_bottom = -120.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_mono")
 
 [node name="Margin" type="MarginContainer" parent="MonologuePanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 5
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 14
 
 [node name="VBox" type="VBoxContainer" parent="MonologuePanel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 8
 
 [node name="MonologueText" type="RichTextLabel" parent="MonologuePanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 82)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_colors/default_color = Color(0.933333, 0.94902, 0.980392, 1)
-theme_override_font_sizes/normal_font_size = 10
-theme_override_font_sizes/bold_font_size = 10
-theme_override_font_sizes/italics_font_size = 10
+theme_override_font_sizes/normal_font_size = 32
+theme_override_font_sizes/bold_font_size = 32
+theme_override_font_sizes/italics_font_size = 32
 bbcode_enabled = true
 scroll_following = true
 
 [node name="ContinueHint" type="Label" parent="MonologuePanel/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.839216, 0.713726, 0.419608, 1)
-theme_override_font_sizes/font_size = 8
-text = "▼"
+theme_override_font_sizes/font_size = 22
+text = "▼ [G / Space]"
 horizontal_alignment = 2

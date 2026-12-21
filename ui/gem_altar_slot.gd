@@ -39,7 +39,7 @@ func setup_slot(owner_ui: Node, slot_role: SlotRole, index: int = -1, empty_hint
 	focus_mode = Control.FOCUS_NONE
 	text = ""
 	if custom_minimum_size == Vector2.ZERO:
-		custom_minimum_size = Vector2(30, 30)
+		custom_minimum_size = Vector2(76, 76)
 	_build_visuals()
 	if not mouse_entered.is_connected(_on_mouse_entered):
 		mouse_entered.connect(_on_mouse_entered)
@@ -74,7 +74,7 @@ func _build_visuals() -> void:
 	_hint_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_hint_label.add_theme_font_size_override("font_size", 5)
+	_hint_label.add_theme_font_size_override("font_size", 14)
 	_hint_label.add_theme_color_override("font_color", Color(0.55, 0.62, 0.78, 0.75))
 	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint_label.text = _empty_hint
@@ -86,7 +86,7 @@ func _build_visuals() -> void:
 	_badge_label.offset_top = 1
 	_badge_label.offset_right = 20
 	_badge_label.offset_bottom = 9
-	_badge_label.add_theme_font_size_override("font_size", 5)
+	_badge_label.add_theme_font_size_override("font_size", 14)
 	_badge_label.add_theme_color_override("font_outline_color", Color(0.03, 0.035, 0.06, 0.96))
 	_badge_label.add_theme_constant_override("outline_size", 2)
 	_badge_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -101,7 +101,7 @@ func _build_visuals() -> void:
 	_qty_label.offset_bottom = -1
 	_qty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_qty_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_qty_label.add_theme_font_size_override("font_size", 6)
+	_qty_label.add_theme_font_size_override("font_size", 16)
 	_qty_label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.82, 1.0))
 	_qty_label.add_theme_color_override("font_outline_color", Color(0.03, 0.035, 0.06, 0.96))
 	_qty_label.add_theme_constant_override("outline_size", 2)
@@ -183,8 +183,8 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 		return null
 	var preview_host := Control.new()
 	var preview := TextureRect.new()
-	preview.size = Vector2(24, 24)
-	preview.position = Vector2(-12, -12)
+	preview.size = Vector2(64, 64)
+	preview.position = Vector2(-32, -32)
 	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

@@ -44,7 +44,7 @@ static func make_page() -> SettingsPage:
 static func add_section_header(page: SettingsPage, text: String) -> void:
 	var lbl := Label.new()
 	lbl.text = text.to_upper()
-	lbl.add_theme_font_size_override("font_size", 7)
+	lbl.add_theme_font_size_override("font_size", 18)
 	lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD)
 	page.content.add_child(lbl)
 
@@ -65,7 +65,7 @@ static func add_slider_row(
 	var lbl := Label.new()
 	lbl.text = label_text
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl.add_theme_font_size_override("font_size", 8)
+	lbl.add_theme_font_size_override("font_size", 20)
 	lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_PRIMARY)
 	row.add_child(lbl)
 
@@ -82,7 +82,7 @@ static func add_slider_row(
 	var val_lbl := Label.new()
 	val_lbl.custom_minimum_size = Vector2(34, 0)
 	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	val_lbl.add_theme_font_size_override("font_size", 7)
+	val_lbl.add_theme_font_size_override("font_size", 18)
 	val_lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_SECONDARY)
 	val_lbl.text = "%d%%" % roundi(slider.value * 100.0)
 	row.add_child(val_lbl)
@@ -117,7 +117,7 @@ static func add_toggle_row(
 	var lbl := Label.new()
 	lbl.text = label_text
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl.add_theme_font_size_override("font_size", 8)
+	lbl.add_theme_font_size_override("font_size", 20)
 	lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_PRIMARY)
 	row.add_child(lbl)
 
@@ -126,7 +126,7 @@ static func add_toggle_row(
 	btn.custom_minimum_size = Vector2(46, 16)
 	btn.button_pressed = bool(getter.call())
 	btn.text = "ON" if btn.button_pressed else "OFF"
-	btn.add_theme_font_size_override("font_size", 7)
+	btn.add_theme_font_size_override("font_size", 18)
 	row.add_child(btn)
 
 	var updating := {"flag": false}
@@ -160,14 +160,14 @@ static func add_option_row(
 	var lbl := Label.new()
 	lbl.text = label_text
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl.add_theme_font_size_override("font_size", 8)
+	lbl.add_theme_font_size_override("font_size", 20)
 	lbl.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_PRIMARY)
 	row.add_child(lbl)
 
 	var opt := OptionButton.new()
 	opt.focus_mode = Control.FOCUS_NONE
 	opt.custom_minimum_size = Vector2(128, 17)
-	opt.add_theme_font_size_override("font_size", 7)
+	opt.add_theme_font_size_override("font_size", 18)
 	for i in options.size():
 		opt.add_item(String(options[i]["label"]), i)
 	row.add_child(opt)

@@ -19,59 +19,89 @@
 [ext_resource type="PackedScene" path="res://ui/fishing_ui.tscn" id="18_fishing_ui"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_hp_bg"]
-bg_color = Color(0.12, 0.1, 0.16, 0.9)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
+bg_color = Color(0.12, 0.1, 0.16, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
 border_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_hp_fill"]
 bg_color = Color(0.24, 0.82, 0.42, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_mp_fill"]
 bg_color = Color(0.24, 0.56, 0.96, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_iris"]
 shader = ExtResource("4_iris_shader")
 shader_parameter/center_uv = Vector2(0.5, 0.5)
 shader_parameter/radius = 0.06
 shader_parameter/softness = 0.035
-shader_parameter/aspect_ratio = 2.36667
+shader_parameter/aspect_ratio = 1.77778
 shader_parameter/overlay_color = Color(0, 0, 0, 1)
 
 [node name="Main" type="Node2D" unique_id=403606686]
 y_sort_enabled = true
 script = ExtResource("1_0wfyh")
 
-[node name="CurrentZone" type="Node2D" parent="." unique_id=1593745148]
+[node name="WorldViewportContainer" type="SubViewportContainer" parent="."]
+texture_filter = 1
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 1
+stretch = true
+stretch_shrink = 4
+
+[node name="WorldViewport" type="SubViewport" parent="WorldViewportContainer"]
+snap_2d_transforms_to_pixel = true
+canvas_item_default_texture_filter = 0
+handle_input_locally = false
+size = Vector2i(480, 270)
+render_target_update_mode = 4
+
+[node name="CurrentZone" type="Node2D" parent="WorldViewportContainer/WorldViewport" unique_id=1593745148]
 y_sort_enabled = true
 
-[node name="Player" parent="." unique_id=1528099048 instance=ExtResource("3_dgi5k")]
+[node name="Player" parent="WorldViewportContainer/WorldViewport" unique_id=1528099048 instance=ExtResource("3_dgi5k")]
 position = Vector2(240, 135)
 
-[node name="Camera2D" type="Camera2D" parent="." unique_id=884014406]
+[node name="Camera2D" type="Camera2D" parent="WorldViewportContainer/WorldViewport" unique_id=884014406]
 position = Vector2(240, 135)
+
+[node name="HDWorldOverlay" type="CanvasLayer" parent="."]
+layer = 5
 
 [node name="UI" type="CanvasLayer" parent="." unique_id=1999980619]
 visible = false
 
 [node name="PlayerLevelLabel" type="Label" parent="UI"]
-offset_left = 10.0
-offset_top = 7.0
-offset_right = 44.0
-offset_bottom = 22.0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 116.0
+offset_bottom = 58.0
 theme_override_colors/font_color = Color(1, 0.9, 0.45, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 10
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 26
 text = "LV 1"
 
 [node name="PlayerHPBar" type="ProgressBar" parent="UI" unique_id=565274935]
-offset_left = 44.0
-offset_top = 10.0
-offset_right = 132.0
-offset_bottom = 18.0
+offset_left = 120.0
+offset_top = 26.0
+offset_right = 380.0
+offset_bottom = 48.0
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_player_hp_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_player_hp_fill")
@@ -81,21 +111,21 @@ value = 5.0
 show_percentage = false
 
 [node name="PlayerHPLabel" type="Label" parent="UI" unique_id=1158925416]
-offset_left = 136.0
-offset_top = 7.0
-offset_right = 205.0
-offset_bottom = 21.0
+offset_left = 392.0
+offset_top = 22.0
+offset_right = 560.0
+offset_bottom = 54.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 9
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
 text = "HP 5/5"
 
 [node name="PlayerMPBar" type="ProgressBar" parent="UI"]
-offset_left = 44.0
-offset_top = 20.0
-offset_right = 132.0
-offset_bottom = 26.0
+offset_left = 120.0
+offset_top = 56.0
+offset_right = 380.0
+offset_bottom = 74.0
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_player_hp_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_player_mp_fill")
@@ -105,25 +135,25 @@ value = 20.0
 show_percentage = false
 
 [node name="PlayerMPLabel" type="Label" parent="UI"]
-offset_left = 136.0
-offset_top = 16.0
-offset_right = 215.0
-offset_bottom = 29.0
+offset_left = 392.0
+offset_top = 50.0
+offset_right = 580.0
+offset_bottom = 80.0
 theme_override_colors/font_color = Color(0.75, 0.9, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 8
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
 text = "MP 20/20"
 
 [node name="PlayerPointsLabel" type="Label" parent="UI"]
-offset_left = 10.0
-offset_top = 27.0
-offset_right = 230.0
-offset_bottom = 41.0
+offset_left = 24.0
+offset_top = 80.0
+offset_right = 520.0
+offset_bottom = 112.0
 theme_override_colors/font_color = Color(0.92, 0.88, 0.72, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 8
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
 text = "SP: 1"
 
 [node name="QuestTrackerHUD" parent="UI" instance=ExtResource("11_quest_tracker")]
@@ -140,18 +170,25 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(1, 0.92, 0.35, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 24
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 64
 text = "You win!"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="RetryButton" type="Button" parent="UI" unique_id=278706343]
-offset_left = 200.0
-offset_top = 158.0
-offset_right = 280.0
-offset_bottom = 180.0
-theme_override_font_sizes/font_size = 12
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -110.0
+offset_top = 64.0
+offset_right = 110.0
+offset_bottom = 124.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 28
 text = "Retry"
 
 [node name="PlayerMenuUI" parent="UI" instance=ExtResource("5_player_menu")]

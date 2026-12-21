@@ -3,16 +3,16 @@
 [ext_resource type="Script" path="res://ui/dungeon_minimap.gd" id="1_minimap"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_minimap"]
-bg_color = Color(0.0627451, 0.0862745, 0.168627, 0.85)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.839216, 0.713726, 0.419608, 0.85)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
+bg_color = Color(0.0627451, 0.0862745, 0.168627, 0.88)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.839216, 0.713726, 0.419608, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="DungeonMinimap" type="Control"]
 layout_mode = 3
@@ -21,10 +21,10 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -142.0
-offset_top = -114.0
-offset_right = -8.0
-offset_bottom = -8.0
+offset_left = -304.0
+offset_top = -264.0
+offset_right = -24.0
+offset_bottom = -24.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
@@ -43,22 +43,22 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_minimap")
 [node name="Margin" type="MarginContainer" parent="Panel"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 5
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 5
-theme_override_constants/margin_bottom = 5
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 14
 
 [node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 8
 
 [node name="HeaderLabel" type="Label" parent="Panel/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.48, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 9
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
 text = "Cavern - A"
 horizontal_alignment = 1
 
