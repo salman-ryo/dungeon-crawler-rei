@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/tilesets/village/Dungeon_Tiles.png" id="1_dtiles"]
 [ext_resource type="Texture2D" path="res://assets/art/dungeons/Dungeon_Tileset.png" id="2_dtileset"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeons/zone_1_cavern/floor_tile_pebbles.png" id="3_cavern_pebbles"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_dtiles"]
 texture = ExtResource("1_dtiles")
@@ -871,7 +872,15 @@ texture = ExtResource("2_dtileset")
 8:9/0 = 0
 9:9/0 = 0
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_cavern_pebbles"]
+texture = ExtResource("3_cavern_pebbles")
+0:0/0 = 0
+1:0/0 = 0
+0:1/0 = 0
+1:1/0 = 0
+
 [resource]
 physics_layer_0/collision_layer = 1
 sources/0 = SubResource("TileSetAtlasSource_dtiles")
 sources/1 = SubResource("TileSetAtlasSource_dtileset")
+sources/2 = SubResource("TileSetAtlasSource_cavern_pebbles")

@@ -6,16 +6,8 @@ extends "res://world/dungeon/special_room_base.gd"
 const TILE_SIZE: int = 16
 const ROOM_W: int = 24
 const ROOM_H: int = 16
-const FLOOR_SOURCE_ID: int = 1
+const FLOOR_SOURCE_ID: int = 2
 const WALL_SOURCE_ID: int = 1
-const FLOOR_COORDS: Array[Vector2i] = [
-	Vector2i(1, 1),
-	Vector2i(2, 1),
-	Vector2i(3, 1),
-	Vector2i(1, 2),
-	Vector2i(2, 2),
-	Vector2i(3, 2),
-]
 const WALL_COORDS: Array[Vector2i] = [
 	Vector2i(1, 0),
 	Vector2i(2, 0),
@@ -55,7 +47,7 @@ func _paint_dummy_chamber() -> void:
 				or (open_east and x == ROOM_W - 1 and (y == cy - 1 or y == cy))
 			)
 
-			var f_coord: Vector2i = FLOOR_COORDS[rng.randi_range(0, FLOOR_COORDS.size() - 1)]
+			var f_coord := Vector2i(posmod(x, 2), posmod(y, 2))
 			floor_layer.set_cell(Vector2i(x, y), FLOOR_SOURCE_ID, f_coord)
 
 			if is_border and not is_door_gap:

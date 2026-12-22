@@ -5,7 +5,7 @@ Provide a modular, data-driven procedural dungeon system with lazy per-zone and 
 
 ## Key Files
 - **Resources (`resources/dungeon/`):**
-  - `zone_biome_data.gd` (`ZoneBiomeData`) — Zone identity, floor bounds (`min_floors..max_floors`, clamped `2..4`), room-per-floor bounds (`min_subzones..max_subzones`, clamped `5..12`, default `5..9`), smart room size/shape bounds, swappable `TileSet`/atlas coords/props/ambient tint, encounter groups, elemental variant pools, and boss/mini-boss scenes.
+  - `zone_biome_data.gd` (`ZoneBiomeData`) — Zone identity, floor bounds (`min_floors..max_floors`, clamped `2..4`), room-per-floor bounds (`min_subzones..max_subzones`, clamped `5..12`, default `5..9`), smart room size/shape bounds, swappable `TileSet`/atlas coords/`tile_floor_as_2x2_pattern`/props/ambient tint, encounter groups, elemental variant pools, and boss/mini-boss scenes.
   - `subzone_node_data.gd` (`SubzoneNodeData`) — Runtime graph node (`grid_pos`, `label`, `RoomType` including `ENTRANCE`, `COMBAT`, `FLOOR_EXIT`, `BOSS`, `RoomShape`, `room_tile_size`, `connections`, `room_seed`, `visited`, `cleared`, `boss_defeated`, `remaining_enemies_data`).
 - **Generation & Management (`systems/dungeon/`):**
   - `dungeon_generator.gd` (`DungeonGenerator`) — Generates connected 2D grid graphs for a single floor (`N >= 5`, `A..L` labels) via `generate_floor_graph()`, BFS-ordered labels, `FLOOR_EXIT` on non-final floors / `BOSS` on the final floor, and deterministic `derive_floor_seed()` + `room_seed`s.
@@ -18,7 +18,7 @@ Provide a modular, data-driven procedural dungeon system with lazy per-zone and 
 - **UI & Starter Zones:**
   - `ui/dungeon_minimap.tscn` + `ui/dungeon_minimap.gd` — Displays visited rooms with white outlines, adjacent unexplored rooms with gray outlines, edge-to-edge silver/gray connecting corridors, the current room with its gold fill, cream border, and blue indicator dot (shown only on rooms without door/boss icons), and 8×8 icons for `ENTRANCE` (`assets/art/ui/mini_entrance_door.png`), `FLOOR_EXIT` (`assets/art/ui/mini_exit_door.png`), and `BOSS` (`assets/art/ui/mini_boss_crown.png`).
   - `ui/zone_select_ui.tscn` + `ui/zone_select_ui.gd`
-  - `data/zones/zone_1_cavern.tres`, `zone_2_venom_thicket.tres`, `zone_3_hell.tres`
+  - `data/zones/zone_1_cavern.tres`, `zone_2_venom_thicket.tres`, `zone_3_hell.tres` (`zone_1_cavern` uses walkable `assets/art/dungeons/zone_1_cavern/floor_tile_pebbles.png` via `sources/2` in `assets/tilesets/dungeon/dungeon_tile_set.tres` with `tile_floor_as_2x2_pattern = true`)
   - `world/props/zone_portal.gd` & `world/village/village.tscn` (`Portals/DungeonPortal`)
 - **Handcrafted Special Rooms:**
   - `world/dungeon/special_room_data.gd` (`SpecialRoomData`) — Resource configuring `room_id`, `display_name`, `room_scene`, `once_per_run`, `spawn_chance`, `min_floor`/`max_floor`, and `peaceful`.

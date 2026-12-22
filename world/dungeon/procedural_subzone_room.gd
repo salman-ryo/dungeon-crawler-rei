@@ -414,8 +414,9 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 	floor_decor_layer.collision_enabled = false
 
 	var use_custom_floor: bool = (_zone != null and not _zone.floor_atlas_coords.is_empty())
+	var use_2x2_floor: bool = (_zone != null and _zone.tile_floor_as_2x2_pattern)
 	var use_custom_wall: bool = (_zone != null and not _zone.wall_atlas_coords.is_empty())
-	var floor_src: int = _zone.floor_source_id if use_custom_floor else DEFAULT_FLOOR_SOURCE_ID
+	var floor_src: int = _zone.floor_source_id if (use_custom_floor or use_2x2_floor) else DEFAULT_FLOOR_SOURCE_ID
 	var wall_src: int = _zone.wall_source_id if use_custom_wall else DEFAULT_WALL_SOURCE_ID
 	var accent_src: int = _zone.accent_source_id if _zone != null else DEFAULT_FLOOR_SOURCE_ID
 
@@ -427,7 +428,7 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 		for x in range(_width):
 			var cell_val: int = _get_cell(x, y)
 			if cell_val == Cell.FLOOR:
-				var f_coord: Vector2i = floor_pool[rng.randi_range(0, floor_pool.size() - 1)]
+				var f_coord: Vector2i = Vector2i(posmod(x, 2), posmod(y, 2)) if use_2x2_floor else floor_pool[rng.randi_range(0, floor_pool.size() - 1)]
 				floor_layer.set_cell(Vector2i(x, y), floor_src, f_coord)
 				if not accent_pool.is_empty() and rng.randf() < 0.04 and not _protected_cells.has(Vector2i(x, y)):
 					var a_coord: Vector2i = accent_pool[rng.randi_range(0, accent_pool.size() - 1)]

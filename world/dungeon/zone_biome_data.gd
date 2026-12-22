@@ -35,6 +35,8 @@ const DEFAULT_DUNGEON_TILESET_PATH := "res://assets/tilesets/dungeon/dungeon_til
 @export var wall_source_id: int = 0
 @export var accent_source_id: int = 0
 @export var floor_atlas_coords: Array[Vector2i] = []
+## When true, floor tiles are painted as a seamless 2x2 (32x32) pattern using (x % 2, y % 2).
+@export var tile_floor_as_2x2_pattern: bool = false
 @export var wall_atlas_coords: Array[Vector2i] = []
 @export var hazard_or_accent_coords: Array[Vector2i] = []
 @export var prop_scenes: Array[PackedScene] = []
