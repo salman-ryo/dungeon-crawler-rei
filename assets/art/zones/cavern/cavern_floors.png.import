@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bxpd2255wrk5r"
-path="res://.godot/imported/floor_tile_pebbles.png-7ac21ec22f1930ed6303b62ed8fce6a3.ctex"
+uid="uid://itigt1lxi2uk"
+path="res://.godot/imported/cavern_floors.png-467797d2781b556dd3aae9760e469b12.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/dungeons/zone_1_cavern/floor_tile_pebbles.png"
-dest_files=["res://.godot/imported/floor_tile_pebbles.png-7ac21ec22f1930ed6303b62ed8fce6a3.ctex"]
+source_file="res://assets/art/zones/cavern/cavern_floors.png"
+dest_files=["res://.godot/imported/cavern_floors.png-467797d2781b556dd3aae9760e469b12.ctex"]
 
 [params]
 

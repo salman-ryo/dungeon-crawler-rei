@@ -6,6 +6,8 @@ class_name ProceduralSubzoneRoom
 
 const ZoneBiomeDataScript = preload("res://world/dungeon/zone_biome_data.gd")
 const SubzoneNodeDataScript = preload("res://world/dungeon/subzone_node_data.gd")
+const FloorZoneConfigScript = preload("res://world/dungeon/floor_zone_config.gd")
+const FloorSolverScript = preload("res://world/dungeon/floor_solver.gd")
 const DirectionalDoorScript = preload("res://world/props/directional_door.gd")
 const ZonePortalScript = preload("res://world/props/zone_portal.gd")
 const PortalSwirlScript = preload("res://components/portal_swirl.gd")
@@ -42,6 +44,7 @@ enum Cell {
 }
 
 @onready var floor_layer: TileMapLayer = $FloorLayer
+@onready var floor_decals_layer: TileMapLayer = $FloorDecals
 @onready var wall_layer: TileMapLayer = $WallLayer
 @onready var floor_decor_layer: TileMapLayer = $FloorDecorNI
 @onready var props_container: Node2D = $Props
@@ -405,18 +408,73 @@ func _collect_floor_cells() -> void:
 				_floor_cells_list.append(Vector2i(x, y))
 
 
+func _get_room_type_key() -> String:
+	if _subzone == null:
+		return "combat"
+	match _subzone.room_type:
+		SubzoneNodeDataScript.RoomType.ENTRANCE:
+			return "entrance"
+		SubzoneNodeDataScript.RoomType.FLOOR_EXIT:
+			return "portal"
+		SubzoneNodeDataScript.RoomType.BOSS:
+			return "boss"
+		SubzoneNodeDataScript.RoomType.SPECIAL:
+			return "treasure"
+		_:
+			return "combat"
+
+
+func _get_portal_cell() -> Vector2i:
+	if _subzone == null:
+		return Vector2i(-1, -1)
+	if _subzone.room_type == SubzoneNodeDataScript.RoomType.ENTRANCE:
+		var center_cell: Vector2i = _find_nearest_floor_cell(Vector2i(_width / 2, _height / 2))
+		var portal_cell: Vector2i = center_cell + Vector2i(0, -2)
+		if _get_cell(portal_cell.x, portal_cell.y) != Cell.FLOOR:
+			portal_cell = center_cell + Vector2i(-2, 0)
+		return portal_cell
+	elif _subzone.room_type == SubzoneNodeDataScript.RoomType.FLOOR_EXIT:
+		return _find_nearest_floor_cell(Vector2i(_width / 2, _height / 2))
+	elif _subzone.room_type == SubzoneNodeDataScript.RoomType.BOSS:
+		var center_cell: Vector2i = _find_nearest_floor_cell(Vector2i(_width / 2, _height / 2))
+		return center_cell + Vector2i(0, -3)
+	return Vector2i(-1, -1)
+
+
 func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 	var ts: TileSet = _zone.get_effective_tile_set() if _zone != null else load(ZoneBiomeDataScript.DEFAULT_DUNGEON_TILESET_PATH) as TileSet
 	floor_layer.tile_set = ts
+	if is_instance_valid(floor_decals_layer):
+		floor_decals_layer.tile_set = ts
+		floor_decals_layer.collision_enabled = false
 	wall_layer.tile_set = ts
 	floor_decor_layer.tile_set = ts
 	floor_layer.collision_enabled = false
 	floor_decor_layer.collision_enabled = false
 
+	var solved_floor_via_config: bool = false
+	if _zone != null and not _zone.floor_config_path.is_empty():
+		var floor_cfg: FloorZoneConfigScript = FloorZoneConfigScript.load_from_json(_zone.floor_config_path)
+		if floor_cfg != null:
+			var wall_cells: Dictionary = {}
+			for y in range(_height):
+				for x in range(_width):
+					if _get_cell(x, y) == Cell.WALL:
+						wall_cells[Vector2i(x, y)] = true
+			var layout: Dictionary = {
+				"floor_cells": _floor_cells_list,
+				"wall_cells": wall_cells,
+				"room_type": _get_room_type_key(),
+				"depth": maxi(1, DungeonManager.current_floor),
+				"portal_cell": _get_portal_cell(),
+				"room_size": Vector2i(_width, _height),
+			}
+			FloorSolverScript.solve_and_paint(floor_cfg, floor_layer, layout, rng)
+			solved_floor_via_config = true
+
 	var use_custom_floor: bool = (_zone != null and not _zone.floor_atlas_coords.is_empty())
-	var use_2x2_floor: bool = (_zone != null and _zone.tile_floor_as_2x2_pattern)
 	var use_custom_wall: bool = (_zone != null and not _zone.wall_atlas_coords.is_empty())
-	var floor_src: int = _zone.floor_source_id if (use_custom_floor or use_2x2_floor) else DEFAULT_FLOOR_SOURCE_ID
+	var floor_src: int = _zone.floor_source_id if use_custom_floor else DEFAULT_FLOOR_SOURCE_ID
 	var wall_src: int = _zone.wall_source_id if use_custom_wall else DEFAULT_WALL_SOURCE_ID
 	var accent_src: int = _zone.accent_source_id if _zone != null else DEFAULT_FLOOR_SOURCE_ID
 
@@ -428,8 +486,9 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 		for x in range(_width):
 			var cell_val: int = _get_cell(x, y)
 			if cell_val == Cell.FLOOR:
-				var f_coord: Vector2i = Vector2i(posmod(x, 2), posmod(y, 2)) if use_2x2_floor else floor_pool[rng.randi_range(0, floor_pool.size() - 1)]
-				floor_layer.set_cell(Vector2i(x, y), floor_src, f_coord)
+				if not solved_floor_via_config:
+					var f_coord: Vector2i = floor_pool[rng.randi_range(0, floor_pool.size() - 1)]
+					floor_layer.set_cell(Vector2i(x, y), floor_src, f_coord)
 				if not accent_pool.is_empty() and rng.randf() < 0.04 and not _protected_cells.has(Vector2i(x, y)):
 					var a_coord: Vector2i = accent_pool[rng.randi_range(0, accent_pool.size() - 1)]
 					floor_decor_layer.set_cell(Vector2i(x, y), accent_src, a_coord)

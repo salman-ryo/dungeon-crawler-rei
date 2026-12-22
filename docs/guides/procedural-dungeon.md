@@ -57,7 +57,7 @@ Zone (e.g. Cavern, Venom Thicket, Hell)
 
 - **Change floor count per zone:** Open any `.tres` under `data/zones/` (e.g., `data/zones/zone_3_hell.tres`) in the Godot Inspector and adjust `min_floors` / `max_floors` (`2..4`).
 - **Change room count per floor:** Adjust `min_subzones` (`>= 5`) and `max_subzones` (up to `12`) in the zone `.tres` resource.
-- **Customize a zone's floor tile:** Add a floor texture to `assets/tilesets/dungeon/dungeon_tile_set.tres` (without physics collision so the player can walk on it), then set `floor_source_id` and `floor_atlas_coords` on the zone `.tres`. For `32x32` seamless floor tiles (like Zone 1 Cavern's `assets/art/dungeons/zone_1_cavern/floor_tile_pebbles.png` on `sources/2`), enable `tile_floor_as_2x2_pattern = true` so the `16x16` grid tiles the `2x2` pattern cleanly.
+- **Customize a zone's floor tile:** Place zone-specific art under `assets/art/zones/<zone_id>/`, add the texture to `assets/tilesets/dungeon/dungeon_tile_set.tres` (without physics collision so the player can walk on it), create a JSON floor config (like `data/zones/cavern_floors.json`) defining `themes`, `room_rules`, `depth_rules`, `portal_pad`, `path_rules`, and `sockets`, and assign it to `floor_config_path` on the zone `.tres`. `FloorZoneConfig` + `FloorSolver` are 100% zone-agnostic and drive `FloorLayer` (`z_index = -10`), with a separate `FloorDecals` `TileMapLayer` (`z_index = -9`) above it for future transparent decal overlays.
 - **Create a new zone:** Create a new `ZoneBiomeData` `.tres` in `data/zones/`, configure its `biome_tags`, `encounter_groups`, `boss_scene`, and `ambient_modulate`, and link it via `next_zone` on the previous zone (or add it to `Village/Portals/DungeonPortal.procedural_zones`).
 
 

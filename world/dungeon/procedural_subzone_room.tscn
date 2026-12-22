@@ -12,6 +12,10 @@ script = ExtResource("1_room")
 z_index = -10
 collision_enabled = false
 
+[node name="FloorDecals" type="TileMapLayer" parent="."]
+z_index = -9
+collision_enabled = false
+
 [node name="WallLayer" type="TileMapLayer" parent="."]
 
 [node name="FloorDecorNI" type="TileMapLayer" parent="."]

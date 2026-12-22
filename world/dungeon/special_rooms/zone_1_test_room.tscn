@@ -17,6 +17,11 @@ z_index = -10
 tile_set = ExtResource("2_tileset")
 collision_enabled = false
 
+[node name="FloorDecals" type="TileMapLayer" parent="."]
+z_index = -9
+tile_set = ExtResource("2_tileset")
+collision_enabled = false
+
 [node name="WallLayer" type="TileMapLayer" parent="."]
 z_index = -8
 tile_set = ExtResource("2_tileset")
