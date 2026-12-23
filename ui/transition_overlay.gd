@@ -9,7 +9,8 @@ signal transition_finished
 @onready var loading_label: Label = $LoadingPanel/HBox/TextCol/LoadingLabel
 @onready var progress_bar: ProgressBar = $LoadingPanel/HBox/TextCol/ProgressBar
 @onready var banner_panel: PanelContainer = $LocationBanner
-@onready var banner_label: Label = $LocationBanner/Margin/BannerLabel
+@onready var banner_label: Label = $LocationBanner/Margin/VBox/BannerLabel
+@onready var subtitle_label: Label = $LocationBanner/Margin/VBox/SubtitleLabel
 
 @export var loader_show_delay: float = 0.15
 @export var banner_hold_seconds: float = 1.6
@@ -140,7 +141,7 @@ func _show_loading_panel() -> void:
 	tween.tween_property(loading_panel, "modulate:a", 1.0, 0.12)
 
 
-func fade_in(duration: float = 0.25, location_title: String = "") -> void:
+func fade_in(duration: float = 0.25, location_title: String = "", location_subtitle: String = "") -> void:
 	if is_instance_valid(loading_panel):
 		loading_panel.visible = false
 		loading_panel.modulate.a = 0.0
@@ -166,17 +167,29 @@ func fade_in(duration: float = 0.25, location_title: String = "") -> void:
 	transition_finished.emit()
 
 	if not location_title.is_empty():
-		show_location_banner(location_title)
+		show_location_banner(location_title, location_subtitle)
 
 
-func show_location_banner(title: String) -> void:
+func show_location_banner(title: String, subtitle: String = "") -> void:
 	if not is_instance_valid(banner_panel) or not is_instance_valid(banner_label) or title.is_empty():
 		return
 
 	if _banner_tween != null and _banner_tween.is_valid():
 		_banner_tween.kill()
 
-	banner_label.text = title
+	var main_text: String = title
+	var sub_text: String = subtitle
+	if sub_text.is_empty() and main_text.contains("\n"):
+		var parts: PackedStringArray = main_text.split("\n", false, 1)
+		main_text = parts[0]
+		if parts.size() > 1:
+			sub_text = parts[1]
+
+	banner_label.text = main_text
+	if is_instance_valid(subtitle_label):
+		subtitle_label.text = sub_text
+		subtitle_label.visible = not sub_text.is_empty()
+	banner_panel.reset_size()
 	banner_panel.visible = true
 	banner_panel.modulate.a = 0.0
 

@@ -21,6 +21,7 @@ var _current_room: Node2D = null
 var _is_transitioning: bool = false
 var _transition_overlay: TransitionOverlayScript = null
 var _room_scene: PackedScene = null
+var _last_announced_floor: int = -1
 
 
 func set_spawn_name(spawn_name: String) -> void:
@@ -40,6 +41,7 @@ func _ready() -> void:
 
 	var start_subzone: SubzoneNodeDataScript = DungeonManager.get_current_subzone()
 	if start_subzone != null:
+		_last_announced_floor = DungeonManager.current_floor
 		call_deferred("load_subzone", start_subzone, _starting_spawn_name, false)
 	else:
 		push_warning("ProceduralDungeon: No active subzone in DungeonManager.")
@@ -146,8 +148,14 @@ func load_subzone(subzone: SubzoneNodeDataScript, spawn_name: String = "Default"
 		await tree.process_frame
 		if not is_inside_tree() or _current_room != loaded_room:
 			return
-		var floor_title: String = "Floor %d — " % DungeonManager.current_floor if DungeonManager.current_floor >= 1 else ""
-		var title: String = "%s — %s%s" % [zone.display_name if zone != null else "Dungeon", floor_title, subzone.label]
+		var title: String = ""
+		if subzone.room_type == SubzoneNodeDataScript.RoomType.ENTRANCE and DungeonManager.current_floor != _last_announced_floor:
+			_last_announced_floor = DungeonManager.current_floor
+			var zone_name: String = zone.display_name.to_upper() if zone != null else "DUNGEON"
+			if DungeonManager.current_floor >= 1:
+				title = "%s\nFloor %d – Area %s" % [zone_name, DungeonManager.current_floor, subzone.label]
+			else:
+				title = "%s\nArea %s" % [zone_name, subzone.label]
 		await _transition_overlay.fade_in(0.2, title)
 		if not is_inside_tree() or _current_room != loaded_room:
 			return

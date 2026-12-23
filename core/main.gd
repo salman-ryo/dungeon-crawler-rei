@@ -301,9 +301,16 @@ func _get_zone_loading_label(zone_path: String) -> String:
 
 func _get_zone_title(zone_path: String) -> String:
 	if zone_path.contains("procedural_dungeon"):
+		if DungeonManager.active_zone != null:
+			var subzone = DungeonManager.get_current_subzone()
+			var area_label: String = subzone.label if subzone != null else "A"
+			var zone_name: String = DungeonManager.active_zone.display_name.to_upper()
+			if DungeonManager.current_floor >= 1:
+				return "%s\nFloor %d – Area %s" % [zone_name, DungeonManager.current_floor, area_label]
+			return "%s\nArea %s" % [zone_name, area_label]
 		return DungeonManager.get_hud_title()
 	if zone_path.contains("dungeon"):
-		return "Dungeon — Entry Hall"
+		return "DUNGEON\nEntry Hall"
 	if zone_path.contains("village"):
 		return "Oakhaven Village"
 	return ""
