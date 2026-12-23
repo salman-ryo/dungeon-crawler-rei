@@ -421,6 +421,14 @@ func _apply_camera_limits(floor_layer: TileMapLayer) -> void:
 	if used_rect.size == Vector2i.ZERO:
 		return
 
+	var parent_node: Node = floor_layer.get_parent()
+	if parent_node != null:
+		var wall_layer: TileMapLayer = parent_node.get_node_or_null("WallLayer") as TileMapLayer
+		if is_instance_valid(wall_layer) and wall_layer != floor_layer:
+			var wall_rect: Rect2i = wall_layer.get_used_rect()
+			if wall_rect.size != Vector2i.ZERO:
+				used_rect = used_rect.merge(wall_rect)
+
 	var tile_size: Vector2 = Vector2(floor_layer.tile_set.tile_size)
 	var top_left: Vector2 = floor_layer.to_global(floor_layer.map_to_local(used_rect.position) - tile_size * 0.5)
 	var bottom_right: Vector2 = floor_layer.to_global(floor_layer.map_to_local(used_rect.end - Vector2i.ONE) + tile_size * 0.5)

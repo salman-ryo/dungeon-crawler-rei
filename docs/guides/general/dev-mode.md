@@ -7,10 +7,13 @@ A built-in set of testing utilities for debugging gameplay, combat, quests, and 
 | Key | Feature | Effect |
 | :--- | :--- | :--- |
 | **`F1`** | **Invincible Mode** | Toggles god mode on/off. Player takes `0` damage and no knockback. |
+| **`F2`** | **Quest Gate Bypass** | Toggles bypassing `ZonePortal` story/quest `required_flag` checks (enter the Dungeon directly without speaking to Sir Kidnot). |
 | **`F3`** | **Full Heal** | Restores player `HP` and `MP` to maximum. |
-| **`F4`** | **Level Up** | Grants enough XP to level up immediately (+1 level). |
+| **`F4`** | **Level Up** | Grants enough XP to level up immediately (+1 level, or `Shift+F4` for +5). |
 | **`F5`** | **+500 Gold** | Adds `500` gold to player progression. |
 | **`F6`** | **2× Speed Boost** | Toggles `2.0x` movement speed for fast map traversal. |
+| **`F7`** | **+5 Levels** | Grants 5 levels immediately. |
+| **`F8`** | **+10 Skill Points** | Adds `10` skill points (`SP`). |
 | **`F12`** | **Toggle Dev HUD** | Shows/hides the compact `[DEV]` status bar in the top-left corner. |
 
 ## How It Works & Release Safety

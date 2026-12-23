@@ -8,6 +8,7 @@ const ZoneBiomeDataScript = preload("res://world/dungeon/zone_biome_data.gd")
 const SubzoneNodeDataScript = preload("res://world/dungeon/subzone_node_data.gd")
 const ZoneConfigScript = preload("res://world/dungeon/zone_config.gd")
 const FloorSolverScript = preload("res://world/dungeon/floor_solver.gd")
+const WallSolverScript = preload("res://world/dungeon/wall_solver.gd")
 const DirectionalDoorScript = preload("res://world/props/directional_door.gd")
 const ZonePortalScript = preload("res://world/props/zone_portal.gd")
 const PortalSwirlScript = preload("res://components/portal_swirl.gd")
@@ -61,6 +62,7 @@ var _grid: Array = [] # Array of PackedInt32Array [y][x]
 var _width: int = 56
 var _height: int = 36
 var _door_cells: Dictionary = {} # StringName -> Vector2i
+var _door_openings: Array[Dictionary] = [] # Array of { "dir": String, "cells": Array[Vector2i] }
 var _protected_cells: Dictionary = {} # Vector2i -> true
 var _floor_cells_list: Array[Vector2i] = []
 
@@ -117,6 +119,7 @@ func _build_room() -> void:
 func _init_grid(w: int, h: int) -> void:
 	_grid.clear()
 	_door_cells.clear()
+	_door_openings.clear()
 	_protected_cells.clear()
 	for y in range(h):
 		var row := PackedInt32Array()
@@ -244,16 +247,21 @@ func _setup_doors_and_spawns() -> void:
 		var inside_cell: Vector2i = door_pair["inside"]
 
 		# Carve a 2-tile-wide opening through the wall.
+		var threshold_pair: Array[Vector2i] = []
 		if dir_sn == SubzoneNodeDataScript.DIR_NORTH or dir_sn == SubzoneNodeDataScript.DIR_SOUTH:
 			_set_cell(threshold_cell.x, threshold_cell.y, Cell.FLOOR)
 			_set_cell(threshold_cell.x + 1, threshold_cell.y, Cell.FLOOR)
 			_set_cell(inside_cell.x, inside_cell.y, Cell.FLOOR)
 			_set_cell(inside_cell.x + 1, inside_cell.y, Cell.FLOOR)
+			threshold_pair = [threshold_cell, threshold_cell + Vector2i(1, 0)]
 		else:
 			_set_cell(threshold_cell.x, threshold_cell.y, Cell.FLOOR)
 			_set_cell(threshold_cell.x, threshold_cell.y + 1, Cell.FLOOR)
 			_set_cell(inside_cell.x, inside_cell.y, Cell.FLOOR)
 			_set_cell(inside_cell.x, inside_cell.y + 1, Cell.FLOOR)
+			threshold_pair = [threshold_cell, threshold_cell + Vector2i(0, 1)]
+
+		_door_openings.append({"dir": String(dir_sn), "cells": threshold_pair})
 
 		_door_cells[dir_sn] = inside_cell
 		_mark_protected_radius(inside_cell, 5)
@@ -455,17 +463,24 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 	floor_decor_layer.collision_enabled = false
 
 	var solved_floor_via_config: bool = false
+	var solved_walls_via_config: bool = false
 	if _zone != null:
 		var zone_cfg: ZoneConfigScript = _zone.get_zone_config()
 		if zone_cfg != null:
 			var wall_cells: Dictionary = {}
+			var floor_cells_set: Dictionary = {}
 			for y in range(_height):
 				for x in range(_width):
-					if _get_cell(x, y) == Cell.WALL:
+					var cv: int = _get_cell(x, y)
+					if cv == Cell.WALL:
 						wall_cells[Vector2i(x, y)] = true
+					elif cv == Cell.FLOOR:
+						floor_cells_set[Vector2i(x, y)] = true
 			var layout: Dictionary = {
 				"floor_cells": _floor_cells_list,
+				"floor_cells_set": floor_cells_set,
 				"wall_cells": wall_cells,
+				"door_openings": _door_openings,
 				"room_type": _get_room_type_key(),
 				"theme_id": _subzone.theme_id if _subzone != null else "",
 				"depth": maxi(1, DungeonManager.current_floor),
@@ -474,6 +489,7 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 			}
 			FloorSolverScript.solve_and_paint(zone_cfg, floor_layer, layout, rng)
 			solved_floor_via_config = true
+			solved_walls_via_config = WallSolverScript.solve_and_paint(zone_cfg, wall_layer, layout, rng)
 
 	var use_custom_floor: bool = (_zone != null and not _zone.floor_atlas_coords.is_empty())
 	var use_custom_wall: bool = (_zone != null and not _zone.wall_atlas_coords.is_empty())
@@ -496,8 +512,9 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 					var a_coord: Vector2i = accent_pool[rng.randi_range(0, accent_pool.size() - 1)]
 					floor_decor_layer.set_cell(Vector2i(x, y), accent_src, a_coord)
 			elif cell_val == Cell.WALL:
-				var w_coord: Vector2i = wall_pool[rng.randi_range(0, wall_pool.size() - 1)]
-				wall_layer.set_cell(Vector2i(x, y), wall_src, w_coord)
+				if not solved_walls_via_config:
+					var w_coord: Vector2i = wall_pool[rng.randi_range(0, wall_pool.size() - 1)]
+					wall_layer.set_cell(Vector2i(x, y), wall_src, w_coord)
 
 
 func _spawn_props(rng: RandomNumberGenerator) -> void:

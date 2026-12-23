@@ -140,4 +140,24 @@ Every zone can point to one central JSON file (like `data/zones/cavern.json`) vi
 > **Directional Paths (`path_rules`):** Tiles with `"role": "path"` are skipped during normal random fills and only placed when a theme enables `"path_rules"` (e.g. `"axis": "vertical"`, `"chance": 0.65`, `"min_room_span": 5`), drawing a clean straight path through the middle of large-enough rooms.
 
 > [!NOTE]
-> **Future Layer Readiness:** Each theme already includes empty `"decals"`, `"walls"`, `"water"`, and `"props"` sections alongside `"layers"`. When you add wall rules, water/ponds, or props later, they can read from the same `ZoneConfig` and `subzone.theme_id` without duplicating theme names or progression logic.
+> **Future Layer Readiness:** Each theme already includes empty `"decals"`, `"water"`, and `"props"` sections alongside `"layers"`. When you add decals, water/ponds, or props later, they can read from the same `ZoneConfig` and `subzone.theme_id` without duplicating theme names or progression logic.
+
+---
+
+## 5. Wall Tile Rules (`themes.<NAME>.walls` & `WallSolver`)
+
+Unlike floors, walls depend on **room topology** (which sides touch walkable `FLOOR` vs. empty `VOID`, doorway openings, or interior pillars) and use a **2.5D perspective** where south-facing north walls are **2 tiles tall (`16×32`)**:
+- **Top Cap Row (`north_cap`)** sits 1 cell above the wall in the empty `VOID` row (`y - 1`), so walkable floor space never shrinks.
+- **Front Face Row (`north_face`)** sits directly above the floor (`y`) with full `16×16` physics collision (`physics_layer_0`).
+- **Open Doorways:** `N/S/E/W` 2-tile doorways stay completely open so rooms visibly connect, while the cells directly beside the gap automatically receive clean `door_jamb_*` end-caps.
+- **Interior Pillars:** Any `2×2`–`4×3` obstacle island surrounded by `FLOOR` is automatically classified into `pillar_nw_cap`/`n_cap`/`ne_cap`, optional `pillar_w_mid`/`e_mid`, and `pillar_sw_face`/`s_face`/`se_face` rows.
+
+### Wall Tile Properties
+- **`layers.walls.fallback_theme`**: If a room's theme still has `"walls": {}` (for example `DEEP_SLATE` during the `WARM_DIRT` pilot), `ZoneConfig.get_effective_walls_theme()` automatically falls back to this theme so every room stays cohesive.
+- **`north_wall_height`**: Defaults to `2` (cap + face).
+- **`role`**: Structural topology role assigned by `WallSolver` (e.g. `north_cap`, `north_face`, `south_lip`, `west_edge`, `east_edge`, `outer_nw_cap`/`face`, `inner_nw..se`, `door_jamb_*`, `pillar_*`, `solid_fill`, `void_fill` for carved-bedrock exterior backfill).
+- **`weight`**, **`allow_adjacent_same`**, **`min_spacing`**, **`forbid_door_adjacent`**: Control variant frequency and prevent rare accents (cracks, boulders, hanging roots) from clumping or touching doorway jambs.
+- **`pair_with`**: Set on a `north_face` variant (such as `"warm_north_face_roots"` → `"pair_with": "warm_north_cap_roots"`) to lock the matching cap tile directly above it across the full `16×32` cliff face. (Give paired-only cap tiles `"weight": 0` so they only appear with their matching face.)
+
+### Adding More Wall Themes
+To paint `DAMP_MINE`, `DEEP_SLATE`, or `ANCIENT_STONE` later, reuse the same `8×6` (`16×16` cell) tile layout from `assets/art/zones/cavern/cavern_walls.png` and add a matching `walls` block under that theme in `data/zones/cavern.json`—no GDScript changes needed.

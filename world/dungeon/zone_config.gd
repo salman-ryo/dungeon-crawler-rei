@@ -57,6 +57,8 @@ func load_file(path: String) -> bool:
 
 	var floor_layer_cfg: Dictionary = get_layer_config("floor")
 	var floor_excluded: Dictionary = floor_layer_cfg.get("excluded_coords", {}) as Dictionary
+	var walls_layer_cfg: Dictionary = get_layer_config("walls")
+	var walls_excluded: Dictionary = walls_layer_cfg.get("excluded_coords", {}) as Dictionary
 
 	for theme_key in (raw_themes as Dictionary).keys():
 		var theme_name: String = String(theme_key)
@@ -64,7 +66,7 @@ func load_file(path: String) -> bool:
 		if not (raw_theme is Dictionary):
 			push_error("ZoneConfig: Theme '%s' in '%s' must be a Dictionary." % [theme_name, path])
 			return false
-		var parsed_theme: Dictionary = _parse_theme(theme_name, raw_theme as Dictionary, floor_excluded, path)
+		var parsed_theme: Dictionary = _parse_theme(theme_name, raw_theme as Dictionary, floor_excluded, walls_excluded, path)
 		if parsed_theme.is_empty():
 			return false
 		themes[theme_name] = parsed_theme
@@ -95,6 +97,26 @@ func get_theme_layer(theme_name: String, layer_name: String) -> Dictionary:
 
 func get_floor_theme(theme_name: String) -> Dictionary:
 	return get_theme_layer(theme_name, "floor")
+
+
+func get_walls_theme(theme_name: String) -> Dictionary:
+	return get_theme_layer(theme_name, "walls")
+
+
+func get_effective_walls_theme(theme_name: String) -> Dictionary:
+	var direct: Dictionary = get_walls_theme(theme_name)
+	if not direct.is_empty():
+		return direct
+	var walls_cfg: Dictionary = get_layer_config("walls")
+	var fallback_name: String = String(walls_cfg.get("fallback_theme", ""))
+	if not fallback_name.is_empty():
+		var fb: Dictionary = get_walls_theme(fallback_name)
+		if not fb.is_empty():
+			return fb
+	var default_name: String = String(theme_progression.get("default_theme", ""))
+	if not default_name.is_empty():
+		return get_walls_theme(default_name)
+	return {}
 
 
 func resolve_fallback_theme(room_type: String, depth: int, rng: RandomNumberGenerator) -> String:
@@ -238,6 +260,7 @@ func _parse_layers(data: Dictionary) -> void:
 			layers[lname] = {
 				"source_id": int(ldict.get("source_id", fallback_source_id)),
 				"tileset_path": String(ldict.get("tileset_path", tileset_path)),
+				"fallback_theme": String(ldict.get("fallback_theme", "")),
 				"tile_size_cells": tsize,
 				"excluded_coords": _parse_excluded_dict(ldict.get("excluded_coords", [])),
 			}
@@ -289,24 +312,91 @@ func _parse_theme_progression(data: Dictionary) -> void:
 	theme_progression = prog
 
 
-func _parse_theme(theme_name: String, raw_theme: Dictionary, floor_excluded: Dictionary, path: String) -> Dictionary:
+func _parse_theme(theme_name: String, raw_theme: Dictionary, floor_excluded: Dictionary, walls_excluded: Dictionary, path: String) -> Dictionary:
 	# Supports both new nested `theme.floor` and legacy flat `theme.tiles`.
 	var raw_floor: Dictionary = raw_theme.get("floor", {}) as Dictionary if raw_theme.get("floor") is Dictionary else raw_theme
 	var parsed_floor: Dictionary = _parse_floor_section(theme_name, raw_floor, floor_excluded, path)
 	if parsed_floor.is_empty():
 		return {}
 
+	var raw_walls: Variant = raw_theme.get("walls", {})
+	var parsed_walls: Dictionary = _parse_walls_section(theme_name, raw_walls as Dictionary, walls_excluded, path) if (raw_walls is Dictionary and not (raw_walls as Dictionary).is_empty()) else {}
+
 	var decals_cfg: Dictionary = (raw_theme.get("decals", {}) as Dictionary).duplicate(true) if raw_theme.get("decals") is Dictionary else {}
-	var walls_cfg: Dictionary = (raw_theme.get("walls", {}) as Dictionary).duplicate(true) if raw_theme.get("walls") is Dictionary else {}
 	var water_cfg: Dictionary = (raw_theme.get("water", {}) as Dictionary).duplicate(true) if raw_theme.get("water") is Dictionary else {}
 	var props_cfg: Dictionary = (raw_theme.get("props", {}) as Dictionary).duplicate(true) if raw_theme.get("props") is Dictionary else {}
 
 	return {
 		"floor": parsed_floor,
 		"decals": decals_cfg,
-		"walls": walls_cfg,
+		"walls": parsed_walls,
 		"water": water_cfg,
 		"props": props_cfg,
+	}
+
+
+func _parse_walls_section(theme_name: String, raw_walls: Dictionary, walls_excluded: Dictionary, path: String) -> Dictionary:
+	var base_tile_id: String = String(raw_walls.get("base_tile_id", ""))
+	if base_tile_id.is_empty():
+		push_error("ZoneConfig: Theme '%s' walls section in '%s' is missing 'base_tile_id'." % [theme_name, path])
+		return {}
+
+	var raw_tiles: Variant = raw_walls.get("tiles", [])
+	if not (raw_tiles is Array):
+		push_error("ZoneConfig: Theme '%s' walls section in '%s' has invalid 'tiles' array." % [theme_name, path])
+		return {}
+
+	var normalized_tiles: Array[Dictionary] = []
+	var tiles_by_id: Dictionary = {}
+	var tiles_by_role: Dictionary = {}
+	var base_tile: Dictionary = {}
+
+	for raw_tile in (raw_tiles as Array):
+		if not (raw_tile is Dictionary):
+			continue
+		var t: Dictionary = raw_tile as Dictionary
+		var tid: String = String(t.get("id", ""))
+		var coords: Vector2i = _parse_vec2i(t.get("coords", [-1, -1]))
+		var role: String = String(t.get("role", ""))
+		if tid.is_empty() or role.is_empty() or coords.x < 0 or coords.y < 0:
+			push_error("ZoneConfig: Invalid wall tile entry in theme '%s' of '%s'." % [theme_name, path])
+			continue
+
+		if walls_excluded.has(coords):
+			if tid == base_tile_id:
+				push_error("ZoneConfig: Wall base tile '%s' in theme '%s' ('%s') is in excluded_coords." % [tid, theme_name, path])
+				return {}
+			continue
+
+		var entry: Dictionary = {
+			"id": tid,
+			"coords": coords,
+			"role": role,
+			"weight": maxf(0.0, float(t.get("weight", 1.0))),
+			"allow_adjacent_same": bool(t.get("allow_adjacent_same", true)),
+			"min_spacing": maxi(0, int(t.get("min_spacing", 0))),
+			"forbid_door_adjacent": bool(t.get("forbid_door_adjacent", false)),
+			"pair_with": String(t.get("pair_with", "")),
+		}
+		normalized_tiles.append(entry)
+		tiles_by_id[tid] = entry
+		if not tiles_by_role.has(role):
+			tiles_by_role[role] = []
+		(tiles_by_role[role] as Array).append(entry)
+		if tid == base_tile_id:
+			base_tile = entry
+
+	if base_tile.is_empty():
+		push_error("ZoneConfig: Theme '%s' walls in '%s' references missing base_tile_id '%s'." % [theme_name, path, base_tile_id])
+		return {}
+
+	return {
+		"base_tile_id": base_tile_id,
+		"base_tile": base_tile,
+		"north_wall_height": maxi(1, int(raw_walls.get("north_wall_height", 2))),
+		"tiles": normalized_tiles,
+		"tiles_by_id": tiles_by_id,
+		"tiles_by_role": tiles_by_role,
 	}
 
 
@@ -381,6 +471,10 @@ func _validate_progression_references(path: String) -> void:
 	var def_theme: String = String(theme_progression.get("default_theme", ""))
 	if not def_theme.is_empty() and not themes.has(def_theme):
 		push_error("ZoneConfig: default_theme '%s' not found in '%s'." % [def_theme, path])
+
+	var walls_fb: String = String(get_layer_config("walls").get("fallback_theme", ""))
+	if not walls_fb.is_empty() and not themes.has(walls_fb):
+		push_error("ZoneConfig: layers.walls.fallback_theme '%s' not found in '%s'." % [walls_fb, path])
 
 	var special_rooms: Dictionary = theme_progression.get("special_rooms", {}) as Dictionary
 	for room_key in special_rooms.keys():

@@ -45,7 +45,8 @@ func _on_body_entered(body: Node2D) -> void:
 func _activate_portal() -> void:
 	if not use_procedural_dungeon and not is_internal_portal and target_zone_path.is_empty():
 		return
-	if required_flag != &"" and not StoryFlags.has_flag(required_flag):
+	var bypass_gate: bool = is_instance_valid(DevTools) and DevTools.should_bypass_quest_gates()
+	if required_flag != &"" and not StoryFlags.has_flag(required_flag) and not bypass_gate:
 		var tree: SceneTree = get_tree()
 		if tree != null:
 			var dialogue_ui: DialogueUIScript = tree.get_first_node_in_group(&"dialogue_ui") as DialogueUIScript

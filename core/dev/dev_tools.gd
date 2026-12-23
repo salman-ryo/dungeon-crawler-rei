@@ -7,6 +7,7 @@ const DEV_MODE_ENABLED: bool = true
 
 var invincible: bool = false
 var speed_boost: bool = false
+var skip_quest_gates: bool = false
 var _hud_visible: bool = false
 
 var _canvas: CanvasLayer = null
@@ -23,6 +24,10 @@ func is_invincible() -> bool:
 
 func get_speed_multiplier() -> float:
 	return 2.0 if (is_dev_active() and speed_boost) else 1.0
+
+
+func should_bypass_quest_gates() -> bool:
+	return is_dev_active() and skip_quest_gates
 
 
 func _ready() -> void:
@@ -46,6 +51,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			invincible = not invincible
 			_refresh_hud()
 			print("[DEV] Invincible Mode: ", "ON" if invincible else "OFF")
+		KEY_F2:
+			skip_quest_gates = not skip_quest_gates
+			_refresh_hud()
+			print("[DEV] Quest Gate Bypass: ", "ON" if skip_quest_gates else "OFF")
 		KEY_F3:
 			_heal_player()
 		KEY_F4:
@@ -149,8 +158,9 @@ func _refresh_hud() -> void:
 	var p := _get_player()
 	if is_instance_valid(p) and "progression" in p and is_instance_valid(p.progression):
 		lv_info = " | LV:%d SP:%d" % [int(p.progression.level), int(p.progression.skill_points)]
-	_label.text = "[DEV] F1:God(%s) | F3:Heal | F4:+1LV | F7:+5LV | F8:+10SP | F5:+500g | F6:2xSpd(%s) | F12:Hide%s" % [
+	_label.text = "[DEV] F1:God(%s) | F2:NoQst(%s) | F3:Heal | F4:+1LV | F7:+5LV | F8:+10SP | F5:+500g | F6:2xSpd(%s) | F12:Hide%s" % [
 		"ON" if invincible else "OFF",
+		"ON" if skip_quest_gates else "OFF",
 		"ON" if speed_boost else "OFF",
 		lv_info,
 	]

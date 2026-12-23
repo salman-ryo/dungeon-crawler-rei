@@ -194,7 +194,93 @@
             }
           },
           "decals": { "type": "object", "description": "Future FloorDecals overlay rules." },
-          "walls": { "type": "object", "description": "Future WallLayer tile rules." },
+          "walls": {
+            "description": "WallLayer tile rules for this theme. Leave empty ({}) to inherit layers.walls.fallback_theme.",
+            "oneOf": [
+              {
+                "type": "object",
+                "maxProperties": 0
+              },
+              {
+                "type": "object",
+                "required": ["base_tile_id", "tiles"],
+                "properties": {
+                  "base_tile_id": {
+                    "type": "string",
+                    "description": "ID of the safe fallback wall tile in this theme's 'tiles' list."
+                  },
+                  "north_wall_height": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 2,
+                    "description": "Visual tile height (16px rows) for south-facing north walls (default 2: cap + face)."
+                  },
+                  "tiles": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["id", "coords", "role", "weight"],
+                      "properties": {
+                        "id": { "type": "string" },
+                        "coords": {
+                          "type": "array",
+                          "items": { "type": "integer", "minimum": 0 },
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "description": "[col, row] tile coordinate in the wall atlas."
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "north_cap", "north_face",
+                            "south_lip", "west_edge", "east_edge",
+                            "outer_nw_cap", "outer_ne_cap", "outer_nw_face", "outer_ne_face",
+                            "outer_sw", "outer_se",
+                            "inner_nw", "inner_ne", "inner_sw", "inner_se",
+                            "door_jamb_n_cap_l", "door_jamb_n_cap_r",
+                            "door_jamb_n_face_l", "door_jamb_n_face_r",
+                            "door_jamb_s_l", "door_jamb_s_r",
+                            "door_jamb_w_top", "door_jamb_w_bot",
+                            "door_jamb_e_top", "door_jamb_e_bot",
+                            "pillar_nw_cap", "pillar_n_cap", "pillar_ne_cap",
+                            "pillar_sw_face", "pillar_s_face", "pillar_se_face",
+                            "pillar_w_mid", "pillar_e_mid",
+                            "pillar_single", "solid_fill", "void_fill"
+                          ],
+                          "description": "Topology role assigned by WallSolver."
+                        },
+                        "weight": {
+                          "type": "number",
+                          "minimum": 0,
+                          "description": "Relative spawn weight among tiles sharing the same role."
+                        },
+                        "allow_adjacent_same": {
+                          "type": "boolean",
+                          "default": true,
+                          "description": "If false, two copies of this exact tile will not be placed directly adjacent."
+                        },
+                        "min_spacing": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "default": 0,
+                          "description": "Minimum Chebyshev cell distance between placements of this exact tile ID."
+                        },
+                        "forbid_door_adjacent": {
+                          "type": "boolean",
+                          "default": false,
+                          "description": "If true, avoid placing this tile next to a doorway opening."
+                        },
+                        "pair_with": {
+                          "type": "string",
+                          "description": "Optional north_cap tile ID forced directly above this north_face tile."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
           "water": { "type": "object", "description": "Future pond / water body rules." },
           "props": { "type": "object", "description": "Future prop placement rules." }
         }
@@ -207,6 +293,10 @@
       "properties": {
         "source_id": { "type": "integer", "minimum": 0 },
         "tileset_path": { "type": "string" },
+        "fallback_theme": {
+          "type": "string",
+          "description": "Optional fallback theme name when a room's theme omits rules for this layer."
+        },
         "tile_size_cells": {
           "type": "array",
           "items": { "type": "integer", "minimum": 1 },
