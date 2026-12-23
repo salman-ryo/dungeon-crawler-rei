@@ -155,18 +155,19 @@ func _on_map_canvas_draw() -> void:
 			map_canvas.draw_rect(rect, Color(0.08, 0.11, 0.20, 0.65), true)
 			map_canvas.draw_rect(rect, dim_border, false, 2.0)
 
-		var icon_px: float = roundf(clampf(node_size.x * 0.68, 14.0, 24.0))
-		var icon_rect := Rect2((center - Vector2(icon_px * 0.5, icon_px * 0.5)).round(), Vector2(icon_px, icon_px))
 		var has_room_icon: bool = false
-		if node.room_type == SubzoneNodeDataScript.RoomType.ENTRANCE and EntranceDoorTexture != null:
-			map_canvas.draw_texture_rect(EntranceDoorTexture, icon_rect, false)
-			has_room_icon = true
-		elif node.room_type == SubzoneNodeDataScript.RoomType.FLOOR_EXIT and ExitDoorTexture != null:
-			map_canvas.draw_texture_rect(ExitDoorTexture, icon_rect, false)
-			has_room_icon = true
-		elif node.room_type == SubzoneNodeDataScript.RoomType.BOSS and BossCrownTexture != null:
-			map_canvas.draw_texture_rect(BossCrownTexture, icon_rect, false)
-			has_room_icon = true
+		if node.visited:
+			var icon_px: float = roundf(clampf(node_size.x * 0.68, 14.0, 24.0))
+			var icon_rect := Rect2((center - Vector2(icon_px * 0.5, icon_px * 0.5)).round(), Vector2(icon_px, icon_px))
+			if node.room_type == SubzoneNodeDataScript.RoomType.ENTRANCE and EntranceDoorTexture != null:
+				map_canvas.draw_texture_rect(EntranceDoorTexture, icon_rect, false)
+				has_room_icon = true
+			elif node.room_type == SubzoneNodeDataScript.RoomType.FLOOR_EXIT and ExitDoorTexture != null:
+				map_canvas.draw_texture_rect(ExitDoorTexture, icon_rect, false)
+				has_room_icon = true
+			elif node.room_type == SubzoneNodeDataScript.RoomType.BOSS and BossCrownTexture != null:
+				map_canvas.draw_texture_rect(BossCrownTexture, icon_rect, false)
+				has_room_icon = true
 
 		# Blue current-room indicator (only on rooms without door/boss icons).
 		if is_current and not has_room_icon:
