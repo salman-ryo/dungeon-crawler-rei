@@ -858,7 +858,12 @@ func _on_boss_arena_entered(body: Node2D, trigger_id: int) -> void:
 
 	DungeonManager.set_boss_fight_active(true)
 	_set_doors_locked(true)
+	call_deferred("_spawn_boss_in_arena")
 
+
+func _spawn_boss_in_arena() -> void:
+	if not is_inside_tree() or not is_instance_valid(entities_container):
+		return
 	var boss_packed: PackedScene = _zone.boss_scene if (_zone != null and _zone.boss_scene != null) else FallbackBossScene
 	var boss := boss_packed.instantiate() as Node2D
 	if boss == null:

@@ -1283,6 +1283,15 @@ func sheathe(facing_dir: Vector2) -> void:
 	_update_melee_order(facing_dir)
 
 
+func revive(facing_dir: Vector2) -> void:
+	state = CombatState.IDLE
+	_attack_buffered = false
+	_is_charging = false
+	_charge_time = 0.0
+	_charge_ready = false
+	cancel_attack(facing_dir)
+
+
 func cancel_attack(facing_dir: Vector2) -> void:
 	_cleanup_attack_visuals()
 	_stop_block_visual()

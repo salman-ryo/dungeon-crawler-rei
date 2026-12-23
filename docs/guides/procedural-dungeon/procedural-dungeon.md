@@ -82,3 +82,46 @@ You can attach any number of custom `.tscn` special rooms to a zone so they appe
 - Scene: `world/dungeon/special_rooms/zone_1_test_room.tscn` (+ `zone_1_test_room.gd`)
 - Resource: `data/dungeon/special_rooms/zone_1_test_room.tres` (assigned to `data/zones/zone_1_cavern.tres`, `spawn_chance = 1.0`)
 - NPC Dialogue: `data/dialogue/wandering_tester/wandering_tester_dialogue.tres`
+
+---
+
+## 4. Floor JSON Config Rules (Simple Guide)
+
+Every zone can point to an external JSON file (like `data/zones/cavern_floors.json`) via `floor_config_path` on its `.tres` resource. The `FloorSolver` is completely zone-agnostic—it just reads your JSON rules and paints the `32×32` floor tiles cleanly onto the `16×16` `FloorLayer` grid.
+
+### Top-Level Settings
+- **`zone_id`**: Name of the zone (e.g. `"cavern"`).
+- **`tileset_path`**: Optional path to a custom `.tres` `TileSet` (leave `""` to keep the zone's default `TileSet`).
+- **`source_id`**: Which atlas source inside the `TileSet` holds this zone's floor PNG (for example, `2` in `dungeon_tile_set.tres` for `cavern_floors.png`).
+- **`excluded_coords`**: List of `[col, row]` tiles to **never** pick during random floor generation (e.g. `[[3, 2]]` for overly noisy gravel).
+
+### `room_rules` (Which Theme Goes Where)
+- **`default_theme`**: Fallback theme name if no depth or special rule matches (e.g. `"DEEP_SLATE"`).
+- **`special_rooms`**: Forces a specific theme for special room types (`"entrance"`, `"portal"`, `"treasure"`, `"boss"`), such as `"ANCIENT_STONE"` so portal/boss rooms stand out.
+- **`portal_pad`**: When `"enabled": true`, paints a clean square pad of `"theme"` tiles around the portal (`"radius": 1` = a `3×3` pad of `32×32` tiles).
+- **`depth_rules`**: Picks allowed themes by floor number (`min_depth` to `max_depth`). For example, Floors 1–2 can roll `WARM_DIRT`, `DAMP_MINE`, or `DEEP_SLATE`, while Floor 3+ uses only `DEEP_SLATE`.
+
+### Tile Rules (Inside Each Theme's `tiles` Array)
+- **`id` & `coords`**: A readable name for the tile and its `[col, row]` position in the `32×32` sprite sheet. Each theme must also set `"base_tile_id"` to its safest fallback tile.
+- **`weight`**: How often the tile is picked compared to other valid tiles in the same theme (e.g. `70` = common base, `10` = rare variation).
+- **`sockets` (`N`, `E`, `S`, `W`)**: Edge labels for North, East, South, and West. Two touching tiles are only placed next to each other if their touching edges have the **same** socket name (e.g. `"slate"` connects to `"slate"`, while `"dirt_path"` only connects North/South to another `"dirt_path"`).
+- **`allow_adjacent_same`**:
+  - `true`: This tile **can** touch another copy of itself (good for plain base floors and subtle variations).
+  - `false`: Never place two of this exact tile side-by-side (great for puddles, big cracks, or rubble so they don't form weird clumps).
+- **`wall_adjacent_only`**:
+  - `true`: Only place this tile **right next to a wall** (great for rubble or wall-skirt debris).
+- **`forbid_wall_adjacent`**:
+  - `true`: **Never** place this tile next to a wall (keeps puddles and paths away from wall edges so they don't look clipped).
+
+### Cheat Sheet: Which Tile Type Needs Which Config?
+
+| Tile Type | Example | `role` | `weight` | `allow_adjacent_same` | `wall_adjacent_only` | `forbid_wall_adjacent` |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Plain Base Floor** | Quiet bedrock / plain dirt | `"base"` | `70–85` | `true` | `false` | `false` |
+| **Subtle Variation** | Light cracks / small pebbles | `"variation"` | `10–25` | `true` | `false` | `false` |
+| **Eye-Catching Accent** | Puddle / large crack | `"accent"` | `5–10` | `false` | `false` | `true` (for puddles) |
+| **Wall-Skirt / Debris** | Rubble along cave edges | `"wall_skirt"` | `15–20` | `false` | `true` | `false` |
+| **Directional Path** | Vertical mine track / path | `"path"` | `100` | `true` | `false` | `true` |
+
+> [!TIP]
+> **Directional Paths (`path_rules`):** Tiles with `"role": "path"` are skipped during normal random fills and only placed when a theme enables `"path_rules"` (e.g. `"axis": "vertical"`, `"chance": 0.65`, `"min_room_span": 5`), drawing a clean straight path through the middle of large-enough rooms.

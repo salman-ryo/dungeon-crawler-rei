@@ -81,6 +81,14 @@ func force_pose(dir: Vector2) -> void:
 	_sprite.frame = 0
 
 
+func revive() -> void:
+	_is_dead = false
+	_stop_after_loop = false
+	if is_instance_valid(_sprite):
+		_sprite.modulate = Color.WHITE
+		_sprite.speed_scale = _walk_speed_scale
+
+
 func play_death() -> void:
 	_is_dead = true
 	_stop_after_loop = false

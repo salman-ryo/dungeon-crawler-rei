@@ -396,7 +396,9 @@ func revive() -> void:
 			sprite.frame = 0
 	if is_instance_valid(weapon_sprite):
 		weapon_sprite.visible = true
-	_combat.cancel_attack(facing_dir)
+	_animator.revive()
+	_combat.revive(facing_dir)
+	_animator.update_movement(false, false, facing_dir, _dash_dir)
 	hp = get_max_hp()
 	mp = get_max_mp()
 	health_changed.emit(hp, get_max_hp())

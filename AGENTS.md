@@ -23,7 +23,7 @@ Main instruction file for AI coding agents working in `dungeon-hack-slash` (Godo
     - `docs/GAME_DESIGN.md` — main game design document, end goal, and ordered feature roadmap
     - `docs/STATE_TRACKER.md` — chronological log and current status of implemented features, fixes, and decisions
     - `docs/features/<featurename>/implement.md` — implementation spec for each feature
-    - `docs/guides/` — beginner-friendly Godot & codebase learning guides (per-feature and topic guides like `adding-custom-art.md`)
+    - `docs/guides/` — beginner-friendly Godot & codebase learning guides arranged by feature subfolder (`docs/guides/<featurename>/<guide>.md`, plus `docs/guides/general/` for cross-cutting guides like `adding-custom-art.md`)
 
 ## Development & Verification Workflow
 1. Inspect existing scenes/scripts before editing so node paths, signals, and exported properties stay consistent.
@@ -46,5 +46,5 @@ Agents **MUST** keep project documentation in sync with the codebase on every me
    - For any new feature, create `docs/features/<featurename>/implement.md` covering its purpose, files, node hierarchy, exports/stats, and required behavior.
    - For any modified feature, update its existing `docs/features/<featurename>/implement.md` so the spec accurately reflects the code.
 3. **Write/Update Learning Guides in `docs/guides/`:**
-   - The user is learning Godot and wants to understand the codebase as it grows. For every new feature or significant change, create or update a beginner-friendly guide in `docs/guides/<featurename>.md` explaining **what** was built, **how** the Godot nodes/GDScript patterns work, and **how** to extend or customize it (e.g., swapping placeholders for custom art, tuning `@export` stats, or adding new variants).
-   - Keep topic guides (such as `docs/guides/adding-custom-art.md`) up to date whenever new art/asset pipelines are introduced.
+   - The user is learning Godot and wants to understand the codebase as it grows. For every new feature or significant change, create or update a beginner-friendly guide in `docs/guides/<featurename>/<featurename>.md` explaining **what** was built, **how** the Godot nodes/GDScript patterns work, and **how** to extend or customize it (e.g., swapping placeholders for custom art, tuning `@export` stats, or adding new variants).
+   - Keep topic guides (such as `docs/guides/general/adding-custom-art.md`) up to date whenever new art/asset pipelines are introduced.
