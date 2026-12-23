@@ -48,6 +48,22 @@ func get_slot(index: int) -> Dictionary:
 	return _slots[index]
 
 
+func can_accept_item(item: ItemData, _quantity: int = 1) -> bool:
+	if item == null:
+		return false
+	_ensure_slot_capacity()
+	var stack_cap: int = maxi(1, item.max_stack)
+	if stack_cap > 1:
+		for slot_data in _slots:
+			var slot_item: ItemData = slot_data.get("item", null) as ItemData
+			if slot_item == item and int(slot_data.get("quantity", 0)) < stack_cap:
+				return true
+	for slot_data in _slots:
+		if slot_data.get("item", null) == null:
+			return true
+	return false
+
+
 func add_item(item: ItemData, quantity: int = 1) -> int:
 	if item == null or quantity <= 0:
 		return quantity

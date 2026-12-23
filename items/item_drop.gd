@@ -6,6 +6,7 @@ class_name ItemDrop
 const PlayerScript = preload("res://entities/player/player.gd")
 const ItemData = preload("res://items/item_data.gd")
 const RarityConfig = preload("res://items/rarity_config.gd")
+const MAX_DROP_ICON_PX: float = 14.0
 
 @export var item: ItemData
 @export var quantity: int = 1
@@ -76,6 +77,13 @@ func _apply_item_visuals() -> void:
 		else:
 			_sprite.texture = _create_fallback_icon(col)
 		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if _sprite.texture != null:
+			var tex_size: Vector2 = _sprite.texture.get_size()
+			var max_dim: float = maxf(tex_size.x, tex_size.y)
+			if max_dim > 18.0:
+				_sprite.scale = Vector2.ONE * (MAX_DROP_ICON_PX / max_dim)
+			else:
+				_sprite.scale = Vector2.ONE
 
 	var is_protected: bool = item.is_protected_item()
 	var beam_h: float = 34.0 if is_protected else RarityConfig.get_loot_beam_height(int(item.rarity))
@@ -111,10 +119,13 @@ func _physics_process(delta: float) -> void:
 
 	var player := get_tree().get_first_node_in_group("player") as PlayerScript
 	if is_instance_valid(player) and not player.is_dead():
+		if item == null or not is_instance_valid(player.inventory) or not player.inventory.can_accept_item(item, 1):
+			return
 		var dist: float = global_position.distance_to(player.global_position)
 		if dist <= magnet_radius:
-			var dir: Vector2 = (player.global_position - global_position).normalized()
-			global_position += dir * magnet_speed * delta
+			if dist > 0.001:
+				var dir: Vector2 = (player.global_position - global_position).normalized()
+				global_position += dir * magnet_speed * delta
 			if dist <= 10.0:
 				_collect(player)
 
