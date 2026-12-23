@@ -59,6 +59,8 @@ func load_file(path: String) -> bool:
 	var floor_excluded: Dictionary = floor_layer_cfg.get("excluded_coords", {}) as Dictionary
 	var walls_layer_cfg: Dictionary = get_layer_config("walls")
 	var walls_excluded: Dictionary = walls_layer_cfg.get("excluded_coords", {}) as Dictionary
+	var water_layer_cfg: Dictionary = get_layer_config("water")
+	var water_excluded: Dictionary = water_layer_cfg.get("excluded_coords", {}) as Dictionary
 
 	for theme_key in (raw_themes as Dictionary).keys():
 		var theme_name: String = String(theme_key)
@@ -66,7 +68,7 @@ func load_file(path: String) -> bool:
 		if not (raw_theme is Dictionary):
 			push_error("ZoneConfig: Theme '%s' in '%s' must be a Dictionary." % [theme_name, path])
 			return false
-		var parsed_theme: Dictionary = _parse_theme(theme_name, raw_theme as Dictionary, floor_excluded, walls_excluded, path)
+		var parsed_theme: Dictionary = _parse_theme(theme_name, raw_theme as Dictionary, floor_excluded, walls_excluded, water_excluded, path)
 		if parsed_theme.is_empty():
 			return false
 		themes[theme_name] = parsed_theme
@@ -101,6 +103,10 @@ func get_floor_theme(theme_name: String) -> Dictionary:
 
 func get_walls_theme(theme_name: String) -> Dictionary:
 	return get_theme_layer(theme_name, "walls")
+
+
+func get_water_theme(theme_name: String) -> Dictionary:
+	return get_theme_layer(theme_name, "water")
 
 
 func get_effective_walls_theme(theme_name: String) -> Dictionary:
@@ -312,7 +318,7 @@ func _parse_theme_progression(data: Dictionary) -> void:
 	theme_progression = prog
 
 
-func _parse_theme(theme_name: String, raw_theme: Dictionary, floor_excluded: Dictionary, walls_excluded: Dictionary, path: String) -> Dictionary:
+func _parse_theme(theme_name: String, raw_theme: Dictionary, floor_excluded: Dictionary, walls_excluded: Dictionary, water_excluded: Dictionary, path: String) -> Dictionary:
 	# Supports both new nested `theme.floor` and legacy flat `theme.tiles`.
 	var raw_floor: Dictionary = raw_theme.get("floor", {}) as Dictionary if raw_theme.get("floor") is Dictionary else raw_theme
 	var parsed_floor: Dictionary = _parse_floor_section(theme_name, raw_floor, floor_excluded, path)
@@ -322,16 +328,76 @@ func _parse_theme(theme_name: String, raw_theme: Dictionary, floor_excluded: Dic
 	var raw_walls: Variant = raw_theme.get("walls", {})
 	var parsed_walls: Dictionary = _parse_walls_section(theme_name, raw_walls as Dictionary, walls_excluded, path) if (raw_walls is Dictionary and not (raw_walls as Dictionary).is_empty()) else {}
 
+	var raw_water: Variant = raw_theme.get("water", {})
+	var parsed_water: Dictionary = _parse_water_section(theme_name, raw_water as Dictionary, water_excluded, path) if (raw_water is Dictionary and not (raw_water as Dictionary).is_empty()) else {}
+
 	var decals_cfg: Dictionary = (raw_theme.get("decals", {}) as Dictionary).duplicate(true) if raw_theme.get("decals") is Dictionary else {}
-	var water_cfg: Dictionary = (raw_theme.get("water", {}) as Dictionary).duplicate(true) if raw_theme.get("water") is Dictionary else {}
 	var props_cfg: Dictionary = (raw_theme.get("props", {}) as Dictionary).duplicate(true) if raw_theme.get("props") is Dictionary else {}
 
 	return {
 		"floor": parsed_floor,
 		"decals": decals_cfg,
 		"walls": parsed_walls,
-		"water": water_cfg,
+		"water": parsed_water,
 		"props": props_cfg,
+	}
+
+
+func _parse_water_section(theme_name: String, raw_water: Dictionary, water_excluded: Dictionary, path: String) -> Dictionary:
+	if not bool(raw_water.get("enabled", true)):
+		return {}
+	var raw_tiles: Variant = raw_water.get("tiles", [])
+	if not (raw_tiles is Array) or (raw_tiles as Array).is_empty():
+		push_error("ZoneConfig: Theme '%s' water section in '%s' has invalid or empty 'tiles' array." % [theme_name, path])
+		return {}
+
+	var tiles_by_mask: Dictionary = {} # int -> Array[Dictionary]
+	var uses_blob_mask: bool = false
+	var fallback_tile: Dictionary = {}
+
+	for raw_tile in (raw_tiles as Array):
+		if not (raw_tile is Dictionary):
+			continue
+		var t: Dictionary = raw_tile as Dictionary
+		var tid: String = String(t.get("id", ""))
+		var coords: Vector2i = _parse_vec2i(t.get("coords", [-1, -1]))
+		var has_blob: bool = t.has("blob_mask")
+		var mask_val: int = clampi(int(t.get("blob_mask", 0)), 0, 255) if has_blob else clampi(int(t.get("mask", 0)), 0, 15)
+		if has_blob:
+			uses_blob_mask = true
+		if tid.is_empty() or coords.x < 0 or coords.y < 0 or water_excluded.has(coords):
+			continue
+		var entry: Dictionary = {
+			"id": tid,
+			"coords": coords,
+			"mask": mask_val,
+			"weight": maxf(0.0, float(t.get("weight", 1.0))),
+		}
+		if not tiles_by_mask.has(mask_val):
+			tiles_by_mask[mask_val] = []
+		(tiles_by_mask[mask_val] as Array).append(entry)
+		if fallback_tile.is_empty() or mask_val == (255 if uses_blob_mask else 15):
+			fallback_tile = entry
+
+	if tiles_by_mask.is_empty():
+		return {}
+
+	var allowed_types: Array[String] = []
+	var raw_allowed: Variant = raw_water.get("allowed_room_types", ["combat", "treasure"])
+	if raw_allowed is Array:
+		for rt in (raw_allowed as Array):
+			allowed_types.append(String(rt))
+
+	return {
+		"enabled": true,
+		"uses_blob_mask": uses_blob_mask,
+		"room_chance": clampf(float(raw_water.get("room_chance", 0.08)), 0.0, 1.0),
+		"min_cells": maxi(1, int(raw_water.get("min_cells", 8))),
+		"max_cells": maxi(1, int(raw_water.get("max_cells", 18))),
+		"wall_margin": maxi(1, int(raw_water.get("wall_margin", 3))),
+		"allowed_room_types": allowed_types,
+		"tiles_by_mask": tiles_by_mask,
+		"fallback_tile": fallback_tile,
 	}
 
 

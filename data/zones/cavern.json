@@ -5,19 +5,34 @@
   "layers": {
     "floor": {
       "source_id": 2,
-      "tile_size_cells": [2, 2],
-      "excluded_coords": [[3, 2]]
+      "tile_size_cells": [
+        2,
+        2
+      ],
+      "excluded_coords": [
+        [
+          3,
+          2
+        ]
+      ]
     },
     "decals": {
       "source_id": 2
     },
     "walls": {
       "source_id": 3,
-      "tile_size_cells": [1, 1],
+      "tile_size_cells": [
+        1,
+        1
+      ],
       "fallback_theme": "WARM_DIRT"
     },
     "water": {
-      "source_id": 2
+      "source_id": 4,
+      "tile_size_cells": [
+        1,
+        1
+      ]
     }
   },
   "theme_progression": {
@@ -38,27 +53,37 @@
       {
         "mode": "spread",
         "sequence": [
-          { "theme": "WARM_DIRT", "weight": 3 }
+          {
+            "theme": "WARM_DIRT",
+            "weight": 3
+          }
         ]
       },
       {
         "mode": "spread",
         "sequence": [
-          { "theme": "DAMP_MINE", "weight": 1 }
+          {
+            "theme": "DAMP_MINE",
+            "weight": 1
+          }
         ]
       },
       {
         "mode": "spread",
         "sequence": [
-                    { "theme": "DEEP_SLATE", "weight": 2 }
-
+          {
+            "theme": "DEEP_SLATE",
+            "weight": 2
+          }
         ]
       },
       {
         "mode": "spread",
         "sequence": [
-                    { "theme": "ANCIENT_STONE", "weight": 2 }
-
+          {
+            "theme": "ANCIENT_STONE",
+            "weight": 2
+          }
         ]
       }
     ],
@@ -66,57 +91,94 @@
       {
         "min_depth": 1,
         "max_depth": 2,
-        "themes": ["WARM_DIRT", "DAMP_MINE", "DEEP_SLATE"]
+        "themes": [
+          "WARM_DIRT",
+          "DAMP_MINE",
+          "DEEP_SLATE"
+        ]
       },
       {
         "min_depth": 3,
         "max_depth": 999,
-        "themes": ["DEEP_SLATE"]
+        "themes": [
+          "DEEP_SLATE"
+        ]
       }
     ]
   },
   "themes": {
-    
     "WARM_DIRT": {
       "floor": {
         "base_tile_id": "dirt_base",
         "tiles": [
           {
             "id": "dirt_base",
-            "coords": [0, 0],
+            "coords": [
+              0,
+              0
+            ],
             "role": "base",
             "weight": 87,
-            "sockets": { "N": "warm_dirt", "E": "warm_dirt", "S": "warm_dirt", "W": "warm_dirt" },
+            "sockets": {
+              "N": "warm_dirt",
+              "E": "warm_dirt",
+              "S": "warm_dirt",
+              "W": "warm_dirt"
+            },
             "allow_adjacent_same": true,
             "wall_adjacent_only": false,
             "forbid_wall_adjacent": false
           },
           {
             "id": "dirt_pebbles",
-            "coords": [1, 0],
+            "coords": [
+              1,
+              0
+            ],
             "role": "variation",
             "weight": 20,
-            "sockets": { "N": "warm_dirt", "E": "warm_dirt", "S": "warm_dirt", "W": "warm_dirt" },
+            "sockets": {
+              "N": "warm_dirt",
+              "E": "warm_dirt",
+              "S": "warm_dirt",
+              "W": "warm_dirt"
+            },
             "allow_adjacent_same": true,
             "wall_adjacent_only": false,
             "forbid_wall_adjacent": false
           },
           {
             "id": "dirt_cracked",
-            "coords": [2, 0],
+            "coords": [
+              2,
+              0
+            ],
             "role": "accent",
             "weight": 5,
-            "sockets": { "N": "warm_dirt", "E": "warm_dirt", "S": "warm_dirt", "W": "warm_dirt" },
+            "sockets": {
+              "N": "warm_dirt",
+              "E": "warm_dirt",
+              "S": "warm_dirt",
+              "W": "warm_dirt"
+            },
             "allow_adjacent_same": false,
             "wall_adjacent_only": false,
             "forbid_wall_adjacent": false
           },
           {
             "id": "dirt_rubble",
-            "coords": [2, 2],
+            "coords": [
+              2,
+              2
+            ],
             "role": "wall_skirt",
             "weight": 3,
-            "sockets": { "N": "warm_dirt", "E": "warm_dirt", "S": "warm_dirt", "W": "warm_dirt" },
+            "sockets": {
+              "N": "warm_dirt",
+              "E": "warm_dirt",
+              "S": "warm_dirt",
+              "W": "warm_dirt"
+            },
             "allow_adjacent_same": false,
             "wall_adjacent_only": true,
             "forbid_wall_adjacent": false
@@ -128,73 +190,977 @@
         "base_tile_id": "warm_solid_fill",
         "north_wall_height": 2,
         "tiles": [
-          { "id": "warm_north_cap_base", "coords": [0, 0], "role": "north_cap", "weight": 80, "allow_adjacent_same": true },
-          { "id": "warm_north_cap_pebbles", "coords": [1, 0], "role": "north_cap", "weight": 20, "allow_adjacent_same": true },
-          { "id": "warm_north_cap_cracked", "coords": [2, 0], "role": "north_cap", "weight": 0, "allow_adjacent_same": false, "min_spacing": 2 },
-          { "id": "warm_north_cap_roots", "coords": [3, 0], "role": "north_cap", "weight": 0, "allow_adjacent_same": false, "min_spacing": 3, "forbid_door_adjacent": true },
-
-          { "id": "warm_north_face_base", "coords": [0, 1], "role": "north_face", "weight": 68, "allow_adjacent_same": true },
-          { "id": "warm_north_face_strata", "coords": [1, 1], "role": "north_face", "weight": 18, "allow_adjacent_same": true },
-          { "id": "warm_north_face_cracked", "coords": [2, 1], "role": "north_face", "weight": 6, "allow_adjacent_same": false, "min_spacing": 2, "pair_with": "warm_north_cap_cracked" },
-          { "id": "warm_north_face_roots", "coords": [3, 1], "role": "north_face", "weight": 5, "allow_adjacent_same": false, "min_spacing": 3, "forbid_door_adjacent": true, "pair_with": "warm_north_cap_roots" },
-          { "id": "warm_north_face_boulder", "coords": [1, 5], "role": "north_face", "weight": 3, "allow_adjacent_same": false, "min_spacing": 3, "forbid_door_adjacent": true },
-
-          { "id": "warm_jamb_n_cap_l", "coords": [4, 0], "role": "door_jamb_n_cap_l", "weight": 100 },
-          { "id": "warm_jamb_n_cap_r", "coords": [5, 0], "role": "door_jamb_n_cap_r", "weight": 100 },
-          { "id": "warm_jamb_n_face_l", "coords": [4, 1], "role": "door_jamb_n_face_l", "weight": 100 },
-          { "id": "warm_jamb_n_face_r", "coords": [5, 1], "role": "door_jamb_n_face_r", "weight": 100 },
-
-          { "id": "warm_outer_nw_cap", "coords": [6, 0], "role": "outer_nw_cap", "weight": 100 },
-          { "id": "warm_outer_ne_cap", "coords": [7, 0], "role": "outer_ne_cap", "weight": 100 },
-          { "id": "warm_outer_nw_face", "coords": [6, 1], "role": "outer_nw_face", "weight": 100 },
-          { "id": "warm_outer_ne_face", "coords": [7, 1], "role": "outer_ne_face", "weight": 100 },
-
-          { "id": "warm_west_edge_base", "coords": [0, 2], "role": "west_edge", "weight": 76, "allow_adjacent_same": true },
-          { "id": "warm_west_edge_var", "coords": [1, 2], "role": "west_edge", "weight": 18, "allow_adjacent_same": true },
-          { "id": "warm_west_edge_cracked", "coords": [3, 5], "role": "west_edge", "weight": 6, "allow_adjacent_same": false, "min_spacing": 2 },
-
-          { "id": "warm_east_edge_base", "coords": [2, 2], "role": "east_edge", "weight": 76, "allow_adjacent_same": true },
-          { "id": "warm_east_edge_var", "coords": [3, 2], "role": "east_edge", "weight": 18, "allow_adjacent_same": true },
-          { "id": "warm_east_edge_cracked", "coords": [4, 5], "role": "east_edge", "weight": 6, "allow_adjacent_same": false, "min_spacing": 2 },
-
-          { "id": "warm_south_lip_base", "coords": [4, 2], "role": "south_lip", "weight": 76, "allow_adjacent_same": true },
-          { "id": "warm_south_lip_var", "coords": [5, 2], "role": "south_lip", "weight": 16, "allow_adjacent_same": true },
-          { "id": "warm_south_lip_rubble", "coords": [2, 5], "role": "south_lip", "weight": 8, "allow_adjacent_same": false, "min_spacing": 2 },
-
-          { "id": "warm_jamb_s_l", "coords": [6, 2], "role": "door_jamb_s_l", "weight": 100 },
-          { "id": "warm_jamb_s_r", "coords": [7, 2], "role": "door_jamb_s_r", "weight": 100 },
-
-          { "id": "warm_outer_sw", "coords": [0, 3], "role": "outer_sw", "weight": 100 },
-          { "id": "warm_outer_se", "coords": [1, 3], "role": "outer_se", "weight": 100 },
-          { "id": "warm_inner_nw", "coords": [2, 3], "role": "inner_nw", "weight": 100 },
-          { "id": "warm_inner_ne", "coords": [3, 3], "role": "inner_ne", "weight": 100 },
-          { "id": "warm_inner_sw", "coords": [4, 3], "role": "inner_sw", "weight": 100 },
-          { "id": "warm_inner_se", "coords": [5, 3], "role": "inner_se", "weight": 100 },
-
-          { "id": "warm_jamb_w_top", "coords": [6, 3], "role": "door_jamb_w_top", "weight": 100 },
-          { "id": "warm_jamb_w_bot", "coords": [7, 3], "role": "door_jamb_w_bot", "weight": 100 },
-          { "id": "warm_jamb_e_top", "coords": [5, 5], "role": "door_jamb_e_top", "weight": 100 },
-          { "id": "warm_jamb_e_bot", "coords": [6, 5], "role": "door_jamb_e_bot", "weight": 100 },
-
-          { "id": "warm_pillar_nw_cap", "coords": [0, 4], "role": "pillar_nw_cap", "weight": 100 },
-          { "id": "warm_pillar_n_cap", "coords": [1, 4], "role": "pillar_n_cap", "weight": 100 },
-          { "id": "warm_pillar_ne_cap", "coords": [2, 4], "role": "pillar_ne_cap", "weight": 100 },
-          { "id": "warm_pillar_sw_face", "coords": [3, 4], "role": "pillar_sw_face", "weight": 100 },
-          { "id": "warm_pillar_s_face", "coords": [4, 4], "role": "pillar_s_face", "weight": 100 },
-          { "id": "warm_pillar_se_face", "coords": [5, 4], "role": "pillar_se_face", "weight": 100 },
-          { "id": "warm_pillar_w_mid", "coords": [6, 4], "role": "pillar_w_mid", "weight": 100 },
-          { "id": "warm_pillar_e_mid", "coords": [7, 4], "role": "pillar_e_mid", "weight": 100 },
-
-          { "id": "warm_solid_fill", "coords": [0, 5], "role": "solid_fill", "weight": 100 },
-          { "id": "warm_pillar_single", "coords": [7, 5], "role": "pillar_single", "weight": 100 },
-
-          { "id": "warm_void_base", "coords": [0, 6], "role": "void_fill", "weight": 72, "allow_adjacent_same": true },
-          { "id": "warm_void_strata", "coords": [1, 6], "role": "void_fill", "weight": 18, "allow_adjacent_same": true },
-          { "id": "warm_void_pebbles", "coords": [2, 6], "role": "void_fill", "weight": 7, "allow_adjacent_same": false, "min_spacing": 2 },
-          { "id": "warm_void_crack", "coords": [3, 6], "role": "void_fill", "weight": 3, "allow_adjacent_same": false, "min_spacing": 3 }
+          {
+            "id": "warm_north_cap_base",
+            "coords": [
+              0,
+              0
+            ],
+            "role": "north_cap",
+            "weight": 80,
+            "allow_adjacent_same": true
+          },
+          {
+            "id": "warm_north_cap_pebbles",
+            "coords": [
+              1,
+              0
+            ],
+            "role": "north_cap",
+            "weight": 20,
+            "allow_adjacent_same": true
+          },
+          {
+            "id": "warm_north_cap_cracked",
+            "coords": [
+              2,
+              0
+            ],
+            "role": "north_cap",
+            "weight": 0,
+            "allow_adjacent_same": false,
+            "min_spacing": 2
+          },
+          {
+            "id": "warm_north_cap_roots",
+            "coords": [
+              3,
+              0
+            ],
+            "role": "north_cap",
+            "weight": 0,
+            "allow_adjacent_same": false,
+            "min_spacing": 3,
+            "forbid_door_adjacent": true
+          },
+          {
+            "id": "warm_north_face_base",
+            "coords": [
+              0,
+              1
+            ],
+            "role": "north_face",
+            "weight": 68,
+            "allow_adjacent_same": true
+          },
+          {
+            "id": "warm_north_face_strata",
+            "coords": [
+              1,
+              1
+            ],
+            "role": "north_face",
+            "weight": 18,
+            "allow_adjacent_same": true
+          },
+          {
+            "id": "warm_north_face_cracked",
+            "coords": [
+              2,
+              1
+            ],
+            "role": "north_face",
+            "weight": 6,
+            "allow_adjacent_same": false,
+            "min_spacing": 2,
+            "pair_with": "warm_north_cap_cracked"
+          },
+          {
+            "id": "warm_north_face_roots",
+            "coords": [
+              3,
+              1
+            ],
+            "role": "north_face",
+            "weight": 5,
+            "allow_adjacent_same": false,
+            "min_spacing": 3,
+            "forbid_door_adjacent": true,
+            "pair_with": "warm_north_cap_roots"
+          },
+          {
+            "id": "warm_north_face_boulder",
+            "coords": [
+              1,
+              5
+            ],
+            "role": "north_face",
+            "weight": 3,
+            "allow_adjacent_same": false,
+            "min_spacing": 3,
+            "forbid_door_adjacent": true
+          },
+          {
+            "id": "warm_jamb_n_cap_l",
+            "coords": [
+              4,
+              0
+            ],
+            "role": "door_jamb_n_cap_l",
+            "weight": 100
+          },
+          {
+            "id": "warm_jamb_n_cap_r",
+            "coords": [
+              5,
+              0
+            ],
+            "role": "door_jamb_n_cap_r",
+            "weight": 100
+          },
+          {
+            "id": "warm_jamb_n_face_l",
+            "coords": [
+              4,
+              1
+            ],
+            "role": "door_jamb_n_face_l",
+            "weight": 100
+          },
+          {
+            "id": "warm_jamb_n_face_r",
+            "coords": [
+              5,
+              1
+            ],
+            "role": "door_jamb_n_face_r",
+            "weight": 100
+          },
+          {
+            "id": "warm_outer_nw_cap",
+            "coords": [
+              6,
+              0
+            ],
+            "role": "outer_nw_cap",
+            "weight": 100
+          },
+          {
+            "id": "warm_outer_ne_cap",
+            "coords": [
+              7,
+              0
+            ],
+            "role": "outer_ne_cap",
+            "weight": 100
+          },
+          {
+            "id": "warm_outer_nw_face",
+            "coords": [
+              6,
+              1
+            ],
+            "role": "outer_nw_face",
+            "weight": 100
+          },
+          {
+            "id": "warm_outer_ne_face",
+            "coords": [
+              7,
+              1
+            ],
+            "role": "outer_ne_face",
+            "weight": 100
+          },
+          {
+            "id": "warm_west_edge_base",
+            "coords": [
+              0,
+              2
+            ],
+            "role": "west_edge",
+            "weight": 76,
+            "allow_adjacent_same": true
+          },
+          {
+            "id": "warm_west_edge_var",
+            "coords": [
+              1,
+              2
+            ],
+            "role": "west_edge",
+            "weight": 18,
+            "allow_adjacent_same": true
+          },
+          {
+            "id": "warm_west_edge_cracked",
+            "coords": [
+              3,
+              5
+            ],
+            "role": "west_edge",
+            "weight": 6,
+            "allow_adjacent_same": false,
+            "min_spacing": 2
+          },
+          {
+            "id": "warm_east_edge_base",
+            "coords": [
+              2,
+              2
+            ],
+            "role": "east_edge",
+            "weight": 76,
+            "allow_adjacent_same": true
+          },
+          {
+            "id": "warm_east_edge_var",
+            "coords": [
+              3,
+              2
+            ],
+            "role": "east_edge",
+            "weight": 18,
+            "allow_adjacent_same": true
+          },
+          {
+            "id": "warm_east_edge_cracked",
+            "coords": [
+              4,
+              5
+            ],
+            "role": "east_edge",
+            "weight": 6,
+            "allow_adjacent_same": false,
+            "min_spacing": 2
+          },
+          {
+            "id": "warm_south_lip_base",
+            "coords": [
+              4,
+              2
+            ],
+            "role": "south_lip",
+            "weight": 76,
+            "allow_adjacent_same": true
+          },
+          {
+            "id": "warm_south_lip_var",
+            "coords": [
+              5,
+              2
+            ],
+            "role": "south_lip",
+            "weight": 16,
+            "allow_adjacent_same": true
+          },
+          {
+            "id": "warm_south_lip_rubble",
+            "coords": [
+              2,
+              5
+            ],
+            "role": "south_lip",
+            "weight": 8,
+            "allow_adjacent_same": false,
+            "min_spacing": 2
+          },
+          {
+            "id": "warm_jamb_s_l",
+            "coords": [
+              6,
+              2
+            ],
+            "role": "door_jamb_s_l",
+            "weight": 100
+          },
+          {
+            "id": "warm_jamb_s_r",
+            "coords": [
+              7,
+              2
+            ],
+            "role": "door_jamb_s_r",
+            "weight": 100
+          },
+          {
+            "id": "warm_outer_sw",
+            "coords": [
+              0,
+              3
+            ],
+            "role": "outer_sw",
+            "weight": 100
+          },
+          {
+            "id": "warm_outer_se",
+            "coords": [
+              1,
+              3
+            ],
+            "role": "outer_se",
+            "weight": 100
+          },
+          {
+            "id": "warm_inner_nw",
+            "coords": [
+              2,
+              3
+            ],
+            "role": "inner_nw",
+            "weight": 100
+          },
+          {
+            "id": "warm_inner_ne",
+            "coords": [
+              3,
+              3
+            ],
+            "role": "inner_ne",
+            "weight": 100
+          },
+          {
+            "id": "warm_inner_sw",
+            "coords": [
+              4,
+              3
+            ],
+            "role": "inner_sw",
+            "weight": 100
+          },
+          {
+            "id": "warm_inner_se",
+            "coords": [
+              5,
+              3
+            ],
+            "role": "inner_se",
+            "weight": 100
+          },
+          {
+            "id": "warm_jamb_w_top",
+            "coords": [
+              6,
+              3
+            ],
+            "role": "door_jamb_w_top",
+            "weight": 100
+          },
+          {
+            "id": "warm_jamb_w_bot",
+            "coords": [
+              7,
+              3
+            ],
+            "role": "door_jamb_w_bot",
+            "weight": 100
+          },
+          {
+            "id": "warm_jamb_e_top",
+            "coords": [
+              5,
+              5
+            ],
+            "role": "door_jamb_e_top",
+            "weight": 100
+          },
+          {
+            "id": "warm_jamb_e_bot",
+            "coords": [
+              6,
+              5
+            ],
+            "role": "door_jamb_e_bot",
+            "weight": 100
+          },
+          {
+            "id": "warm_pillar_nw_cap",
+            "coords": [
+              0,
+              4
+            ],
+            "role": "pillar_nw_cap",
+            "weight": 100
+          },
+          {
+            "id": "warm_pillar_n_cap",
+            "coords": [
+              1,
+              4
+            ],
+            "role": "pillar_n_cap",
+            "weight": 100
+          },
+          {
+            "id": "warm_pillar_ne_cap",
+            "coords": [
+              2,
+              4
+            ],
+            "role": "pillar_ne_cap",
+            "weight": 100
+          },
+          {
+            "id": "warm_pillar_sw_face",
+            "coords": [
+              3,
+              4
+            ],
+            "role": "pillar_sw_face",
+            "weight": 100
+          },
+          {
+            "id": "warm_pillar_s_face",
+            "coords": [
+              4,
+              4
+            ],
+            "role": "pillar_s_face",
+            "weight": 100
+          },
+          {
+            "id": "warm_pillar_se_face",
+            "coords": [
+              5,
+              4
+            ],
+            "role": "pillar_se_face",
+            "weight": 100
+          },
+          {
+            "id": "warm_pillar_w_mid",
+            "coords": [
+              6,
+              4
+            ],
+            "role": "pillar_w_mid",
+            "weight": 100
+          },
+          {
+            "id": "warm_pillar_e_mid",
+            "coords": [
+              7,
+              4
+            ],
+            "role": "pillar_e_mid",
+            "weight": 100
+          },
+          {
+            "id": "warm_solid_fill",
+            "coords": [
+              0,
+              5
+            ],
+            "role": "solid_fill",
+            "weight": 100
+          },
+          {
+            "id": "warm_pillar_single",
+            "coords": [
+              7,
+              5
+            ],
+            "role": "pillar_single",
+            "weight": 100
+          },
+          {
+            "id": "warm_void_base",
+            "coords": [
+              0,
+              6
+            ],
+            "role": "void_fill",
+            "weight": 72,
+            "allow_adjacent_same": true
+          },
+          {
+            "id": "warm_void_strata",
+            "coords": [
+              1,
+              6
+            ],
+            "role": "void_fill",
+            "weight": 18,
+            "allow_adjacent_same": true
+          },
+          {
+            "id": "warm_void_pebbles",
+            "coords": [
+              2,
+              6
+            ],
+            "role": "void_fill",
+            "weight": 7,
+            "allow_adjacent_same": false,
+            "min_spacing": 2
+          },
+          {
+            "id": "warm_void_crack",
+            "coords": [
+              3,
+              6
+            ],
+            "role": "void_fill",
+            "weight": 3,
+            "allow_adjacent_same": false,
+            "min_spacing": 3
+          }
         ]
       },
-      "water": {},
+      "water": {
+        "enabled": true,
+        "room_chance": 1,
+        "min_cells": 48,
+        "max_cells": 144,
+        "wall_margin": 3,
+        "allowed_room_types": [
+          "entrance",
+          "combat",
+          "treasure"
+        ],
+        "tiles": [
+          {
+            "id": "warm_water_b0",
+            "coords": [
+              0,
+              0
+            ],
+            "blob_mask": 0,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b1",
+            "coords": [
+              1,
+              0
+            ],
+            "blob_mask": 1,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b4",
+            "coords": [
+              2,
+              0
+            ],
+            "blob_mask": 4,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b5",
+            "coords": [
+              3,
+              0
+            ],
+            "blob_mask": 5,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b7",
+            "coords": [
+              4,
+              0
+            ],
+            "blob_mask": 7,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b16",
+            "coords": [
+              5,
+              0
+            ],
+            "blob_mask": 16,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b17",
+            "coords": [
+              6,
+              0
+            ],
+            "blob_mask": 17,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b20",
+            "coords": [
+              7,
+              0
+            ],
+            "blob_mask": 20,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b21",
+            "coords": [
+              0,
+              1
+            ],
+            "blob_mask": 21,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b23",
+            "coords": [
+              1,
+              1
+            ],
+            "blob_mask": 23,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b28",
+            "coords": [
+              2,
+              1
+            ],
+            "blob_mask": 28,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b29",
+            "coords": [
+              3,
+              1
+            ],
+            "blob_mask": 29,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b31",
+            "coords": [
+              4,
+              1
+            ],
+            "blob_mask": 31,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b64",
+            "coords": [
+              5,
+              1
+            ],
+            "blob_mask": 64,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b65",
+            "coords": [
+              6,
+              1
+            ],
+            "blob_mask": 65,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b68",
+            "coords": [
+              7,
+              1
+            ],
+            "blob_mask": 68,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b69",
+            "coords": [
+              0,
+              2
+            ],
+            "blob_mask": 69,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b71",
+            "coords": [
+              1,
+              2
+            ],
+            "blob_mask": 71,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b80",
+            "coords": [
+              2,
+              2
+            ],
+            "blob_mask": 80,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b81",
+            "coords": [
+              3,
+              2
+            ],
+            "blob_mask": 81,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b84",
+            "coords": [
+              4,
+              2
+            ],
+            "blob_mask": 84,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b85",
+            "coords": [
+              5,
+              2
+            ],
+            "blob_mask": 85,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b87",
+            "coords": [
+              6,
+              2
+            ],
+            "blob_mask": 87,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b92",
+            "coords": [
+              7,
+              2
+            ],
+            "blob_mask": 92,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b93",
+            "coords": [
+              0,
+              3
+            ],
+            "blob_mask": 93,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b95",
+            "coords": [
+              1,
+              3
+            ],
+            "blob_mask": 95,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b112",
+            "coords": [
+              2,
+              3
+            ],
+            "blob_mask": 112,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b113",
+            "coords": [
+              3,
+              3
+            ],
+            "blob_mask": 113,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b116",
+            "coords": [
+              4,
+              3
+            ],
+            "blob_mask": 116,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b117",
+            "coords": [
+              5,
+              3
+            ],
+            "blob_mask": 117,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b119",
+            "coords": [
+              6,
+              3
+            ],
+            "blob_mask": 119,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b124",
+            "coords": [
+              7,
+              3
+            ],
+            "blob_mask": 124,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b125",
+            "coords": [
+              0,
+              4
+            ],
+            "blob_mask": 125,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b127",
+            "coords": [
+              1,
+              4
+            ],
+            "blob_mask": 127,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b193",
+            "coords": [
+              2,
+              4
+            ],
+            "blob_mask": 193,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b197",
+            "coords": [
+              3,
+              4
+            ],
+            "blob_mask": 197,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b199",
+            "coords": [
+              4,
+              4
+            ],
+            "blob_mask": 199,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b209",
+            "coords": [
+              5,
+              4
+            ],
+            "blob_mask": 209,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b213",
+            "coords": [
+              6,
+              4
+            ],
+            "blob_mask": 213,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b215",
+            "coords": [
+              7,
+              4
+            ],
+            "blob_mask": 215,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b221",
+            "coords": [
+              0,
+              5
+            ],
+            "blob_mask": 221,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b223",
+            "coords": [
+              1,
+              5
+            ],
+            "blob_mask": 223,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b241",
+            "coords": [
+              2,
+              5
+            ],
+            "blob_mask": 241,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b245",
+            "coords": [
+              3,
+              5
+            ],
+            "blob_mask": 245,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b247",
+            "coords": [
+              4,
+              5
+            ],
+            "blob_mask": 247,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b253",
+            "coords": [
+              5,
+              5
+            ],
+            "blob_mask": 253,
+            "weight": 100
+          },
+          {
+            "id": "warm_water_b255",
+            "coords": [
+              6,
+              5
+            ],
+            "blob_mask": 255,
+            "weight": 72
+          },
+          {
+            "id": "warm_water_center_v1",
+            "coords": [
+              7,
+              5
+            ],
+            "blob_mask": 255,
+            "weight": 14
+          },
+          {
+            "id": "warm_water_center_v2",
+            "coords": [
+              0,
+              6
+            ],
+            "blob_mask": 255,
+            "weight": 10
+          },
+          {
+            "id": "warm_water_center_v3",
+            "coords": [
+              1,
+              6
+            ],
+            "blob_mask": 255,
+            "weight": 4
+          }
+        ]
+      },
       "props": {}
     },
     "DAMP_MINE": {
@@ -210,30 +1176,54 @@
         "tiles": [
           {
             "id": "dark_dirt_base",
-            "coords": [3, 0],
+            "coords": [
+              3,
+              0
+            ],
             "role": "base",
             "weight": 84,
-            "sockets": { "N": "dark_dirt", "E": "dark_dirt", "S": "dark_dirt", "W": "dark_dirt" },
+            "sockets": {
+              "N": "dark_dirt",
+              "E": "dark_dirt",
+              "S": "dark_dirt",
+              "W": "dark_dirt"
+            },
             "allow_adjacent_same": true,
             "wall_adjacent_only": false,
             "forbid_wall_adjacent": false
           },
           {
             "id": "dark_dirt_puddle",
-            "coords": [0, 2],
+            "coords": [
+              0,
+              2
+            ],
             "role": "accent",
             "weight": 8,
-            "sockets": { "N": "dark_dirt", "E": "dark_dirt", "S": "dark_dirt", "W": "dark_dirt" },
+            "sockets": {
+              "N": "dark_dirt",
+              "E": "dark_dirt",
+              "S": "dark_dirt",
+              "W": "dark_dirt"
+            },
             "allow_adjacent_same": false,
             "wall_adjacent_only": false,
             "forbid_wall_adjacent": true
           },
           {
             "id": "dirt_path_vertical",
-            "coords": [2, 3],
+            "coords": [
+              2,
+              3
+            ],
             "role": "path",
             "weight": 100,
-            "sockets": { "N": "dirt_path", "E": "dark_dirt", "S": "dirt_path", "W": "dark_dirt" },
+            "sockets": {
+              "N": "dirt_path",
+              "E": "dark_dirt",
+              "S": "dirt_path",
+              "W": "dark_dirt"
+            },
             "allow_adjacent_same": true,
             "wall_adjacent_only": false,
             "forbid_wall_adjacent": true
@@ -241,76 +1231,7 @@
         ]
       },
       "decals": {},
-      "walls": {
-        "base_tile_id": "warm_solid_fill",
-        "north_wall_height": 2,
-        "tiles": [
-          { "id": "warm_north_cap_base", "coords": [0, 0], "role": "north_cap", "weight": 80, "allow_adjacent_same": true },
-          { "id": "warm_north_cap_pebbles", "coords": [1, 0], "role": "north_cap", "weight": 20, "allow_adjacent_same": true },
-          { "id": "warm_north_cap_cracked", "coords": [2, 0], "role": "north_cap", "weight": 0, "allow_adjacent_same": false, "min_spacing": 2 },
-          { "id": "warm_north_cap_roots", "coords": [3, 0], "role": "north_cap", "weight": 0, "allow_adjacent_same": false, "min_spacing": 3, "forbid_door_adjacent": true },
-
-          { "id": "warm_north_face_base", "coords": [0, 1], "role": "north_face", "weight": 68, "allow_adjacent_same": true },
-          { "id": "warm_north_face_strata", "coords": [1, 1], "role": "north_face", "weight": 18, "allow_adjacent_same": true },
-          { "id": "warm_north_face_cracked", "coords": [2, 1], "role": "north_face", "weight": 6, "allow_adjacent_same": false, "min_spacing": 2, "pair_with": "warm_north_cap_cracked" },
-          { "id": "warm_north_face_roots", "coords": [3, 1], "role": "north_face", "weight": 5, "allow_adjacent_same": false, "min_spacing": 3, "forbid_door_adjacent": true, "pair_with": "warm_north_cap_roots" },
-          { "id": "warm_north_face_boulder", "coords": [1, 5], "role": "north_face", "weight": 3, "allow_adjacent_same": false, "min_spacing": 3, "forbid_door_adjacent": true },
-
-          { "id": "warm_jamb_n_cap_l", "coords": [4, 0], "role": "door_jamb_n_cap_l", "weight": 100 },
-          { "id": "warm_jamb_n_cap_r", "coords": [5, 0], "role": "door_jamb_n_cap_r", "weight": 100 },
-          { "id": "warm_jamb_n_face_l", "coords": [4, 1], "role": "door_jamb_n_face_l", "weight": 100 },
-          { "id": "warm_jamb_n_face_r", "coords": [5, 1], "role": "door_jamb_n_face_r", "weight": 100 },
-
-          { "id": "warm_outer_nw_cap", "coords": [6, 0], "role": "outer_nw_cap", "weight": 100 },
-          { "id": "warm_outer_ne_cap", "coords": [7, 0], "role": "outer_ne_cap", "weight": 100 },
-          { "id": "warm_outer_nw_face", "coords": [6, 1], "role": "outer_nw_face", "weight": 100 },
-          { "id": "warm_outer_ne_face", "coords": [7, 1], "role": "outer_ne_face", "weight": 100 },
-
-          { "id": "warm_west_edge_base", "coords": [0, 2], "role": "west_edge", "weight": 76, "allow_adjacent_same": true },
-          { "id": "warm_west_edge_var", "coords": [1, 2], "role": "west_edge", "weight": 18, "allow_adjacent_same": true },
-          { "id": "warm_west_edge_cracked", "coords": [3, 5], "role": "west_edge", "weight": 6, "allow_adjacent_same": false, "min_spacing": 2 },
-
-          { "id": "warm_east_edge_base", "coords": [2, 2], "role": "east_edge", "weight": 76, "allow_adjacent_same": true },
-          { "id": "warm_east_edge_var", "coords": [3, 2], "role": "east_edge", "weight": 18, "allow_adjacent_same": true },
-          { "id": "warm_east_edge_cracked", "coords": [4, 5], "role": "east_edge", "weight": 6, "allow_adjacent_same": false, "min_spacing": 2 },
-
-          { "id": "warm_south_lip_base", "coords": [4, 2], "role": "south_lip", "weight": 76, "allow_adjacent_same": true },
-          { "id": "warm_south_lip_var", "coords": [5, 2], "role": "south_lip", "weight": 16, "allow_adjacent_same": true },
-          { "id": "warm_south_lip_rubble", "coords": [2, 5], "role": "south_lip", "weight": 8, "allow_adjacent_same": false, "min_spacing": 2 },
-
-          { "id": "warm_jamb_s_l", "coords": [6, 2], "role": "door_jamb_s_l", "weight": 100 },
-          { "id": "warm_jamb_s_r", "coords": [7, 2], "role": "door_jamb_s_r", "weight": 100 },
-
-          { "id": "warm_outer_sw", "coords": [0, 3], "role": "outer_sw", "weight": 100 },
-          { "id": "warm_outer_se", "coords": [1, 3], "role": "outer_se", "weight": 100 },
-          { "id": "warm_inner_nw", "coords": [2, 3], "role": "inner_nw", "weight": 100 },
-          { "id": "warm_inner_ne", "coords": [3, 3], "role": "inner_ne", "weight": 100 },
-          { "id": "warm_inner_sw", "coords": [4, 3], "role": "inner_sw", "weight": 100 },
-          { "id": "warm_inner_se", "coords": [5, 3], "role": "inner_se", "weight": 100 },
-
-          { "id": "warm_jamb_w_top", "coords": [6, 3], "role": "door_jamb_w_top", "weight": 100 },
-          { "id": "warm_jamb_w_bot", "coords": [7, 3], "role": "door_jamb_w_bot", "weight": 100 },
-          { "id": "warm_jamb_e_top", "coords": [5, 5], "role": "door_jamb_e_top", "weight": 100 },
-          { "id": "warm_jamb_e_bot", "coords": [6, 5], "role": "door_jamb_e_bot", "weight": 100 },
-
-          { "id": "warm_pillar_nw_cap", "coords": [0, 4], "role": "pillar_nw_cap", "weight": 100 },
-          { "id": "warm_pillar_n_cap", "coords": [1, 4], "role": "pillar_n_cap", "weight": 100 },
-          { "id": "warm_pillar_ne_cap", "coords": [2, 4], "role": "pillar_ne_cap", "weight": 100 },
-          { "id": "warm_pillar_sw_face", "coords": [3, 4], "role": "pillar_sw_face", "weight": 100 },
-          { "id": "warm_pillar_s_face", "coords": [4, 4], "role": "pillar_s_face", "weight": 100 },
-          { "id": "warm_pillar_se_face", "coords": [5, 4], "role": "pillar_se_face", "weight": 100 },
-          { "id": "warm_pillar_w_mid", "coords": [6, 4], "role": "pillar_w_mid", "weight": 100 },
-          { "id": "warm_pillar_e_mid", "coords": [7, 4], "role": "pillar_e_mid", "weight": 100 },
-
-          { "id": "warm_solid_fill", "coords": [0, 5], "role": "solid_fill", "weight": 100 },
-          { "id": "warm_pillar_single", "coords": [7, 5], "role": "pillar_single", "weight": 100 },
-
-          { "id": "warm_void_base", "coords": [0, 6], "role": "void_fill", "weight": 72, "allow_adjacent_same": true },
-          { "id": "warm_void_strata", "coords": [1, 6], "role": "void_fill", "weight": 18, "allow_adjacent_same": true },
-          { "id": "warm_void_pebbles", "coords": [2, 6], "role": "void_fill", "weight": 7, "allow_adjacent_same": false, "min_spacing": 2 },
-          { "id": "warm_void_crack", "coords": [3, 6], "role": "void_fill", "weight": 3, "allow_adjacent_same": false, "min_spacing": 3 }
-        ]
-      },
+      "walls": {},
       "water": {},
       "props": {}
     },
@@ -320,30 +1241,54 @@
         "tiles": [
           {
             "id": "slate_base",
-            "coords": [3, 3],
+            "coords": [
+              3,
+              3
+            ],
             "role": "base",
             "weight": 70,
-            "sockets": { "N": "slate", "E": "slate", "S": "slate", "W": "slate" },
+            "sockets": {
+              "N": "slate",
+              "E": "slate",
+              "S": "slate",
+              "W": "slate"
+            },
             "allow_adjacent_same": true,
             "wall_adjacent_only": false,
             "forbid_wall_adjacent": false
           },
           {
             "id": "slate_cracked",
-            "coords": [0, 3],
+            "coords": [
+              0,
+              3
+            ],
             "role": "variation",
             "weight": 20,
-            "sockets": { "N": "slate", "E": "slate", "S": "slate", "W": "slate" },
+            "sockets": {
+              "N": "slate",
+              "E": "slate",
+              "S": "slate",
+              "W": "slate"
+            },
             "allow_adjacent_same": true,
             "wall_adjacent_only": false,
             "forbid_wall_adjacent": false
           },
           {
             "id": "slate_rough",
-            "coords": [1, 3],
+            "coords": [
+              1,
+              3
+            ],
             "role": "variation",
             "weight": 10,
-            "sockets": { "N": "slate", "E": "slate", "S": "slate", "W": "slate" },
+            "sockets": {
+              "N": "slate",
+              "E": "slate",
+              "S": "slate",
+              "W": "slate"
+            },
             "allow_adjacent_same": true,
             "wall_adjacent_only": false,
             "forbid_wall_adjacent": false
@@ -351,76 +1296,7 @@
         ]
       },
       "decals": {},
-      "walls": {
-        "base_tile_id": "warm_solid_fill",
-        "north_wall_height": 2,
-        "tiles": [
-          { "id": "warm_north_cap_base", "coords": [0, 0], "role": "north_cap", "weight": 80, "allow_adjacent_same": true },
-          { "id": "warm_north_cap_pebbles", "coords": [1, 0], "role": "north_cap", "weight": 20, "allow_adjacent_same": true },
-          { "id": "warm_north_cap_cracked", "coords": [2, 0], "role": "north_cap", "weight": 0, "allow_adjacent_same": false, "min_spacing": 2 },
-          { "id": "warm_north_cap_roots", "coords": [3, 0], "role": "north_cap", "weight": 0, "allow_adjacent_same": false, "min_spacing": 3, "forbid_door_adjacent": true },
-
-          { "id": "warm_north_face_base", "coords": [0, 1], "role": "north_face", "weight": 68, "allow_adjacent_same": true },
-          { "id": "warm_north_face_strata", "coords": [1, 1], "role": "north_face", "weight": 18, "allow_adjacent_same": true },
-          { "id": "warm_north_face_cracked", "coords": [2, 1], "role": "north_face", "weight": 6, "allow_adjacent_same": false, "min_spacing": 2, "pair_with": "warm_north_cap_cracked" },
-          { "id": "warm_north_face_roots", "coords": [3, 1], "role": "north_face", "weight": 5, "allow_adjacent_same": false, "min_spacing": 3, "forbid_door_adjacent": true, "pair_with": "warm_north_cap_roots" },
-          { "id": "warm_north_face_boulder", "coords": [1, 5], "role": "north_face", "weight": 3, "allow_adjacent_same": false, "min_spacing": 3, "forbid_door_adjacent": true },
-
-          { "id": "warm_jamb_n_cap_l", "coords": [4, 0], "role": "door_jamb_n_cap_l", "weight": 100 },
-          { "id": "warm_jamb_n_cap_r", "coords": [5, 0], "role": "door_jamb_n_cap_r", "weight": 100 },
-          { "id": "warm_jamb_n_face_l", "coords": [4, 1], "role": "door_jamb_n_face_l", "weight": 100 },
-          { "id": "warm_jamb_n_face_r", "coords": [5, 1], "role": "door_jamb_n_face_r", "weight": 100 },
-
-          { "id": "warm_outer_nw_cap", "coords": [6, 0], "role": "outer_nw_cap", "weight": 100 },
-          { "id": "warm_outer_ne_cap", "coords": [7, 0], "role": "outer_ne_cap", "weight": 100 },
-          { "id": "warm_outer_nw_face", "coords": [6, 1], "role": "outer_nw_face", "weight": 100 },
-          { "id": "warm_outer_ne_face", "coords": [7, 1], "role": "outer_ne_face", "weight": 100 },
-
-          { "id": "warm_west_edge_base", "coords": [0, 2], "role": "west_edge", "weight": 76, "allow_adjacent_same": true },
-          { "id": "warm_west_edge_var", "coords": [1, 2], "role": "west_edge", "weight": 18, "allow_adjacent_same": true },
-          { "id": "warm_west_edge_cracked", "coords": [3, 5], "role": "west_edge", "weight": 6, "allow_adjacent_same": false, "min_spacing": 2 },
-
-          { "id": "warm_east_edge_base", "coords": [2, 2], "role": "east_edge", "weight": 76, "allow_adjacent_same": true },
-          { "id": "warm_east_edge_var", "coords": [3, 2], "role": "east_edge", "weight": 18, "allow_adjacent_same": true },
-          { "id": "warm_east_edge_cracked", "coords": [4, 5], "role": "east_edge", "weight": 6, "allow_adjacent_same": false, "min_spacing": 2 },
-
-          { "id": "warm_south_lip_base", "coords": [4, 2], "role": "south_lip", "weight": 76, "allow_adjacent_same": true },
-          { "id": "warm_south_lip_var", "coords": [5, 2], "role": "south_lip", "weight": 16, "allow_adjacent_same": true },
-          { "id": "warm_south_lip_rubble", "coords": [2, 5], "role": "south_lip", "weight": 8, "allow_adjacent_same": false, "min_spacing": 2 },
-
-          { "id": "warm_jamb_s_l", "coords": [6, 2], "role": "door_jamb_s_l", "weight": 100 },
-          { "id": "warm_jamb_s_r", "coords": [7, 2], "role": "door_jamb_s_r", "weight": 100 },
-
-          { "id": "warm_outer_sw", "coords": [0, 3], "role": "outer_sw", "weight": 100 },
-          { "id": "warm_outer_se", "coords": [1, 3], "role": "outer_se", "weight": 100 },
-          { "id": "warm_inner_nw", "coords": [2, 3], "role": "inner_nw", "weight": 100 },
-          { "id": "warm_inner_ne", "coords": [3, 3], "role": "inner_ne", "weight": 100 },
-          { "id": "warm_inner_sw", "coords": [4, 3], "role": "inner_sw", "weight": 100 },
-          { "id": "warm_inner_se", "coords": [5, 3], "role": "inner_se", "weight": 100 },
-
-          { "id": "warm_jamb_w_top", "coords": [6, 3], "role": "door_jamb_w_top", "weight": 100 },
-          { "id": "warm_jamb_w_bot", "coords": [7, 3], "role": "door_jamb_w_bot", "weight": 100 },
-          { "id": "warm_jamb_e_top", "coords": [5, 5], "role": "door_jamb_e_top", "weight": 100 },
-          { "id": "warm_jamb_e_bot", "coords": [6, 5], "role": "door_jamb_e_bot", "weight": 100 },
-
-          { "id": "warm_pillar_nw_cap", "coords": [0, 4], "role": "pillar_nw_cap", "weight": 100 },
-          { "id": "warm_pillar_n_cap", "coords": [1, 4], "role": "pillar_n_cap", "weight": 100 },
-          { "id": "warm_pillar_ne_cap", "coords": [2, 4], "role": "pillar_ne_cap", "weight": 100 },
-          { "id": "warm_pillar_sw_face", "coords": [3, 4], "role": "pillar_sw_face", "weight": 100 },
-          { "id": "warm_pillar_s_face", "coords": [4, 4], "role": "pillar_s_face", "weight": 100 },
-          { "id": "warm_pillar_se_face", "coords": [5, 4], "role": "pillar_se_face", "weight": 100 },
-          { "id": "warm_pillar_w_mid", "coords": [6, 4], "role": "pillar_w_mid", "weight": 100 },
-          { "id": "warm_pillar_e_mid", "coords": [7, 4], "role": "pillar_e_mid", "weight": 100 },
-
-          { "id": "warm_solid_fill", "coords": [0, 5], "role": "solid_fill", "weight": 100 },
-          { "id": "warm_pillar_single", "coords": [7, 5], "role": "pillar_single", "weight": 100 },
-
-          { "id": "warm_void_base", "coords": [0, 6], "role": "void_fill", "weight": 72, "allow_adjacent_same": true },
-          { "id": "warm_void_strata", "coords": [1, 6], "role": "void_fill", "weight": 18, "allow_adjacent_same": true },
-          { "id": "warm_void_pebbles", "coords": [2, 6], "role": "void_fill", "weight": 7, "allow_adjacent_same": false, "min_spacing": 2 },
-          { "id": "warm_void_crack", "coords": [3, 6], "role": "void_fill", "weight": 3, "allow_adjacent_same": false, "min_spacing": 3 }
-        ]
-      },
+      "walls": {},
       "water": {},
       "props": {}
     },
@@ -430,41 +1306,72 @@
         "tiles": [
           {
             "id": "stone_slabs_base",
-            "coords": [3, 1],
+            "coords": [
+              3,
+              1
+            ],
             "role": "base",
             "weight": 91.6,
-            "sockets": { "N": "stone", "E": "stone", "S": "stone", "W": "stone" },
+            "sockets": {
+              "N": "stone",
+              "E": "stone",
+              "S": "stone",
+              "W": "stone"
+            },
             "allow_adjacent_same": true,
             "wall_adjacent_only": false,
             "forbid_wall_adjacent": false
           },
           {
             "id": "stone_puddle_big",
-            "coords": [0, 1],
+            "coords": [
+              0,
+              1
+            ],
             "role": "variation",
             "weight": 0.4,
-            "sockets": { "N": "stone", "E": "stone", "S": "stone", "W": "stone" },
+            "sockets": {
+              "N": "stone",
+              "E": "stone",
+              "S": "stone",
+              "W": "stone"
+            },
             "allow_adjacent_same": true,
             "wall_adjacent_only": false,
             "forbid_wall_adjacent": false
           },
-          
           {
             "id": "stone_puddle",
-            "coords": [1, 2],
+            "coords": [
+              1,
+              2
+            ],
             "role": "accent",
             "weight": 8,
-            "sockets": { "N": "stone", "E": "stone", "S": "stone", "W": "stone" },
+            "sockets": {
+              "N": "stone",
+              "E": "stone",
+              "S": "stone",
+              "W": "stone"
+            },
             "allow_adjacent_same": false,
             "wall_adjacent_only": false,
             "forbid_wall_adjacent": true
           },
           {
             "id": "stone_cobble",
-            "coords": [1, 1],
+            "coords": [
+              1,
+              1
+            ],
             "role": "variation",
             "weight": 0,
-            "sockets": { "N": "stone", "E": "stone", "S": "stone", "W": "stone" },
+            "sockets": {
+              "N": "stone",
+              "E": "stone",
+              "S": "stone",
+              "W": "stone"
+            },
             "allow_adjacent_same": true,
             "wall_adjacent_only": false,
             "forbid_wall_adjacent": false
@@ -472,76 +1379,7 @@
         ]
       },
       "decals": {},
-      "walls": {
-        "base_tile_id": "warm_solid_fill",
-        "north_wall_height": 2,
-        "tiles": [
-          { "id": "warm_north_cap_base", "coords": [0, 0], "role": "north_cap", "weight": 80, "allow_adjacent_same": true },
-          { "id": "warm_north_cap_pebbles", "coords": [1, 0], "role": "north_cap", "weight": 20, "allow_adjacent_same": true },
-          { "id": "warm_north_cap_cracked", "coords": [2, 0], "role": "north_cap", "weight": 0, "allow_adjacent_same": false, "min_spacing": 2 },
-          { "id": "warm_north_cap_roots", "coords": [3, 0], "role": "north_cap", "weight": 0, "allow_adjacent_same": false, "min_spacing": 3, "forbid_door_adjacent": true },
-
-          { "id": "warm_north_face_base", "coords": [0, 1], "role": "north_face", "weight": 68, "allow_adjacent_same": true },
-          { "id": "warm_north_face_strata", "coords": [1, 1], "role": "north_face", "weight": 18, "allow_adjacent_same": true },
-          { "id": "warm_north_face_cracked", "coords": [2, 1], "role": "north_face", "weight": 6, "allow_adjacent_same": false, "min_spacing": 2, "pair_with": "warm_north_cap_cracked" },
-          { "id": "warm_north_face_roots", "coords": [3, 1], "role": "north_face", "weight": 5, "allow_adjacent_same": false, "min_spacing": 3, "forbid_door_adjacent": true, "pair_with": "warm_north_cap_roots" },
-          { "id": "warm_north_face_boulder", "coords": [1, 5], "role": "north_face", "weight": 3, "allow_adjacent_same": false, "min_spacing": 3, "forbid_door_adjacent": true },
-
-          { "id": "warm_jamb_n_cap_l", "coords": [4, 0], "role": "door_jamb_n_cap_l", "weight": 100 },
-          { "id": "warm_jamb_n_cap_r", "coords": [5, 0], "role": "door_jamb_n_cap_r", "weight": 100 },
-          { "id": "warm_jamb_n_face_l", "coords": [4, 1], "role": "door_jamb_n_face_l", "weight": 100 },
-          { "id": "warm_jamb_n_face_r", "coords": [5, 1], "role": "door_jamb_n_face_r", "weight": 100 },
-
-          { "id": "warm_outer_nw_cap", "coords": [6, 0], "role": "outer_nw_cap", "weight": 100 },
-          { "id": "warm_outer_ne_cap", "coords": [7, 0], "role": "outer_ne_cap", "weight": 100 },
-          { "id": "warm_outer_nw_face", "coords": [6, 1], "role": "outer_nw_face", "weight": 100 },
-          { "id": "warm_outer_ne_face", "coords": [7, 1], "role": "outer_ne_face", "weight": 100 },
-
-          { "id": "warm_west_edge_base", "coords": [0, 2], "role": "west_edge", "weight": 76, "allow_adjacent_same": true },
-          { "id": "warm_west_edge_var", "coords": [1, 2], "role": "west_edge", "weight": 18, "allow_adjacent_same": true },
-          { "id": "warm_west_edge_cracked", "coords": [3, 5], "role": "west_edge", "weight": 6, "allow_adjacent_same": false, "min_spacing": 2 },
-
-          { "id": "warm_east_edge_base", "coords": [2, 2], "role": "east_edge", "weight": 76, "allow_adjacent_same": true },
-          { "id": "warm_east_edge_var", "coords": [3, 2], "role": "east_edge", "weight": 18, "allow_adjacent_same": true },
-          { "id": "warm_east_edge_cracked", "coords": [4, 5], "role": "east_edge", "weight": 6, "allow_adjacent_same": false, "min_spacing": 2 },
-
-          { "id": "warm_south_lip_base", "coords": [4, 2], "role": "south_lip", "weight": 76, "allow_adjacent_same": true },
-          { "id": "warm_south_lip_var", "coords": [5, 2], "role": "south_lip", "weight": 16, "allow_adjacent_same": true },
-          { "id": "warm_south_lip_rubble", "coords": [2, 5], "role": "south_lip", "weight": 8, "allow_adjacent_same": false, "min_spacing": 2 },
-
-          { "id": "warm_jamb_s_l", "coords": [6, 2], "role": "door_jamb_s_l", "weight": 100 },
-          { "id": "warm_jamb_s_r", "coords": [7, 2], "role": "door_jamb_s_r", "weight": 100 },
-
-          { "id": "warm_outer_sw", "coords": [0, 3], "role": "outer_sw", "weight": 100 },
-          { "id": "warm_outer_se", "coords": [1, 3], "role": "outer_se", "weight": 100 },
-          { "id": "warm_inner_nw", "coords": [2, 3], "role": "inner_nw", "weight": 100 },
-          { "id": "warm_inner_ne", "coords": [3, 3], "role": "inner_ne", "weight": 100 },
-          { "id": "warm_inner_sw", "coords": [4, 3], "role": "inner_sw", "weight": 100 },
-          { "id": "warm_inner_se", "coords": [5, 3], "role": "inner_se", "weight": 100 },
-
-          { "id": "warm_jamb_w_top", "coords": [6, 3], "role": "door_jamb_w_top", "weight": 100 },
-          { "id": "warm_jamb_w_bot", "coords": [7, 3], "role": "door_jamb_w_bot", "weight": 100 },
-          { "id": "warm_jamb_e_top", "coords": [5, 5], "role": "door_jamb_e_top", "weight": 100 },
-          { "id": "warm_jamb_e_bot", "coords": [6, 5], "role": "door_jamb_e_bot", "weight": 100 },
-
-          { "id": "warm_pillar_nw_cap", "coords": [0, 4], "role": "pillar_nw_cap", "weight": 100 },
-          { "id": "warm_pillar_n_cap", "coords": [1, 4], "role": "pillar_n_cap", "weight": 100 },
-          { "id": "warm_pillar_ne_cap", "coords": [2, 4], "role": "pillar_ne_cap", "weight": 100 },
-          { "id": "warm_pillar_sw_face", "coords": [3, 4], "role": "pillar_sw_face", "weight": 100 },
-          { "id": "warm_pillar_s_face", "coords": [4, 4], "role": "pillar_s_face", "weight": 100 },
-          { "id": "warm_pillar_se_face", "coords": [5, 4], "role": "pillar_se_face", "weight": 100 },
-          { "id": "warm_pillar_w_mid", "coords": [6, 4], "role": "pillar_w_mid", "weight": 100 },
-          { "id": "warm_pillar_e_mid", "coords": [7, 4], "role": "pillar_e_mid", "weight": 100 },
-
-          { "id": "warm_solid_fill", "coords": [0, 5], "role": "solid_fill", "weight": 100 },
-          { "id": "warm_pillar_single", "coords": [7, 5], "role": "pillar_single", "weight": 100 },
-
-          { "id": "warm_void_base", "coords": [0, 6], "role": "void_fill", "weight": 72, "allow_adjacent_same": true },
-          { "id": "warm_void_strata", "coords": [1, 6], "role": "void_fill", "weight": 18, "allow_adjacent_same": true },
-          { "id": "warm_void_pebbles", "coords": [2, 6], "role": "void_fill", "weight": 7, "allow_adjacent_same": false, "min_spacing": 2 },
-          { "id": "warm_void_crack", "coords": [3, 6], "role": "void_fill", "weight": 3, "allow_adjacent_same": false, "min_spacing": 3 }
-        ]
-      },
+      "walls": {},
       "water": {},
       "props": {}
     }

@@ -281,7 +281,84 @@
               }
             ]
           },
-          "water": { "type": "object", "description": "Future pond / water body rules." },
+          "water": {
+            "description": "Procedural pond/water body rules for this theme. Leave empty ({}) so ponds do not spawn in this theme.",
+            "oneOf": [
+              {
+                "type": "object",
+                "maxProperties": 0
+              },
+              {
+                "type": "object",
+                "required": ["enabled", "tiles"],
+                "properties": {
+                  "enabled": { "type": "boolean", "default": true },
+                  "room_chance": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0.08,
+                    "description": "Probability (0.0-1.0) that an eligible room in this theme spawns a pond."
+                  },
+                  "min_cells": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 8,
+                    "description": "Minimum target pond size in 16x16 tiles."
+                  },
+                  "max_cells": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 18,
+                    "description": "Maximum target pond size in 16x16 tiles."
+                  },
+                  "wall_margin": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 3,
+                    "description": "Minimum tile distance kept between pond cells and walls/doors."
+                  },
+                  "allowed_room_types": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Room types eligible for pond spawning (e.g. ['combat', 'treasure'])."
+                  },
+                  "tiles": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["id", "coords", "weight"],
+                      "properties": {
+                        "id": { "type": "string" },
+                        "coords": {
+                          "type": "array",
+                          "items": { "type": "integer", "minimum": 0 },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "blob_mask": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 255,
+                          "description": "8-neighbor canonical blob bitmask (N=1, NE=2, E=4, SE=8, S=16, SW=32, W=64, NW=128)."
+                        },
+                        "mask": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 15,
+                          "description": "Optional legacy 4-bit cardinal water-neighbor mask (N=1, E=2, S=4, W=8)."
+                        },
+                        "weight": {
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
           "props": { "type": "object", "description": "Future prop placement rules." }
         }
       }

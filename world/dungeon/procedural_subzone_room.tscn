@@ -16,6 +16,9 @@ collision_enabled = false
 z_index = -9
 collision_enabled = false
 
+[node name="WaterLayer" type="TileMapLayer" parent="."]
+z_index = -8
+
 [node name="WallLayer" type="TileMapLayer" parent="."]
 
 [node name="FloorDecorNI" type="TileMapLayer" parent="."]

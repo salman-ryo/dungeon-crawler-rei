@@ -161,3 +161,13 @@ Unlike floors, walls depend on **room topology** (which sides touch walkable `FL
 
 ### Adding More Wall Themes
 To paint `DAMP_MINE`, `DEEP_SLATE`, or `ANCIENT_STONE` later, reuse the same `8×6` (`16×16` cell) tile layout from `assets/art/zones/cavern/cavern_walls.png` and add a matching `walls` block under that theme in `data/zones/cavern.json`—no GDScript changes needed.
+
+---
+
+## 6. Procedural Pond Rules (`WaterLayer` & `WaterSolver`)
+
+Ponds are painted on a dedicated `WaterLayer` (`TileMapLayer`, `z_index = -8`, above `FloorLayer` and below `Props`/`Entities`) so future water interactions (such as fishing via `WaterFishHelper`) work naturally:
+- **Strict Per-Theme Opt-In:** Unlike walls, `water` has **no fallback**. Any theme with `"water": {}` (such as `DEEP_SLATE`) will **never** spawn ponds.
+- **Key Settings (`themes.<NAME>.water`):**
+  - `enabled` (`true`/`false`), `room_chance` (`0.0`–`1.0`, currently `0.85` on `WARM_DIRT` for testing—lower to ~`0.06`–`0.10` for rare ponds), `min_cells` / `max_cells`, `wall_margin`, and `allowed_room_types`.
+  - `tiles`: 47-tile 8-neighbor canonical `blob_mask` entries (`N=1, NE=2, E=4, SE=8, S=16, SW=32, W=64, NW=128`, plus weighted `blob_mask: 255` center water variants in `assets/art/zones/cavern/cavern_water.png`) or legacy 4-bit `mask` entries.

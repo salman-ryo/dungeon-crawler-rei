@@ -9,6 +9,7 @@ const SubzoneNodeDataScript = preload("res://world/dungeon/subzone_node_data.gd"
 const ZoneConfigScript = preload("res://world/dungeon/zone_config.gd")
 const FloorSolverScript = preload("res://world/dungeon/floor_solver.gd")
 const WallSolverScript = preload("res://world/dungeon/wall_solver.gd")
+const WaterSolverScript = preload("res://world/dungeon/water_solver.gd")
 const DirectionalDoorScript = preload("res://world/props/directional_door.gd")
 const ZonePortalScript = preload("res://world/props/zone_portal.gd")
 const PortalSwirlScript = preload("res://components/portal_swirl.gd")
@@ -46,6 +47,7 @@ enum Cell {
 
 @onready var floor_layer: TileMapLayer = $FloorLayer
 @onready var floor_decals_layer: TileMapLayer = $FloorDecals
+@onready var water_layer: TileMapLayer = $WaterLayer
 @onready var wall_layer: TileMapLayer = $WallLayer
 @onready var floor_decor_layer: TileMapLayer = $FloorDecorNI
 @onready var props_container: Node2D = $Props
@@ -457,6 +459,9 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 	if is_instance_valid(floor_decals_layer):
 		floor_decals_layer.tile_set = ts
 		floor_decals_layer.collision_enabled = false
+	if is_instance_valid(water_layer):
+		water_layer.tile_set = ts
+		water_layer.collision_enabled = true
 	wall_layer.tile_set = ts
 	floor_decor_layer.tile_set = ts
 	floor_layer.collision_enabled = false
@@ -480,6 +485,7 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 				"floor_cells": _floor_cells_list,
 				"floor_cells_set": floor_cells_set,
 				"wall_cells": wall_cells,
+				"protected_cells": _protected_cells,
 				"door_openings": _door_openings,
 				"room_type": _get_room_type_key(),
 				"theme_id": _subzone.theme_id if _subzone != null else "",
@@ -490,6 +496,10 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 			FloorSolverScript.solve_and_paint(zone_cfg, floor_layer, layout, rng)
 			solved_floor_via_config = true
 			solved_walls_via_config = WallSolverScript.solve_and_paint(zone_cfg, wall_layer, layout, rng)
+			if is_instance_valid(water_layer):
+				var pond_cells: Array[Vector2i] = WaterSolverScript.solve_and_paint(zone_cfg, water_layer, layout, rng)
+				for pc in pond_cells:
+					_protected_cells[pc] = true
 
 	var use_custom_floor: bool = (_zone != null and not _zone.floor_atlas_coords.is_empty())
 	var use_custom_wall: bool = (_zone != null and not _zone.wall_atlas_coords.is_empty())
