@@ -13,15 +13,18 @@ zone_id = &"cavern"
 display_name = "Cavern"
 zone_order = 1
 biome_tags = Array[StringName]([&"cavern", &"crypt"])
-min_floors = 2
+min_floors = 4
 max_floors = 4
+
+; subzones mean rooms on each floor
 min_subzones = 5
-max_subzones = 7
+ 
+max_subzones = 16
 next_zone = ExtResource("5_next")
 floor_source_id = 2
 wall_source_id = 1
 accent_source_id = 1
-floor_config_path = "res://data/zones/cavern_floors.json"
+zone_config_path = "res://data/zones/cavern.json"
 ambient_modulate = Color(0.84, 0.9, 1, 1)
 encounter_groups = Array[Resource]([ExtResource("2_enc1")])
 primary_variants = Array[Resource]([ExtResource("3_frost")])

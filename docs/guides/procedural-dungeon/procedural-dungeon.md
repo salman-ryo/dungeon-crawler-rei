@@ -57,7 +57,7 @@ Zone (e.g. Cavern, Venom Thicket, Hell)
 
 - **Change floor count per zone:** Open any `.tres` under `data/zones/` (e.g., `data/zones/zone_3_hell.tres`) in the Godot Inspector and adjust `min_floors` / `max_floors` (`2..4`).
 - **Change room count per floor:** Adjust `min_subzones` (`>= 5`) and `max_subzones` (up to `12`) in the zone `.tres` resource.
-- **Customize a zone's floor tile:** Place zone-specific art under `assets/art/zones/<zone_id>/`, add the texture to `assets/tilesets/dungeon/dungeon_tile_set.tres` (without physics collision so the player can walk on it), create a JSON floor config (like `data/zones/cavern_floors.json`) defining `themes`, `room_rules`, `depth_rules`, `portal_pad`, `path_rules`, and `sockets`, and assign it to `floor_config_path` on the zone `.tres`. `FloorZoneConfig` + `FloorSolver` are 100% zone-agnostic and drive `FloorLayer` (`z_index = -10`), with a separate `FloorDecals` `TileMapLayer` (`z_index = -9`) above it for future transparent decal overlays.
+- **Customize a zone's central theme & floor config:** Place zone-specific art under `assets/art/zones/<zone_id>/`, add the textures to `assets/tilesets/dungeon/dungeon_tile_set.tres` (without physics collision for walkable floors), create a central zone JSON config (like `data/zones/cavern.json`) defining `layers`, `theme_progression`, and `themes` (each holding `floor`, `decals`, `walls`, `water`, and `props` sub-configs), and assign it to `zone_config_path` on the zone `.tres`. `ZoneConfig` + `DungeonGenerator` assign each room's `theme_id` per floor, and `FloorSolver` paints `FloorLayer` (`z_index = -10`), with a separate `FloorDecals` `TileMapLayer` (`z_index = -9`) above it for future overlays.
 - **Create a new zone:** Create a new `ZoneBiomeData` `.tres` in `data/zones/`, configure its `biome_tags`, `encounter_groups`, `boss_scene`, and `ambient_modulate`, and link it via `next_zone` on the previous zone (or add it to `Village/Portals/DungeonPortal.procedural_zones`).
 
 
@@ -85,25 +85,38 @@ You can attach any number of custom `.tscn` special rooms to a zone so they appe
 
 ---
 
-## 4. Floor JSON Config Rules (Simple Guide)
+## 4. Central Zone JSON Config Rules (Simple Guide)
 
-Every zone can point to an external JSON file (like `data/zones/cavern_floors.json`) via `floor_config_path` on its `.tres` resource. The `FloorSolver` is completely zone-agnostic—it just reads your JSON rules and paints the `32×32` floor tiles cleanly onto the `16×16` `FloorLayer` grid.
+Every zone can point to one central JSON file (like `data/zones/cavern.json`) via `zone_config_path` on its `.tres` resource. Include `"$schema": "./zone_config.schema.json"` at the top of any new zone JSON to get IDE autocomplete, hover documentation, and enum validation (e.g. `"mode": "spread" | "cycle"`, `"role"`, `"axis"`). Instead of duplicating theme names across separate floor, wall, decal, water, and prop files, one file defines:
+1. **`layers`** — Per-layer `TileSet` source IDs, tile sizes, and excluded coordinates.
+2. **`theme_progression`** — How themes transition across floors and rooms (`floor_orders`, `repeat_floor_orders`, `special_rooms`, `portal_pad`, and `depth_rules`).
+3. **`themes`** — Each named theme (`WARM_DIRT`, `DAMP_MINE`, `DEEP_SLATE`, `ANCIENT_STONE`, etc.) bundles its own `floor`, `decals`, `walls`, `water`, and `props` rules under one roof.
 
-### Top-Level Settings
+### Top-Level & `layers` Settings
 - **`zone_id`**: Name of the zone (e.g. `"cavern"`).
 - **`tileset_path`**: Optional path to a custom `.tres` `TileSet` (leave `""` to keep the zone's default `TileSet`).
-- **`source_id`**: Which atlas source inside the `TileSet` holds this zone's floor PNG (for example, `2` in `dungeon_tile_set.tres` for `cavern_floors.png`).
-- **`excluded_coords`**: List of `[col, row]` tiles to **never** pick during random floor generation (e.g. `[[3, 2]]` for overly noisy gravel).
+- **`layers.<layer_name>`** (`"floor"`, `"decals"`, `"walls"`, `"water"`):
+  - **`source_id`**: Which atlas source inside the `TileSet` belongs to that layer (e.g. `2` for `cavern_floors.png` on `floor`, `1` for `walls`).
+  - **`tile_size_cells`**: How many `16×16` grid cells one art tile covers (e.g. `[2, 2]` for `32×32` floor tiles).
+  - **`excluded_coords`**: List of `[col, row]` tiles to **never** pick during random generation (e.g. `[[3, 2]]` for overly noisy gravel).
 
-### `room_rules` (Which Theme Goes Where)
-- **`default_theme`**: Fallback theme name if no depth or special rule matches (e.g. `"DEEP_SLATE"`).
-- **`special_rooms`**: Forces a specific theme for special room types (`"entrance"`, `"portal"`, `"treasure"`, `"boss"`), such as `"ANCIENT_STONE"` so portal/boss rooms stand out.
+### `theme_progression` (How Themes Transition Across Floors & Rooms)
+- **`default_theme`**: Fallback theme name if no progression or depth rule matches (e.g. `"DEEP_SLATE"`).
+- **`special_rooms`**: Optional per-room-type overrides (`"entrance"`, `"portal"`, `"treasure"`, `"boss"`). Leave an entry as `""` (or omit it) so that room follows the floor's normal `floor_orders` progression; set a theme name (e.g. `"ANCIENT_STONE"`) to force that room to always use that theme. Handcrafted `SPECIAL` rooms keep their own custom scene visuals untouched.
 - **`portal_pad`**: When `"enabled": true`, paints a clean square pad of `"theme"` tiles around the portal (`"radius": 1` = a `3×3` pad of `32×32` tiles).
-- **`depth_rules`**: Picks allowed themes by floor number (`min_depth` to `max_depth`). For example, Floors 1–2 can roll `WARM_DIRT`, `DAMP_MINE`, or `DEEP_SLATE`, while Floor 3+ uses only `DEEP_SLATE`.
+- **`floor_orders`**: An ordered list of floor transition plans—entry `0` is for Floor 1, entry `1` is for Floor 2, and so on. Each entry has:
+  - **`mode`**:
+    - `"spread"` *(default)*: Splits the floor's progression rooms (ordered by graph distance from the entrance) into consecutive weighted bands so the floor smoothly transitions from early themes to late themes (e.g., on 10 rooms with weights `3, 3, 4`: first 3 rooms get theme 1, next 3 get theme 2, last 4 get theme 3).
+    - `"cycle"`: Cycles through the sequence room-by-room (`A → B → C → A → B → C...`).
+  - **`sequence`**: Ordered array of `{ "theme": "<NAME>", "weight": <number> }` entries.
+- **`repeat_floor_orders`**:
+  - `true`: If a run rolls more floors than entries in `floor_orders` (e.g., 4 floors with 2 `floor_orders`), the orders repeat cyclically (`1, 2, 1, 2`).
+  - `false` *(default)*: Any floor past the end of `floor_orders` falls back to `depth_rules` / `default_theme`.
+- **`depth_rules`**: Random fallback pools by floor number (`min_depth` to `max_depth`) used whenever no `floor_orders` entry applies.
 
-### Tile Rules (Inside Each Theme's `tiles` Array)
-- **`id` & `coords`**: A readable name for the tile and its `[col, row]` position in the `32×32` sprite sheet. Each theme must also set `"base_tile_id"` to its safest fallback tile.
-- **`weight`**: How often the tile is picked compared to other valid tiles in the same theme (e.g. `70` = common base, `10` = rare variation).
+### Floor Tile Rules (Inside `themes.<NAME>.floor.tiles`)
+- **`id` & `coords`**: A readable name for the tile and its `[col, row]` position in the `32×32` sprite sheet. Each theme's `floor` section must also set `"base_tile_id"` to its safest fallback tile.
+- **`weight`**: How often the tile is picked compared to other valid tiles in the same theme (supports decimals, e.g. `70` = common base, `10` = variation, `0.2` = very rare tile).
 - **`sockets` (`N`, `E`, `S`, `W`)**: Edge labels for North, East, South, and West. Two touching tiles are only placed next to each other if their touching edges have the **same** socket name (e.g. `"slate"` connects to `"slate"`, while `"dirt_path"` only connects North/South to another `"dirt_path"`).
 - **`allow_adjacent_same`**:
   - `true`: This tile **can** touch another copy of itself (good for plain base floors and subtle variations).
@@ -125,3 +138,6 @@ Every zone can point to an external JSON file (like `data/zones/cavern_floors.js
 
 > [!TIP]
 > **Directional Paths (`path_rules`):** Tiles with `"role": "path"` are skipped during normal random fills and only placed when a theme enables `"path_rules"` (e.g. `"axis": "vertical"`, `"chance": 0.65`, `"min_room_span": 5`), drawing a clean straight path through the middle of large-enough rooms.
+
+> [!NOTE]
+> **Future Layer Readiness:** Each theme already includes empty `"decals"`, `"walls"`, `"water"`, and `"props"` sections alongside `"layers"`. When you add wall rules, water/ponds, or props later, they can read from the same `ZoneConfig` and `subzone.theme_id` without duplicating theme names or progression logic.

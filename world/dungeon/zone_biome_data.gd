@@ -8,6 +8,7 @@ class_name ZoneBiomeData
 const EncounterGroupDataScript = preload("res://world/props/encounter_group_data.gd")
 const EnemyVariantDataScript = preload("res://entities/enemies/enemy_variant_data.gd")
 const SpecialRoomDataScript = preload("res://world/dungeon/special_room_data.gd")
+const ZoneConfigScript = preload("res://world/dungeon/zone_config.gd")
 
 const DEFAULT_DUNGEON_TILESET_PATH := "res://assets/tilesets/dungeon/dungeon_tile_set.tres"
 
@@ -35,8 +36,8 @@ const DEFAULT_DUNGEON_TILESET_PATH := "res://assets/tilesets/dungeon/dungeon_til
 @export var wall_source_id: int = 0
 @export var accent_source_id: int = 0
 @export var floor_atlas_coords: Array[Vector2i] = []
-## Optional external JSON floor config (e.g. res://data/zones/cavern_floors.json) for FloorSolver.
-@export_file("*.json") var floor_config_path: String = ""
+## Central external JSON zone config (e.g. res://data/zones/cavern.json) for themes, progressions & layers.
+@export_file("*.json") var zone_config_path: String = ""
 @export var wall_atlas_coords: Array[Vector2i] = []
 @export var hazard_or_accent_coords: Array[Vector2i] = []
 @export var prop_scenes: Array[PackedScene] = []
@@ -60,6 +61,22 @@ const DEFAULT_DUNGEON_TILESET_PATH := "res://assets/tilesets/dungeon/dungeon_til
 @export var special_rooms: Array[SpecialRoomDataScript] = []
 ## Maximum number of special rooms scheduled during a single run of this zone (0 = disabled).
 @export_range(0, 5, 1) var max_special_rooms_per_run: int = 1
+
+
+var _cached_config_path: String = ""
+var _cached_config_mtime: int = 0
+var _cached_zone_config: ZoneConfigScript = null
+
+
+func get_zone_config() -> ZoneConfigScript:
+	if zone_config_path.is_empty():
+		return null
+	var mtime: int = FileAccess.get_modified_time(zone_config_path) if FileAccess.file_exists(zone_config_path) else 0
+	if _cached_zone_config == null or _cached_config_path != zone_config_path or _cached_config_mtime != mtime:
+		_cached_config_path = zone_config_path
+		_cached_config_mtime = mtime
+		_cached_zone_config = ZoneConfigScript.load_from_json(zone_config_path)
+	return _cached_zone_config
 
 
 func get_effective_tile_set() -> TileSet:

@@ -36,6 +36,8 @@ var room_tile_size: Vector2i = Vector2i(56, 36)
 ## Maps direction StringName (NORTH/SOUTH/EAST/WEST) -> neighbor Vector2i.
 var connections: Dictionary = {}
 var room_seed: int = 0
+## Resolved zone theme name from ZoneConfig (e.g. "WARM_DIRT", "DEEP_SLATE").
+var theme_id: String = ""
 var visited: bool = false
 var cleared: bool = false
 var boss_defeated: bool = false

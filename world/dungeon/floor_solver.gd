@@ -1,10 +1,11 @@
 extends RefCounted
 class_name FloorSolver
-## 100% zone-agnostic procedural floor solver using external FloorZoneConfig data.
-## Assigns cohesive per-room themes, optional portal pads, directional paths,
-## and socket/wall-adjacency constrained 32x32 tiles onto a 16x16 TileMapLayer.
+## 100% zone-agnostic procedural floor solver using external ZoneConfig data.
+## Reads the "floor" layer config and the resolved room theme's floor rules,
+## painting portal pads, directional paths, and socket/wall-adjacency constrained
+## tiles onto the target TileMapLayer.
 
-const FloorZoneConfigScript = preload("res://world/dungeon/floor_zone_config.gd")
+const ZoneConfigScript = preload("res://world/dungeon/zone_config.gd")
 
 const CARDINAL_DIRS := [
 	{"dir": "N", "opp": "S", "offset": Vector2i(0, -1)},
@@ -15,7 +16,7 @@ const CARDINAL_DIRS := [
 
 
 static func solve_and_paint(
-	config: FloorZoneConfigScript,
+	config: ZoneConfigScript,
 	floor_layer: TileMapLayer,
 	layout: Dictionary,
 	rng: RandomNumberGenerator
@@ -23,8 +24,10 @@ static func solve_and_paint(
 	if config == null or floor_layer == null:
 		return
 
-	if not config.tileset_path.is_empty() and ResourceLoader.exists(config.tileset_path):
-		var custom_ts: TileSet = load(config.tileset_path) as TileSet
+	var floor_layer_cfg: Dictionary = config.get_layer_config("floor")
+	var ts_path: String = String(floor_layer_cfg.get("tileset_path", config.tileset_path))
+	if not ts_path.is_empty() and ResourceLoader.exists(ts_path):
+		var custom_ts: TileSet = load(ts_path) as TileSet
 		if custom_ts != null:
 			floor_layer.tile_set = custom_ts
 
@@ -35,20 +38,27 @@ static func solve_and_paint(
 	var room_type: String = String(layout.get("room_type", "combat"))
 	var depth: int = maxi(1, int(layout.get("depth", 1)))
 	var portal_cell: Vector2i = layout.get("portal_cell", Vector2i(-1, -1)) as Vector2i
+	var source_id: int = int(floor_layer_cfg.get("source_id", 0))
+	var tile_size_cells: Vector2i = floor_layer_cfg.get("tile_size_cells", Vector2i(2, 2)) as Vector2i
 
-	var theme_name: String = _select_room_theme(config, room_type, depth, rng)
-	var main_theme: Dictionary = config.get_theme(theme_name)
+	var theme_name: String = String(layout.get("theme_id", ""))
+	if theme_name.is_empty() or config.get_floor_theme(theme_name).is_empty():
+		theme_name = config.resolve_fallback_theme(room_type, depth, rng)
+
+	var main_theme: Dictionary = config.get_floor_theme(theme_name)
 	if main_theme.is_empty():
 		return
 
-	# Build 32x32 logical block metadata from 16x16 floor cells.
+	# Build logical tile block metadata from 16x16 floor cells.
+	var bw: int = maxi(1, tile_size_cells.x)
+	var bh: int = maxi(1, tile_size_cells.y)
 	var blocks: Dictionary = {} # Vector2i -> Dictionary
 	var min_b := Vector2i(999999, 999999)
 	var max_b := Vector2i(-999999, -999999)
 
 	for raw_cell in floor_cells:
 		var cell: Vector2i = raw_cell as Vector2i
-		var bpos := Vector2i(cell.x >> 1, cell.y >> 1)
+		var bpos := Vector2i(floori(float(cell.x) / float(bw)), floori(float(cell.y) / float(bh)))
 		if not blocks.has(bpos):
 			blocks[bpos] = {
 				"pos": bpos,
@@ -69,12 +79,12 @@ static func solve_and_paint(
 					break
 
 	# Mark optional portal pad blocks.
-	var portal_pad: Dictionary = config.room_rules.get("portal_pad", {}) as Dictionary
+	var portal_pad: Dictionary = config.theme_progression.get("portal_pad", {}) as Dictionary
 	var pad_enabled: bool = bool(portal_pad.get("enabled", false))
 	var pad_theme_name: String = String(portal_pad.get("theme", ""))
-	var pad_theme: Dictionary = config.get_theme(pad_theme_name) if (pad_enabled and not pad_theme_name.is_empty()) else {}
+	var pad_theme: Dictionary = config.get_floor_theme(pad_theme_name) if (pad_enabled and not pad_theme_name.is_empty()) else {}
 	if pad_enabled and not pad_theme.is_empty() and portal_cell.x >= 0 and portal_cell.y >= 0:
-		var center_b := Vector2i(portal_cell.x >> 1, portal_cell.y >> 1)
+		var center_b := Vector2i(floori(float(portal_cell.x) / float(bw)), floori(float(portal_cell.y) / float(bh)))
 		var radius: int = maxi(0, int(portal_pad.get("radius", 1)))
 		for dy in range(-radius, radius + 1):
 			for dx in range(-radius, radius + 1):
@@ -84,7 +94,7 @@ static func solve_and_paint(
 
 	var assigned: Dictionary = {} # Vector2i -> Dictionary (tile entry)
 
-	# Optional directional path pre-pass (e.g. vertical mine track/path).
+	# Optional directional path pre-pass.
 	_apply_path_rules(main_theme, blocks, min_b, max_b, assigned, rng)
 
 	# Deterministic scanline solve across all remaining blocks.
@@ -101,41 +111,17 @@ static func solve_and_paint(
 		var active_theme: Dictionary = pad_theme if (bool(info["is_portal_pad"]) and not pad_theme.is_empty()) else main_theme
 		assigned[bp] = _pick_constrained_tile(active_theme, bp, info, assigned, rng)
 
-	# Paint every 16x16 floor cell from its 32x32 block's assigned tile.
+	# Paint every cell from its logical block's assigned tile.
 	for raw_cell in floor_cells:
 		var cell: Vector2i = raw_cell as Vector2i
-		var bp := Vector2i(cell.x >> 1, cell.y >> 1)
+		var bp := Vector2i(floori(float(cell.x) / float(bw)), floori(float(cell.y) / float(bh)))
 		var tile: Dictionary = assigned.get(bp, main_theme["base_tile"]) as Dictionary
 		var base_coord: Vector2i = tile["coords"] as Vector2i
-		var sub_coord := Vector2i(base_coord.x * 2 + (cell.x & 1), base_coord.y * 2 + (cell.y & 1))
-		floor_layer.set_cell(cell, config.source_id, sub_coord)
-
-
-static func _select_room_theme(config: FloorZoneConfigScript, room_type: String, depth: int, rng: RandomNumberGenerator) -> String:
-	var rules: Dictionary = config.room_rules
-	var special_rooms: Dictionary = rules.get("special_rooms", {}) as Dictionary
-	if special_rooms.has(room_type):
-		var special_theme: String = String(special_rooms[room_type])
-		if not config.get_theme(special_theme).is_empty():
-			return special_theme
-
-	var depth_rules: Variant = rules.get("depth_rules", [])
-	if depth_rules is Array:
-		for raw_rule in (depth_rules as Array):
-			if not (raw_rule is Dictionary):
-				continue
-			var rule: Dictionary = raw_rule as Dictionary
-			var min_d: int = int(rule.get("min_depth", 1))
-			var max_d: int = int(rule.get("max_depth", 999))
-			if depth >= min_d and depth <= max_d:
-				var candidates: Variant = rule.get("themes", [])
-				if candidates is Array and not (candidates as Array).is_empty():
-					var arr := candidates as Array
-					var chosen: String = String(arr[rng.randi_range(0, arr.size() - 1)])
-					if not config.get_theme(chosen).is_empty():
-						return chosen
-
-	return String(rules.get("default_theme", ""))
+		var sub_coord := Vector2i(
+			base_coord.x * bw + posmod(cell.x, bw),
+			base_coord.y * bh + posmod(cell.y, bh)
+		)
+		floor_layer.set_cell(cell, source_id, sub_coord)
 
 
 static func _apply_path_rules(
@@ -211,7 +197,7 @@ static func _pick_constrained_tile(
 			continue
 		if not _matches_neighbors(t, bpos, assigned):
 			continue
-		if int(t.get("weight", 0)) > 0:
+		if float(t.get("weight", 0.0)) > 0.0:
 			candidates.append(t)
 
 	if candidates.is_empty():
@@ -241,15 +227,15 @@ static func _matches_neighbors(tile: Dictionary, bpos: Vector2i, assigned: Dicti
 
 
 static func _pick_weighted(candidates: Array[Dictionary], rng: RandomNumberGenerator) -> Dictionary:
-	var total_weight: int = 0
+	var total_weight: float = 0.0
 	for c in candidates:
-		total_weight += int(c.get("weight", 0))
-	if total_weight <= 0:
+		total_weight += maxf(0.0, float(c.get("weight", 0.0)))
+	if total_weight <= 0.0:
 		return candidates[0]
-	var roll: int = rng.randi_range(0, total_weight - 1)
-	var cumulative: int = 0
+	var roll: float = rng.randf_range(0.0, total_weight)
+	var cumulative: float = 0.0
 	for c in candidates:
-		cumulative += int(c.get("weight", 0))
+		cumulative += maxf(0.0, float(c.get("weight", 0.0)))
 		if roll < cumulative:
 			return c
 	return candidates[candidates.size() - 1]

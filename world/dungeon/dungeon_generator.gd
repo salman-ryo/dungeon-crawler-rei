@@ -5,6 +5,7 @@ class_name DungeonGenerator
 const ZoneBiomeDataScript = preload("res://world/dungeon/zone_biome_data.gd")
 const SubzoneNodeDataScript = preload("res://world/dungeon/subzone_node_data.gd")
 const SpecialRoomDataScript = preload("res://world/dungeon/special_room_data.gd")
+const ZoneConfigScript = preload("res://world/dungeon/zone_config.gd")
 
 const LABELS: Array[String] = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]
 const NORMAL_SHAPES: Array[int] = [
@@ -154,7 +155,48 @@ static func generate_floor_graph(
 	if scheduled_special_room != null and scheduled_special_room.room_scene != null:
 		_assign_special_room(graph, scheduled_special_room, rng)
 
+	_assign_floor_themes(zone, graph, bfs_order, floor_number, rng)
+
 	return graph
+
+
+static func _assign_floor_themes(
+	zone: ZoneBiomeDataScript,
+	graph: Dictionary,
+	bfs_order: Array[Vector2i],
+	floor_number: int,
+	rng: RandomNumberGenerator
+) -> void:
+	var zone_cfg: ZoneConfigScript = zone.get_zone_config()
+	if zone_cfg == null:
+		return
+
+	var ordered_nodes: Array = []
+	for pos in bfs_order:
+		var node: SubzoneNodeDataScript = graph.get(pos) as SubzoneNodeDataScript
+		if node != null:
+			ordered_nodes.append(node)
+
+	var room_type_resolver := func(node: SubzoneNodeDataScript) -> String:
+		match node.room_type:
+			SubzoneNodeDataScript.RoomType.ENTRANCE:
+				return "entrance"
+			SubzoneNodeDataScript.RoomType.FLOOR_EXIT:
+				return "portal"
+			SubzoneNodeDataScript.RoomType.BOSS:
+				return "boss"
+			SubzoneNodeDataScript.RoomType.TREASURE:
+				return "treasure"
+			SubzoneNodeDataScript.RoomType.SPECIAL:
+				return "special"
+			_:
+				return "combat"
+
+	var resolved: Dictionary = zone_cfg.resolve_floor_room_themes(floor_number, ordered_nodes, room_type_resolver, rng)
+	for pos in resolved.keys():
+		var node: SubzoneNodeDataScript = graph.get(pos) as SubzoneNodeDataScript
+		if node != null:
+			node.theme_id = String(resolved[pos])
 
 
 static func _assign_special_room(

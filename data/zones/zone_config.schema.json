@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dungeon Zone Config",
+  "description": "Central configuration for a procedural dungeon zone (layers, theme progression, and per-theme tile/wall/prop bundles).",
+  "type": "object",
+  "required": ["zone_id", "themes"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path to this JSON schema for IDE autocomplete and validation."
+    },
+    "zone_id": {
+      "type": "string",
+      "description": "Unique identifier for this zone (e.g. 'cavern', 'venom_thicket')."
+    },
+    "tileset_path": {
+      "type": "string",
+      "description": "Optional res:// path to a custom TileSet .tres. Leave empty to use the zone's default TileSet."
+    },
+    "layers": {
+      "type": "object",
+      "description": "Per-layer TileSet source IDs, tile sizes, and excluded coordinates.",
+      "properties": {
+        "floor": { "$ref": "#/$defs/layerConfig" },
+        "decals": { "$ref": "#/$defs/layerConfig" },
+        "walls": { "$ref": "#/$defs/layerConfig" },
+        "water": { "$ref": "#/$defs/layerConfig" }
+      }
+    },
+    "theme_progression": {
+      "type": "object",
+      "description": "Rules controlling how themes are assigned across floors and rooms.",
+      "properties": {
+        "default_theme": {
+          "type": "string",
+          "description": "Fallback theme name when no floor order or depth rule matches."
+        },
+        "repeat_floor_orders": {
+          "type": "boolean",
+          "default": false,
+          "description": "If true, extra floors beyond floor_orders repeat cyclically (e.g. 1, 2, 1, 2). If false, extra floors use depth_rules / default_theme."
+        },
+        "special_rooms": {
+          "type": "object",
+          "description": "Optional per-room-type theme overrides ('entrance', 'portal', 'treasure', 'boss'). Leave empty (\"\") or omit to use the floor's normal theme progression.",
+          "additionalProperties": { "type": "string" }
+        },
+        "portal_pad": {
+          "type": "object",
+          "description": "Paints a square pad of a specific theme underneath portals.",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "theme": { "type": "string" },
+            "radius": { "type": "integer", "minimum": 0, "default": 1 }
+          }
+        },
+        "floor_orders": {
+          "type": "array",
+          "description": "Ordered list of floor progression plans: index 0 = Floor 1, index 1 = Floor 2, etc.",
+          "items": {
+            "type": "object",
+            "required": ["sequence"],
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": ["spread", "cycle"],
+                "default": "spread",
+                "description": "'spread': Divides the floor's rooms into weighted proportional bands (smooth transition). 'cycle': Alternates themes room-by-room (A, B, C, A, B, C...)."
+              },
+              "sequence": {
+                "type": "array",
+                "description": "Ordered list of themes and their relative weights for this floor.",
+                "items": {
+                  "type": "object",
+                  "required": ["theme"],
+                  "properties": {
+                    "theme": {
+                      "type": "string",
+                      "description": "Name of a theme defined under 'themes'."
+                    },
+                    "weight": {
+                      "type": "number",
+                      "minimum": 0,
+                      "default": 1,
+                      "description": "Relative proportion of rooms assigned to this theme when mode is 'spread'."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "depth_rules": {
+          "type": "array",
+          "description": "Random fallback theme pools by floor depth when no floor_orders entry applies.",
+          "items": {
+            "type": "object",
+            "required": ["min_depth", "max_depth", "themes"],
+            "properties": {
+              "min_depth": { "type": "integer", "minimum": 1 },
+              "max_depth": { "type": "integer", "minimum": 1 },
+              "themes": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "themes": {
+      "type": "object",
+      "description": "Named theme bundles (each containing floor, decals, walls, water, and props rules).",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["floor"],
+        "properties": {
+          "floor": {
+            "type": "object",
+            "required": ["base_tile_id", "tiles"],
+            "properties": {
+              "base_tile_id": {
+                "type": "string",
+                "description": "ID of the safe fallback tile in this theme's 'tiles' list."
+              },
+              "path_rules": {
+                "type": "object",
+                "description": "Optional straight path carved across large-enough rooms.",
+                "properties": {
+                  "enabled": { "type": "boolean", "default": false },
+                  "axis": {
+                    "type": "string",
+                    "enum": ["vertical", "horizontal"],
+                    "default": "vertical",
+                    "description": "Direction of the path across the room."
+                  },
+                  "tile_id": { "type": "string" },
+                  "chance": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "min_room_span": { "type": "integer", "minimum": 1 }
+                }
+              },
+              "tiles": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "coords", "weight"],
+                  "properties": {
+                    "id": { "type": "string" },
+                    "coords": {
+                      "type": "array",
+                      "items": { "type": "integer", "minimum": 0 },
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "description": "[col, row] tile coordinate in the atlas."
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": ["base", "variation", "accent", "wall_skirt", "path"],
+                      "description": "'base': dominant floor; 'variation': subtle alt; 'accent': rare feature; 'wall_skirt': wall edges only; 'path': reserved for path_rules."
+                    },
+                    "weight": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Relative spawn weight (supports decimals like 0.2 for rare tiles)."
+                    },
+                    "sockets": {
+                      "type": "object",
+                      "description": "Edge socket names (N, E, S, W); touching tiles must share matching socket names.",
+                      "properties": {
+                        "N": { "type": "string" },
+                        "E": { "type": "string" },
+                        "S": { "type": "string" },
+                        "W": { "type": "string" }
+                      }
+                    },
+                    "allow_adjacent_same": {
+                      "type": "boolean",
+                      "default": true,
+                      "description": "If false, two copies of this exact tile will never be placed side-by-side."
+                    },
+                    "wall_adjacent_only": {
+                      "type": "boolean",
+                      "default": false,
+                      "description": "If true, only placed directly next to a wall."
+                    },
+                    "forbid_wall_adjacent": {
+                      "type": "boolean",
+                      "default": false,
+                      "description": "If true, never placed directly next to a wall."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "decals": { "type": "object", "description": "Future FloorDecals overlay rules." },
+          "walls": { "type": "object", "description": "Future WallLayer tile rules." },
+          "water": { "type": "object", "description": "Future pond / water body rules." },
+          "props": { "type": "object", "description": "Future prop placement rules." }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "layerConfig": {
+      "type": "object",
+      "properties": {
+        "source_id": { "type": "integer", "minimum": 0 },
+        "tileset_path": { "type": "string" },
+        "tile_size_cells": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "excluded_coords": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 0 },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      }
+    }
+  }
+}

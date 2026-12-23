@@ -6,7 +6,7 @@ class_name ProceduralSubzoneRoom
 
 const ZoneBiomeDataScript = preload("res://world/dungeon/zone_biome_data.gd")
 const SubzoneNodeDataScript = preload("res://world/dungeon/subzone_node_data.gd")
-const FloorZoneConfigScript = preload("res://world/dungeon/floor_zone_config.gd")
+const ZoneConfigScript = preload("res://world/dungeon/zone_config.gd")
 const FloorSolverScript = preload("res://world/dungeon/floor_solver.gd")
 const DirectionalDoorScript = preload("res://world/props/directional_door.gd")
 const ZonePortalScript = preload("res://world/props/zone_portal.gd")
@@ -418,8 +418,10 @@ func _get_room_type_key() -> String:
 			return "portal"
 		SubzoneNodeDataScript.RoomType.BOSS:
 			return "boss"
-		SubzoneNodeDataScript.RoomType.SPECIAL:
+		SubzoneNodeDataScript.RoomType.TREASURE:
 			return "treasure"
+		SubzoneNodeDataScript.RoomType.SPECIAL:
+			return "special"
 		_:
 			return "combat"
 
@@ -453,9 +455,9 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 	floor_decor_layer.collision_enabled = false
 
 	var solved_floor_via_config: bool = false
-	if _zone != null and not _zone.floor_config_path.is_empty():
-		var floor_cfg: FloorZoneConfigScript = FloorZoneConfigScript.load_from_json(_zone.floor_config_path)
-		if floor_cfg != null:
+	if _zone != null:
+		var zone_cfg: ZoneConfigScript = _zone.get_zone_config()
+		if zone_cfg != null:
 			var wall_cells: Dictionary = {}
 			for y in range(_height):
 				for x in range(_width):
@@ -465,11 +467,12 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 				"floor_cells": _floor_cells_list,
 				"wall_cells": wall_cells,
 				"room_type": _get_room_type_key(),
+				"theme_id": _subzone.theme_id if _subzone != null else "",
 				"depth": maxi(1, DungeonManager.current_floor),
 				"portal_cell": _get_portal_cell(),
 				"room_size": Vector2i(_width, _height),
 			}
-			FloorSolverScript.solve_and_paint(floor_cfg, floor_layer, layout, rng)
+			FloorSolverScript.solve_and_paint(zone_cfg, floor_layer, layout, rng)
 			solved_floor_via_config = true
 
 	var use_custom_floor: bool = (_zone != null and not _zone.floor_atlas_coords.is_empty())
