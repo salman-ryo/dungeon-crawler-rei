@@ -171,6 +171,20 @@ const ENTRIES: Dictionary = {
 		"pitch_min": 1.10,
 		"pitch_max": 1.20,
 	},
+	&"pot_break": {
+		"path": "res://assets/audio/sfx/weapons/sword/sword_enemy_hit.wav",
+		"category": AudioDefaults.SfxCategory.HIT_IMPACT,
+		"volume_db": -12.0,
+		"pitch_min": 1.35,
+		"pitch_max": 1.55,
+	},
+	&"crate_break": {
+		"path": "res://assets/audio/sfx/weapons/sword/sword_enemy_hit.wav",
+		"category": AudioDefaults.SfxCategory.HIT_IMPACT,
+		"volume_db": -10.0,
+		"pitch_min": 0.68,
+		"pitch_max": 0.82,
+	},
 }
 
 

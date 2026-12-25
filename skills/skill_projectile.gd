@@ -5,6 +5,7 @@ class_name SkillProjectile
 const ElementType = preload("res://combat/element_type.gd")
 const StatusProcData = preload("res://combat/status_proc_data.gd")
 const DamagePacket = preload("res://combat/damage_packet.gd")
+const DungeonPropHelper = preload("res://world/props/dungeon_prop.gd")
 
 var direction: Vector2 = Vector2.RIGHT
 var speed: float = 240.0
@@ -65,8 +66,18 @@ func _physics_process(delta: float) -> void:
 		if not hit.is_empty():
 			var collider: Object = hit.get("collider")
 			if collider != null and not (collider as Node).is_in_group("enemies") and not (collider as Node).is_in_group("player"):
-				queue_free()
-				return
+				var col_parent := (collider as Node).get_parent()
+				if is_instance_valid(col_parent) and col_parent is DungeonPropHelper and col_parent.is_destructible_alive():
+					var pid: int = col_parent.get_instance_id()
+					if not _hit_enemy_ids.has(pid):
+						_hit_enemy_ids.append(pid)
+						col_parent.apply_prop_damage(maxi(1, damage))
+					if not piercing:
+						queue_free()
+						return
+				else:
+					queue_free()
+					return
 
 	global_position += step
 	_check_enemy_hits()
@@ -98,6 +109,8 @@ func _check_enemy_hits() -> void:
 			if not piercing:
 				queue_free()
 				return
+
+	DungeonPropHelper.hit_destructibles_in_area(tree, global_position, hit_radius, damage, Vector2.ZERO, -1.0, _hit_enemy_ids)
 
 
 func _draw() -> void:

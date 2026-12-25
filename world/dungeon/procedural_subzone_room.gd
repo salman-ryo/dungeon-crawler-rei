@@ -10,6 +10,7 @@ const ZoneConfigScript = preload("res://world/dungeon/zone_config.gd")
 const FloorSolverScript = preload("res://world/dungeon/floor_solver.gd")
 const WallSolverScript = preload("res://world/dungeon/wall_solver.gd")
 const WaterSolverScript = preload("res://world/dungeon/water_solver.gd")
+const PropSolverScript = preload("res://world/dungeon/prop_solver.gd")
 const DirectionalDoorScript = preload("res://world/props/directional_door.gd")
 const ZonePortalScript = preload("res://world/props/zone_portal.gd")
 const PortalSwirlScript = preload("res://components/portal_swirl.gd")
@@ -67,6 +68,9 @@ var _door_cells: Dictionary = {} # StringName -> Vector2i
 var _door_openings: Array[Dictionary] = [] # Array of { "dir": String, "cells": Array[Vector2i] }
 var _protected_cells: Dictionary = {} # Vector2i -> true
 var _floor_cells_list: Array[Vector2i] = []
+var _last_wall_cells: Dictionary = {} # Vector2i -> true
+var _last_floor_cells_set: Dictionary = {} # Vector2i -> true
+var _last_pond_cells: Array[Vector2i] = []
 
 
 func configure(zone: ZoneBiomeDataScript, subzone: SubzoneNodeDataScript) -> void:
@@ -481,6 +485,9 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 						wall_cells[Vector2i(x, y)] = true
 					elif cv == Cell.FLOOR:
 						floor_cells_set[Vector2i(x, y)] = true
+			_last_wall_cells = wall_cells
+			_last_floor_cells_set = floor_cells_set
+			_last_pond_cells.clear()
 			var layout: Dictionary = {
 				"floor_cells": _floor_cells_list,
 				"floor_cells_set": floor_cells_set,
@@ -498,6 +505,7 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 			solved_walls_via_config = WallSolverScript.solve_and_paint(zone_cfg, wall_layer, layout, rng)
 			if is_instance_valid(water_layer):
 				var pond_cells: Array[Vector2i] = WaterSolverScript.solve_and_paint(zone_cfg, water_layer, layout, rng)
+				_last_pond_cells = pond_cells
 				for pc in pond_cells:
 					_protected_cells[pc] = true
 
@@ -528,7 +536,28 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 
 
 func _spawn_props(rng: RandomNumberGenerator) -> void:
-	if _zone == null or _zone.prop_scenes.is_empty() or _floor_cells_list.is_empty():
+	if _zone == null or _floor_cells_list.is_empty():
+		return
+
+	var zone_cfg: ZoneConfigScript = _zone.get_zone_config()
+	if zone_cfg != null:
+		var layout: Dictionary = {
+			"floor_cells": _floor_cells_list,
+			"floor_cells_set": _last_floor_cells_set,
+			"wall_cells": _last_wall_cells,
+			"protected_cells": _protected_cells,
+			"pond_cells": _last_pond_cells,
+			"door_openings": _door_openings,
+			"room_type": _get_room_type_key(),
+			"theme_id": _subzone.theme_id if _subzone != null else "",
+			"depth": maxi(1, DungeonManager.current_floor),
+			"portal_cell": _get_portal_cell(),
+			"tile_size": TILE_SIZE,
+		}
+		PropSolverScript.solve_and_spawn(zone_cfg, props_container, layout, rng)
+		return
+
+	if _zone.prop_scenes.is_empty():
 		return
 	var prop_count: int = rng.randi_range(4, 10)
 	for _i in range(prop_count):

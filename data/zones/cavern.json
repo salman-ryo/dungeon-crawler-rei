@@ -1161,7 +1161,286 @@
           }
         ]
       },
-      "props": {}
+      "props": {
+        "enabled": true,
+        "allowed_room_types": [
+          "combat",
+          "treasure",
+          "portal",
+          "entrance"
+        ],
+        "counts": {
+          "floor": [
+            5,
+            10
+          ],
+          "wall_face": [
+            2,
+            5
+          ],
+          "water": [
+            2,
+            5
+          ],
+          "water_shore": [
+            2,
+            4
+          ]
+        },
+        "items": [
+          {
+            "id": "clay_pot",
+            "placement": "floor",
+            "texture": "res://assets/art/zones/cavern/cavern_props.png",
+            "region": [
+              0,
+              0,
+              16,
+              24
+            ],
+            "weight": 3.0,
+            "collides": true,
+            "collision_size": [
+              10,
+              6
+            ],
+            "collision_offset": [
+              0,
+              1
+            ],
+            "y_sorted": true,
+            "z_index": 0,
+            "sprite_offset": [
+              0,
+              -6
+            ],
+            "min_spacing": 2,
+            "forbid_door_adjacent": true,
+            "destructible": true,
+            "max_hp": 10,
+            "loot_table_id": "pot_basic",
+            "break_sfx": "pot_break"
+          },
+          {
+            "id": "wooden_crate",
+            "placement": "floor",
+            "texture": "res://assets/art/zones/cavern/cavern_props.png",
+            "region": [
+              16,
+              0,
+              16,
+              24
+            ],
+            "weight": 2.0,
+            "collides": true,
+            "collision_size": [
+              12,
+              7
+            ],
+            "collision_offset": [
+              0,
+              1
+            ],
+            "y_sorted": true,
+            "z_index": 0,
+            "sprite_offset": [
+              0,
+              -5
+            ],
+            "min_spacing": 2,
+            "forbid_door_adjacent": true,
+            "destructible": true,
+            "max_hp": 15,
+            "loot_table_id": "crate_basic",
+            "break_sfx": "crate_break"
+          },
+          {
+            "id": "stalagmite",
+            "placement": "floor",
+            "texture": "res://assets/art/zones/cavern/cavern_props.png",
+            "region": [
+              32,
+              0,
+              16,
+              24
+            ],
+            "weight": 2.5,
+            "collides": true,
+            "collision_size": [
+              12,
+              6
+            ],
+            "collision_offset": [
+              0,
+              1
+            ],
+            "y_sorted": true,
+            "z_index": 0,
+            "sprite_offset": [
+              0,
+              -6
+            ],
+            "min_spacing": 2,
+            "forbid_door_adjacent": true,
+            "destructible": false
+          },
+          {
+            "id": "mushroom_cluster",
+            "placement": "floor",
+            "texture": "res://assets/art/zones/cavern/cavern_props.png",
+            "region": [
+              48,
+              0,
+              16,
+              24
+            ],
+            "weight": 4.0,
+            "collides": false,
+            "y_sorted": true,
+            "z_index": 0,
+            "sprite_offset": [
+              0,
+              -5
+            ],
+            "min_spacing": 1,
+            "cluster_chance": 0.35,
+            "forbid_door_adjacent": true,
+            "destructible": false
+          },
+          {
+            "id": "bone_skull_pile",
+            "placement": "floor",
+            "texture": "res://assets/art/zones/cavern/cavern_props.png",
+            "region": [
+              64,
+              0,
+              16,
+              24
+            ],
+            "weight": 2.5,
+            "collides": false,
+            "y_sorted": true,
+            "z_index": 0,
+            "sprite_offset": [
+              0,
+              -6
+            ],
+            "min_spacing": 2,
+            "forbid_door_adjacent": true,
+            "destructible": false
+          },
+          {
+            "id": "wall_torch",
+            "placement": "wall_face",
+            "texture": "res://assets/art/zones/cavern/cavern_props.png",
+            "region": [
+              0,
+              24,
+              16,
+              24
+            ],
+            "weight": 2.0,
+            "collides": false,
+            "y_sorted": false,
+            "z_index": -3,
+            "sprite_offset": [
+              0,
+              4
+            ],
+            "min_spacing": 3,
+            "forbid_door_adjacent": true,
+            "destructible": false
+          },
+          {
+            "id": "wall_vines",
+            "placement": "wall_face",
+            "texture": "res://assets/art/zones/cavern/cavern_props.png",
+            "region": [
+              16,
+              24,
+              16,
+              24
+            ],
+            "weight": 3.0,
+            "collides": false,
+            "y_sorted": false,
+            "z_index": -3,
+            "sprite_offset": [
+              0,
+              6
+            ],
+            "min_spacing": 2,
+            "forbid_door_adjacent": true,
+            "destructible": false
+          },
+          {
+            "id": "water_lily",
+            "placement": "water",
+            "texture": "res://assets/art/zones/cavern/cavern_props.png",
+            "region": [
+              32,
+              24,
+              16,
+              24
+            ],
+            "weight": 3.0,
+            "collides": false,
+            "y_sorted": false,
+            "z_index": -7,
+            "sprite_offset": [
+              0,
+              -1
+            ],
+            "min_spacing": 1,
+            "cluster_chance": 0.3,
+            "destructible": false
+          },
+          {
+            "id": "water_rock",
+            "placement": "water",
+            "texture": "res://assets/art/zones/cavern/cavern_props.png",
+            "region": [
+              48,
+              24,
+              16,
+              24
+            ],
+            "weight": 2.0,
+            "collides": false,
+            "y_sorted": false,
+            "z_index": -7,
+            "sprite_offset": [
+              0,
+              -1
+            ],
+            "min_spacing": 2,
+            "destructible": false
+          },
+          {
+            "id": "pond_reeds",
+            "placement": "water_shore",
+            "texture": "res://assets/art/zones/cavern/cavern_props.png",
+            "region": [
+              64,
+              24,
+              16,
+              24
+            ],
+            "weight": 3.0,
+            "collides": false,
+            "y_sorted": true,
+            "z_index": 0,
+            "sprite_offset": [
+              0,
+              -4
+            ],
+            "min_spacing": 1,
+            "cluster_chance": 0.35,
+            "forbid_door_adjacent": true,
+            "destructible": false
+          }
+        ]
+      }
     },
     "DAMP_MINE": {
       "floor": {

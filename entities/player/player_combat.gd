@@ -13,6 +13,7 @@ const WeaponElementVfx = preload("res://combat/vfx/weapon_element_vfx.gd")
 const SkillAoeRing = preload("res://skills/skill_aoe_ring.gd")
 const BackEquipmentRigScript = preload("res://components/back_equipment_rig.gd")
 const ElevationComponent = preload("res://components/elevation_component.gd")
+const DungeonPropHelper = preload("res://world/props/dungeon_prop.gd")
 
 enum CombatState {
 	IDLE,
@@ -94,6 +95,7 @@ var _multi_hit_remaining: int = 0
 var _multi_hit_timer: float = 0.0
 var _multi_hit_interval: float = 0.055
 var _hit_targets: Array[Node] = []
+var _hit_prop_ids: Array[int] = []
 
 # Combo & buffer
 var _combo_index: int = 0
@@ -738,6 +740,7 @@ func _update_attack_fsm(delta: float, facing_dir: Vector2, base_damage: int, att
 						_multi_hit_remaining -= 1
 						_multi_hit_timer = _multi_hit_interval
 						_hit_targets.clear()
+						_hit_prop_ids.clear()
 						_perform_geometric_hits()
 			if _phase_timer <= 0.0:
 				if _active_motion == AttackStep.MotionType.JUMP_SLAM and not _slam_impacted:
@@ -939,6 +942,7 @@ func _start_step(
 	_multi_hit_interval = maxf(0.03, step.multi_hit_interval / speed_mult)
 	_multi_hit_timer = _multi_hit_interval
 	_hit_targets.clear()
+	_hit_prop_ids.clear()
 
 	_apply_weapon_visual(used_wpn)
 	if is_instance_valid(_back_offhand_marker):
@@ -1119,6 +1123,18 @@ func _perform_geometric_hits() -> void:
 					"aspd_pct": 0.10 + 0.10 * float(bf_rank),
 					"atk_pct": 0.05 + 0.10 * float(bf_rank),
 				})
+
+	if hit_z_min <= 14.0:
+		var prop_dmg: int = maxi(1, int(roundf(float(_attack_base_dmg) * _attack_dmg_mult)))
+		DungeonPropHelper.hit_destructibles_in_area(
+			_owner.get_tree(),
+			origin,
+			_attack_radius,
+			prop_dmg,
+			_attack_facing,
+			cos_threshold,
+			_hit_prop_ids
+		)
 
 
 func _build_packet_for_weapon(wpn: WeaponDataScript, knockback_dir: Vector2, target_node: Node = null) -> DamagePacket:
@@ -1356,6 +1372,12 @@ func _trigger_jump_slam_impact() -> void:
 		elif e.has_method("take_damage"):
 			var raw_dmg: int = maxi(1, int(roundf(float(_attack_base_dmg) * _attack_dmg_mult)))
 			e.take_damage(raw_dmg, kb_dir, _attack_kb_mult)
+	DungeonPropHelper.hit_destructibles_in_area(
+		_owner.get_tree(),
+		origin,
+		_attack_radius,
+		maxi(1, int(roundf(float(_attack_base_dmg) * _attack_dmg_mult)))
+	)
 	AudioManager.play_sfx(&"sword_enemy_hit", {"pitch_min": 0.60, "pitch_max": 0.72, "volume_db": -8.0})
 	var cam := _owner.get_viewport().get_camera_2d() if _owner.get_viewport() != null else null
 	if cam != null:
@@ -1426,6 +1448,7 @@ func _cleanup_attack_visuals() -> void:
 		_melee_visual.visible = false
 		_melee_visual.stop()
 	_hit_targets.clear()
+	_hit_prop_ids.clear()
 
 
 func _update_melee_order(facing_dir: Vector2) -> void:

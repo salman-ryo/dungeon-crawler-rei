@@ -9,6 +9,7 @@ const SkillStormWisp = preload("res://skills/skill_storm_wisp.gd")
 const ElementType = preload("res://combat/element_type.gd")
 const StatusProcData = preload("res://combat/status_proc_data.gd")
 const DamagePacket = preload("res://combat/damage_packet.gd")
+const DungeonPropHelper = preload("res://world/props/dungeon_prop.gd")
 
 
 static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: Vector2) -> bool:
@@ -133,6 +134,7 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 			if player.get("_invincibility_timer") != null:
 				player.set("_invincibility_timer", maxf(float(player.get("_invincibility_timer")), lunge_dur))
 			var hit_ids: Dictionary = {}
+			var prop_hit_ids: Array[int] = []
 			var player_id: int = player.get_instance_id()
 			var start_pos: Vector2 = player.global_position
 			var tw := player.create_tween()
@@ -161,6 +163,7 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 							e.take_damage_packet(pkt)
 						elif e.has_method("take_damage"):
 							e.take_damage(dmg, dir, 1.1)
+				DungeonPropHelper.hit_destructibles_in_area(p.get_tree(), p.global_position, 28.0, dmg, dir, -1.0, prop_hit_ids)
 			, 0.0, 1.0, lunge_dur)
 			AudioManager.play_sfx(&"sword_swing")
 			_chain_final_blow(player, &"sword_final_blow", dir, atk, aspd, lunge_dur)

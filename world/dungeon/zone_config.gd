@@ -109,6 +109,10 @@ func get_water_theme(theme_name: String) -> Dictionary:
 	return get_theme_layer(theme_name, "water")
 
 
+func get_props_theme(theme_name: String) -> Dictionary:
+	return get_theme_layer(theme_name, "props")
+
+
 func get_effective_walls_theme(theme_name: String) -> Dictionary:
 	var direct: Dictionary = get_walls_theme(theme_name)
 	if not direct.is_empty():
@@ -332,14 +336,102 @@ func _parse_theme(theme_name: String, raw_theme: Dictionary, floor_excluded: Dic
 	var parsed_water: Dictionary = _parse_water_section(theme_name, raw_water as Dictionary, water_excluded, path) if (raw_water is Dictionary and not (raw_water as Dictionary).is_empty()) else {}
 
 	var decals_cfg: Dictionary = (raw_theme.get("decals", {}) as Dictionary).duplicate(true) if raw_theme.get("decals") is Dictionary else {}
-	var props_cfg: Dictionary = (raw_theme.get("props", {}) as Dictionary).duplicate(true) if raw_theme.get("props") is Dictionary else {}
+	var raw_props: Variant = raw_theme.get("props", {})
+	var parsed_props: Dictionary = _parse_props_section(theme_name, raw_props as Dictionary, path) if (raw_props is Dictionary and not (raw_props as Dictionary).is_empty()) else {}
 
 	return {
 		"floor": parsed_floor,
 		"decals": decals_cfg,
 		"walls": parsed_walls,
 		"water": parsed_water,
-		"props": props_cfg,
+		"props": parsed_props,
+	}
+
+
+func _parse_props_section(theme_name: String, raw_props: Dictionary, path: String) -> Dictionary:
+	if not bool(raw_props.get("enabled", true)):
+		return {}
+	var raw_items: Variant = raw_props.get("items", [])
+	if not (raw_items is Array) or (raw_items as Array).is_empty():
+		return {}
+
+	var items_by_placement: Dictionary = {
+		"floor": [],
+		"wall_face": [],
+		"water": [],
+		"water_shore": [],
+	}
+	var valid_count: int = 0
+	for raw_item in (raw_items as Array):
+		if not (raw_item is Dictionary):
+			continue
+		var item: Dictionary = raw_item as Dictionary
+		var pid: String = String(item.get("id", ""))
+		var placement: String = String(item.get("placement", "floor"))
+		var tex_path: String = String(item.get("texture", ""))
+		var scene_path: String = String(item.get("scene", ""))
+		if pid.is_empty() or not items_by_placement.has(placement):
+			continue
+		if tex_path.is_empty() and scene_path.is_empty():
+			push_error("ZoneConfig: Prop '%s' in theme '%s' ('%s') requires 'texture' or 'scene'." % [pid, theme_name, path])
+			continue
+
+		var entry: Dictionary = {
+			"id": pid,
+			"placement": placement,
+			"texture": tex_path,
+			"region": _parse_rect2(item.get("region", [])),
+			"scene": scene_path,
+			"weight": maxf(0.0, float(item.get("weight", 1.0))),
+			"collides": bool(item.get("collides", false)),
+			"collision_size": _parse_vec2f(item.get("collision_size", [10, 6]), Vector2(10, 6)),
+			"collision_offset": _parse_vec2f(item.get("collision_offset", [0, 1]), Vector2(0, 1)),
+			"y_sorted": bool(item.get("y_sorted", placement != "wall_face" and placement != "water")),
+			"z_index": int(item.get("z_index", -3 if placement == "wall_face" else (-7 if placement == "water" else 0))),
+			"sprite_offset": _parse_vec2f(item.get("sprite_offset", [0, -5]), Vector2(0, -5)),
+			"min_spacing": maxi(0, int(item.get("min_spacing", 1))),
+			"cluster_chance": clampf(float(item.get("cluster_chance", 0.0)), 0.0, 1.0),
+			"wall_adjacent_only": bool(item.get("wall_adjacent_only", false)),
+			"forbid_wall_adjacent": bool(item.get("forbid_wall_adjacent", false)),
+			"forbid_door_adjacent": bool(item.get("forbid_door_adjacent", true)),
+			"destructible": bool(item.get("destructible", false)),
+			"max_hp": maxi(0, int(item.get("max_hp", 0))),
+			"loot_table_id": String(item.get("loot_table_id", "")),
+			"break_sfx": String(item.get("break_sfx", "")),
+			"hit_sfx": String(item.get("hit_sfx", "")),
+		}
+		(items_by_placement[placement] as Array).append(entry)
+		valid_count += 1
+
+	if valid_count == 0:
+		return {}
+
+	var allowed_types: Array[String] = []
+	var raw_allowed: Variant = raw_props.get("allowed_room_types", ["combat", "treasure", "portal", "entrance", "boss"])
+	if raw_allowed is Array:
+		for rt in (raw_allowed as Array):
+			allowed_types.append(String(rt))
+
+	var default_counts: Dictionary = {
+		"floor": Vector2i(4, 9),
+		"wall_face": Vector2i(2, 5),
+		"water": Vector2i(2, 5),
+		"water_shore": Vector2i(2, 4),
+	}
+	var raw_counts: Variant = raw_props.get("counts", {})
+	var parsed_counts: Dictionary = default_counts.duplicate()
+	if raw_counts is Dictionary:
+		for key in default_counts.keys():
+			if (raw_counts as Dictionary).has(key):
+				var v: Vector2i = _parse_vec2i((raw_counts as Dictionary)[key])
+				if v.x >= 0 and v.y >= v.x:
+					parsed_counts[key] = v
+
+	return {
+		"enabled": true,
+		"allowed_room_types": allowed_types,
+		"counts": parsed_counts,
+		"items_by_placement": items_by_placement,
 	}
 
 
@@ -575,3 +667,21 @@ static func _parse_vec2i(raw: Variant) -> Vector2i:
 		var arr := raw as Array
 		return Vector2i(int(arr[0]), int(arr[1]))
 	return Vector2i(-1, -1)
+
+
+static func _parse_vec2f(raw: Variant, default_val: Vector2) -> Vector2:
+	if raw is Vector2:
+		return raw as Vector2
+	if raw is Array and (raw as Array).size() >= 2:
+		var arr := raw as Array
+		return Vector2(float(arr[0]), float(arr[1]))
+	return default_val
+
+
+static func _parse_rect2(raw: Variant) -> Rect2:
+	if raw is Rect2:
+		return raw as Rect2
+	if raw is Array and (raw as Array).size() >= 4:
+		var arr := raw as Array
+		return Rect2(float(arr[0]), float(arr[1]), float(arr[2]), float(arr[3]))
+	return Rect2()

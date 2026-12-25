@@ -5,6 +5,7 @@ class_name SkillAoeRing
 const ElementType = preload("res://combat/element_type.gd")
 const StatusProcData = preload("res://combat/status_proc_data.gd")
 const DamagePacket = preload("res://combat/damage_packet.gd")
+const DungeonPropHelper = preload("res://world/props/dungeon_prop.gd")
 
 var max_radius: float = 48.0
 var duration: float = 0.28
@@ -89,6 +90,8 @@ func _hit_enemies_in_radius(radius: float) -> void:
 				enemy_node.take_damage(damage, push_dir, knockback_multiplier)
 				if slow_duration > 0.0 and enemy_node.has_method("apply_slow"):
 					enemy_node.apply_slow(slow_multiplier, slow_duration)
+
+	DungeonPropHelper.hit_destructibles_in_area(tree, global_position, radius, damage, Vector2.ZERO, -1.0, _hit_enemy_ids)
 
 
 func _draw() -> void:

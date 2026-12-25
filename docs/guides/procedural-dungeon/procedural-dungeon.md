@@ -171,3 +171,20 @@ Ponds are painted on a dedicated `WaterLayer` (`TileMapLayer`, `z_index = -8`, a
 - **Key Settings (`themes.<NAME>.water`):**
   - `enabled` (`true`/`false`), `room_chance` (`0.0`–`1.0`, currently `0.85` on `WARM_DIRT` for testing—lower to ~`0.06`–`0.10` for rare ponds), `min_cells` / `max_cells`, `wall_margin`, and `allowed_room_types`.
   - `tiles`: 47-tile 8-neighbor canonical `blob_mask` entries (`N=1, NE=2, E=4, SE=8, S=16, SW=32, W=64, NW=128`, plus weighted `blob_mask: 255` center water variants in `assets/art/zones/cavern/cavern_water.png`) or legacy 4-bit `mask` entries.
+
+---
+
+## 7. Multi-Layer Props Rules (`themes.<NAME>.props`, `PropSolver` & `DungeonProp`)
+
+Props live as reusable `DungeonProp` scene instances (`world/props/dungeon_prop.tscn`) under `$Props` (`y_sort_enabled = true`) and are placed per layer across **floor**, **wall faces**, **water**, and **water shorelines**:
+- **Strict Per-Theme Opt-In:** Like `water`, `props` has **no fallback**. Themes with `"props": {}` (such as `DEEP_SLATE`, `DAMP_MINE`, `ANCIENT_STONE`) spawn `0` props.
+- **Placement Layers (`placement`):**
+  - `"floor"` — Walkable open floor tiles (avoids doors, portals, ponds, and narrow 1-tile corridors when `collides: true`). Colliding props (`clay_pot`, `wooden_crate`, `stalagmite`) enable a small foot `StaticBody2D` collider on Layer 1 (`World`) and mark their cell protected before enemy spawning.
+  - `"wall_face"` — South-facing `north_face` wall tiles away from doorway jambs (`wall_torch`, `wall_vines`), detached from Y-sort with `z_index = -3` so they render cleanly in front of `WallLayer` (`-4`) and behind `Player`/`Entities` (`0`).
+  - `"water"` — Pond interior/surface tiles (`water_lily`, `water_rock`), only spawned when a room actually generates a pond (`z_index = -7`, right above `WaterLayer` at `-8`).
+  - `"water_shore"` — Walkable floor tiles orthogonally bordering a pond (`pond_reeds`), Y-sorted alongside the player.
+- **Tuning & Adding New Props:**
+  - Adjust per-layer count ranges (`counts.floor`, `counts.wall_face`, `counts.water`, `counts.water_shore`) and per-item `weight`, `min_spacing`, `cluster_chance`, `wall_adjacent_only`, `forbid_wall_adjacent`, `collides`, `collision_size`, `sprite_offset`, and `region` (`[x, y, w, h]`) in `data/zones/cavern.json`.
+  - Swap `assets/art/zones/cavern/cavern_props.png` (`80×48`, `5×2` slots of `16×24` px) or add per-theme prop sheets under other themes at any time.
+- **Destructible Props (`clay_pot`, `wooden_crate`):**
+  - Any prop item with `"destructible": true` and `"max_hp"` > `0` joins the `"destructible_props"` group and can be smashed by player melee attacks, Axe slams, AoE skills, dashes, and projectiles, playing hit flash/SFX (`pot_break`, `crate_break`), bursting debris particles, and dropping gold coins or `LootManager` items (`loot_table_id`).

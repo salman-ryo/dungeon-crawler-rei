@@ -24,7 +24,8 @@
         "floor": { "$ref": "#/$defs/layerConfig" },
         "decals": { "$ref": "#/$defs/layerConfig" },
         "walls": { "$ref": "#/$defs/layerConfig" },
-        "water": { "$ref": "#/$defs/layerConfig" }
+        "water": { "$ref": "#/$defs/layerConfig" },
+        "props": { "$ref": "#/$defs/layerConfig" }
       }
     },
     "theme_progression": {
@@ -359,12 +360,92 @@
               }
             ]
           },
-          "props": { "type": "object", "description": "Future prop placement rules." }
+          "props": {
+            "type": "object",
+            "description": "Per-theme prop placement rules across floor, wall_face, water, and water_shore.",
+            "properties": {
+              "enabled": { "type": "boolean", "default": true },
+              "allowed_room_types": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "counts": {
+                "type": "object",
+                "description": "Per-placement [min, max] spawn count ranges per room.",
+                "properties": {
+                  "floor": { "$ref": "#/$defs/countRange" },
+                  "wall_face": { "$ref": "#/$defs/countRange" },
+                  "water": { "$ref": "#/$defs/countRange" },
+                  "water_shore": { "$ref": "#/$defs/countRange" }
+                }
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "placement"],
+                  "properties": {
+                    "id": { "type": "string" },
+                    "placement": {
+                      "type": "string",
+                      "enum": ["floor", "wall_face", "water", "water_shore"]
+                    },
+                    "texture": { "type": "string" },
+                    "region": {
+                      "type": "array",
+                      "items": { "type": "integer", "minimum": 0 },
+                      "minItems": 4,
+                      "maxItems": 4
+                    },
+                    "scene": { "type": "string" },
+                    "weight": { "type": "number", "minimum": 0 },
+                    "collides": { "type": "boolean", "default": false },
+                    "collision_size": {
+                      "type": "array",
+                      "items": { "type": "number", "minimum": 1 },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "collision_offset": {
+                      "type": "array",
+                      "items": { "type": "number" },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "y_sorted": { "type": "boolean", "default": true },
+                    "z_index": { "type": "integer", "default": 0 },
+                    "sprite_offset": {
+                      "type": "array",
+                      "items": { "type": "number" },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "min_spacing": { "type": "integer", "minimum": 0, "default": 1 },
+                    "cluster_chance": { "type": "number", "minimum": 0, "maximum": 1, "default": 0 },
+                    "wall_adjacent_only": { "type": "boolean", "default": false },
+                    "forbid_wall_adjacent": { "type": "boolean", "default": false },
+                    "forbid_door_adjacent": { "type": "boolean", "default": true },
+                    "destructible": { "type": "boolean", "default": false },
+                    "max_hp": { "type": "integer", "minimum": 0, "default": 0 },
+                    "loot_table_id": { "type": "string" },
+                    "break_sfx": { "type": "string" },
+                    "hit_sfx": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     }
   },
   "$defs": {
+    "countRange": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 0 },
+      "minItems": 2,
+      "maxItems": 2
+    },
     "layerConfig": {
       "type": "object",
       "properties": {
