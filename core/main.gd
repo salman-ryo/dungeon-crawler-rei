@@ -24,8 +24,8 @@ const FishingUIScript = preload("res://ui/fishing_ui.gd")
 
 @onready var world_viewport_container: SubViewportContainer = $WorldViewportContainer
 @onready var world_viewport: SubViewport = $WorldViewportContainer/WorldViewport
-@onready var zone_container: Node2D = $WorldViewportContainer/WorldViewport/CurrentZone
-@onready var player: PlayerScript = $WorldViewportContainer/WorldViewport/Player
+@onready var zone_container: Node2D = $WorldViewportContainer/WorldViewport/WorldYSort/CurrentZone
+@onready var player: PlayerScript = $WorldViewportContainer/WorldViewport/WorldYSort/Player
 @onready var camera: Camera2D = $WorldViewportContainer/WorldViewport/Camera2D
 @onready var hd_world_overlay: CanvasLayer = get_node_or_null("HDWorldOverlay") as CanvasLayer
 @onready var win_label: Label = $UI/WinLabel

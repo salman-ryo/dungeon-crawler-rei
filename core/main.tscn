@@ -71,10 +71,13 @@ handle_input_locally = false
 size = Vector2i(480, 270)
 render_target_update_mode = 4
 
-[node name="CurrentZone" type="Node2D" parent="WorldViewportContainer/WorldViewport" unique_id=1593745148]
+[node name="WorldYSort" type="Node2D" parent="WorldViewportContainer/WorldViewport"]
 y_sort_enabled = true
 
-[node name="Player" parent="WorldViewportContainer/WorldViewport" unique_id=1528099048 instance=ExtResource("3_dgi5k")]
+[node name="CurrentZone" type="Node2D" parent="WorldViewportContainer/WorldViewport/WorldYSort" unique_id=1593745148]
+y_sort_enabled = true
+
+[node name="Player" parent="WorldViewportContainer/WorldViewport/WorldYSort" unique_id=1528099048 instance=ExtResource("3_dgi5k")]
 position = Vector2(240, 135)
 
 [node name="Camera2D" type="Camera2D" parent="WorldViewportContainer/WorldViewport" unique_id=884014406]
