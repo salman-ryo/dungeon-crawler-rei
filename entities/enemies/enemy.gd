@@ -299,7 +299,11 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 		var hs_dur: float = packet.hit_stop_duration if packet.hit_stop_duration >= 0.0 else hit_stop_duration
 		var sh_int: float = packet.screen_shake_intensity if packet.screen_shake_intensity > 0.0 else shake_intensity
 		HitFeedback.trigger_hit_stop(tree, hit_stop_time_scale, hs_dur)
-		HitFeedback.shake_camera(tree, get_viewport().get_camera_2d(), sh_int, shake_duration)
+		var cam := get_viewport().get_camera_2d()
+		if sh_int >= 2.0:
+			HitFeedback.shake_camera_rumble(tree, cam, sh_int, maxf(shake_duration, 0.14), 4)
+		else:
+			HitFeedback.shake_camera(tree, cam, sh_int, shake_duration)
 
 	if not packet.is_dot and result.total_damage > 0 and is_instance_valid(packet.source) and packet.source.has_method("register_combo_hit"):
 		packet.source.register_combo_hit()

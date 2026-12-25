@@ -100,7 +100,8 @@ static func create_arcuz_step(
 	p_multi_hit: int = 1,
 	p_multi_interval: float = 0.055,
 	p_stun: float = 0.0,
-	p_forward_step: float = 0.0
+	p_forward_step: float = 0.0,
+	p_thrust_dist: float = 14.0
 ) -> AttackStepData:
 	var step := new()
 	step.motion_type = p_motion
@@ -121,6 +122,7 @@ static func create_arcuz_step(
 	step.multi_hit_interval = p_multi_interval
 	step.stun_duration = p_stun
 	step.forward_step_distance = p_forward_step
+	step.thrust_distance = p_thrust_dist
 	step.slam_radius = p_hit_radius
 	if p_forward_step > 0.0 and p_active > 0.0:
 		step.lunge_speed = p_forward_step / p_active

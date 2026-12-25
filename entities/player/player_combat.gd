@@ -63,7 +63,11 @@ var _default_weapon_pos: Vector2 = Vector2(10.0, 0.0)
 var _default_weapon_rot: float = 0.7853982
 var _default_hitbox_x: float = 20.0
 var _default_sprite_y: float = -14.0
+var _default_sprite_scale: Vector2 = Vector2(0.8, 0.8)
 var _default_pivot_y: float = -14.0
+var _default_visual_pos: Vector2 = Vector2(28.0, 0.0)
+var _default_visual_rot: float = 0.0
+var _default_visual_scale: Vector2 = Vector2.ONE
 
 var _current_weapon: WeaponDataScript = null
 var _unarmed_combo: Array[AttackStep] = []
@@ -105,6 +109,10 @@ var _dual_wield_toggle: bool = false
 # Lunge / movement override
 var _lunge_velocity: Vector2 = Vector2.ZERO
 var _lunge_timer: float = 0.0
+var _pending_lunge_velocity: Vector2 = Vector2.ZERO
+var _pending_lunge_dur: float = 0.0
+var _recovery_start_marker_pos: Vector2 = Vector2(6.0, 0.0)
+var _recovery_start_marker_rot: float = 0.0
 
 # Block / Parry
 var _block_elapsed: float = 0.0
@@ -156,7 +164,11 @@ func setup(
 	_default_weapon_rot = _weapon_sprite.rotation
 	_default_hitbox_x = _melee_hitbox.position.x
 	_default_sprite_y = _sprite.position.y
+	_default_sprite_scale = _sprite.scale
 	_default_pivot_y = _melee_pivot.position.y
+	_default_visual_pos = _melee_visual.position
+	_default_visual_rot = _melee_visual.rotation
+	_default_visual_scale = _melee_visual.scale
 	_unarmed_combo = WeaponDataScript.build_unarmed_combo()
 
 	# Disable legacy Area2D hitbox; geometric arc/radius checks handle hits cleanly.
@@ -750,6 +762,9 @@ func _update_attack_fsm(delta: float, facing_dir: Vector2, base_damage: int, att
 				_enter_recovery_phase()
 
 		AttackPhase.RECOVERY:
+			if _is_sword_attack() and _active_motion != AttackStep.MotionType.CROSS_SLASH:
+				var rec_t: float = clampf(1.0 - (_phase_timer / maxf(_recovery_dur, 0.001)), 0.0, 1.0)
+				_update_sword_recovery_pose(rec_t)
 			if _phase_timer <= 0.0:
 				_cleanup_attack_visuals()
 				if _attack_buffered:
@@ -950,7 +965,15 @@ func _start_step(
 	_melee_pivot.rotation = _attack_facing.angle()
 	_update_melee_order(_attack_facing)
 	var total_step: float = step.forward_step_distance + bonus_step
-	if total_step > 0.0 and _active_dur > 0.0:
+	_pending_lunge_velocity = Vector2.ZERO
+	_pending_lunge_dur = 0.0
+	if _is_sword_attack() and _active_motion != AttackStep.MotionType.CROSS_SLASH:
+		_lunge_velocity = Vector2.ZERO
+		_lunge_timer = 0.0
+		if total_step > 0.0 and _active_dur > 0.0:
+			_pending_lunge_velocity = _attack_facing * (total_step / _active_dur)
+			_pending_lunge_dur = _active_dur
+	elif total_step > 0.0 and _active_dur > 0.0:
 		_lunge_velocity = _attack_facing * (total_step / _active_dur)
 		_lunge_timer = _active_dur
 	elif step.lunge_speed > 0.0 and step.lunge_duration > 0.0:
@@ -961,9 +984,18 @@ func _start_step(
 		_lunge_timer = 0.0
 
 
+func _is_sword_attack() -> bool:
+	return _active_weapon_used != null and _active_weapon_used.weapon_type == WeaponDataScript.WeaponType.SWORD
+
+
 func _enter_active_phase() -> void:
 	attack_phase = AttackPhase.ACTIVE
 	_phase_timer = _active_dur
+	if _pending_lunge_dur > 0.0:
+		_lunge_velocity = _pending_lunge_velocity
+		_lunge_timer = _pending_lunge_dur
+		_pending_lunge_velocity = Vector2.ZERO
+		_pending_lunge_dur = 0.0
 	var unarmed: bool = _active_weapon_used == null or _active_weapon_used.weapon_type == WeaponDataScript.WeaponType.UNARMED
 	if unarmed:
 		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 1.3, "pitch_max": 1.45, "volume_db": -6.0})
@@ -987,10 +1019,22 @@ func _enter_active_phase() -> void:
 		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.78, "pitch_max": 0.92})
 		_spawn_thrust_vfx()
 	elif _active_motion == AttackStep.MotionType.THRUST:
-		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.85, "pitch_max": 0.96})
+		if _is_sword_attack():
+			AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.76, "pitch_max": 0.86, "volume_db": 2.0})
+			if state == CombatState.ATTACK_3 and is_instance_valid(_owner) and _owner.get_viewport() != null:
+				var cam := _owner.get_viewport().get_camera_2d()
+				HitFeedback.shake_camera_rumble(_owner.get_tree(), cam, 1.8, 0.14, 3)
+		else:
+			AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.85, "pitch_max": 0.96})
 		_spawn_thrust_vfx()
 	else:
-		AudioManager.play_sfx(&"sword_swing")
+		if _is_sword_attack():
+			if _active_motion == AttackStep.MotionType.SLASH_CCW:
+				AudioManager.play_sfx(&"sword_swing", {"pitch_min": 1.14, "pitch_max": 1.24})
+			else:
+				AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.96, "pitch_max": 1.04})
+		else:
+			AudioManager.play_sfx(&"sword_swing")
 		var tint: Color = _weapon_element_vfx.get_slash_tint() if is_instance_valid(_weapon_element_vfx) else Color.WHITE
 		_play_slash_visual(_active_motion == AttackStep.MotionType.SLASH_CCW, tint)
 
@@ -998,51 +1042,137 @@ func _enter_active_phase() -> void:
 func _enter_recovery_phase() -> void:
 	attack_phase = AttackPhase.RECOVERY
 	_phase_timer = _recovery_dur
-	_melee_visual.visible = false
-	_melee_visual.stop()
+	if is_instance_valid(_weapon_marker):
+		_recovery_start_marker_pos = _weapon_marker.position
+		_recovery_start_marker_rot = _weapon_marker.rotation
+	if is_instance_valid(_melee_visual):
+		_melee_visual.visible = false
+		_melee_visual.stop()
+		_melee_visual.position = _default_visual_pos
+		_melee_visual.rotation = _default_visual_rot
+		_melee_visual.scale = _default_visual_scale
 
 
 func _update_weapon_windup_pose(t: float) -> void:
 	var half_arc: float = _swing_arc_rad * 0.5
+	var is_sword: bool = _is_sword_attack() and _active_motion != AttackStep.MotionType.CROSS_SLASH
+	if is_sword and is_instance_valid(_weapon_sprite):
+		_weapon_sprite.flip_v = (_active_motion == AttackStep.MotionType.SLASH_CCW)
+
 	if _active_motion == AttackStep.MotionType.OVERHEAD_SLAM or _active_motion == AttackStep.MotionType.JUMP_SLAM:
 		_weapon_marker.position = Vector2(4.0, -4.0)
 		_weapon_marker.rotation = lerpf(-0.4, -PI * 0.85, t)
 	elif _active_motion == AttackStep.MotionType.THRUST or _active_motion == AttackStep.MotionType.SUPER_THRUST:
-		_weapon_marker.position = Vector2(lerpf(6.0, 0.0, t), 0.0)
+		var coil_x: float = -5.0 if is_sword else 0.0
+		var coil_y: float = 1.5 * t if is_sword else 0.0
+		_weapon_marker.position = Vector2(lerpf(6.0, coil_x, t), coil_y)
 		_weapon_marker.rotation = 0.0
 	elif _active_motion == AttackStep.MotionType.SLASH_CCW:
-		_weapon_marker.position = Vector2(6.0, -2.0)
-		_weapon_marker.rotation = lerpf(0.0, half_arc + 0.3, t)
+		_weapon_marker.position = Vector2(lerpf(6.0, 4.5, t) if is_sword else 6.0, lerpf(0.0, -3.0, t) if is_sword else -2.0)
+		_weapon_marker.rotation = lerpf(0.0, half_arc + (0.42 if is_sword else 0.3), t)
 	else:
-		_weapon_marker.position = Vector2(6.0, 2.0)
-		_weapon_marker.rotation = lerpf(0.0, -half_arc - 0.3, t)
+		_weapon_marker.position = Vector2(lerpf(6.0, 4.5, t) if is_sword else 6.0, lerpf(0.0, 3.0, t) if is_sword else 2.0)
+		_weapon_marker.rotation = lerpf(0.0, -half_arc - (0.42 if is_sword else 0.3), t)
+
+	if is_sword and is_instance_valid(_sprite):
+		var lean_sign: float = (1.0 if _attack_facing.x >= 0.0 else -1.0) if absf(_attack_facing.x) >= 0.15 else 0.0
+		if _active_motion == AttackStep.MotionType.THRUST or _active_motion == AttackStep.MotionType.SUPER_THRUST:
+			_sprite.position.x = -_attack_facing.x * 4.0 * t
+			_sprite.rotation = -lean_sign * 0.11 * t
+			_sprite.scale = _default_sprite_scale * Vector2(1.0 + 0.06 * t, 1.0 - 0.05 * t)
+		else:
+			_sprite.position.x = -_attack_facing.x * 2.0 * t
+			_sprite.rotation = -lean_sign * 0.06 * t
+			_sprite.scale = _default_sprite_scale
 
 
 func _update_weapon_swing_pose(t: float) -> void:
 	var eased_t: float = 1.0 - pow(1.0 - t, 3.0)
 	var half_arc: float = _swing_arc_rad * 0.5
+	var is_sword: bool = _is_sword_attack() and _active_motion != AttackStep.MotionType.CROSS_SLASH
 	if _active_motion == AttackStep.MotionType.OVERHEAD_SLAM:
 		_weapon_marker.position = Vector2(8.0, 0.0)
 		_weapon_marker.rotation = lerpf(-PI * 0.85, PI * 0.30, eased_t)
 	elif _active_motion == AttackStep.MotionType.THRUST or _active_motion == AttackStep.MotionType.SUPER_THRUST:
-		var poke_t: float = sin(t * PI)
-		var dist: float = 22.0 if _active_motion == AttackStep.MotionType.SUPER_THRUST else (_active_step.thrust_distance if (_active_step != null and _active_step.thrust_distance > 0.0) else 18.0)
+		var poke_t: float
+		if is_sword:
+			if t < 0.35:
+				poke_t = 1.0 - pow(1.0 - (t / 0.35), 3.0)
+			elif t < 0.65:
+				poke_t = 1.0
+			else:
+				poke_t = cos(((t - 0.65) / 0.35) * PI * 0.5)
+		else:
+			poke_t = sin(t * PI)
+		var dist: float = (_active_step.thrust_distance if (_active_step != null and _active_step.thrust_distance > 0.0) else (22.0 if _active_motion == AttackStep.MotionType.SUPER_THRUST else 18.0))
 		_weapon_marker.position = Vector2(6.0 + dist * poke_t, 0.0)
 		_weapon_marker.rotation = 0.0
 	elif _active_motion == AttackStep.MotionType.JUMP_SLAM:
 		_weapon_marker.position = Vector2(6.0, 0.0)
 		_weapon_marker.rotation = lerpf(-PI * 0.85, PI * 0.30, eased_t)
 	elif _active_motion == AttackStep.MotionType.SLASH_CCW:
+		if is_sword:
+			_weapon_marker.position = Vector2(lerpf(5.0, 8.0, sin(t * PI)), lerpf(-3.0, 1.0, eased_t))
 		_weapon_marker.rotation = lerpf(half_arc, -half_arc, eased_t)
 	else:
+		if is_sword:
+			_weapon_marker.position = Vector2(lerpf(5.0, 8.0, sin(t * PI)), lerpf(3.0, -1.0, eased_t))
 		_weapon_marker.rotation = lerpf(-half_arc, half_arc, eased_t)
+
+	if is_sword and is_instance_valid(_sprite):
+		var lean_sign: float = (1.0 if _attack_facing.x >= 0.0 else -1.0) if absf(_attack_facing.x) >= 0.15 else 0.0
+		var horiz: bool = absf(_attack_facing.x) >= absf(_attack_facing.y)
+		if _active_motion == AttackStep.MotionType.THRUST or _active_motion == AttackStep.MotionType.SUPER_THRUST:
+			var decay: float = 1.0 - t * 0.35
+			_sprite.position.x = _attack_facing.x * 6.5 * decay
+			_sprite.rotation = lean_sign * 0.15 * decay
+			var stretch: Vector2 = Vector2(1.0 + 0.10 * (1.0 - t), 1.0 - 0.08 * (1.0 - t)) if horiz else Vector2(1.0 - 0.08 * (1.0 - t), 1.0 + 0.10 * (1.0 - t))
+			_sprite.scale = _default_sprite_scale * stretch
+		else:
+			var decay: float = 1.0 - t * 0.5
+			_sprite.position.x = _attack_facing.x * 3.5 * decay
+			_sprite.rotation = lean_sign * 0.09 * decay
+			var stretch: Vector2 = Vector2(1.0 + 0.05 * (1.0 - t), 1.0 - 0.04 * (1.0 - t)) if horiz else Vector2(1.0 - 0.04 * (1.0 - t), 1.0 + 0.05 * (1.0 - t))
+			_sprite.scale = _default_sprite_scale * stretch
+
+
+func _update_sword_recovery_pose(t: float) -> void:
+	var ease_t: float = 1.0 - pow(1.0 - t, 2.0)
+	if is_instance_valid(_weapon_marker):
+		if _active_motion == AttackStep.MotionType.THRUST or _active_motion == AttackStep.MotionType.SUPER_THRUST:
+			_weapon_marker.position = _recovery_start_marker_pos.lerp(Vector2(6.0, 0.0), ease_t)
+			_weapon_marker.rotation = lerpf(_recovery_start_marker_rot, 0.0, ease_t)
+		else:
+			_weapon_marker.position = _recovery_start_marker_pos.lerp(Vector2(6.0, 0.0), ease_t * 0.5)
+			_weapon_marker.rotation = lerpf(_recovery_start_marker_rot, _recovery_start_marker_rot * 0.65, ease_t)
+	if is_instance_valid(_sprite):
+		_sprite.position.x = lerpf(_sprite.position.x, 0.0, ease_t)
+		_sprite.rotation = lerpf(_sprite.rotation, 0.0, ease_t)
+		_sprite.scale = _sprite.scale.lerp(_default_sprite_scale, ease_t)
 
 
 func _play_slash_visual(flip_v_flag: bool, tint: Color) -> void:
 	if not is_instance_valid(_melee_visual):
 		return
+	var is_sword: bool = _is_sword_attack() and _active_motion != AttackStep.MotionType.CROSS_SLASH
+	if is_sword:
+		if flip_v_flag:
+			_melee_visual.position = Vector2(27.0, -3.0)
+			_melee_visual.rotation = 0.24
+			_melee_visual.scale = Vector2(1.14, 1.05)
+			_melee_visual.modulate = tint * Color(1.15, 1.18, 1.25, 1.0)
+			_spawn_backhand_trail(tint)
+		else:
+			_melee_visual.position = Vector2(26.0, 3.0)
+			_melee_visual.rotation = -0.22
+			_melee_visual.scale = Vector2(1.06, 0.96)
+			_melee_visual.modulate = tint
+	else:
+		_melee_visual.position = _default_visual_pos
+		_melee_visual.rotation = _default_visual_rot
+		_melee_visual.scale = _default_visual_scale
+		_melee_visual.modulate = tint
 	_melee_visual.flip_v = flip_v_flag
-	_melee_visual.modulate = tint
 	_melee_visual.visible = true
 	if _melee_visual.sprite_frames != null and _melee_visual.sprite_frames.has_animation(&"sword_attack_effect"):
 		var frame_count: int = _melee_visual.sprite_frames.get_frame_count(&"sword_attack_effect")
@@ -1053,6 +1183,39 @@ func _play_slash_visual(flip_v_flag: bool, tint: Color) -> void:
 			_melee_visual.speed_scale = 1.0
 		_melee_visual.frame = 0
 		_melee_visual.play(&"sword_attack_effect")
+
+
+func _spawn_backhand_trail(tint: Color) -> void:
+	if not is_instance_valid(_owner):
+		return
+	var arc := Line2D.new()
+	arc.width = 2.8
+	var bright: Color = tint * Color(1.25, 1.3, 1.4, 0.9)
+	bright.a = 0.85
+	arc.default_color = bright
+	arc.z_index = 6
+	var origin: Vector2 = _owner.global_position + Vector2(0, -11)
+	var base_angle: float = _attack_facing.angle()
+	var half_arc: float = _swing_arc_rad * 0.48
+	var radius: float = maxf(24.0, _attack_radius * 0.56)
+	for i in range(9):
+		var frac: float = float(i) / 8.0
+		var a: float = base_angle + lerpf(half_arc, -half_arc, frac)
+		arc.add_point(origin + Vector2(cos(a), sin(a)) * radius)
+	var parent_node := _owner.get_parent()
+	if is_instance_valid(parent_node):
+		parent_node.add_child(arc)
+	else:
+		_owner.add_child(arc)
+	var aid: int = arc.get_instance_id()
+	var tw := arc.create_tween()
+	tw.tween_property(arc, "width", 0.4, 0.11)
+	tw.parallel().tween_property(arc, "modulate:a", 0.0, 0.11)
+	tw.tween_callback(func() -> void:
+		var n := instance_from_id(aid) as Node
+		if is_instance_valid(n):
+			n.queue_free()
+	)
 
 
 func _perform_geometric_hits() -> void:
@@ -1190,29 +1353,101 @@ func _build_packet_for_weapon(wpn: WeaponDataScript, knockback_dir: Vector2, tar
 func _spawn_thrust_vfx() -> void:
 	if not is_instance_valid(_owner):
 		return
-	var line := Line2D.new()
-	line.width = 4.5
-	var tint: Color = _weapon_element_vfx.get_slash_tint() if is_instance_valid(_weapon_element_vfx) else Color(0.75, 0.92, 1.0, 0.95)
-	line.default_color = tint
-	line.z_index = 6
-	var origin: Vector2 = _owner.global_position + Vector2(0, -10) + _attack_facing * 8.0
-	var tip: Vector2 = origin + _attack_facing * maxf(24.0, _attack_radius * 0.72)
-	line.add_point(origin)
-	line.add_point(tip)
 	var parent_node := _owner.get_parent()
-	if is_instance_valid(parent_node):
-		parent_node.add_child(line)
-	else:
-		_owner.add_child(line)
-	var lid: int = line.get_instance_id()
-	var tw := line.create_tween()
-	tw.tween_property(line, "width", 1.0, 0.14)
-	tw.parallel().tween_property(line, "modulate:a", 0.0, 0.14)
-	tw.tween_callback(func() -> void:
-		var n := instance_from_id(lid) as Node
+	var host: Node = parent_node if is_instance_valid(parent_node) else _owner
+	var is_super: bool = _active_motion == AttackStep.MotionType.SUPER_THRUST
+	var base_tint: Color = _weapon_element_vfx.get_slash_tint() if is_instance_valid(_weapon_element_vfx) else Color(0.75, 0.92, 1.0, 0.95)
+	if base_tint == Color.WHITE:
+		base_tint = Color(0.75, 0.92, 1.0, 0.95)
+	var origin: Vector2 = _owner.global_position + Vector2(0, -10) + _attack_facing * 8.0
+	var lance_len: float = maxf(68.0, _attack_radius * 1.45) if is_super else maxf(46.0, _attack_radius * 0.85)
+	var forward: Vector2 = _attack_facing
+	var perp: Vector2 = Vector2(-forward.y, forward.x)
+
+	# 1. Piercing spear-cone silhouette
+	var lance := Polygon2D.new()
+	var half_w: float = 8.0 if is_super else 6.0
+	lance.polygon = PackedVector2Array([
+		-forward * 4.0 + perp * (half_w * 0.45),
+		forward * (lance_len * 0.25) + perp * half_w,
+		forward * lance_len,
+		forward * (lance_len * 0.25) - perp * half_w,
+		-forward * 4.0 - perp * (half_w * 0.45),
+	])
+	lance.global_position = origin
+	lance.color = Color(base_tint.r, base_tint.g, base_tint.b, 0.80)
+	lance.z_index = 6
+	lance.scale = Vector2(0.45, 1.0)
+	host.add_child(lance)
+	var lance_id: int = lance.get_instance_id()
+	var ltw := lance.create_tween()
+	ltw.tween_property(lance, "scale", Vector2(1.08, 0.75), 0.05)
+	ltw.tween_property(lance, "scale", Vector2(1.18, 0.15), 0.10)
+	ltw.parallel().tween_property(lance, "modulate:a", 0.0, 0.10)
+	ltw.tween_callback(func() -> void:
+		var n := instance_from_id(lance_id) as Node
 		if is_instance_valid(n):
 			n.queue_free()
 	)
+
+	# 2. Bright white inner core streak
+	var core := Line2D.new()
+	core.width = 3.8 if is_super else 3.0
+	core.default_color = Color(1.0, 1.0, 1.0, 0.96)
+	core.z_index = 7
+	core.add_point(origin)
+	core.add_point(origin + forward * lance_len)
+	host.add_child(core)
+	var core_id: int = core.get_instance_id()
+	var ctw := core.create_tween()
+	ctw.tween_property(core, "width", 0.4, 0.14)
+	ctw.parallel().tween_property(core, "modulate:a", 0.0, 0.14)
+	ctw.tween_callback(func() -> void:
+		var n := instance_from_id(core_id) as Node
+		if is_instance_valid(n):
+			n.queue_free()
+	)
+
+	# 3. Guard shock-ring + flanking speed lines
+	var ring := Line2D.new()
+	ring.width = 2.0
+	ring.default_color = Color(base_tint.r, base_tint.g, base_tint.b, 0.85)
+	ring.z_index = 6
+	var ring_center: Vector2 = origin + forward * 10.0
+	for i in range(13):
+		var a: float = (float(i) / 12.0) * TAU
+		ring.add_point(Vector2(cos(a) * 3.5, sin(a) * 9.5))
+	ring.global_position = ring_center
+	ring.rotation = forward.angle()
+	host.add_child(ring)
+	var ring_id: int = ring.get_instance_id()
+	var rtw := ring.create_tween()
+	rtw.tween_property(ring, "scale", Vector2(1.4, 1.65), 0.12)
+	rtw.parallel().tween_property(ring, "modulate:a", 0.0, 0.12)
+	rtw.tween_callback(func() -> void:
+		var n := instance_from_id(ring_id) as Node
+		if is_instance_valid(n):
+			n.queue_free()
+	)
+
+	for side in [-1.0, 1.0]:
+		var streak := Line2D.new()
+		streak.width = 1.6
+		streak.default_color = Color(1.0, 1.0, 1.0, 0.72)
+		streak.z_index = 6
+		var offset: Vector2 = perp * (side * 5.5) + forward * 6.0
+		streak.add_point(origin + offset)
+		streak.add_point(origin + offset + forward * (lance_len * 0.65))
+		host.add_child(streak)
+		var sid: int = streak.get_instance_id()
+		var stw := streak.create_tween()
+		stw.tween_property(streak, "position", forward * 10.0, 0.11)
+		stw.parallel().tween_property(streak, "modulate:a", 0.0, 0.11)
+		stw.tween_callback(func() -> void:
+			var n := instance_from_id(sid) as Node
+			if is_instance_valid(n):
+				n.queue_free()
+		)
 
 
 func _spawn_cross_slash_vfx() -> void:
@@ -1293,6 +1528,11 @@ func sheathe(facing_dir: Vector2) -> void:
 
 	if is_instance_valid(_weapon_sprite):
 		_weapon_sprite.flip_h = false
+		_weapon_sprite.flip_v = false
+	if is_instance_valid(_sprite) and not is_attacking():
+		_sprite.position.x = 0.0
+		_sprite.rotation = 0.0
+		_sprite.scale = _default_sprite_scale
 	if facing_dir.x < -0.1:
 		_weapon_marker.position = Vector2(-7.0, -7.0)
 		_weapon_marker.rotation = PI * 0.25
@@ -1434,6 +1674,8 @@ func _update_air_hang_time() -> void:
 func _cleanup_attack_visuals() -> void:
 	_clear_pass_through_enemies()
 	_slam_impacted = false
+	_pending_lunge_velocity = Vector2.ZERO
+	_pending_lunge_dur = 0.0
 	if is_instance_valid(_owner):
 		var elev = _owner.get("elevation")
 		if is_instance_valid(elev):
@@ -1441,8 +1683,12 @@ func _cleanup_attack_visuals() -> void:
 	if is_instance_valid(_back_offhand_marker):
 		_back_offhand_marker.visible = false
 	if is_instance_valid(_sprite):
+		_sprite.position.x = 0.0
 		_sprite.position.y = _default_sprite_y
 		_sprite.rotation = 0.0
+		_sprite.scale = _default_sprite_scale
+	if is_instance_valid(_weapon_sprite):
+		_weapon_sprite.flip_v = false
 	if is_instance_valid(_melee_pivot):
 		_melee_pivot.position.y = _default_pivot_y
 	if is_instance_valid(_melee_hitbox):
@@ -1452,6 +1698,9 @@ func _cleanup_attack_visuals() -> void:
 	if is_instance_valid(_melee_visual):
 		_melee_visual.visible = false
 		_melee_visual.stop()
+		_melee_visual.position = _default_visual_pos
+		_melee_visual.rotation = _default_visual_rot
+		_melee_visual.scale = _default_visual_scale
 	_hit_targets.clear()
 	_hit_prop_ids.clear()
 

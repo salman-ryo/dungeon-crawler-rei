@@ -230,14 +230,15 @@ static func build_default_blade_combo() -> Array[AttackStep]:
 
 
 static func build_default_sword_combo() -> Array[AttackStep]:
-	# Sword:
-	# 0-2 Base 3-hit combo -> 3 Unlocked by sword_lunge -> 4 Unlocked by sword_final_blow (Super Thrust dash-through).
+	# Sword (Arcuz 2 style):
+	# 0: Forehand diagonal slash -> 1: Quick reverse backhand slash -> 2: Heavy forward lunge thrust (screen shake)
+	# -> 3: Unlocked by sword_lunge (wide reverse sweep) -> 4: Unlocked by sword_final_blow (Super Thrust dash-through).
 	return [
-		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CW, 0.110, 0.120, 0.160, 110.0, 52.0, 1.00, 1.0, 1.15, 0.040, 0.0, 1, 0.0, 0.0, 0.0),
-		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CCW, 0.110, 0.120, 0.160, 110.0, 52.0, 1.00, 1.0, 1.15, 0.040, 0.0, 1, 0.0, 0.0, 0.0),
-		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CW, 0.115, 0.130, 0.165, 120.0, 56.0, 1.20, 1.1, 1.35, 0.042, 0.8, 1, 0.0, 0.0, 10.0),
-		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CCW, 0.115, 0.135, 0.165, 125.0, 58.0, 1.40, 1.25, 1.55, 0.045, 1.2, 1, 0.0, 0.0, 14.0),
-		AttackStep.create_arcuz_step(AttackStep.MotionType.SUPER_THRUST, 0.120, 0.190, 0.180, 90.0, 34.0, 1.75, 1.5, 2.00, 0.055, 2.0, 1, 0.0, 0.0, 96.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CW, 0.095, 0.115, 0.150, 110.0, 52.0, 1.00, 1.0, 1.05, 0.035, 0.0, 1, 0.0, 0.0, 4.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CCW, 0.075, 0.105, 0.135, 120.0, 54.0, 1.05, 1.05, 1.00, 0.035, 0.0, 1, 0.0, 0.0, 7.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.THRUST, 0.125, 0.135, 0.195, 78.0, 66.0, 1.35, 1.30, 1.65, 0.065, 2.6, 1, 0.0, 0.0, 22.0, 24.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CCW, 0.105, 0.130, 0.165, 130.0, 58.0, 1.45, 1.30, 1.55, 0.048, 1.4, 1, 0.0, 0.0, 14.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SUPER_THRUST, 0.120, 0.190, 0.180, 90.0, 34.0, 1.75, 1.50, 2.00, 0.055, 2.4, 1, 0.0, 0.0, 96.0, 26.0),
 	]
 
 

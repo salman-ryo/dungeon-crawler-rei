@@ -25,6 +25,10 @@ This makes Blade (`75° / 40px`), Sword (`110° / 52px`), and Axe (`160° / 60px
 
 ## 3. Weapon Class Combos (3 → 4 → 5 Hits) & Off-Hand Styles
 Every weapon starts with a **3-hit combo** and expands as you unlock its **PASSIVE** skill tree nodes (none of them occupy hotbar slots):
+- **Base 3-Hit Sword Combo (`SWORD`)**:
+  1. **Hit 1 (`SLASH_CW`):** Forehand diagonal slash (`95/115/150ms`, `4px` forward step).
+  2. **Hit 2 (`SLASH_CCW`):** Snappy reverse backhand slash (`75/105/135ms`, `7px` step, opposite-tilted slash arc + backhand crescent trail).
+  3. **Hit 3 (`THRUST`):** Committed forward lunge thrust (`125/135/195ms`, `78° / 66px`, `1.35x` DMG, `22px` forward lunge, `24px` blade extension, piercing lance VFX, `65ms` hit-stop, and camera rumble screen shake).
 - **Tier 2 Passive (`sword_lunge` / `axe_reaper` / `falchion_flurry`)**: unlocks **Hit 4** with bonus damage.
 - **Tier 3 Passive (`sword_final_blow` / `axe_final_blow` / `falchion_final_blow`)**: unlocks the heavy **Hit 5 finisher**:
   - **Blade (`FALCHION`)**: **Crescent Flurry** (`2 / 3 / 4` rapid hits by rank).
