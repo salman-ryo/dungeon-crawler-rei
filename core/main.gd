@@ -21,6 +21,7 @@ const SettingsMenuUIScript = preload("res://ui/settings_menu_ui.gd")
 const StashUIScript = preload("res://ui/stash_ui.gd")
 const SaveLoadUIScript = preload("res://ui/save_load_ui.gd")
 const FishingUIScript = preload("res://ui/fishing_ui.gd")
+const HitComboHUDScript = preload("res://ui/hit_combo_hud.gd")
 
 @onready var world_viewport_container: SubViewportContainer = $WorldViewportContainer
 @onready var world_viewport: SubViewport = $WorldViewportContainer/WorldViewport
@@ -43,6 +44,7 @@ const FishingUIScript = preload("res://ui/fishing_ui.gd")
 @onready var stash_ui: StashUIScript = get_node_or_null("UI/StashUI") as StashUIScript
 @onready var save_load_ui: SaveLoadUIScript = get_node_or_null("UI/SaveLoadUI") as SaveLoadUIScript
 @onready var fishing_ui: FishingUIScript = get_node_or_null("UI/FishingUI") as FishingUIScript
+@onready var hit_combo_hud: HitComboHUDScript = get_node_or_null("UI/HitComboHUD") as HitComboHUDScript
 @onready var skill_hotbar: SkillHotbarScript = $UI/SkillHotbar
 @onready var player_menu: PlayerMenuUIScript = $UI/PlayerMenuUI
 @onready var dialogue_ui: DialogueUIScript = get_node_or_null("UI/DialogueUI") as DialogueUIScript
@@ -110,6 +112,8 @@ func _ready() -> void:
 		if is_instance_valid(fishing_ui):
 			fishing_ui.bind_player(player)
 			fishing_ui.visibility_toggled.connect(_on_fishing_ui_visibility_toggled)
+		if is_instance_valid(hit_combo_hud):
+			hit_combo_hud.bind_player(player)
 		if is_instance_valid(player.status_effects):
 			player.status_effects.status_applied.connect(_on_player_status_changed)
 			player.status_effects.status_removed.connect(_on_player_status_removed)
@@ -582,7 +586,9 @@ func _on_player_died() -> void:
 
 func _on_enemy_defeated(exp_reward: int = 0) -> void:
 	if is_instance_valid(player) and exp_reward > 0:
-		player.gain_exp(exp_reward)
+		var mult: float = player.get_combo_exp_multiplier() if player.has_method("get_combo_exp_multiplier") else 1.0
+		var final_exp: int = maxi(1, int(roundf(float(exp_reward) * mult)))
+		player.gain_exp(final_exp)
 
 
 func _on_retry_button_pressed() -> void:

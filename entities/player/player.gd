@@ -4,6 +4,7 @@ class_name Player
 const HitFeedback = preload("res://components/hit_feedback.gd")
 const StatsComponent = preload("res://components/stats_component.gd")
 const StatusEffectComponent = preload("res://components/status_effect_component.gd")
+const HitComboComponent = preload("res://components/hit_combo_component.gd")
 const DamagePacket = preload("res://combat/damage_packet.gd")
 const DamageResult = preload("res://combat/damage_result.gd")
 const DamageResolver = preload("res://combat/damage_resolver.gd")
@@ -107,6 +108,7 @@ var _level_up_dir_index: int = 0
 var _animator := PlayerAnimator.new()
 var _combat := PlayerCombat.new()
 var status_effects: StatusEffectComponent = null
+var hit_combo: HitComboComponent = null
 var elevation: ElevationComponent = null
 var _base_sprite_y: float = -14.0
 var _base_pivot_y: float = -14.0
@@ -143,6 +145,11 @@ func _ready() -> void:
 		status_effects.name = "StatusEffectComponent"
 		add_child(status_effects)
 	status_effects.setup(self)
+	hit_combo = get_node_or_null("HitComboComponent") as HitComboComponent
+	if hit_combo == null:
+		hit_combo = HitComboComponent.new()
+		hit_combo.name = "HitComboComponent"
+		add_child(hit_combo)
 	if starting_weapon != null:
 		equip_item(starting_weapon)
 	else:
@@ -302,6 +309,17 @@ func gain_exp(amount: int) -> void:
 		progression.gain_exp(amount)
 
 
+func register_combo_hit() -> void:
+	if not _is_dead and is_instance_valid(hit_combo):
+		hit_combo.register_hit()
+
+
+func get_combo_exp_multiplier() -> float:
+	if is_instance_valid(hit_combo):
+		return hit_combo.get_exp_multiplier()
+	return 1.0
+
+
 func set_input_enabled(enabled: bool) -> void:
 	_input_enabled = enabled
 	velocity = Vector2.ZERO
@@ -388,6 +406,8 @@ func revive() -> void:
 	_clear_dash_pass_through()
 	if is_instance_valid(status_effects):
 		status_effects.clear_all()
+	if is_instance_valid(hit_combo):
+		hit_combo.reset_combo()
 	if is_instance_valid(sprite):
 		sprite.modulate = Color.WHITE
 		if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"idle_down"):

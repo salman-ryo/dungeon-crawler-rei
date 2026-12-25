@@ -286,6 +286,9 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 		HitFeedback.trigger_hit_stop(tree, hit_stop_time_scale, hs_dur)
 		HitFeedback.shake_camera(tree, get_viewport().get_camera_2d(), sh_int, shake_duration)
 
+	if not packet.is_dot and result.total_damage > 0 and is_instance_valid(packet.source) and packet.source.has_method("register_combo_hit"):
+		packet.source.register_combo_hit()
+
 	if hp <= 0:
 		result.target_killed = true
 		_handle_death()
