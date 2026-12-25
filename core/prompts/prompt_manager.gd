@@ -7,13 +7,16 @@ const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
 
 signal blocking_alert_closed(id: StringName)
 
-const LAYER_ORDER: int = 25
+const LAYER_HUD_ORDER: int = 8
+const LAYER_OVERLAY_ORDER: int = 25
 const KEYCAP_BG := Color(0.14, 0.16, 0.24, 0.96)
 const KEYCAP_BORDER := Color(0.98, 0.84, 0.42, 0.95)
 const KEYCAP_TEXT := Color(1.0, 0.93, 0.58, 1.0)
 const CALLOUT_BG := Color(0.08, 0.10, 0.16, 0.94)
 const HIGHLIGHT_COLOR_DEFAULT := Color(1.0, 0.86, 0.34, 1.0)
 
+var _hud_canvas: CanvasLayer = null
+var _hud_root: Control = null
 var _canvas: CanvasLayer = null
 var _root: Control = null
 
@@ -152,7 +155,7 @@ func show_world_callout(
 		return
 	hide_world_callout(id)
 	var panel := _create_world_callout_panel(text, action_name)
-	_root.add_child(panel)
+	_hud_root.add_child(panel)
 	_world_callouts[id] = {
 		"target_id": target_node.get_instance_id(),
 		"text": text,
@@ -357,9 +360,21 @@ static func _format_single_event(ev: InputEvent) -> String:
 # ==============================================================================
 
 func _build_ui() -> void:
+	_hud_canvas = CanvasLayer.new()
+	_hud_canvas.name = "PromptManagerHudCanvas"
+	_hud_canvas.layer = LAYER_HUD_ORDER
+	add_child(_hud_canvas)
+
+	_hud_root = Control.new()
+	_hud_root.name = "HudRoot"
+	_hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_root.theme = MenuThemeScript.get_theme()
+	_hud_canvas.add_child(_hud_root)
+
 	_canvas = CanvasLayer.new()
 	_canvas.name = "PromptManagerCanvas"
-	_canvas.layer = LAYER_ORDER
+	_canvas.layer = LAYER_OVERLAY_ORDER
 	add_child(_canvas)
 
 	_root = Control.new()
@@ -412,8 +427,8 @@ func _build_ui() -> void:
 	_control_bar_panel.anchor_bottom = 1.0
 	_control_bar_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_control_bar_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_control_bar_panel.offset_top = -188.0
-	_control_bar_panel.offset_bottom = -132.0
+	_control_bar_panel.offset_top = -238.0
+	_control_bar_panel.offset_bottom = -182.0
 	_control_bar_panel.add_theme_stylebox_override(
 		"panel",
 		MenuThemeScript.make_glow_style(Color(0.06, 0.075, 0.12, 0.90), Color(0.45, 0.50, 0.66, 0.95), Color(0, 0, 0, 0.45), 2, 10, 8)
@@ -430,7 +445,7 @@ func _build_ui() -> void:
 	_control_bar_hbox.add_theme_constant_override("separation", 20)
 	_control_bar_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	cb_margin.add_child(_control_bar_hbox)
-	_root.add_child(_control_bar_panel)
+	_hud_root.add_child(_control_bar_panel)
 
 	# Channel B unlock banner (top-center)
 	_banner_panel = PanelContainer.new()
@@ -533,7 +548,7 @@ func _on_controls_changed() -> void:
 		if is_instance_valid(old_panel):
 			old_panel.queue_free()
 		var new_panel := _create_world_callout_panel(String(entry.get("text", "")), entry.get("action", &""))
-		_root.add_child(new_panel)
+		_hud_root.add_child(new_panel)
 		entry["panel"] = new_panel
 
 
@@ -766,6 +781,8 @@ func _is_gameplay_modal_open() -> bool:
 	var tree := get_tree()
 	if tree == null:
 		return false
+	if tree.paused:
+		return true
 	for grp in [&"dialogue_ui", &"npc_intro_overlay", &"shrine_cinematic_overlay", &"zone_select_ui", &"stash_ui", &"fishing_ui", &"save_load_ui", &"settings_menu_ui"]:
 		var node := tree.get_first_node_in_group(grp)
 		if is_instance_valid(node):
@@ -775,12 +792,25 @@ func _is_gameplay_modal_open() -> bool:
 				return true
 	var cur := tree.current_scene
 	if is_instance_valid(cur):
-		var iris := cur.get_node_or_null("UI/IrisReveal") as CanvasItem
-		if is_instance_valid(iris) and iris.visible:
-			return true
-		var pmenu := cur.get_node_or_null("UI/PlayerMenuUI") as CanvasItem
-		if is_instance_valid(pmenu) and pmenu.visible:
-			return true
+		for rel_path in [
+			"UI/IrisReveal",
+			"UI/PlayerMenuUI",
+			"UI/DialogueUI",
+			"UI/NPCIntroOverlay",
+			"UI/ShrineCinematicOverlay",
+			"UI/ZoneSelectUI",
+			"UI/SettingsMenuUI",
+			"UI/StashUI",
+			"UI/SaveLoadUI",
+			"UI/GemAltarUI",
+			"UI/FishingUI",
+		]:
+			var ui_node := cur.get_node_or_null(rel_path)
+			if is_instance_valid(ui_node):
+				if ui_node.has_method("is_open") and bool(ui_node.call("is_open")):
+					return true
+				if ui_node is CanvasItem and (ui_node as CanvasItem).visible:
+					return true
 	return false
 
 

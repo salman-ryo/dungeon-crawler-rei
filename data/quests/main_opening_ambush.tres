@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://quests/xp_reward.gd" id="5_xp"]
 [ext_resource type="Script" path="res://quests/gold_reward.gd" id="6_gold"]
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot/sir_kidnot_ambush_complete.tres" id="7_ready_dlg"]
+[ext_resource type="Resource" path="res://data/dialogue/sir_kidnot/sir_kidnot_ambush_in_progress.tres" id="8_prog_dlg"]
 
 [sub_resource type="Resource" id="KillObjective_slimes"]
 script = ExtResource("2_kill")
@@ -52,3 +53,4 @@ giver_npc_id = &""
 turn_in_npc_id = &"sir_kidnot"
 bgm_id = &"village_under_attack"
 ready_dialogue = ExtResource("7_ready_dlg")
+in_progress_dialogue = ExtResource("8_prog_dlg")

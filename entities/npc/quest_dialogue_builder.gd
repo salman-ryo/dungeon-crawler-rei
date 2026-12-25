@@ -42,13 +42,13 @@ const HUB_OFFER_BRIDGES: Array[String] = [
 ]
 
 const IN_PROGRESS_DIRECT: Array[String] = [
-	"How's it going? Looks like you still have a bit left:",
-	"Still working on that one. Here's where things stand:",
+	"Still working on that? Check your objectives and come back once you're done.",
+	"You've still got a bit left to finish. Let me know when you're ready!",
 ]
 
 const IN_PROGRESS_FROM_HUB: Array[String] = [
-	"Still a bit left to finish on this one:",
-	"Here's what's remaining:",
+	"Still a bit left on that one—check your objectives and let me know when you're done.",
+	"Looks like that's still in progress. Come back once you've finished it!",
 ]
 
 const READY_DIRECT: Array[String] = [
@@ -97,7 +97,7 @@ static func build_hub_dialogue(
 		var q := q_var as QuestDataScript
 		if q != null:
 			var c := DialogueChoiceScript.new()
-			c.label = "[!] %s" % q.title
+			c.label = q.hub_choice_label if not q.hub_choice_label.is_empty() else ("[!] %s" % q.title)
 			c.action_id = StringName("quest_select:" + String(q.quest_id))
 			choices.append(c)
 
@@ -146,21 +146,16 @@ static func build_quest_dialogue(
 			return _inject_turn_in_choices(dlg)
 		1:
 			if quest.in_progress_dialogue != null:
-				return quest.in_progress_dialogue
+				return _resolve_dynamic_tokens(quest.in_progress_dialogue)
 			var prog_pool: Array[String] = IN_PROGRESS_FROM_HUB if from_hub else IN_PROGRESS_DIRECT
-			var opener: String = prog_pool[seed_idx % prog_pool.size()]
-			var lines: Array[String] = [opener]
-			for obj in quest.objectives:
-				if obj != null and is_instance_valid(qm):
-					var cur: int = int(qm.get_objective_progress(quest.quest_id, obj.id))
-					var done: bool = obj.is_complete(cur)
-					lines.append(("✓ " if done else "• ") + obj.get_progress_text(cur))
-			return _make_single_node_dialogue(npc_name, portrait, "\n".join(lines))
+			var line: String = prog_pool[seed_idx % prog_pool.size()]
+			return _make_single_node_dialogue(npc_name, portrait, line)
 		0:
 			if quest.offer_dialogue != null:
+				var resolved_offer := _resolve_dynamic_tokens(quest.offer_dialogue)
 				if not quest.auto_accept:
-					return _inject_accept_decline_choices(quest.offer_dialogue)
-				return quest.offer_dialogue
+					return _inject_accept_decline_choices(resolved_offer)
+				return resolved_offer
 			var lead: String = ""
 			if from_hub:
 				lead = HUB_OFFER_BRIDGES[seed_idx % HUB_OFFER_BRIDGES.size()]
@@ -279,6 +274,33 @@ static func _inject_turn_in_choices(base_dlg: DialogueDataScript) -> DialogueDat
 		later.label = "Not Yet"
 		later.action_id = &"quest_later"
 		target_node.choices = [claim, later]
+	return cloned
+
+
+static func _resolve_dynamic_tokens(base_dlg: DialogueDataScript) -> DialogueDataScript:
+	if base_dlg == null:
+		return null
+	var needs_clone: bool = false
+	for n in base_dlg.nodes:
+		if n != null and (n.text.contains("{skill_tree_key}") or n.text.contains("{inventory_key}")):
+			needs_clone = true
+			break
+	if not needs_clone:
+		return base_dlg
+	var cloned: DialogueDataScript = base_dlg.duplicate(true) as DialogueDataScript
+	if cloned == null:
+		return base_dlg
+	var pm_script := preload("res://core/prompts/prompt_manager.gd")
+	var sk_keys: Array[String] = pm_script.format_action_keys(&"toggle_skill_tree", 1)
+	var inv_keys: Array[String] = pm_script.format_action_keys(&"toggle_inventory", 1)
+	var sk_str: String = sk_keys[0] if not sk_keys.is_empty() else "K"
+	var inv_str: String = inv_keys[0] if not inv_keys.is_empty() else "I"
+	for n in cloned.nodes:
+		if n != null:
+			if n.text.contains("{skill_tree_key}"):
+				n.text = n.text.replace("{skill_tree_key}", sk_str)
+			if n.text.contains("{inventory_key}"):
+				n.text = n.text.replace("{inventory_key}", inv_str)
 	return cloned
 
 

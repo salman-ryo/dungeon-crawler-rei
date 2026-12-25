@@ -31,7 +31,7 @@ static func _ensure_loaded() -> void:
 	_register(_make_skill(
 		&"sprint", "Sprint", "SPR",
 		"Temporarily increases Move Speed and Attack Speed for a short duration.",
-		SkillDataScript.SkillKind.ACTIVE, SkillDataScript.Branch.MOBILITY, 2, 3, 2, &"dash", 1,
+		SkillDataScript.SkillKind.ACTIVE, SkillDataScript.Branch.MOBILITY, 2, 3, 1, &"dash", 1,
 		10, [10.0, 9.0, 8.0], Color(0.38, 0.92, 0.65, 1.0),
 		[
 			"Rank 1: +25% SPD, +15% ASPD for 5s (10s CD).",

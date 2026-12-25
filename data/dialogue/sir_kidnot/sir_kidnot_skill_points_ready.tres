@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://entities/npc/dialogue/dialogue_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://entities/npc/dialogue/dialogue_node.gd" id="2_node"]
+[ext_resource type="Texture2D" path="res://assets/art/npcs/portraits/npc_sir_kidnot_portrait.png" id="3_portrait"]
+
+[sub_resource type="Resource" id="DialogueNode_sp_ready"]
+script = ExtResource("2_node")
+node_id = &"sp_ready"
+text = "Nicely done! Now that you know how Skill Points work, you can invest future points as you level up!"
+
+[resource]
+script = ExtResource("1_data")
+speaker_name = "Sir Kidnot"
+portrait = ExtResource("3_portrait")
+start_node_id = &"sp_ready"
+nodes = Array[ExtResource("2_node")]([SubResource("DialogueNode_sp_ready")])

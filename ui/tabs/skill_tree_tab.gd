@@ -36,7 +36,7 @@ var _skills: PlayerSkills = null
 
 var _node_slots: Dictionary = {}
 var _slot_buttons: Array[Button] = []
-var _selected_skill_id: StringName = &"dash"
+var _selected_skill_id: StringName = &""
 var _placeholder_active_icon: Texture2D = null
 var _placeholder_passive_icon: Texture2D = null
 
@@ -54,6 +54,15 @@ func _ready() -> void:
 	tree_canvas.gui_input.connect(_on_tree_scroll_gui_input)
 	_build_tree_columns()
 	_build_slot_buttons()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		if is_visible_in_tree():
+			call_deferred("_scroll_to_bottom")
+			call_deferred("_sync_skill_tutorial_highlight")
+		elif is_instance_valid(PromptManager):
+			PromptManager.clear_ui_highlight(&"skill_tutorial")
 
 
 func _on_tree_scroll_gui_input(event: InputEvent) -> void:
@@ -104,8 +113,11 @@ func bind_player(player: PlayerScript) -> void:
 
 
 func on_tab_selected() -> void:
+	_selected_skill_id = &""
+	refresh()
 	call_deferred("_sync_canvas_connections")
 	call_deferred("_scroll_to_bottom")
+	call_deferred("_sync_skill_tutorial_highlight")
 
 
 func _scroll_to_bottom() -> void:
@@ -121,6 +133,8 @@ func refresh() -> void:
 	_refresh_tree_nodes()
 	_refresh_details()
 	call_deferred("_sync_canvas_connections")
+	if is_visible_in_tree():
+		call_deferred("_sync_skill_tutorial_highlight")
 
 
 func _build_tree_columns() -> void:
@@ -324,8 +338,25 @@ func _sync_canvas_connections() -> void:
 
 
 func _refresh_details() -> void:
-	var skill: SkillData = SkillDatabase.get_skill(_selected_skill_id)
+	var skill: SkillData = SkillDatabase.get_skill(_selected_skill_id) if _selected_skill_id != &"" else null
 	if skill == null:
+		detail_title.text = "Select a Skill"
+		detail_title.tooltip_text = ""
+		detail_rank_tag.text = ""
+		detail_icon.texture = null
+		detail_meta.text = ""
+		detail_desc.text = "Click any skill node in the tree to view its details, unlock ranks, or assign it to your hotbar."
+		learn_button.disabled = true
+		learn_button.text = "Select a Skill"
+		assign_label.text = "Assign to Hotbar:"
+		for i in range(PlayerSkills.SLOT_COUNT):
+			var slot_btn: Button = _slot_buttons[i]
+			var current_id: StringName = _skills.get_slot_skill(i)
+			var current_skill: SkillData = SkillDatabase.get_skill(current_id) if current_id != &"" else null
+			var current_name: String = current_skill.display_name if current_skill != null else "Empty"
+			slot_btn.text = "[%s] %s" % [PlayerSkills.SLOT_KEYS[i], current_name]
+			slot_btn.tooltip_text = slot_btn.text
+			slot_btn.disabled = true
 		return
 
 	var rank: int = _skills.get_rank(skill.id)
@@ -412,7 +443,81 @@ func _on_skill_node_pressed(skill_id: StringName) -> void:
 
 func _on_learn_pressed() -> void:
 	if is_instance_valid(_skills) and _skills.learn_skill(_selected_skill_id):
+		if (_selected_skill_id == &"dash" or _selected_skill_id == &"sprint") and _is_skill_tutorial_active():
+			_complete_sprint_tutorial(_selected_skill_id)
 		refresh()
+
+
+func _is_skill_tutorial_active() -> bool:
+	var qm := get_node_or_null("/root/QuestManager")
+	if not is_instance_valid(qm) or not qm.has_method("get_quest_state"):
+		return false
+	return int(qm.get_quest_state(&"side_skill_points_intro")) == 1
+
+
+func _sync_skill_tutorial_highlight() -> void:
+	if not is_instance_valid(PromptManager):
+		return
+	if not is_visible_in_tree() or not _is_skill_tutorial_active() or not is_instance_valid(_skills):
+		PromptManager.clear_ui_highlight(&"skill_tutorial")
+		return
+
+	var target_skill_id: StringName = &"dash" if not _skills.is_unlocked(&"dash") else &"sprint"
+	if _skills.is_unlocked(&"dash") and _skills.is_unlocked(&"sprint"):
+		_complete_sprint_tutorial(&"sprint")
+		return
+
+	# Ensure player has at least 1 SP so the quest can never softlock if SP was spent earlier.
+	if is_instance_valid(_progression) and _progression.skill_points <= 0:
+		_progression.skill_points = 1
+		_progression.skill_points_changed.emit(_progression.skill_points)
+		refresh()
+		return
+
+	var target_slot: Control = _node_slots.get(target_skill_id, null) as Control
+	if not is_instance_valid(target_slot):
+		return
+
+	var skill_obj: SkillData = SkillDatabase.get_skill(target_skill_id)
+	var skill_label: String = skill_obj.display_name if skill_obj != null else "Skill"
+
+	if _selected_skill_id != target_skill_id:
+		PromptManager.highlight_controls(
+			&"skill_tutorial",
+			[{"control": target_slot, "badge": "SELECT"}],
+			"Click %s in the Mobility tree!" % skill_label
+		)
+	else:
+		PromptManager.highlight_controls(
+			&"skill_tutorial",
+			[
+				{"control": target_slot, "badge": "1 SP"},
+				{"control": learn_button, "badge": "CLICK"},
+			],
+			"Click 'Learn / Upgrade (1 SP)' to unlock %s!" % skill_label
+		)
+
+
+func _complete_sprint_tutorial(learned_id: StringName = &"dash") -> void:
+	var qm := get_node_or_null("/root/QuestManager")
+	if is_instance_valid(qm) and qm.has_method("report_object_interacted"):
+		qm.report_object_interacted(&"learn_sprint_skill")
+	if is_instance_valid(PromptManager):
+		PromptManager.clear_ui_highlight(&"skill_tutorial")
+		PromptManager.hide_control_hint(&"skill_tree_tutorial")
+		var sk: SkillData = SkillDatabase.get_skill(learned_id)
+		var icon_tex: Texture2D = sk.icon if sk != null else null
+		var s_name: String = sk.display_name if sk != null else "Skill"
+		var slot_idx: int = _skills.get_slot_for_skill(learned_id) if is_instance_valid(_skills) else 0
+		var slot_action := StringName("skill_slot_%d" % clampi(slot_idx + 1, 1, 4))
+		PromptManager.show_unlock_banner(
+			&"unlock_skill_tut",
+			"Skill Unlocked: %s" % s_name,
+			"%s added to your hotbar! Return to Sir Kidnot." % s_name,
+			icon_tex,
+			slot_action,
+			4.0
+		)
 
 
 func _on_assign_slot_pressed(slot_index: int) -> void:

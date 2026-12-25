@@ -110,6 +110,8 @@ func _setup_tutorial_state(bypass: bool) -> void:
 	_connect_dialogue_hooks()
 	var qm := get_node_or_null("/root/QuestManager")
 	if is_instance_valid(qm):
+		if qm.has_signal(&"quest_started") and not qm.quest_started.is_connected(_on_quest_started):
+			qm.quest_started.connect(_on_quest_started)
 		if qm.has_signal(&"quest_completed") and not qm.quest_completed.is_connected(_on_quest_completed):
 			qm.quest_completed.connect(_on_quest_completed)
 		if qm.has_signal(&"quest_updated") and not qm.quest_updated.is_connected(_on_quest_updated):
@@ -134,7 +136,7 @@ func _setup_tutorial_state(bypass: bool) -> void:
 	# Ambush already cleared previously
 	_set_barriers_sealed(false)
 	if is_instance_valid(dash_trigger):
-		dash_trigger.monitoring = not StoryFlags.has_flag(&"dash_unlocked")
+		dash_trigger.monitoring = not StoryFlags.has_flag(&"received_starter_gear")
 
 
 func on_intro_iris_finished() -> void:
@@ -167,8 +169,6 @@ func on_intro_iris_finished() -> void:
 		for slime in _wave1_slimes:
 			if is_instance_valid(slime) and not bool(slime.get("_is_dead")):
 				slime.set_physics_process(true)
-	elif not StoryFlags.has_flag(&"dash_unlocked"):
-		_show_bridge_rush_prompt()
 	elif not StoryFlags.has_flag(&"received_starter_gear"):
 		_show_kidnot_guidance_prompt()
 	elif not StoryFlags.has_flag(&"opening_tutorial_done"):
@@ -351,7 +351,7 @@ func _on_wave2_slime_defeated() -> void:
 
 	var dash_trigger := get_node_or_null("TutorialAmbush/BridgeDashTrigger") as Area2D
 	if is_instance_valid(dash_trigger):
-		dash_trigger.monitoring = not StoryFlags.has_flag(&"dash_unlocked")
+		dash_trigger.monitoring = not StoryFlags.has_flag(&"received_starter_gear")
 
 	_show_bridge_rush_prompt()
 
@@ -359,30 +359,13 @@ func _on_wave2_slime_defeated() -> void:
 func _on_bridge_dash_trigger_entered(body: Node2D) -> void:
 	if not body.is_in_group(&"player") or _should_bypass_tutorial():
 		return
-	if not StoryFlags.has_flag(&"opening_ambush_cleared") or StoryFlags.has_flag(&"dash_unlocked"):
+	if not StoryFlags.has_flag(&"opening_ambush_cleared"):
 		return
 
-	StoryFlags.set_flag(&"dash_unlocked", true)
 	var dash_trigger := get_node_or_null("TutorialAmbush/BridgeDashTrigger") as Area2D
 	if is_instance_valid(dash_trigger):
 		dash_trigger.set_deferred("monitoring", false)
 
-	var player_skills: Node = body.get("skills") as Node
-	if is_instance_valid(player_skills) and player_skills.has_method("unlock_free_skill"):
-		player_skills.unlock_free_skill(&"dash", 1, true)
-
-	if is_instance_valid(AudioManager):
-		AudioManager.play_sfx(&"level_up")
-
-	if is_instance_valid(PromptManager):
-		PromptManager.show_unlock_banner(
-			&"unlock_dash",
-			"Skill Unlocked: Dash",
-			"Quick evade with invulnerability frames and pass-through!",
-			DashIconTex,
-			&"skill_slot_1",
-			4.6
-		)
 	_show_kidnot_guidance_prompt()
 
 
@@ -463,15 +446,9 @@ func _show_bridge_rush_prompt() -> void:
 func _show_kidnot_guidance_prompt() -> void:
 	if not is_instance_valid(PromptManager):
 		return
-	if StoryFlags.has_flag(&"dash_unlocked"):
-		PromptManager.show_control_hint(&"tutorial_controls", [
-			{"action": &"skill_slot_1", "text": "Dash"},
-			{"action": &"interact", "text": "Talk to Sir Kidnot"},
-		], {"auto_pause": false})
-	else:
-		PromptManager.show_control_hint(&"tutorial_controls", [
-			{"action": &"interact", "text": "Talk to Sir Kidnot in Town Square"},
-		], {"auto_pause": false})
+	PromptManager.show_control_hint(&"tutorial_controls", [
+		{"action": &"interact", "text": "Talk to Sir Kidnot in Town Square"},
+	], {"auto_pause": false})
 	var sir_kidnot := get_node_or_null("NPCs/SirKidnot") as Node2D
 	if is_instance_valid(sir_kidnot) and not StoryFlags.has_flag(&"received_starter_gear"):
 		PromptManager.show_world_callout(&"kidnot_callout", sir_kidnot, "Speak with Sir Kidnot", Vector2(0.0, -58.0), &"interact")
@@ -529,6 +506,27 @@ func _complete_tutorial_flags_silently() -> void:
 		PromptManager.clear_all()
 
 
+func _on_quest_started(quest_id: StringName) -> void:
+	if quest_id == &"side_skill_points_intro":
+		var tree := get_tree()
+		var player := tree.get_first_node_in_group(&"player") if tree != null else null
+		var skills := player.get("skills") as Node if is_instance_valid(player) else null
+		if is_instance_valid(skills) and skills.has_method("is_unlocked") and bool(skills.is_unlocked(&"dash")) and bool(skills.is_unlocked(&"sprint")):
+			var qm := get_node_or_null("/root/QuestManager")
+			if is_instance_valid(qm) and qm.has_method("report_object_interacted"):
+				qm.report_object_interacted(&"learn_sprint_skill")
+			return
+		var prog := player.get("progression") as Node if is_instance_valid(player) else null
+		if is_instance_valid(prog) and int(prog.get("skill_points")) <= 0:
+			prog.set("skill_points", 1)
+			if prog.has_signal(&"skill_points_changed"):
+				prog.emit_signal(&"skill_points_changed", 1)
+		if is_instance_valid(PromptManager):
+			PromptManager.show_control_hint(&"skill_tree_tutorial", [
+				{"action": &"toggle_skill_tree", "text": "Open Skill Tree to unlock a skill"},
+			])
+
+
 func _on_quest_updated(quest_id: StringName) -> void:
 	if quest_id == &"main_opening_ambush":
 		var qm := get_node_or_null("/root/QuestManager")
@@ -543,6 +541,9 @@ func _on_quest_completed(quest_id: StringName) -> void:
 		if is_instance_valid(PromptManager):
 			PromptManager.hide_control_hint(&"tutorial_controls")
 			PromptManager.hide_world_callout(&"kidnot_callout")
+	elif quest_id == &"side_skill_points_intro":
+		if is_instance_valid(PromptManager):
+			PromptManager.hide_control_hint(&"skill_tree_tutorial")
 
 
 func _push_ambush_music() -> void:

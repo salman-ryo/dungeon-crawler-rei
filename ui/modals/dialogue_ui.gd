@@ -165,7 +165,7 @@ func transition_dialogue(dialogue: DialogueDataScript) -> void:
 func set_quest_card(card_info: Dictionary) -> void:
 	if not is_instance_valid(quest_card):
 		return
-	if card_info.is_empty():
+	if card_info.is_empty() or bool(card_info.get("is_ready", false)):
 		quest_card.visible = false
 		return
 	var is_main: bool = bool(card_info.get("is_main", false))

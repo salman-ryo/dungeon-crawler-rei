@@ -22,7 +22,10 @@ When a new game begins (and `F2` Dev bypass is **OFF**):
    - Walking onto `MainBridge` triggers `BridgeDashTrigger` (`Area2D`), calling `PlayerSkills.unlock_free_skill(&"dash", 1, true)` to unlock **Dash** into hotbar slot `1` and firing a `PromptManager` unlock banner + world callout pointing to **Sir Kidnot**.
 4. **Sir Kidnot & Inventory Equip Highlight:**
    - Sir Kidnot's intro (`data/dialogue/sir_kidnot/sir_kidnot_intro.tres`) acknowledges the slimes from the portal and places starter gear in your **Bag** (`auto_equip = false`).
-   - Opening the Bag (`[I]`) triggers `InventoryTab._sync_equip_tutorial_highlight()`, which uses `PromptManager.highlight_controls()` to pulse around the gifted item and its matching Paperdoll slot (`WPN` / `ARM` / `ACC`) until equipped (`&"opening_tutorial_done"`), auto-completing `"Ambush at the Gate"` (`data/quests/main_opening_ambush.tres`).
+   - Opening the Bag (`[I]`) triggers `InventoryTab._sync_equip_tutorial_highlight()`, which uses `PromptManager.highlight_controls()` to pulse around the gifted item and its matching Paperdoll slot (`WPN` / `ARM` / `ACC`) until equipped (`&"opening_tutorial_done"`), readying `"Ambush at the Gate"` (`data/quests/main_opening_ambush.tres`) for turn-in at Sir Kidnot.
+5. **Skill Points Sub-Quest (`"What are skill points?"`):**
+   - Turning in `"Ambush at the Gate"` unlocks `"Blessing of the Cat God"`, `"Cull the Dungeon Beasts"`, and the `"What are skill points?"` Hub choice (`data/quests/side_skill_points_intro.tres`).
+   - Selecting `"What are skill points?"` teaches you about SP and prompts `[K]` to open the Skill Tree, where `SkillTreeTab` spotlights `Sprint` and `LearnButton` via `PromptManager.highlight_controls()` until you unlock `Sprint` and return to Sir Kidnot.
 
 ---
 

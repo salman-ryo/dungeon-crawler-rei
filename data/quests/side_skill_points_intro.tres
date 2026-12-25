@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://quests/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://quests/interact_objective.gd" id="2_interact"]
+[ext_resource type="Script" path="res://quests/xp_reward.gd" id="3_xp"]
+[ext_resource type="Script" path="res://quests/gold_reward.gd" id="4_gold"]
+[ext_resource type="Resource" path="res://data/dialogue/sir_kidnot/sir_kidnot_skill_points_offer.tres" id="5_offer"]
+[ext_resource type="Resource" path="res://data/dialogue/sir_kidnot/sir_kidnot_skill_points_ready.tres" id="6_ready"]
+[ext_resource type="Resource" path="res://data/dialogue/sir_kidnot/sir_kidnot_skill_points_in_progress.tres" id="7_prog"]
+
+[sub_resource type="Resource" id="InteractObjective_learn_sprint"]
+script = ExtResource("2_interact")
+object_id = &"learn_sprint_skill"
+id = &"learn_sprint"
+description = "Open Skill Tree [K] and unlock Dash"
+target_count = 1
+
+[sub_resource type="Resource" id="XPReward_sp_quest"]
+script = ExtResource("3_xp")
+amount = 25
+
+[sub_resource type="Resource" id="GoldReward_sp_quest"]
+script = ExtResource("4_gold")
+amount = 15
+
+[resource]
+script = ExtResource("1_quest")
+quest_id = &"side_skill_points_intro"
+title = "Using Skill Points"
+description = "Open your Skill Tree, select Sprint in the Mobility branch, and spend 1 Skill Point to unlock it."
+category = 1
+auto_accept = false
+auto_complete = false
+rejection_behavior = 0
+objectives = Array[Resource]([SubResource("InteractObjective_learn_sprint")])
+rewards = Array[Resource]([SubResource("XPReward_sp_quest"), SubResource("GoldReward_sp_quest")])
+giver_npc_id = &"sir_kidnot"
+turn_in_npc_id = &"sir_kidnot"
+prerequisite_quest_ids = Array[StringName]([&"main_opening_ambush"])
+hub_choice_label = "[!] What are skill points?"
+offer_dialogue = ExtResource("5_offer")
+in_progress_dialogue = ExtResource("7_prog")
+ready_dialogue = ExtResource("6_ready")

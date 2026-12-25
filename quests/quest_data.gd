@@ -35,6 +35,8 @@ enum RejectionBehavior {
 @export var giver_npc_id: StringName = &""
 @export var turn_in_npc_id: StringName = &""
 @export var prerequisite_quest_ids: Array[StringName] = []
+## Optional custom label shown in the NPC quest hub list instead of "[!] <title>".
+@export var hub_choice_label: String = ""
 
 @export_group("Dialogue Overrides (Optional)")
 @export var offer_dialogue: DialogueDataScript = null

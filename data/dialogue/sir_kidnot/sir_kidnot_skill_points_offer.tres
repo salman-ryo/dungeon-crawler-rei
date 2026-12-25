@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DialogueData" format=3]
+
+[ext_resource type="Script" path="res://entities/npc/dialogue/dialogue_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://entities/npc/dialogue/dialogue_node.gd" id="2_node"]
+[ext_resource type="Texture2D" path="res://assets/art/npcs/portraits/npc_sir_kidnot_portrait.png" id="3_portrait"]
+
+[sub_resource type="Resource" id="DialogueNode_sp_1"]
+script = ExtResource("2_node")
+node_id = &"sp_1"
+text = "Skill Points (SP) are how you unlock active abilities and passive upgrades in your Skill Tree. You earn 1 SP every time you level up—and you already have 1 SP waiting to be spent!"
+next_node_id = &"sp_2"
+
+[sub_resource type="Resource" id="DialogueNode_sp_2"]
+script = ExtResource("2_node")
+node_id = &"sp_2"
+text = "Try learning your first Mobility skill, Dash! Press [{skill_tree_key}] to open your Skill Tree, select Dash, and spend your 1 SP to unlock it."
+
+[resource]
+script = ExtResource("1_data")
+speaker_name = "Sir Kidnot"
+portrait = ExtResource("3_portrait")
+start_node_id = &"sp_1"
+nodes = Array[ExtResource("2_node")]([SubResource("DialogueNode_sp_1"), SubResource("DialogueNode_sp_2")])

@@ -200,7 +200,8 @@ func _pick_dialogue() -> DialogueDataScript:
 			var available_list: Array = grouped.get("available", [])
 			var active_list: Array = grouped.get("active", [])
 			var total_quests: int = ready_list.size() + available_list.size() + active_list.size()
-			if total_quests >= 2:
+			var force_hub: bool = (total_quests == 1 and available_list.size() == 1 and not (available_list[0] as QuestDataScript).hub_choice_label.is_empty())
+			if total_quests >= 2 or force_hub:
 				var has_chat: bool = (repeat_dialogue != null or intro_dialogue != null)
 				return _normalize_dialogue_portrait(
 					QuestDialogueBuilderScript.build_hub_dialogue(
