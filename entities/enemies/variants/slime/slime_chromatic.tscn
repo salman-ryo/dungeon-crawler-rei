@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://entities/enemies/monster_base.tscn" id="1_base"]
+[ext_resource type="SpriteFrames" path="res://data/enemies/sprite_frames/slime_chromatic.tres" id="2_frames"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body_slime"]
+radius = 6.0
+height = 18.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt_slime"]
+size = Vector2(22, 20)
+
+[node name="SlimeChromatic" instance=ExtResource("1_base")]
+max_hp = 60
+move_speed = 50.0
+hp_bar_offset = Vector2(-10, -24)
+body_height = 18.0
+
+[node name="BodyCollision" parent="." index="0"]
+shape = SubResource("CapsuleShape2D_body_slime")
+
+[node name="HurtboxShape" parent="Hurtbox" index="0"]
+position = Vector2(0, -10)
+shape = SubResource("RectangleShape2D_hurt_slime")
+
+[node name="EnemyVisual" parent="." index="3"]
+position = Vector2(0, -10)
+sprite_frames = ExtResource("2_frames")
+animation = &"idle_down"

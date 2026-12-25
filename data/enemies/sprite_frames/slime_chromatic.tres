@@ -1,0 +1,125 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/enemies/frames/slime_chromatic/base_0.png" id="1_base_0"]
+[ext_resource type="Texture2D" path="res://assets/art/enemies/frames/slime_chromatic/base_1.png" id="2_base_1"]
+[ext_resource type="Texture2D" path="res://assets/art/enemies/frames/slime_chromatic/base_2.png" id="3_base_2"]
+[ext_resource type="Texture2D" path="res://assets/art/enemies/frames/slime_chromatic/walk_0.png" id="4_walk_0"]
+[ext_resource type="Texture2D" path="res://assets/art/enemies/frames/slime_chromatic/walk_1.png" id="5_walk_1"]
+[ext_resource type="Texture2D" path="res://assets/art/enemies/frames/slime_chromatic/walk_2.png" id="6_walk_2"]
+[ext_resource type="Texture2D" path="res://assets/art/enemies/frames/slime_chromatic/walk_3.png" id="7_walk_3"]
+[ext_resource type="Texture2D" path="res://assets/art/enemies/frames/slime_chromatic/walk_4.png" id="8_walk_4"]
+[ext_resource type="Texture2D" path="res://assets/art/enemies/frames/slime_chromatic/walk_5.png" id="9_walk_5"]
+[ext_resource type="Texture2D" path="res://assets/art/enemies/frames/slime_chromatic/walk_6.png" id="10_walk_6"]
+[ext_resource type="Texture2D" path="res://assets/art/enemies/frames/slime_chromatic/walk_7.png" id="11_walk_7"]
+[ext_resource type="Texture2D" path="res://assets/art/enemies/frames/slime_chromatic/walk_8.png" id="12_walk_8"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_walk_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_walk_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_walk_2")
+}],
+"loop": false,
+"name": &"attack_down",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("10_walk_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_walk_7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_walk_8")
+}],
+"loop": false,
+"name": &"attack_right",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("7_walk_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_walk_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_walk_5")
+}],
+"loop": false,
+"name": &"attack_up",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_base_0")
+}],
+"loop": true,
+"name": &"idle_down",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_base_2")
+}],
+"loop": true,
+"name": &"idle_right",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_base_1")
+}],
+"loop": true,
+"name": &"idle_up",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_walk_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_walk_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_walk_2")
+}],
+"loop": true,
+"name": &"walk_down",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("10_walk_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_walk_7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_walk_8")
+}],
+"loop": true,
+"name": &"walk_right",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("7_walk_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_walk_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_walk_5")
+}],
+"loop": true,
+"name": &"walk_up",
+"speed": 6.0
+}]

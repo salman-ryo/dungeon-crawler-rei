@@ -1,8 +1,6 @@
 extends Node2D
 
-const SlimeAcidScene = preload("res://entities/enemies/variants/slime/slime_acid.tscn")
-const SlimeHoneyScene = preload("res://entities/enemies/variants/slime/slime_honey.tscn")
-const SlimeGrapeScene = preload("res://entities/enemies/variants/slime/slime_grape.tscn")
+const SlimeChromaticScene = preload("res://entities/enemies/variants/slime/slime_chromatic.tscn")
 const SlimeEmberScene = preload("res://entities/enemies/variants/slime/slime_ember.tscn")
 const DashIconTex = preload("res://assets/art/ui/skills/dash.png")
 const WeaponDataScript = preload("res://items/weapon_data.gd")
@@ -215,9 +213,9 @@ func _spawn_wave1_slimes() -> void:
 	var center: Vector2 = start_marker.global_position if is_instance_valid(start_marker) else Vector2(1136.0, 248.0)
 
 	var specs := [
-		{"scene": SlimeAcidScene, "offset": Vector2(-58.0, -18.0)},
-		{"scene": SlimeHoneyScene, "offset": Vector2(56.0, -24.0)},
-		{"scene": SlimeGrapeScene, "offset": Vector2(40.0, 38.0)},
+		{"scene": SlimeChromaticScene, "offset": Vector2(-58.0, -18.0)},
+		{"scene": SlimeChromaticScene, "offset": Vector2(56.0, -24.0)},
+		{"scene": SlimeChromaticScene, "offset": Vector2(40.0, 38.0)},
 	]
 
 	_wave1_slimes.clear()
