@@ -5,6 +5,8 @@ extends Node
 
 const DEV_MODE_ENABLED: bool = true
 
+signal quest_gate_bypass_changed(enabled: bool)
+
 var invincible: bool = false
 var speed_boost: bool = false
 var skip_quest_gates: bool = false
@@ -28,6 +30,10 @@ func get_speed_multiplier() -> float:
 
 func should_bypass_quest_gates() -> bool:
 	return is_dev_active() and skip_quest_gates
+
+
+func should_skip_opening_tutorial() -> bool:
+	return should_bypass_quest_gates()
 
 
 func _ready() -> void:
@@ -54,7 +60,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F2:
 			skip_quest_gates = not skip_quest_gates
 			_refresh_hud()
-			print("[DEV] Quest Gate Bypass: ", "ON" if skip_quest_gates else "OFF")
+			quest_gate_bypass_changed.emit(skip_quest_gates)
+			print("[DEV] Quest & Tutorial Gate Bypass: ", "ON" if skip_quest_gates else "OFF")
 		KEY_F3:
 			_heal_player()
 		KEY_F4:
@@ -158,7 +165,7 @@ func _refresh_hud() -> void:
 	var p := _get_player()
 	if is_instance_valid(p) and "progression" in p and is_instance_valid(p.progression):
 		lv_info = " | LV:%d SP:%d" % [int(p.progression.level), int(p.progression.skill_points)]
-	_label.text = "[DEV] F1:God(%s) | F2:NoQst(%s) | F3:Heal | F4:+1LV | F7:+5LV | F8:+10SP | F5:+500g | F6:2xSpd(%s) | F12:Hide%s" % [
+	_label.text = "[DEV] F1:God(%s) | F2:SkipTut/Qst(%s) | F3:Heal | F4:+1LV | F7:+5LV | F8:+10SP | F5:+500g | F6:2xSpd(%s) | F12:Hide%s" % [
 		"ON" if invincible else "OFF",
 		"ON" if skip_quest_gates else "OFF",
 		"ON" if speed_boost else "OFF",

@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://quests/quest_data.gd" id="1_quest"]
+[ext_resource type="Script" path="res://quests/kill_objective.gd" id="2_kill"]
+[ext_resource type="Script" path="res://quests/talk_objective.gd" id="3_talk"]
+[ext_resource type="Script" path="res://quests/interact_objective.gd" id="4_interact"]
+[ext_resource type="Script" path="res://quests/xp_reward.gd" id="5_xp"]
+[ext_resource type="Script" path="res://quests/gold_reward.gd" id="6_gold"]
+
+[sub_resource type="Resource" id="KillObjective_slimes"]
+script = ExtResource("2_kill")
+enemy_id = &"tutorial_slime"
+id = &"defeat_ambush_slimes"
+description = "Defeat the portal slimes"
+target_count = 4
+
+[sub_resource type="Resource" id="TalkObjective_kidnot"]
+script = ExtResource("3_talk")
+npc_id = &"sir_kidnot"
+id = &"talk_kidnot"
+description = "Speak with Sir Kidnot in Town Square"
+target_count = 1
+
+[sub_resource type="Resource" id="InteractObjective_equip"]
+script = ExtResource("4_interact")
+object_id = &"equip_starter_gear"
+id = &"equip_starter_gear"
+description = "Open Bag [I] and equip your gear"
+target_count = 1
+
+[sub_resource type="Resource" id="XPReward_tut"]
+script = ExtResource("5_xp")
+amount = 30
+
+[sub_resource type="Resource" id="GoldReward_tut"]
+script = ExtResource("6_gold")
+amount = 15
+
+[resource]
+script = ExtResource("1_quest")
+quest_id = &"main_opening_ambush"
+title = "Ambush at the Gate"
+description = "Fend off the slimes spilling from the portal, reach Oakhaven Town Square, and equip your starter gear."
+category = 0
+auto_accept = true
+auto_complete = true
+rejection_behavior = 0
+objectives = Array[Resource]([SubResource("KillObjective_slimes"), SubResource("TalkObjective_kidnot"), SubResource("InteractObjective_equip")])
+rewards = Array[Resource]([SubResource("XPReward_tut"), SubResource("GoldReward_tut")])
+giver_npc_id = &""
+turn_in_npc_id = &""
+bgm_id = &"village_under_attack"

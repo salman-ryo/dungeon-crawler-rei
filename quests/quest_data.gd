@@ -23,6 +23,7 @@ enum RejectionBehavior {
 @export_multiline var description: String = ""
 @export var category: Category = Category.SIDE
 @export var auto_accept: bool = false
+@export var auto_complete: bool = false
 @export var rejection_behavior: RejectionBehavior = RejectionBehavior.REPEAT_OFFER
 @export var fallback_quest: QuestData = null
 
@@ -40,3 +41,7 @@ enum RejectionBehavior {
 @export var in_progress_dialogue: DialogueDataScript = null
 @export var ready_dialogue: DialogueDataScript = null
 @export var completed_dialogue: DialogueDataScript = null
+
+@export_group("Audio (Optional)")
+## Optional MusicConfig ID to play during scripted quest encounters/cutscenes (empty = keep zone BGM).
+@export var bgm_id: StringName = &""

@@ -53,7 +53,10 @@ func _process(delta: float) -> void:
 		return
 
 	var to_remove: Array[StatusProcData.StatusType] = []
-	for key in _statuses.keys():
+	var keys := _statuses.keys()
+	for key in keys:
+		if not _statuses.has(key):
+			continue
 		var status: ActiveStatus = _statuses[key]
 		status.remaining -= delta
 
@@ -62,13 +65,17 @@ func _process(delta: float) -> void:
 			while status.tick_accum >= TICK_INTERVAL_BURN and status.remaining > -0.05:
 				status.tick_accum -= TICK_INTERVAL_BURN
 				_apply_dot(ElementType.Element.FIRE, StatusProcData.StatusType.BURN, int(roundf(status.potency * float(status.stacks))))
+				if not _statuses.has(key):
+					break
 		elif status.type == StatusProcData.StatusType.POISON:
 			status.tick_accum += delta
 			while status.tick_accum >= TICK_INTERVAL_POISON and status.remaining > -0.05:
 				status.tick_accum -= TICK_INTERVAL_POISON
 				_apply_dot(ElementType.Element.POISON, StatusProcData.StatusType.POISON, int(roundf(status.potency * float(status.stacks))))
+				if not _statuses.has(key):
+					break
 
-		if status.remaining <= 0.0:
+		if _statuses.has(key) and status.remaining <= 0.0:
 			to_remove.append(key)
 
 	for key in to_remove:

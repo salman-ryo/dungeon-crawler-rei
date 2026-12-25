@@ -11,6 +11,8 @@ var _sfx_pool_index: int = 0
 var _music_player: AudioStreamPlayer
 var _music_tween: Tween = null
 var _current_music_id: StringName = &""
+var _base_music_id: StringName = &""
+var _music_overrides: Array[Dictionary] = []
 var _music_loop_active: bool = false
 var _stream_cache: Dictionary = {}
 
@@ -62,6 +64,52 @@ func play_sfx(id: StringName, overrides: Dictionary = {}) -> AudioStreamPlayer:
 
 
 func play_music(id: StringName, overrides: Dictionary = {}) -> void:
+	if not _music_overrides.is_empty():
+		return
+	_base_music_id = id
+	_play_music_internal(id, overrides)
+
+
+func push_music_override(key: StringName, music_id: StringName, overrides: Dictionary = {}) -> void:
+	if key == &"" or music_id == &"":
+		return
+	if MusicConfig.get_resolved(music_id).is_empty():
+		return
+	for i in range(_music_overrides.size() - 1, -1, -1):
+		if _music_overrides[i].get("key") == key:
+			_music_overrides.remove_at(i)
+	_music_overrides.append({
+		"key": key,
+		"music_id": music_id,
+		"overrides": overrides.duplicate(true),
+	})
+	_play_music_internal(music_id, overrides)
+
+
+func pop_music_override(key: StringName) -> void:
+	if key == &"":
+		return
+	var removed: bool = false
+	for i in range(_music_overrides.size() - 1, -1, -1):
+		if _music_overrides[i].get("key") == key:
+			_music_overrides.remove_at(i)
+			removed = true
+	if not removed:
+		return
+	if not _music_overrides.is_empty():
+		var top: Dictionary = _music_overrides[_music_overrides.size() - 1]
+		_play_music_internal(top.get("music_id", &""), top.get("overrides", {}))
+	elif _base_music_id != &"":
+		_play_music_internal(_base_music_id, {})
+	else:
+		stop_music()
+
+
+func clear_music_overrides() -> void:
+	_music_overrides.clear()
+
+
+func _play_music_internal(id: StringName, overrides: Dictionary = {}) -> void:
 	var cfg: Dictionary = MusicConfig.get_resolved(id)
 	if cfg.is_empty():
 		push_warning("AudioManager: unknown Music id '%s'" % id)
@@ -80,6 +128,8 @@ func play_music(id: StringName, overrides: Dictionary = {}) -> void:
 	var should_loop: bool = bool(cfg.get("loop", true))
 	if stream is AudioStreamOggVorbis:
 		(stream as AudioStreamOggVorbis).loop = should_loop
+	elif stream is AudioStreamWAV:
+		(stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD if should_loop else AudioStreamWAV.LOOP_DISABLED
 
 	_kill_music_tween()
 	_current_music_id = id
@@ -113,6 +163,8 @@ func is_music_paused() -> bool:
 
 
 func stop_music(fade_out_seconds: float = -1.0) -> void:
+	_base_music_id = &""
+	_music_overrides.clear()
 	if _current_music_id == &"" and not _music_player.playing:
 		return
 

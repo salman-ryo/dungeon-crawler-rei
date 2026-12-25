@@ -164,6 +164,11 @@ func start_quest(quest_id: StringName) -> bool:
 		_tracked_quest_id = quest_id
 		tracked_quest_changed.emit(_tracked_quest_id)
 
+	if quest.bgm_id != &"" and quest_id != &"main_opening_ambush":
+		var am := get_node_or_null("/root/AudioManager")
+		if is_instance_valid(am) and am.has_method("push_music_override"):
+			am.push_music_override(StringName("quest_" + String(quest_id)), quest.bgm_id)
+
 	quest_started.emit(quest_id)
 	_check_ready_transition(quest_id)
 	_emit_markers_for_quest(quest)
@@ -240,8 +245,11 @@ func turn_in_quest(quest_id: StringName, player: Node = null) -> bool:
 	_emit_markers_for_newly_unlocked(quest_id)
 
 	var am := get_node_or_null("/root/AudioManager")
-	if is_instance_valid(am) and am.has_method("play_sfx"):
-		am.play_sfx(&"level_up")
+	if is_instance_valid(am):
+		if quest.bgm_id != &"" and am.has_method("pop_music_override"):
+			am.pop_music_override(StringName("quest_" + String(quest_id)))
+		if am.has_method("play_sfx"):
+			am.play_sfx(&"level_up")
 
 	if not reward_labels.is_empty():
 		reward_toast_requested.emit(reward_labels)
@@ -436,6 +444,33 @@ func _check_ready_transition(quest_id: StringName) -> void:
 	_quest_states[quest_id]["state"] = QuestState.READY_TO_TURN_IN
 	quest_ready_to_turn_in.emit(quest_id)
 	_emit_markers_for_quest(quest)
+	if quest.auto_complete:
+		turn_in_quest(quest_id)
+
+
+func force_complete_tutorial_quest(quest_id: StringName) -> void:
+	var quest: QuestDataScript = get_quest(quest_id)
+	if quest == null:
+		return
+	var entry: Dictionary = _quest_states.get(quest_id, _make_default_entry(quest))
+	var progress: Dictionary = entry.get("progress", {})
+	for obj in quest.objectives:
+		if obj != null and obj.id != &"":
+			progress[obj.id] = maxi(1, obj.target_count)
+	entry["progress"] = progress
+	entry["state"] = QuestState.COMPLETED
+	_quest_states[quest_id] = entry
+	if _tracked_quest_id == quest_id:
+		_tracked_quest_id = &""
+		var remaining: Array[QuestDataScript] = get_active_quests()
+		if not remaining.is_empty():
+			_tracked_quest_id = remaining[0].quest_id
+		tracked_quest_changed.emit(_tracked_quest_id)
+	quest_completed.emit(quest_id)
+	_emit_markers_for_quest(quest)
+	var am := get_node_or_null("/root/AudioManager")
+	if is_instance_valid(am) and quest.bgm_id != &"" and am.has_method("pop_music_override"):
+		am.pop_music_override(StringName("quest_" + String(quest_id)))
 
 
 func _make_default_entry(quest: QuestDataScript) -> Dictionary:

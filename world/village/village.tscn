@@ -56,6 +56,7 @@
 [ext_resource type="Resource" path="res://data/zones/zone_1_cavern.tres" id="55_zone1"]
 [ext_resource type="Resource" path="res://data/zones/zone_2_venom_thicket.tres" id="56_zone2"]
 [ext_resource type="Resource" path="res://data/zones/zone_3_hell.tres" id="57_zone3"]
+[ext_resource type="Script" path="res://world/village/tutorial_barrier.gd" id="58_tutorial_barrier"]
 [ext_resource type="AudioStream" uid="uid://cdpmcr6jlbcsm" path="res://assets/audio/music/village/village_peaceful1.ogg" id="90_music"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bridge_main_rail"]
@@ -123,6 +124,18 @@ size = Vector2(18, 10)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tree"]
 size = Vector2(14, 10)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_barrier_bridge"]
+size = Vector2(18, 56)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_barrier_shore"]
+size = Vector2(96, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_barrier_portal"]
+size = Vector2(44, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bridge_dash_trigger"]
+size = Vector2(42, 56)
 
 [node name="Village" type="Node2D" unique_id=319124745]
 y_sort_enabled = true
@@ -232,6 +245,9 @@ position = Vector2(448, 360)
 [node name="DungeonExit" type="Marker2D" parent="SpawnPoints" unique_id=102936050]
 position = Vector2(1184, 156)
 
+[node name="TutorialStart" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(1136, 248)
+
 [node name="Portals" type="Node2D" parent="." unique_id=1053890030]
 
 [node name="DungeonPortal" type="Area2D" parent="Portals" unique_id=588616842]
@@ -277,6 +293,7 @@ repeat_dialogue = ExtResource("52_kidnot_repeat")
 dialogue_portrait = ExtResource("55_kidnot_portrait")
 completed_flag = &"received_starter_gear"
 cinematic_intro = ExtResource("53_kidnot_cinematic")
+talk_bgm_id_override = &"kidnot_bgm"
 
 [node name="StashChest" parent="NPCs" instance=ExtResource("50_stash_chest")]
 position = Vector2(408, 348)
@@ -3781,3 +3798,42 @@ shape = SubResource("RectangleShape2D_post")
 process_mode = 3
 stream = ExtResource("90_music")
 volume_db = -8.0
+
+[node name="TutorialAmbush" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Barriers" type="Node2D" parent="TutorialAmbush"]
+
+[node name="MainBridgeBarrier" type="StaticBody2D" parent="TutorialAmbush/Barriers"]
+position = Vector2(898, 352)
+script = ExtResource("58_tutorial_barrier")
+barrier_size = Vector2(18, 56)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TutorialAmbush/Barriers/MainBridgeBarrier"]
+shape = SubResource("RectangleShape2D_barrier_bridge")
+
+[node name="EastShoreBarrier" type="StaticBody2D" parent="TutorialAmbush/Barriers"]
+position = Vector2(1280, 444)
+script = ExtResource("58_tutorial_barrier")
+barrier_size = Vector2(96, 18)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TutorialAmbush/Barriers/EastShoreBarrier"]
+shape = SubResource("RectangleShape2D_barrier_shore")
+
+[node name="PortalBarrier" type="StaticBody2D" parent="TutorialAmbush/Barriers"]
+position = Vector2(1184, 130)
+script = ExtResource("58_tutorial_barrier")
+barrier_size = Vector2(44, 18)
+barrier_color = Color(0.76, 0.42, 1, 0.9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TutorialAmbush/Barriers/PortalBarrier"]
+shape = SubResource("RectangleShape2D_barrier_portal")
+
+[node name="BridgeDashTrigger" type="Area2D" parent="TutorialAmbush"]
+position = Vector2(832, 352)
+collision_layer = 0
+collision_mask = 2
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TutorialAmbush/BridgeDashTrigger"]
+shape = SubResource("RectangleShape2D_bridge_dash_trigger")

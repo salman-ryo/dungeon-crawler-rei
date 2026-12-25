@@ -106,9 +106,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
-		_hide_hover_card()
-		_clear_all_glows()
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		if is_visible_in_tree():
+			call_deferred("_sync_equip_tutorial_highlight")
+		else:
+			_hide_hover_card()
+			_clear_all_glows()
+			if is_instance_valid(PromptManager):
+				PromptManager.clear_ui_highlight(&"equip_tutorial")
 
 
 func _setup_equip_slot(btn: Button, slot_enum: int, tag: String, is_placeholder: bool) -> void:
@@ -155,6 +160,8 @@ func refresh() -> void:
 	_refresh_bag_grid()
 	if is_instance_valid(_hovered_slot) and not _is_dragging:
 		_show_hover_card_for_slot(_hovered_slot)
+	if is_visible_in_tree():
+		call_deferred("_sync_equip_tutorial_highlight")
 
 
 func _build_filter_bar() -> void:
@@ -726,9 +733,91 @@ func _on_data_changed() -> void:
 		refresh()
 
 
-func _on_equipment_changed(_slot: ItemData.EquipSlot, _new_item: ItemData, _old_item: ItemData) -> void:
+func _on_equipment_changed(_slot: ItemData.EquipSlot, new_item: ItemData, _old_item: ItemData) -> void:
+	if new_item != null and _is_equip_tutorial_active():
+		var is_rod: bool = new_item is WeaponData and (new_item as WeaponData).weapon_type == WeaponData.WeaponType.FISHING_ROD
+		if not is_rod:
+			_complete_equip_tutorial()
 	if is_visible_in_tree():
 		refresh()
+
+
+func _is_equip_tutorial_active() -> bool:
+	var dev_node := get_node_or_null("/root/DevTools")
+	if is_instance_valid(dev_node) and dev_node.has_method("should_bypass_quest_gates") and bool(dev_node.should_bypass_quest_gates()):
+		return false
+	var flags_node := get_node_or_null("/root/StoryFlags")
+	if not is_instance_valid(flags_node):
+		return false
+	return bool(flags_node.has_flag(&"received_starter_gear")) and not bool(flags_node.has_flag(&"opening_tutorial_done"))
+
+
+func _sync_equip_tutorial_highlight() -> void:
+	if not is_instance_valid(PromptManager):
+		return
+	if not is_visible_in_tree() or not _is_equip_tutorial_active() or not is_instance_valid(_inventory):
+		PromptManager.clear_ui_highlight(&"equip_tutorial")
+		return
+
+	var target_bag_btn: Button = null
+	var target_item: ItemData = null
+	# Prioritize non-fishing combat weapons first, then armor/accessory/shield.
+	for pass_idx in range(2):
+		for btn in _bag_slots:
+			if not is_instance_valid(btn):
+				continue
+			var item: ItemData = btn.get("current_item") as ItemData
+			if item == null or item.slot == ItemData.EquipSlot.NONE:
+				continue
+			if item is WeaponData and (item as WeaponData).weapon_type == WeaponData.WeaponType.FISHING_ROD:
+				continue
+			if pass_idx == 0 and not (item is WeaponData):
+				continue
+			target_bag_btn = btn
+			target_item = item
+			break
+		if target_bag_btn != null:
+			break
+
+	if target_bag_btn == null or target_item == null:
+		_complete_equip_tutorial()
+		return
+
+	var target_equip_btn: Button = _equip_slot_map.get(target_item.slot, null) as Button
+	if not is_instance_valid(target_equip_btn):
+		return
+
+	if _active_filter != &"all" and _active_filter != &"gear":
+		_set_filter(&"all")
+
+	PromptManager.highlight_controls(
+		&"equip_tutorial",
+		[
+			{"control": target_bag_btn, "badge": "GEAR"},
+			{"control": target_equip_btn, "badge": "EQUIP"},
+		],
+		"Double-click, right-click, drag, or select & press [E] to Equip!"
+	)
+
+
+func _complete_equip_tutorial() -> void:
+	var flags_node := get_node_or_null("/root/StoryFlags")
+	if is_instance_valid(flags_node):
+		flags_node.set_flag(&"opening_tutorial_done", true)
+	var qm := get_node_or_null("/root/QuestManager")
+	if is_instance_valid(qm) and qm.has_method("report_object_interacted"):
+		qm.report_object_interacted(&"equip_starter_gear")
+	if is_instance_valid(PromptManager):
+		PromptManager.clear_ui_highlight(&"equip_tutorial")
+		PromptManager.hide_control_hint(&"tutorial_controls")
+		PromptManager.show_unlock_banner(
+			&"equip_tutorial_done",
+			"Gear Equipped!",
+			"Speak with Sir Kidnot again or visit the Cat God Shrine.",
+			null,
+			&"",
+			3.8
+		)
 
 
 func _on_bait_changed(_bait_id: StringName) -> void:

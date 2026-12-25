@@ -25,6 +25,17 @@ const ENTRIES: Dictionary = {
 		"fade_in": 0.35,
 		"fade_out": 0.25,
 	},
+	&"kidnot_bgm": {
+		"path": "res://assets/audio/music/npcs/kidnot_bgm.ogg",
+		"category": AudioDefaults.MusicCategory.TOWN,
+		"fade_in": 0.35,
+		"fade_out": 0.25,
+	},
+	&"village_under_attack": {
+		"path": "res://assets/audio/music/quests/village_under_attack.ogg",
+		"category": AudioDefaults.MusicCategory.BOSS,
+		"volume_db": -8.0,
+	},
 }
 
 

@@ -60,13 +60,13 @@ next_node_id = &"intro_1b"
 [sub_resource type="Resource" id="DialogueNode_intro_1b"]
 script = ExtResource("2_node")
 node_id = &"intro_1b"
-text = "...for some reason, a dungeon portal has appeared out of nowhere."
+text = "...for some reason, a dungeon portal appeared out of nowhere—and slimes have already started pouring out of it!"
 next_node_id = &"intro_1c"
 
 [sub_resource type="Resource" id="DialogueNode_intro_1c"]
 script = ExtResource("2_node")
 node_id = &"intro_1c"
-text = "And monsters are about to attack this already ruined village."
+text = "Good thing you cleared those scouts before they reached the square, though more are bound to follow."
 next_node_id = &"intro_2"
 
 [sub_resource type="Resource" id="DialogueNode_intro_2"]
@@ -154,7 +154,7 @@ choices = Array[ExtResource("3_choice")]([SubResource("DialogueChoice_why_weapon
 [sub_resource type="Resource" id="DialogueGift_sword"]
 script = ExtResource("4_gift")
 item = ExtResource("6_sword")
-auto_equip = true
+auto_equip = false
 
 [sub_resource type="Resource" id="DialogueNode_gave_sword"]
 script = ExtResource("2_node")
@@ -183,7 +183,7 @@ choices = Array[ExtResource("3_choice")]([SubResource("DialogueChoice_thank_you"
 [sub_resource type="Resource" id="DialogueGift_axe"]
 script = ExtResource("4_gift")
 item = ExtResource("9_axe")
-auto_equip = true
+auto_equip = false
 
 [sub_resource type="Resource" id="DialogueNode_gave_axe"]
 script = ExtResource("2_node")
@@ -202,7 +202,7 @@ choices = Array[ExtResource("3_choice")]([SubResource("DialogueChoice_thank_you"
 [sub_resource type="Resource" id="DialogueGift_greatsword"]
 script = ExtResource("4_gift")
 item = ExtResource("10_greatsword")
-auto_equip = true
+auto_equip = false
 
 [sub_resource type="Resource" id="DialogueNode_gave_greatsword"]
 script = ExtResource("2_node")

@@ -63,6 +63,8 @@ var _match_ended: bool = false
 var _intro_played: bool = false
 var _intro_tween: Tween = null
 var _camera_pos: Vector2 = Vector2.ZERO
+var _camera_override_active: bool = false
+var _camera_pan_tween: Tween = null
 var _player_status_strip: HBoxContainer = null
 var _fps_label: Label = null
 var _fps_update_timer: float = 0.0
@@ -186,6 +188,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _is_menu_shortcut_blocked() -> bool:
 	if _match_ended or (is_instance_valid(player) and player.is_dead()):
 		return true
+	if is_instance_valid(PromptManager) and PromptManager.is_blocking_alert_open():
+		return true
 	if is_instance_valid(settings_menu) and settings_menu.is_open():
 		return true
 	if is_instance_valid(iris_reveal) and iris_reveal.visible:
@@ -211,11 +215,49 @@ func _is_menu_shortcut_blocked() -> bool:
 
 func _physics_process(delta: float) -> void:
 	if is_instance_valid(player) and is_instance_valid(camera):
+		if _camera_override_active:
+			camera.global_position = _camera_pos.round()
+			return
 		var weight: float = 1.0 - exp(-camera_follow_speed * delta)
 		_camera_pos = _camera_pos.lerp(player.global_position, weight)
 		if _camera_pos.distance_squared_to(player.global_position) < 0.04:
 			_camera_pos = player.global_position
 		camera.global_position = _camera_pos.round()
+
+
+func pan_camera_to(target_pos: Vector2, duration: float = 0.65) -> void:
+	if not is_instance_valid(camera):
+		return
+	_camera_override_active = true
+	if _camera_pan_tween != null and _camera_pan_tween.is_valid():
+		_camera_pan_tween.kill()
+	var clamped_target: Vector2 = _clamp_camera_target_to_limits(target_pos)
+	_camera_pan_tween = create_tween()
+	_camera_pan_tween.tween_property(self, "_camera_pos", clamped_target, maxf(0.05, duration)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await _camera_pan_tween.finished
+
+
+func pan_camera_to_player(duration: float = 0.55) -> void:
+	if is_instance_valid(player):
+		await pan_camera_to(player.global_position, duration)
+	_camera_override_active = false
+
+
+func _clamp_camera_target_to_limits(target_pos: Vector2) -> Vector2:
+	if not is_instance_valid(camera) or not camera.limit_enabled:
+		return target_pos
+	var vp_size: Vector2 = world_viewport.get_visible_rect().size if is_instance_valid(world_viewport) else Vector2(480.0, 270.0)
+	var zoom_vec: Vector2 = camera.zoom if camera.zoom.x > 0.0 and camera.zoom.y > 0.0 else Vector2.ONE
+	var half_w: float = (vp_size.x / zoom_vec.x) * 0.5
+	var half_h: float = (vp_size.y / zoom_vec.y) * 0.5
+	var min_x: float = float(camera.limit_left) + half_w
+	var max_x: float = float(camera.limit_right) - half_w
+	var min_y: float = float(camera.limit_top) + half_h
+	var max_y: float = float(camera.limit_bottom) - half_h
+	return Vector2(
+		clampf(target_pos.x, minf(min_x, max_x), maxf(min_x, max_x)),
+		clampf(target_pos.y, minf(min_y, max_y), maxf(min_y, max_y))
+	)
 
 
 func load_zone(zone_path: String, spawn_name: String = "Default", use_transition: bool = false) -> void:
@@ -406,15 +448,21 @@ func _finish_intro_iris() -> void:
 		player.set_input_enabled(true)
 	if is_instance_valid(transition_overlay):
 		transition_overlay.show_location_banner("Oakhaven Village")
+	if is_instance_valid(_current_zone) and _current_zone.has_method("on_intro_iris_finished"):
+		_current_zone.call("on_intro_iris_finished")
 
 
 func _connect_room_enemies() -> void:
 	for enemy in get_tree().get_nodes_in_group("enemies"):
-		if enemy is EnemyScript:
-			var enemy_node: EnemyScript = enemy as EnemyScript
-			if not enemy_node.get_meta(&"main_defeated_connected", false):
-				enemy_node.set_meta(&"main_defeated_connected", true)
-				enemy_node.defeated.connect(_on_enemy_defeated.bind(enemy_node.exp_reward))
+		register_dynamic_enemy(enemy)
+
+
+func register_dynamic_enemy(enemy: Node) -> void:
+	if enemy is EnemyScript:
+		var enemy_node: EnemyScript = enemy as EnemyScript
+		if not enemy_node.get_meta(&"main_defeated_connected", false):
+			enemy_node.set_meta(&"main_defeated_connected", true)
+			enemy_node.defeated.connect(_on_enemy_defeated.bind(enemy_node.exp_reward))
 
 
 func _apply_camera_limits(floor_layer: TileMapLayer) -> void:
@@ -553,6 +601,9 @@ func _on_save_load_closed() -> void:
 
 func _on_save_load_completed(message: String, loaded_game: bool) -> void:
 	if loaded_game:
+		if is_instance_valid(PromptManager):
+			PromptManager.clear_all()
+		_camera_override_active = false
 		_match_ended = false
 		win_label.visible = false
 		retry_button.visible = false
@@ -592,6 +643,9 @@ func _on_enemy_defeated(exp_reward: int = 0) -> void:
 
 
 func _on_retry_button_pressed() -> void:
+	if is_instance_valid(PromptManager):
+		PromptManager.clear_all()
+	_camera_override_active = false
 	get_tree().paused = false
 	if is_instance_valid(AudioManager):
 		AudioManager.set_music_paused(false)

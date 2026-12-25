@@ -35,13 +35,59 @@ func setup(player_node: Node, progression_node: PlayerProgression, stats_node: S
 
 	if not _initialized:
 		_initialized = true
-		unlocked_ranks[&"dash"] = 1
-		assigned_slots = [&"dash", &"", &"", &""]
+		var gate_dash: bool = _should_gate_initial_dash()
+		if not gate_dash:
+			unlocked_ranks[&"dash"] = 1
+			assigned_slots = [&"dash", &"", &"", &""]
+
+	var dev_node := get_node_or_null("/root/DevTools")
+	if is_instance_valid(dev_node) and dev_node.has_signal(&"quest_gate_bypass_changed"):
+		if not dev_node.quest_gate_bypass_changed.is_connected(_on_dev_bypass_changed):
+			dev_node.quest_gate_bypass_changed.connect(_on_dev_bypass_changed)
 
 	_scrub_non_active_slots()
 	_sync_passive_modifiers()
 	skills_changed.emit()
 	slots_changed.emit()
+
+
+func _should_gate_initial_dash() -> bool:
+	var dev_node := get_node_or_null("/root/DevTools")
+	if is_instance_valid(dev_node) and dev_node.has_method("should_bypass_quest_gates") and bool(dev_node.should_bypass_quest_gates()):
+		return false
+	var flags_node := get_node_or_null("/root/StoryFlags")
+	if is_instance_valid(flags_node) and flags_node.has_method("has_flag"):
+		if bool(flags_node.has_flag(&"opening_ambush_cleared")) or bool(flags_node.has_flag(&"dash_unlocked")) or bool(flags_node.has_flag(&"opening_tutorial_done")):
+			return false
+	return true
+
+
+func _on_dev_bypass_changed(enabled: bool) -> void:
+	if enabled and not is_unlocked(&"dash"):
+		unlock_free_skill(&"dash", 1, true)
+
+
+## Grants or upgrades a skill without consuming SP (used for story/tutorial unlocks).
+func unlock_free_skill(skill_id: StringName, rank: int = 1, auto_assign: bool = true) -> bool:
+	var skill: SkillData = SkillDatabase.get_skill(skill_id)
+	if skill == null:
+		return false
+	var target_rank: int = clampi(rank, 1, skill.max_rank)
+	var current_rank: int = int(unlocked_ranks.get(skill_id, 0))
+	if current_rank >= target_rank and (not auto_assign or get_slot_for_skill(skill_id) != -1):
+		return false
+	if current_rank < target_rank:
+		unlocked_ranks[skill_id] = target_rank
+	if auto_assign and (skill.kind == SkillData.SkillKind.ACTIVE or skill.kind == SkillData.SkillKind.SET_BONUS):
+		if get_slot_for_skill(skill_id) == -1:
+			for i in range(SLOT_COUNT):
+				if assigned_slots[i] == &"":
+					assigned_slots[i] = skill_id
+					slots_changed.emit()
+					break
+	_sync_passive_modifiers()
+	skills_changed.emit()
+	return true
 
 
 func update_cooldowns(delta: float) -> void:
@@ -401,7 +447,7 @@ func import_save_data(data: Dictionary) -> void:
 	var saved_ranks: Dictionary = data.get("unlocked_ranks", {})
 	for k in saved_ranks.keys():
 		unlocked_ranks[StringName(String(k))] = int(saved_ranks[k])
-	if unlocked_ranks.is_empty():
+	if unlocked_ranks.is_empty() and not _should_gate_initial_dash():
 		unlocked_ranks[&"dash"] = 1
 
 	var saved_slots: Array = data.get("assigned_slots", [])
