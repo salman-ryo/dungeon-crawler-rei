@@ -230,26 +230,27 @@ static func build_default_blade_combo() -> Array[AttackStep]:
 
 
 static func build_default_sword_combo() -> Array[AttackStep]:
-	# Sword (Arcuz 2 style):
-	# 0: Forehand diagonal slash -> 1: Quick reverse backhand slash -> 2: Heavy forward lunge thrust (screen shake)
-	# -> 3: Unlocked by sword_lunge (wide reverse sweep) -> 4: Unlocked by sword_final_blow (Super Thrust dash-through).
+	# Sword (Arcuz 2 style 3 -> 4 -> 5 escalating combo):
+	# 0: Forehand diagonal slash -> 1: Quick reverse backhand slash -> 2: Wide horizontal finisher cleave (light shake)
+	# -> 3: Unlocked by sword_lunge (Piercing Lunge Thrust) -> 4: Unlocked by sword_final_blow (Super Thrust dash-through).
 	return [
 		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CW, 0.095, 0.115, 0.150, 110.0, 52.0, 1.00, 1.0, 1.05, 0.035, 0.0, 1, 0.0, 0.0, 4.0),
 		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CCW, 0.075, 0.105, 0.135, 120.0, 54.0, 1.05, 1.05, 1.00, 0.035, 0.0, 1, 0.0, 0.0, 7.0),
-		AttackStep.create_arcuz_step(AttackStep.MotionType.THRUST, 0.125, 0.135, 0.195, 78.0, 66.0, 1.35, 1.30, 1.65, 0.065, 2.6, 1, 0.0, 0.0, 22.0, 24.0),
-		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CCW, 0.105, 0.130, 0.165, 130.0, 58.0, 1.45, 1.30, 1.55, 0.048, 1.4, 1, 0.0, 0.0, 14.0),
-		AttackStep.create_arcuz_step(AttackStep.MotionType.SUPER_THRUST, 0.120, 0.190, 0.180, 90.0, 34.0, 1.75, 1.50, 2.00, 0.055, 2.4, 1, 0.0, 0.0, 96.0, 26.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CW, 0.110, 0.125, 0.165, 135.0, 58.0, 1.22, 1.15, 1.45, 0.050, 1.6, 1, 0.0, 0.0, 12.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.THRUST, 0.115, 0.140, 0.175, 80.0, 68.0, 1.35, 1.35, 1.70, 0.065, 2.5, 1, 0.0, 0.0, 32.0, 24.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SUPER_THRUST, 0.120, 0.195, 0.180, 95.0, 38.0, 1.75, 1.60, 2.10, 0.070, 3.0, 1, 0.0, 0.0, 96.0, 28.0),
 	]
 
 
 static func build_default_axe_combo() -> Array[AttackStep]:
-	# Axe:
-	# 0-2 Base 3-hit combo -> 3 Unlocked by axe_reaper -> 4 Unlocked by axe_final_blow (Leap Slam 360° shockwave).
+	# Axe (Arcuz 2 style 3 -> 4 -> 5 escalating combo):
+	# 0-1: Heavy cleaves -> 2: Heavy Overhead Chop (solid base closer, light impact shake)
+	# -> 3: Unlocked by axe_reaper (360° Reaper Spin Cleave) -> 4: Unlocked by axe_final_blow (Leap Slam 360° shockwave).
 	return [
-		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CW, 0.200, 0.140, 0.260, 160.0, 60.0, 1.50, 2.0, 1.80, 0.075, 2.2, 1, 0.0, 0.0, 0.0),
-		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CCW, 0.200, 0.140, 0.260, 160.0, 60.0, 1.50, 2.0, 1.80, 0.075, 2.2, 1, 0.0, 0.0, 0.0),
-		AttackStep.create_arcuz_step(AttackStep.MotionType.OVERHEAD_SLAM, 0.220, 0.150, 0.280, 100.0, 64.0, 1.65, 2.2, 2.10, 0.080, 2.6, 1, 0.0, 0.35, 6.0),
-		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CW, 0.190, 0.145, 0.250, 175.0, 66.0, 1.85, 2.4, 2.30, 0.080, 2.8, 1, 0.0, 0.25, 10.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CW, 0.200, 0.140, 0.260, 160.0, 60.0, 1.50, 2.0, 1.80, 0.075, 2.0, 1, 0.0, 0.0, 0.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SLASH_CCW, 0.195, 0.140, 0.255, 160.0, 60.0, 1.55, 2.0, 1.80, 0.075, 2.0, 1, 0.0, 0.0, 4.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.OVERHEAD_SLAM, 0.205, 0.150, 0.265, 115.0, 64.0, 1.70, 2.2, 2.10, 0.080, 2.2, 1, 0.0, 0.25, 12.0),
+		AttackStep.create_arcuz_step(AttackStep.MotionType.SPIN_CLEAVE, 0.180, 0.185, 0.245, 360.0, 68.0, 1.80, 2.5, 2.35, 0.085, 2.8, 1, 0.0, 0.35, 16.0),
 		AttackStep.create_arcuz_step(AttackStep.MotionType.JUMP_SLAM, 0.120, 0.280, 0.260, 360.0, 76.0, 2.10, 2.6, 2.80, 0.090, 3.6, 1, 0.0, 0.50, 28.0),
 	]
 

@@ -35,9 +35,9 @@ Replaces flag-based melee attacks with a data-driven *Arcuz 2*-inspired action-R
 | Speed Mult | `1.4x` | `1.0x` | `0.65x` |
 | Damage Mult | `0.75x` | `1.0x` | `1.5x` |
 | Armor / Poise Mult | `0.6x` | `1.0x` | `2.0x` |
-| Startup / Active / Recovery | `70 / 90 / 110ms` | `95/115/150` → `75/105/135` → `125/135/195ms` | `200 / 140 / 260ms` |
-| Arc / Radius | `75° / 40px` | `110°/52px` → `120°/54px` → `78°/66px` | `160° / 60px` |
-| Hit-Stop | `20ms` | `35ms` / `35ms` / `65ms` + rumble shake | `75ms` + shake |
-| `ATTACK_3` Finisher | Fast CW cut (`0.9x`) | Forward lunge `THRUST` (`1.35x`, `22px` step, lance VFX, screen shake) | Grounded `OVERHEAD_SLAM` (`1.65x` + stun) |
-| **Hit 4 (Tier 2 Passive)** | `falchion_flurry`: `1.1x` reverse cut | `sword_lunge`: `1.4x` backhand sweep | `axe_reaper`: `1.85x` wide cleave |
-| **Hit 5 (Tier 3 Passive)** | `falchion_final_blow`: Crescent Flurry (`2/3/4` hits) | `sword_final_blow`: `SUPER_THRUST` dash-through (`96–128px`, i-frames + pass-through) | `axe_final_blow`: `JUMP_SLAM` (airborne arc + super-armor + `360°` shockwave pushback) |
+| Startup / Active / Recovery | `70 / 90 / 110ms` | `95/115/150` → `75/105/135` → `110/125/165ms` | `200/140/260` → `195/140/255` → `205/150/265ms` |
+| Arc / Radius | `75° / 40px` | `110°/52px` → `120°/54px` → `135°/58px` | `160°/60px` → `115°/64px` |
+| Hit-Stop | `20ms` | `35ms` / `35ms` / `50ms` + light shake | `75ms` / `80ms` + chop shake |
+| `ATTACK_3` Finisher | Fast CW cut (`0.9x`) | Wide horizontal cleave (`1.22x`, `12px` step, light shake) | Grounded `OVERHEAD_SLAM` chop (`1.70x`, `12px` step, vertical chop + dust + `0.25s` stun) |
+| **Hit 4 (Tier 2 Passive)** | `falchion_flurry`: `1.1x` reverse cut | `sword_lunge`: `THRUST` (`1.45–1.75x`, `32–44px` lunge, lance VFX, rumble shake) | `axe_reaper`: `SPIN_CLEAVE` (`360°`, `1.90–2.20x`, `2.5–2.9x` armor break, glowing spin ring + rumble shake) |
+| **Hit 5 (Tier 3 Passive)** | `falchion_final_blow`: Crescent Flurry (`2/3/4` hits) | `sword_final_blow`: `SUPER_THRUST` dash-through (`96–128px`, i-frames + pass-through + sonic lance) | `axe_final_blow`: `JUMP_SLAM` (airborne arc + super-armor + `360°` shockwave/cracks/dust pushback) |

@@ -11,6 +11,7 @@ enum MotionType {
 	OVERHEAD_SLAM,
 	CROSS_SLASH,
 	SUPER_THRUST,
+	SPIN_CLEAVE,
 }
 
 @export var motion_type: MotionType = MotionType.SLASH_CW

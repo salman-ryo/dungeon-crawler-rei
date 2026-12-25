@@ -195,13 +195,13 @@ static func _ensure_loaded() -> void:
 	))
 	_register(_make_skill(
 		&"sword_lunge", "Sword Lunge", "SWL",
-		"Passive: unlocks the 4th combo hit for Swords and boosts its damage.",
+		"Passive: unlocks the 4th Sword combo hit — Piercing Lunge Thrust.",
 		SkillDataScript.SkillKind.PASSIVE, SkillDataScript.Branch.WEAPONRY, 2, 3, 3, &"sword_proficiency", 1,
 		0, [], Color(0.45, 0.84, 1.0, 1.0),
 		[
-			"Rank 1: Expands Sword combo to 4 hits (+10% 4th-hit DMG).",
-			"Rank 2: 4th-hit DMG +25%, +4px step.",
-			"Rank 3: 4th-hit DMG +40%, +8px step.",
+			"Rank 1: 4th hit Piercing Thrust (32px lunge, 1.45x DMG).",
+			"Rank 2: 4th hit Piercing Thrust (38px lunge, 1.60x DMG).",
+			"Rank 3: 4th hit Piercing Thrust (44px lunge, 1.75x DMG).",
 		],
 		"res://assets/art/ui/skills/sword_lunge.png",
 		SkillDataScript.WeaponReq.SWORD,
@@ -236,13 +236,13 @@ static func _ensure_loaded() -> void:
 	))
 	_register(_make_skill(
 		&"axe_reaper", "Axe Reaper", "AXR",
-		"Passive: unlocks the 4th combo hit for Axes and boosts its damage.",
+		"Passive: unlocks the 4th Axe combo hit — 360° Reaper Spin Cleave.",
 		SkillDataScript.SkillKind.PASSIVE, SkillDataScript.Branch.WEAPONRY, 2, 3, 3, &"axe_proficiency", 1,
 		0, [], Color(0.96, 0.38, 0.26, 1.0),
 		[
-			"Rank 1: Expands Axe combo to 4 hits (+10% 4th-hit DMG).",
-			"Rank 2: 4th-hit DMG +25%, +0.2x armor break.",
-			"Rank 3: 4th-hit DMG +40%, +0.4x armor break.",
+			"Rank 1: 4th hit 360° Reaper Spin (1.90x DMG, 2.5x armor break).",
+			"Rank 2: 4th hit 360° Reaper Spin (2.05x DMG, 2.7x armor break).",
+			"Rank 3: 4th hit 360° Reaper Spin (2.20x DMG, 2.9x armor break).",
 		],
 		"res://assets/art/ui/skills/axe_reaper.png",
 		SkillDataScript.WeaponReq.AXE,
