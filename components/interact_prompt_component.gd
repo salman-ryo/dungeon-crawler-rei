@@ -81,7 +81,7 @@ signal prompt_visibility_changed(is_visible: bool)
 ## Area2D used for player detection. If empty and parent is an Area2D, uses parent automatically.
 @export var interaction_area_path: NodePath = NodePath("../InteractionArea")
 @export var world_offset: Vector2 = Vector2.ZERO
-@export var bob_amplitude: float = 1.5
+@export var bob_amplitude: float = 0.0
 @export var bob_speed: float = 4.5
 @export var require_living_player: bool = true
 @export var enabled: bool = true
@@ -130,7 +130,7 @@ func _process(delta: float) -> void:
 		_prompt_visible = should_show
 		prompt_visibility_changed.emit(_prompt_visible)
 
-	var bob_y: float = sin(_bob_time) * bob_amplitude if should_show else 0.0
+	var bob_y: float = sin(_bob_time) * bob_amplitude if (should_show and bob_amplitude > 0.0) else 0.0
 	var palette := _get_palette()
 	InteractPromptHelperScript.update_hd_prompt(
 		self,
