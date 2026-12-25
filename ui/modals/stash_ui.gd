@@ -4,8 +4,8 @@ class_name StashUI
 ## Supports one-click transfer (right-click / double-click / Shift+click),
 ## drag-and-drop, smart stacking, Quick Stack, Deposit All, sorting, and filters.
 
-const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
-const StashSlotScript = preload("res://ui/stash_slot.gd")
+const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const StashSlotScript = preload("res://ui/modals/stash_slot.gd")
 const ItemDataScript = preload("res://items/item_data.gd")
 const PlayerScript = preload("res://entities/player/player.gd")
 

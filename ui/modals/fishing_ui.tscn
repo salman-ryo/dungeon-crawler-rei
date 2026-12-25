@@ -1,7 +1,7 @@
 [gd_scene load_steps=10 format=3]
 
-[ext_resource type="Script" path="res://ui/fishing_ui.gd" id="1_fishing_ui"]
-[ext_resource type="Script" path="res://ui/fishing_timing_bar.gd" id="2_timing_bar"]
+[ext_resource type="Script" path="res://ui/modals/fishing_ui.gd" id="1_fishing_ui"]
+[ext_resource type="Script" path="res://ui/modals/fishing_timing_bar.gd" id="2_timing_bar"]
 [ext_resource type="Shader" path="res://assets/shaders/cinematic_spotlight.gdshader" id="3_spotlight_shader"]
 [ext_resource type="Texture2D" path="res://assets/art/village/props/glow_warm.png" id="4_glow_tex"]
 

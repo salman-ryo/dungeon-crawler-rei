@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/settings_menu_ui.gd" id="1_settings_ui"]
+[ext_resource type="Script" path="res://ui/menus/settings_menu_ui.gd" id="1_settings_ui"]
 
 [node name="SettingsMenuUI" type="Control"]
 process_mode = 3

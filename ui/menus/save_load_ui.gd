@@ -3,7 +3,7 @@ class_name SaveLoadUI
 ## Final Fantasy-style Save / Load slot picker overlay (4 slots).
 ## Supports saving to empty slots, overwrite confirmation, loading, and deleting slots.
 
-const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
+const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
 const SaveManagerScript = preload("res://core/save/save_manager.gd")
 
 enum Mode {

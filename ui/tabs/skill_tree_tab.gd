@@ -5,8 +5,8 @@ class_name SkillTreeTab
 const PlayerScript = preload("res://entities/player/player.gd")
 const SkillSlotScript = preload("res://ui/tabs/skill_slot.gd")
 const SkillTreeCanvasScript = preload("res://ui/tabs/skill_tree_canvas.gd")
-const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
-const ScrollCueScript = preload("res://ui/scroll_cue.gd")
+const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const ScrollCueScript = preload("res://ui/common/scroll_cue.gd")
 const PLACEHOLDER_ACTIVE_PATH := "res://assets/art/ui/skills/placeholder_active.png"
 const PLACEHOLDER_PASSIVE_PATH := "res://assets/art/ui/skills/placeholder_passive.png"
 

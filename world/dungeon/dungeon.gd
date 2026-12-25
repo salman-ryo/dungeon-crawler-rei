@@ -1,6 +1,6 @@
 extends Node2D
 
-const TransitionOverlayScript = preload("res://ui/transition_overlay.gd")
+const TransitionOverlayScript = preload("res://ui/overlays/transition_overlay.gd")
 
 signal room_ready(floor_layer: TileMapLayer, spawn_position: Vector2)
 signal zone_exit_requested(target_zone_path: String, target_spawn_name: String)

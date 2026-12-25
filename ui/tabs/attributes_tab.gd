@@ -5,8 +5,8 @@ class_name AttributesTab
 
 const PlayerScript = preload("res://entities/player/player.gd")
 const ElementType = preload("res://combat/element_type.gd")
-const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
-const ScrollCueScript = preload("res://ui/scroll_cue.gd")
+const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const ScrollCueScript = preload("res://ui/common/scroll_cue.gd")
 
 @onready var level_label: Label = $Body/LeftCol/InfoPanel/InfoMargin/InfoVBox/TopInfoRow/LevelLabel
 @onready var next_lv_label: Label = $Body/LeftCol/InfoPanel/InfoMargin/InfoVBox/TopInfoRow/NextLvLabel

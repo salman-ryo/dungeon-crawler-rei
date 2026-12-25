@@ -1,7 +1,7 @@
 extends Area2D
 
 const PlayerScript = preload("res://entities/player/player.gd")
-const DialogueUIScript = preload("res://ui/dialogue_ui.gd")
+const DialogueUIScript = preload("res://ui/modals/dialogue_ui.gd")
 const ZoneBiomeDataScript = preload("res://world/dungeon/zone_biome_data.gd")
 const InteractPromptComponentScript = preload("res://components/interact_prompt_component.gd")
 

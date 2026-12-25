@@ -6,7 +6,7 @@ class_name CatGodShrine
 const DialogueDataScript = preload("res://entities/npc/dialogue/dialogue_data.gd")
 const DialogueNodeScript = preload("res://entities/npc/dialogue/dialogue_node.gd")
 const DialogueChoiceScript = preload("res://entities/npc/dialogue/dialogue_choice.gd")
-const DialogueUIScript = preload("res://ui/dialogue_ui.gd")
+const DialogueUIScript = preload("res://ui/modals/dialogue_ui.gd")
 const ShrineCinematicOverlayScript = preload("res://ui/overlays/shrine_cinematic_overlay.gd")
 const InteractPromptComponentScript = preload("res://components/interact_prompt_component.gd")
 

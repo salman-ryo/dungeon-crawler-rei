@@ -1,6 +1,6 @@
 [gd_scene load_steps=11 format=3]
 
-[ext_resource type="Script" path="res://ui/dialogue_ui.gd" id="1_dialogue_ui"]
+[ext_resource type="Script" path="res://ui/modals/dialogue_ui.gd" id="1_dialogue_ui"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ff_outer"]
 bg_color = Color(0.027451, 0.0470588, 0.141176, 0.98)

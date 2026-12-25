@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/hit_combo_hud.gd" id="1_combo_hud"]
+[ext_resource type="Script" path="res://ui/hud/hit_combo_hud.gd" id="1_combo_hud"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_combo_bg"]
 bg_color = Color(0.1, 0.09, 0.14, 0.92)

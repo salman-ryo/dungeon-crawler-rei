@@ -2,7 +2,7 @@ extends Button
 ## Reusable RPG inventory / equipment slot supporting hover callbacks,
 ## double-click / right-click quick equip, press-and-hold glow triggers, and drag-and-drop.
 
-const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
+const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
 
 var is_equip_slot: bool = false
 var is_placeholder: bool = false

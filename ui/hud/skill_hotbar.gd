@@ -6,7 +6,7 @@ const PlayerScript = preload("res://entities/player/player.gd")
 const PlayerSkills = preload("res://entities/player/player_skills.gd")
 const SkillData = preload("res://skills/skill_data.gd")
 const SkillDatabase = preload("res://skills/skill_database.gd")
-const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
+const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
 
 @onready var slots_row: HBoxContainer = $SlotsRow
 

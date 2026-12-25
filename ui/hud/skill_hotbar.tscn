@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/skill_hotbar.gd" id="1_hotbar"]
+[ext_resource type="Script" path="res://ui/hud/skill_hotbar.gd" id="1_hotbar"]
 
 [node name="SkillHotbar" type="Control"]
 layout_mode = 3

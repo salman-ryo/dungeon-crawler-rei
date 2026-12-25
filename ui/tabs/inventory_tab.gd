@@ -12,8 +12,8 @@ const RarityConfig = preload("res://items/rarity_config.gd")
 const ElementType = preload("res://combat/element_type.gd")
 const StatusProcData = preload("res://combat/status_proc_data.gd")
 const InventorySlotScript = preload("res://ui/tabs/inventory_slot.gd")
-const UiIconsScript = preload("res://ui/ui_icons.gd")
-const ScrollCueScript = preload("res://ui/scroll_cue.gd")
+const UiIconsScript = preload("res://ui/common/ui_icons.gd")
+const ScrollCueScript = preload("res://ui/common/scroll_cue.gd")
 
 @onready var weapon_slot_btn: Button = $Body/LeftCol/PaperdollPanel/PaperdollCanvas/WeaponSlot
 @onready var armor_slot_btn: Button = $Body/LeftCol/PaperdollPanel/PaperdollCanvas/ArmorSlot
@@ -194,7 +194,7 @@ func _set_filter(fid: StringName) -> void:
 
 
 func _refresh_filter_styles() -> void:
-	var menu_theme := preload("res://ui/player_menu_theme.gd")
+	var menu_theme := preload("res://ui/common/player_menu_theme.gd")
 	for fid in _filter_buttons.keys():
 		var btn: Button = _filter_buttons[fid] as Button
 		if not is_instance_valid(btn):

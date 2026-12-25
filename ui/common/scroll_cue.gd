@@ -3,7 +3,7 @@ extends Label
 ## Shows ONLY when hidden content overflows above/below so scrolling stays discoverable
 ## with zero ugly scrollbars and zero text overlap.
 
-const SELF_SCRIPT := preload("res://ui/scroll_cue.gd")
+const SELF_SCRIPT := preload("res://ui/common/scroll_cue.gd")
 
 var _target: Control = null
 var _vbar: VScrollBar = null

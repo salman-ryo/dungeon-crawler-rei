@@ -4,9 +4,9 @@ class_name GemAltarUI
 ## Supports BOTH drag-and-drop and double-click / right-click / Shift+click
 ## for combining gems (3 -> 1) and imbuing weapons (Main-Hand, Off-Hand, and Bag).
 
-const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
-const GemAltarSlotScript = preload("res://ui/gem_altar_slot.gd")
-const GemAltarRingScript = preload("res://ui/gem_altar_ring.gd")
+const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const GemAltarSlotScript = preload("res://ui/modals/gem_altar_slot.gd")
+const GemAltarRingScript = preload("res://ui/modals/gem_altar_ring.gd")
 const ItemDataScript = preload("res://items/item_data.gd")
 const WeaponDataScript = preload("res://items/weapon_data.gd")
 const GemDataScript = preload("res://items/gem_data.gd")

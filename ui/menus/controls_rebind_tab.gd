@@ -3,7 +3,7 @@ class_name ControlsRebindTab
 ## Live InputMap key & mouse rebinding tab inside SettingsMenuUI.
 ## Supports Primary and Secondary bindings, Escape-to-cancel, and conflict swapping.
 
-const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
+const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
 
 signal toast_requested(message: String)
 

@@ -4,7 +4,7 @@ class_name InteractPromptComponent
 ## Centralizes Area2D range detection, UI overlay suppression, HD prompt rendering
 ## with color variants, bobbing animation, and `interact` input handling.
 
-const InteractPromptHelperScript = preload("res://ui/interact_prompt_helper.gd")
+const InteractPromptHelperScript = preload("res://ui/common/interact_prompt_helper.gd")
 
 enum ColorVariant {
 	GOLD,

@@ -8,7 +8,7 @@ const SubzoneNodeDataScript = preload("res://world/dungeon/subzone_node_data.gd"
 const BossCrownTexture = preload("res://assets/art/ui/mini_boss_crown.png")
 const EntranceDoorTexture = preload("res://assets/art/ui/mini_entrance_door.png")
 const ExitDoorTexture = preload("res://assets/art/ui/mini_exit_door.png")
-const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
+const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
 
 @onready var header_label: Label = $Panel/Margin/VBox/HeaderLabel
 @onready var map_canvas: Control = $Panel/Margin/VBox/MapCanvas

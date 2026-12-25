@@ -2,7 +2,7 @@ extends RefCounted
 class_name SettingsPanelRows
 ## Reusable pixel-art row builders for SettingsMenuUI tabs (639x270 viewport).
 
-const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
+const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
 
 
 class SettingsPage extends ScrollContainer:

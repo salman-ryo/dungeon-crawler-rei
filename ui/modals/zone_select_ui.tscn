@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/zone_select_ui.gd" id="1_zselect"]
+[ext_resource type="Script" path="res://ui/modals/zone_select_ui.gd" id="1_zselect"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.0627451, 0.0862745, 0.168627, 0.94)

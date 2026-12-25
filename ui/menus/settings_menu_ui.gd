@@ -3,9 +3,9 @@ class_name SettingsMenuUI
 ## Escape/Pause menu overlay with Resume, Save/Load placeholders, Settings, Help, and Quit.
 ## Runs with PROCESS_MODE_ALWAYS so it stays responsive while the scene tree is paused.
 
-const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
-const SettingsRowsScript = preload("res://ui/settings_panel_rows.gd")
-const ControlsRebindTabScript = preload("res://ui/controls_rebind_tab.gd")
+const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const SettingsRowsScript = preload("res://ui/menus/settings_panel_rows.gd")
+const ControlsRebindTabScript = preload("res://ui/menus/controls_rebind_tab.gd")
 
 signal visibility_toggled(is_open: bool)
 signal save_requested

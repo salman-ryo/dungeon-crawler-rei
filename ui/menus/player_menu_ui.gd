@@ -4,7 +4,7 @@ class_name PlayerMenuUI
 ## Future UIs can register new tabs at runtime via register_tab().
 
 const PlayerScript = preload("res://entities/player/player.gd")
-const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
+const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
 
 signal visibility_toggled(is_open: bool)
 signal tab_changed(tab_id: StringName)

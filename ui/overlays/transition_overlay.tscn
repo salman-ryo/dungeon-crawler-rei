@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/transition_overlay.gd" id="1_transition"]
+[ext_resource type="Script" path="res://ui/overlays/transition_overlay.gd" id="1_transition"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_progress_bg"]
 bg_color = Color(0.1, 0.09, 0.14, 0.95)

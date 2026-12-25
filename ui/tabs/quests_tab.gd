@@ -5,8 +5,8 @@ class_name QuestsTab
 ## Right pane: rich quest details with lore box, objective progress bars, and reward chips.
 
 const QuestDataScript = preload("res://quests/quest_data.gd")
-const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
-const ScrollCueScript = preload("res://ui/scroll_cue.gd")
+const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const ScrollCueScript = preload("res://ui/common/scroll_cue.gd")
 
 @onready var scroll_container: ScrollContainer = $Body/LeftPanel/LeftMargin/LeftVBox/Scroll
 @onready var active_header: Label = $Body/LeftPanel/LeftMargin/LeftVBox/ActiveHeader

@@ -1,6 +1,6 @@
 [gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" path="res://ui/quest_tracker_hud.gd" id="1_tracker"]
+[ext_resource type="Script" path="res://ui/hud/quest_tracker_hud.gd" id="1_tracker"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tracker"]
 bg_color = Color(0.0627451, 0.0862745, 0.168627, 0.85)

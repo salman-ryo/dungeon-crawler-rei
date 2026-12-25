@@ -3,7 +3,7 @@ extends Node2D
 ## Loads ProceduralSubzoneRoom instances for the active SubzoneNodeData and
 ## coordinates discrete fade transitions between connected subzones.
 
-const TransitionOverlayScript = preload("res://ui/transition_overlay.gd")
+const TransitionOverlayScript = preload("res://ui/overlays/transition_overlay.gd")
 const SubzoneNodeDataScript = preload("res://world/dungeon/subzone_node_data.gd")
 const ZoneBiomeDataScript = preload("res://world/dungeon/zone_biome_data.gd")
 

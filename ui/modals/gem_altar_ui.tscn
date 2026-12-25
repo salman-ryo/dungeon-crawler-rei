@@ -1,8 +1,8 @@
 [gd_scene load_steps=6 format=3]
 
-[ext_resource type="Script" path="res://ui/gem_altar_ui.gd" id="1_ui"]
-[ext_resource type="Script" path="res://ui/gem_altar_ring.gd" id="2_ring"]
-[ext_resource type="Script" path="res://ui/gem_altar_slot.gd" id="3_slot"]
+[ext_resource type="Script" path="res://ui/modals/gem_altar_ui.gd" id="1_ui"]
+[ext_resource type="Script" path="res://ui/modals/gem_altar_ring.gd" id="2_ring"]
+[ext_resource type="Script" path="res://ui/modals/gem_altar_slot.gd" id="3_slot"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_subpanel"]
 bg_color = Color(0.055, 0.068, 0.115, 0.85)

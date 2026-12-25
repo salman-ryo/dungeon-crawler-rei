@@ -8,8 +8,8 @@ const WeaponData = preload("res://items/weapon_data.gd")
 const FishData = preload("res://items/fish_data.gd")
 const BaitData = preload("res://items/bait_data.gd")
 const FishRegistry = preload("res://items/fish_registry.gd")
-const MenuThemeScript = preload("res://ui/player_menu_theme.gd")
-const TimingBarScript = preload("res://ui/fishing_timing_bar.gd")
+const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const TimingBarScript = preload("res://ui/modals/fishing_timing_bar.gd")
 const WaterFishHelper = preload("res://world/props/water_fish_helper.gd")
 
 signal fishing_started
