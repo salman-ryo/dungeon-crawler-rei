@@ -150,10 +150,25 @@ static func apply(enemy: Node, variant: EnemyVariantData) -> void:
 		visual.material = mat
 
 	if variant.scale_multiplier != 1.0:
+		var s: float = variant.scale_multiplier
 		if is_instance_valid(visual):
-			visual.scale *= variant.scale_multiplier
-		enemy.hp_bar_offset.y *= variant.scale_multiplier
-		enemy.separation_radius *= variant.scale_multiplier
+			visual.scale *= s
+			visual.position.y *= s
+			if "_base_visual_y" in enemy:
+				enemy._base_visual_y = visual.position.y
+			if enemy.has_method("_apply_elevation_visuals") and enemy.has_method("get_elevation_z"):
+				enemy._apply_elevation_visuals(enemy.get_elevation_z())
+		_scale_collision_node(enemy.get_node_or_null("BodyCollision") as CollisionShape2D, s)
+		_scale_collision_node(enemy.get_node_or_null("Hurtbox/HurtboxShape") as CollisionShape2D, s)
+		if "body_height" in enemy:
+			enemy.body_height *= s
+			if is_instance_valid(enemy.elevation):
+				enemy.elevation.body_height = enemy.body_height
+				enemy.elevation.shadow_radius_x *= s
+				enemy.elevation.shadow_radius_y *= s
+				enemy.elevation.queue_redraw()
+		enemy.hp_bar_offset.y *= s
+		enemy.separation_radius *= s
 		if is_instance_valid(enemy._hp_bar):
 			enemy._hp_bar.position = enemy.hp_bar_offset
 
@@ -182,3 +197,19 @@ static func _pick_extras_for_enemy(enemy: Node, is_mini_boss: bool) -> Array[Str
 		if is_mini_boss:
 			extras.append(&"shockwave_slam")
 	return extras
+
+
+static func _scale_collision_node(col: CollisionShape2D, scale_mult: float) -> void:
+	if not is_instance_valid(col) or col.shape == null:
+		return
+	var dup_shape := col.shape.duplicate() as Shape2D
+	if dup_shape is CircleShape2D:
+		(dup_shape as CircleShape2D).radius *= scale_mult
+	elif dup_shape is CapsuleShape2D:
+		var cap := dup_shape as CapsuleShape2D
+		cap.radius *= scale_mult
+		cap.height *= scale_mult
+	elif dup_shape is RectangleShape2D:
+		(dup_shape as RectangleShape2D).size *= scale_mult
+	col.shape = dup_shape
+	col.position *= scale_mult

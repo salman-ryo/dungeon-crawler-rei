@@ -12,11 +12,12 @@
 [ext_resource type="Texture2D" uid="uid://hk1j46c1w4ol" path="res://assets/art/enemies/dragon_boss/south/dragon_legs_south.png" id="10_legs_south"]
 [ext_resource type="Texture2D" uid="uid://caqpbl5wfh7e4" path="res://assets/art/enemies/dragon_boss/south/dragon_tail_south.png" id="11_tail_south"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
-size = Vector2(22, 20)
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
+radius = 8.0
+height = 26.0
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
-size = Vector2(28, 24)
+size = Vector2(34, 30)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_detection"]
 radius = 150.0
@@ -743,29 +744,29 @@ detection_radius = 150.0
 attack_range = 34.0
 attack_hit_radius = 32.0
 hurt_color = Color(1.2575911, 0.681326, 0.27063915, 1)
-hp_bar_offset = Vector2(-14, -24)
+hp_bar_offset = Vector2(-14, -34)
 hp_bar_size = Vector2(28, 4)
 
 [node name="BodyCollision" type="CollisionShape2D" parent="." unique_id=2004111116]
-visible = false
-shape = SubResource("RectangleShape2D_body")
+position = Vector2(0, -8)
+rotation = 1.5707964
+shape = SubResource("CapsuleShape2D_body")
 
 [node name="Hurtbox" type="Area2D" parent="." unique_id=579013376]
-visible = false
 monitoring = false
 
 [node name="HurtboxShape" type="CollisionShape2D" parent="Hurtbox" unique_id=383624855]
-visible = false
+position = Vector2(0, -14)
 shape = SubResource("RectangleShape2D_hurtbox")
 
 [node name="DetectionArea" type="Area2D" parent="." unique_id=403398278]
-visible = false
 monitorable = false
 
 [node name="DetectionShape" type="CollisionShape2D" parent="DetectionArea" unique_id=1226787024]
 shape = SubResource("CircleShape2D_detection")
 
 [node name="EnemyVisual" type="Node2D" parent="." unique_id=2098766851]
+position = Vector2(0, -6)
 
 [node name="EastVisual" type="Node2D" parent="EnemyVisual"]
 
@@ -775,19 +776,19 @@ scale = Vector2(1, 0.5)
 texture = ExtResource("5_legs")
 
 [node name="Torso" type="Sprite2D" parent="EnemyVisual/EastVisual" unique_id=1868953852]
-z_index = 1
 texture = ExtResource("2_torso")
 
 [node name="HeadPivot" type="Node2D" parent="EnemyVisual/EastVisual/Torso" unique_id=1930116885]
 
 [node name="Head" type="Sprite2D" parent="EnemyVisual/EastVisual/Torso/HeadPivot" unique_id=982066957]
-z_index = 2
 position = Vector2(10, -7.940229)
 texture = ExtResource("3_head")
 
 [node name="TailPivot" type="Node2D" parent="EnemyVisual/EastVisual/Torso" unique_id=1075701220]
+show_behind_parent = true
 
 [node name="Tail" type="Sprite2D" parent="EnemyVisual/EastVisual/Torso/TailPivot" unique_id=325536194]
+show_behind_parent = true
 position = Vector2(-12, 2)
 scale = Vector2(0.99999994, 0.99999994)
 texture = ExtResource("6_tail")
@@ -796,7 +797,6 @@ texture = ExtResource("6_tail")
 position = Vector2(0, 0.08775264)
 
 [node name="Wing" type="Sprite2D" parent="EnemyVisual/EastVisual/Torso/WingPivot" unique_id=221598257]
-z_index = 2
 position = Vector2(-3, -8.564864)
 texture = ExtResource("4_wing")
 
@@ -809,21 +809,20 @@ scale = Vector2(1, 0.5)
 texture = ExtResource("10_legs_south")
 
 [node name="Torso" type="Sprite2D" parent="EnemyVisual/SouthVisual"]
-z_index = 1
 texture = ExtResource("7_torso_south")
 
 [node name="HeadPivot" type="Node2D" parent="EnemyVisual/SouthVisual/Torso"]
 
 [node name="Head" type="Sprite2D" parent="EnemyVisual/SouthVisual/Torso/HeadPivot"]
-z_index = 2
 position = Vector2(0, 3)
 texture = ExtResource("8_head_south")
 
 [node name="TailPivot" type="Node2D" parent="EnemyVisual/SouthVisual/Torso"]
+show_behind_parent = true
 position = Vector2(-25.999998, 2.9999998)
 
 [node name="Tail" type="Sprite2D" parent="EnemyVisual/SouthVisual/Torso/TailPivot"]
-z_index = -1
+show_behind_parent = true
 position = Vector2(1, -4)
 rotation = 3.4278266
 scale = Vector2(0.99999994, 0.99999994)
@@ -840,7 +839,6 @@ texture = ExtResource("9_wing_south")
 position = Vector2(0, 0.08775264)
 
 [node name="Wing2" type="Sprite2D" parent="EnemyVisual/SouthVisual/Torso/WingPivot2" unique_id=7072362]
-z_index = 2
 position = Vector2(10.194, -3.686)
 scale = Vector2(-1, 1)
 texture = ExtResource("9_wing_south")

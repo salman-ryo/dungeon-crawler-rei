@@ -59,25 +59,35 @@ func _physics_process(delta: float) -> void:
 	var step: Vector2 = direction * speed * delta
 	var space_state := get_world_2d().direct_space_state
 	if space_state != null:
-		var query := PhysicsRayQueryParameters2D.create(global_position, global_position + step, 1)
-		query.collide_with_areas = false
-		query.collide_with_bodies = true
-		var hit: Dictionary = space_state.intersect_ray(query)
-		if not hit.is_empty():
+		var excluded: Array[RID] = []
+		for _attempt in range(4):
+			var query := PhysicsRayQueryParameters2D.create(global_position, global_position + step, 1)
+			query.collide_with_areas = false
+			query.collide_with_bodies = true
+			query.exclude = excluded
+			var hit: Dictionary = space_state.intersect_ray(query)
+			if hit.is_empty():
+				break
 			var collider: Object = hit.get("collider")
-			if collider != null and not (collider as Node).is_in_group("enemies") and not (collider as Node).is_in_group("player"):
-				var col_parent := (collider as Node).get_parent()
-				if is_instance_valid(col_parent) and col_parent is DungeonPropHelper and col_parent.is_destructible_alive():
-					var pid: int = col_parent.get_instance_id()
-					if not _hit_enemy_ids.has(pid):
-						_hit_enemy_ids.append(pid)
-						col_parent.apply_prop_damage(maxi(1, damage))
-					if not piercing:
-						queue_free()
-						return
-				else:
+			if collider == null:
+				break
+			var col_node := collider as Node
+			if col_node.is_in_group("enemies") or col_node.is_in_group("player") or (col_node is TileMapLayer and col_node.name == "WaterLayer"):
+				excluded.append(hit.get("rid"))
+				continue
+			var col_parent := col_node.get_parent()
+			if is_instance_valid(col_parent) and col_parent is DungeonPropHelper and col_parent.is_destructible_alive():
+				var pid: int = col_parent.get_instance_id()
+				if not _hit_enemy_ids.has(pid):
+					_hit_enemy_ids.append(pid)
+					col_parent.apply_prop_damage(maxi(1, damage))
+				if not piercing:
 					queue_free()
 					return
+				excluded.append(hit.get("rid"))
+				continue
+			queue_free()
+			return
 
 	global_position += step
 	_check_enemy_hits()
@@ -96,7 +106,12 @@ func _check_enemy_hits() -> void:
 			continue
 
 		var enemy_node := node as Node2D
-		if enemy_node.global_position.distance_to(global_position) <= hit_radius:
+		if enemy_node.has_method("is_dead") and enemy_node.is_dead():
+			continue
+		var reach_bonus: float = float(enemy_node.call("get_reach_bonus")) if enemy_node.has_method("get_reach_bonus") else 0.0
+		var e_z: float = float(enemy_node.call("get_elevation_z")) if enemy_node.has_method("get_elevation_z") else 0.0
+		var target_pos: Vector2 = enemy_node.global_position + Vector2(0.0, -10.0 - e_z)
+		if target_pos.distance_to(global_position) <= hit_radius + reach_bonus:
 			_hit_enemy_ids.append(enemy_id)
 			if enemy_node.has_method("take_damage_packet"):
 				var packet := DamagePacket.create_elemental(element, damage, direction, knockback_multiplier, source_node, true)

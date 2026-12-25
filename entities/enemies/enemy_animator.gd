@@ -10,6 +10,7 @@ var _current_attack_anim: StringName = &"attack1"
 var _facing_dir: Vector2 = Vector2.DOWN
 var _base_color: Color = Color.WHITE
 var _hurt_color: Color = Color(1.5, 0.35, 0.35, 1.0)
+var _base_sprite_pos: Vector2 = Vector2.ZERO
 
 
 func setup(
@@ -22,6 +23,8 @@ func setup(
 	_visual = visual_node
 	_base_color = base_color
 	_hurt_color = hurt_color
+	if is_instance_valid(_visual):
+		_base_sprite_pos = _visual.position
 	if _visual is AnimatedSprite2D:
 		var anim_sprite := _visual as AnimatedSprite2D
 		anim_sprite.animation_looped.connect(_on_animated_sprite_finished_or_looped)
@@ -111,13 +114,13 @@ func _update_procedural_sprite(delta: float, sprite: Sprite2D, velocity: Vector2
 		var hop_y: float = -absf(sin(_anim_time)) * 2.0
 		var wobble: float = sin(_anim_time) * 0.12
 		var squash: float = sin(_anim_time * 2.0) * 0.06
-		sprite.position = Vector2(0.0, hop_y)
+		sprite.position = _base_sprite_pos + Vector2(0.0, hop_y)
 		sprite.rotation = wobble
 		sprite.scale = Vector2(1.0 + squash, 1.0 - squash)
 	else:
 		_anim_time = 0.0
 		var settle_weight: float = minf(1.0, delta * 14.0)
-		sprite.position = sprite.position.lerp(Vector2.ZERO, settle_weight)
+		sprite.position = sprite.position.lerp(_base_sprite_pos, settle_weight)
 		sprite.rotation = lerpf(sprite.rotation, 0.0, settle_weight)
 		sprite.scale = sprite.scale.lerp(Vector2.ONE, settle_weight)
 

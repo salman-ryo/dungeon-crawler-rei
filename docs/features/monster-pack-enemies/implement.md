@@ -21,13 +21,15 @@ Provide 25 ready-to-instance 4-directional animated enemy variants (8 monster fa
 ## Node Hierarchy (`monster_base.tscn`)
 ```text
 MonsterBase (CharacterBody2D, enemy.gd)
-├── BodyCollision (CollisionShape2D, 18x18 RectangleShape2D)
+├── BodyCollision (CollisionShape2D, foot-aligned CapsuleShape2D r=6 h=18 rotated 90° at (0, -6))
 ├── Hurtbox (Area2D, monitoring=false, monitorable=true)
-│   └── HurtboxShape (CollisionShape2D, 22x22 RectangleShape2D)
+│   └── HurtboxShape (CollisionShape2D, 26x30 RectangleShape2D at (0, -15))
 ├── DetectionArea (Area2D, monitorable=false)
 │   └── DetectionShape (CollisionShape2D, r=120 CircleShape2D)
-└── EnemyVisual (AnimatedSprite2D, animation="idle_down")
+└── EnemyVisual (AnimatedSprite2D, position=(0, -28), animation="idle_down")
 ```
+
+Per-family overrides in `entities/enemies/variants/<family>/*.tscn` align `BodyCollision`, `HurtboxShape`, `hp_bar_offset`, `body_height`, and `EnemyVisual.position` (`(0, -24)` for `ghost_*`, `(0, -10)` for `bat_*`) so every enemy's `(0, 0)` origin sits at its ground contact point.
 
 ## Animation & Behavior
 - `SpriteFrames` resources standardize `fly` frames to `walk_<dir>` so all 25 monsters share one locomotion convention.

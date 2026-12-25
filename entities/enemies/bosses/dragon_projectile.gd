@@ -61,5 +61,5 @@ func _on_body_entered(body: Node2D) -> void:
 	elif body.has_method("take_damage"):
 		body.take_damage(damage, direction)
 		queue_free()
-	elif body is StaticBody2D or body is TileMapLayer:
+	elif body is StaticBody2D or (body is TileMapLayer and body.name != "WaterLayer"):
 		queue_free()

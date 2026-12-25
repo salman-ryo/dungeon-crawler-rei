@@ -978,7 +978,10 @@ func _enter_active_phase() -> void:
 		_super_armor_active = true
 		AudioManager.play_sfx(&"player_dash", {"pitch_min": 0.85, "pitch_max": 0.98})
 	elif _active_motion == AttackStep.MotionType.SUPER_THRUST:
-		_apply_pass_through_enemies()
+		if is_instance_valid(_owner) and _owner.has_method("enable_temp_pass_through"):
+			_owner.enable_temp_pass_through(_active_dur)
+		else:
+			_apply_pass_through_enemies()
 		if is_instance_valid(_owner) and _owner.get("_invincibility_timer") != null:
 			_owner.set("_invincibility_timer", maxf(float(_owner.get("_invincibility_timer")), _active_dur + 0.05))
 		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.78, "pitch_max": 0.92})
@@ -1083,9 +1086,10 @@ func _perform_geometric_hits() -> void:
 
 		var to_enemy: Vector2 = (e as Node2D).global_position - origin
 		var dist: float = to_enemy.length()
-		if dist > _attack_radius:
+		var reach_bonus: float = float(e.call("get_reach_bonus")) if e.has_method("get_reach_bonus") else 0.0
+		if dist > _attack_radius + reach_bonus:
 			continue
-		if dist > 6.0:
+		if dist > maxf(6.0, 8.0 + reach_bonus):
 			var dir_to_enemy: Vector2 = to_enemy / dist
 			if _attack_facing.dot(dir_to_enemy) < cos_threshold:
 				continue
@@ -1359,7 +1363,8 @@ func _trigger_jump_slam_impact() -> void:
 		if e.has_method("is_dead") and e.is_dead():
 			continue
 		var delta_pos: Vector2 = (e as Node2D).global_position - origin
-		if delta_pos.length() > _attack_radius:
+		var reach_bonus: float = float(e.call("get_reach_bonus")) if e.has_method("get_reach_bonus") else 0.0
+		if delta_pos.length() > _attack_radius + reach_bonus:
 			continue
 		# Ground shockwave hugs the floor [0, 12] — airborne enemies above 12px are not hit.
 		var e_z_min: float = float(e.call("get_z_min")) if e.has_method("get_z_min") else 0.0

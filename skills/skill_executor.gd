@@ -133,6 +133,8 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 				combat.enter_skill_state(lunge_dur + 0.04, false)
 			if player.get("_invincibility_timer") != null:
 				player.set("_invincibility_timer", maxf(float(player.get("_invincibility_timer")), lunge_dur))
+			if player.has_method("enable_temp_pass_through"):
+				player.enable_temp_pass_through(lunge_dur)
 			var hit_ids: Dictionary = {}
 			var prop_hit_ids: Array[int] = []
 			var player_id: int = player.get_instance_id()
@@ -153,7 +155,8 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 						continue
 					if e.has_method("is_dead") and e.is_dead():
 						continue
-					if (e as Node2D).global_position.distance_to(p.global_position) <= 28.0:
+					var reach_bonus: float = float(e.call("get_reach_bonus")) if e.has_method("get_reach_bonus") else 0.0
+					if (e as Node2D).global_position.distance_to(p.global_position) <= 28.0 + reach_bonus:
 						hit_ids[eid] = true
 						if e.has_method("take_damage_packet"):
 							var pkt := DamagePacket.create_physical(dmg, dir, 1.1, p)
@@ -203,7 +206,8 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 				for e in p.get_tree().get_nodes_in_group("enemies"):
 					if not is_instance_valid(e) or not (e is Node2D):
 						continue
-					if (e as Node2D).global_position.distance_to(p.global_position) <= slam_radius:
+					var reach_bonus: float = float(e.call("get_reach_bonus")) if e.has_method("get_reach_bonus") else 0.0
+					if (e as Node2D).global_position.distance_to(p.global_position) <= slam_radius + reach_bonus:
 						if e.has_method("take_damage_packet"):
 							var kb: Vector2 = ((e as Node2D).global_position - p.global_position).normalized()
 							var pkt := DamagePacket.create_physical(dmg, kb, 2.5, p)

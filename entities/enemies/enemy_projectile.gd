@@ -128,15 +128,24 @@ func _physics_process(delta: float) -> void:
 	var step: Vector2 = direction * speed * delta
 	var space_state := get_world_2d().direct_space_state
 	if space_state != null:
-		var query := PhysicsRayQueryParameters2D.create(global_position, global_position + step, 1)
-		query.collide_with_areas = false
-		query.collide_with_bodies = true
-		var hit: Dictionary = space_state.intersect_ray(query)
-		if not hit.is_empty():
+		var excluded: Array[RID] = []
+		for _attempt in range(4):
+			var query := PhysicsRayQueryParameters2D.create(global_position, global_position + step, 1)
+			query.collide_with_areas = false
+			query.collide_with_bodies = true
+			query.exclude = excluded
+			var hit: Dictionary = space_state.intersect_ray(query)
+			if hit.is_empty():
+				break
 			var collider: Object = hit.get("collider")
-			if collider != null and not (collider as Node).is_in_group("enemies") and not (collider is PlayerScript):
-				queue_free()
-				return
+			if collider == null:
+				break
+			var col_node := collider as Node
+			if col_node.is_in_group("enemies") or (col_node is PlayerScript) or (col_node is TileMapLayer and col_node.name == "WaterLayer"):
+				excluded.append(hit.get("rid"))
+				continue
+			queue_free()
+			return
 
 	global_position += step
 	_check_player_hit()
@@ -152,7 +161,9 @@ func _check_player_hit() -> void:
 		var p_node := node as Node2D
 		if p_node.has_method("is_dead") and p_node.is_dead():
 			continue
-		if p_node.global_position.distance_to(global_position) <= hit_radius + 6.0:
+		var p_z: float = float(p_node.call("get_elevation_z")) if p_node.has_method("get_elevation_z") else 0.0
+		var target_pos: Vector2 = p_node.global_position + Vector2(0.0, -8.0 - p_z)
+		if target_pos.distance_to(global_position) <= hit_radius + 7.0:
 			if p_node.has_method("take_damage_packet"):
 				var packet := DamagePacket.create_elemental(element, damage, direction, 0.85, source_node)
 				for proc in status_procs:

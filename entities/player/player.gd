@@ -99,6 +99,7 @@ var _hp_regen_accum: float = 0.0
 const _SPIN_DIRS: Array[Vector2] = [Vector2.DOWN, Vector2.RIGHT, Vector2.UP, Vector2.LEFT]
 
 var _dash_ignored_bodies: Array[PhysicsBody2D] = []
+var _pass_through_timer: float = 0.0
 var _level_up_tween: Tween = null
 var _is_level_up_spinning: bool = false
 var _level_up_spin_timer: float = 0.0
@@ -578,12 +579,18 @@ func _update_timers(delta: float) -> void:
 		else:
 			_hp_regen_accum = 0.0
 
+	if _pass_through_timer > 0.0:
+		_pass_through_timer = maxf(0.0, _pass_through_timer - delta)
+
 	if _is_dashing:
 		_dash_timer -= delta
 		if _dash_timer <= 0.0:
 			_is_dashing = false
-			_clear_dash_pass_through()
+			if _pass_through_timer <= 0.0:
+				_try_clear_dash_pass_through()
 			sprite.modulate = Color.WHITE
+	elif _pass_through_timer <= 0.0 and not _dash_ignored_bodies.is_empty():
+		_try_clear_dash_pass_through()
 
 
 func _start_dash(input_dir: Vector2, speed_override: float = -1.0) -> void:
@@ -603,6 +610,11 @@ func _on_skills_changed() -> void:
 	mana_changed.emit(mp, cap)
 
 
+func enable_temp_pass_through(duration: float) -> void:
+	_pass_through_timer = maxf(_pass_through_timer, maxf(0.05, duration))
+	_enable_dash_pass_through()
+
+
 func _enable_dash_pass_through() -> void:
 	_clear_dash_pass_through()
 	for node in get_tree().get_nodes_in_group("enemies"):
@@ -617,6 +629,24 @@ func _clear_dash_pass_through() -> void:
 		if is_instance_valid(body):
 			remove_collision_exception_with(body)
 	_dash_ignored_bodies.clear()
+
+
+func _try_clear_dash_pass_through() -> void:
+	var my_r: float = get_body_radius()
+	var remaining: Array[PhysicsBody2D] = []
+	for body in _dash_ignored_bodies:
+		if not is_instance_valid(body):
+			continue
+		var other_r: float = float(body.call("get_body_radius")) if body.has_method("get_body_radius") else 9.0
+		if global_position.distance_to(body.global_position) < my_r + other_r + 2.0:
+			remaining.append(body)
+		else:
+			remove_collision_exception_with(body)
+	_dash_ignored_bodies = remaining
+
+
+func get_body_radius() -> float:
+	return 6.0
 
 
 func _on_max_hp_changed(new_max_hp: int, old_max_hp: int) -> void:

@@ -62,10 +62,13 @@ func _check_orb_hits() -> void:
 		for e in enemies:
 			if not is_instance_valid(e) or not (e is Node2D):
 				continue
+			if e.has_method("is_dead") and e.is_dead():
+				continue
 			var eid: int = e.get_instance_id()
 			if _hit_cooldowns.has(eid):
 				continue
-			if orb_pos.distance_to((e as Node2D).global_position + Vector2(0, -8)) <= 16.0:
+			var reach_bonus: float = float(e.call("get_reach_bonus")) if e.has_method("get_reach_bonus") else 0.0
+			if orb_pos.distance_to((e as Node2D).global_position + Vector2(0, -8)) <= 16.0 + reach_bonus:
 				_hit_cooldowns[eid] = hit_cooldown
 				if e.has_method("take_damage_packet"):
 					var kb: Vector2 = ((e as Node2D).global_position - target_node.global_position).normalized()

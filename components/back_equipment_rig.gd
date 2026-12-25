@@ -213,7 +213,7 @@ func update_facing(dir: Vector2) -> void:
 		shield_front.rotation_degrees = 0.0
 		if horizontal:
 			var facing_right: bool = d.x > 0.0
-			z_index = 2
+			_set_in_front(true)
 			shield_front.position = block_pos_right if facing_right else block_pos_left
 			shield_front.scale = Vector2(block_side_scale_x * shield_base_scale.x, block_scale.y * shield_base_scale.y)
 			shield_edge.visible = true
@@ -221,12 +221,12 @@ func update_facing(dir: Vector2) -> void:
 			shield_edge.scale = shield_front.scale
 			shield_edge.rotation_degrees = 0.0
 		elif d.y < 0.0:
-			z_index = -1
+			_set_in_front(false)
 			shield_front.position = block_pos_up
 			shield_front.scale = Vector2(block_scale.x * shield_base_scale.x, block_scale.y * shield_base_scale.y)
 			shield_edge.visible = false
 		else:
-			z_index = 2
+			_set_in_front(true)
 			shield_front.position = block_pos_down
 			shield_front.scale = Vector2(block_scale.x * shield_base_scale.x, block_scale.y * shield_base_scale.y)
 			shield_edge.visible = false
@@ -235,7 +235,7 @@ func update_facing(dir: Vector2) -> void:
 	if horizontal:
 		var facing_right: bool = d.x > 0.0
 		var back_side: float = -1.0 if facing_right else 1.0
-		z_index = -1
+		_set_in_front(false)
 
 		if has_shield:
 			shield_front.position = anchor_right if facing_right else anchor_left
@@ -262,7 +262,7 @@ func update_facing(dir: Vector2) -> void:
 			main_weapon_sprite.flip_h = not facing_right
 	elif d.y < 0.0:
 		# Facing Up (North)
-		z_index = 1
+		_set_in_front(true)
 		shield_front.position = anchor_up
 		shield_front.scale = shield_base_scale
 		shield_front.rotation_degrees = 0.0
@@ -276,7 +276,7 @@ func update_facing(dir: Vector2) -> void:
 		off_weapon_sprite.flip_h = false
 	else:
 		# Facing Down (South)
-		z_index = -1
+		_set_in_front(false)
 		shield_front.position = anchor_down
 		shield_front.scale = shield_base_scale
 		shield_front.rotation_degrees = 0.0
@@ -288,3 +288,23 @@ func update_facing(dir: Vector2) -> void:
 		off_weapon_sprite.position = dw_off_pos_down
 		off_weapon_sprite.rotation_degrees = dw_off_rot_down_deg
 		off_weapon_sprite.flip_h = false
+
+
+func _set_in_front(in_front: bool) -> void:
+	z_index = 0
+	var p := get_parent()
+	if not is_instance_valid(p):
+		return
+	var char_sprite := p.get_node_or_null("CharacterSprite")
+	if not is_instance_valid(char_sprite):
+		return
+	if in_front and get_index() < char_sprite.get_index():
+		if p.is_node_ready():
+			p.move_child(self, char_sprite.get_index())
+		else:
+			p.call_deferred("move_child", self, char_sprite.get_index())
+	elif not in_front and get_index() > char_sprite.get_index():
+		if p.is_node_ready():
+			p.move_child(self, char_sprite.get_index())
+		else:
+			p.call_deferred("move_child", self, char_sprite.get_index())

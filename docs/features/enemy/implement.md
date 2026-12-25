@@ -31,7 +31,11 @@ Reusable `16x16` top-down hack-and-slash enemy with player detection, chase move
   - `AttackState` (`CHASE` -> `WINDUP` -> `ATTACK` -> `COOLDOWN`): enemies pause in windup pose for `windup_duration`, lunge along the locked `_attack_dir` during `attack_duration` (dealing `contact_damage` once if within `attack_hit_radius`), then pause for `attack_cooldown`.
   - Taking a hit during `WINDUP` staggers the enemy into `COOLDOWN` (`stagger_on_hit = true`), and `_compute_separation()` pushes nearby enemies apart so swarms don't stack on one pixel.
   - `_has_living_target()` checks `is_instance_valid(_target) and not _target.is_dead()`; when the player dies, enemies clear `_target` and return to `CHASE` with `_base_color`.
-- **Detection & Chase:**
+- **Combat, Separation & Flying Elevation Collision (`entities/enemies/enemy.gd`):**
+  - `_ensure_unique_collision_shapes()` duplicates `BodyCollision.shape` and `HurtboxShape.shape` per instance so `EnemyVariantApplier` scaling never mutates shared scene subresources.
+  - `get_body_radius()` and `get_reach_bonus()` report each enemy's horizontal footprint radius so `PlayerCombat`, skills, enemy `attack_range`/`attack_hit_radius`, and `_compute_separation()` scale cleanly with wide or Elite/Mini-Boss enemies.
+  - Flying enemies (`domain == EnemyDomain.FLYING`) dynamically add/remove collision exceptions with the grounded `Player` when their vertical `[z_min, z_max]` bands do not overlap, re-engaging collision only once separated.
+  - `_try_hit_player()` validates vertical elevation overlap (`ElevationComponent.overlaps_band`) and stops melee lunge velocity once touching the player.
   - `DetectionArea` tracks `Player` via `body_entered` / `body_exited`.
   - Sets `CircleShape2D.radius = detection_radius` in `_ready()`.
   - Moves toward `_target.global_position` at `move_speed` while within `detection_radius`, combined with `_knockback_velocity`.

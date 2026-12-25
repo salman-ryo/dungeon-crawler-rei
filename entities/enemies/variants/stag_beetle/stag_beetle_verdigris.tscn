@@ -1,14 +1,30 @@
 [gd_scene format=3]
-
 [ext_resource type="PackedScene" path="res://entities/enemies/monster_base.tscn" id="1_base"]
 [ext_resource type="SpriteFrames" path="res://data/enemies/sprite_frames/stag_beetle_verdigris.tres" id="2_frames"]
-
 [ext_resource type="Resource" path="res://data/combat/profiles/ice_affinity.tres" id="3_profile"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body_stag_beetle"]
+radius = 7.0
+height = 24.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt_stag_beetle"]
+size = Vector2(34, 34)
+
 [node name="StagBeetleVerdigris" instance=ExtResource("1_base")]
 elemental_profile = ExtResource("3_profile")
 max_hp = 50
 contact_damage = 15
 move_speed = 48.0
+hp_bar_offset = Vector2(-10, -46)
+body_height = 24.0
+
+[node name="BodyCollision" parent="." index="0"]
+position = Vector2(0, -7)
+shape = SubResource("CapsuleShape2D_body_stag_beetle")
+
+[node name="HurtboxShape" parent="Hurtbox" index="0"]
+position = Vector2(0, -18)
+shape = SubResource("RectangleShape2D_hurt_stag_beetle")
 
 [node name="EnemyVisual" parent="." index="3"]
 sprite_frames = ExtResource("2_frames")

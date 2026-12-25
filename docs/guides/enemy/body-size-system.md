@@ -46,3 +46,9 @@ In `scenes/zones/village/village.tscn` (or any zone scene), select the `NPC` nod
 - `sprite_hframes`: number of columns in the sheet
 - `sprite_scale`: `Vector2(1, 1)`
 - `sprite_offset`: `Vector2(0, -6)` (tweak Y so the feet sit cleanly on the ground shadow)
+
+---
+
+## Enemy Foot-Anchoring & Variant Scaling
+- All `MonsterBase` variants (`64×64` frames) offset `EnemyVisual` upward (`(0, -28)` for ground families, `(0, -24)` for ghosts, `(0, -10)` for bats) and place their `CapsuleShape2D` / `CircleShape2D` `BodyCollision` at the ground contact point (`(0, -6)` / `(0, -7)`) so `y_sort_enabled` always sorts by feet, matching `Player`.
+- When `EnemyVariantApplier` scales an `ELITE` (`1.20×`) or `MINI_BOSS` (`1.40×`), it scales `EnemyVisual.position.y`, `BodyCollision`, `HurtboxShape`, `body_height`, and `ElevationComponent` shadows together so larger enemies grow upward from their feet and stay solid against the player.

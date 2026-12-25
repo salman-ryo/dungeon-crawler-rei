@@ -1,16 +1,25 @@
 [gd_scene format=3]
-
 [ext_resource type="PackedScene" path="res://entities/enemies/monster_base.tscn" id="1_base"]
 [ext_resource type="SpriteFrames" path="res://data/enemies/sprite_frames/ghost_shade.tres" id="2_frames"]
-
 [ext_resource type="Resource" path="res://data/combat/profiles/ice_affinity.tres" id="3_profile"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt_ghost"]
+size = Vector2(26, 40)
+
 [node name="GhostShade" instance=ExtResource("1_base")]
 elemental_profile = ExtResource("3_profile")
 attack_mode = 2
 projectile_style = 0
 max_hp = 30
 move_speed = 65.0
+hp_bar_offset = Vector2(-10, -54)
+body_height = 28.0
+
+[node name="HurtboxShape" parent="Hurtbox" index="0"]
+position = Vector2(0, -22)
+shape = SubResource("RectangleShape2D_hurt_ghost")
 
 [node name="EnemyVisual" parent="." index="3"]
 sprite_frames = ExtResource("2_frames")
 animation = &"idle_down"
+position = Vector2(0, -24)

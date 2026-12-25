@@ -104,6 +104,9 @@ var _base_visual_y: float = 0.0
 var _target_z: float = 0.0
 var _grounded_cc_timer: float = 0.0
 var _hover_time: float = 0.0
+var _flying_player_exempt: bool = false
+var _body_collision: CollisionShape2D = null
+var _hurtbox_shape: CollisionShape2D = null
 
 
 func _ready() -> void:
@@ -121,6 +124,10 @@ func _ready() -> void:
 			mat.shader = VariantShader
 			visual.material = mat
 	_animator.setup(self, visual, _base_color, hurt_color)
+
+	_body_collision = get_node_or_null("BodyCollision") as CollisionShape2D
+	_hurtbox_shape = get_node_or_null("Hurtbox/HurtboxShape") as CollisionShape2D
+	_ensure_unique_collision_shapes()
 
 	_hp_bar = EnemyHPBar.create_or_get(self, hp_bar_offset, hp_bar_size, max_hp)
 	EnemyHPBar.update_value(_hp_bar, hp, max_hp)
@@ -175,11 +182,13 @@ func _physics_process(delta: float) -> void:
 				if _has_living_target():
 					var to_target: Vector2 = _target.global_position - global_position
 					var dist: float = to_target.length()
+					var reach_bonus: float = get_reach_bonus()
+					var effective_attack_range: float = attack_range + reach_bonus
 					var can_ranged: bool = (attack_mode == AttackMode.RANGED or attack_mode == AttackMode.HYBRID or (&"ranged_throw" in unlocked_extras) or (&"spread_shot" in unlocked_extras))
-					if attack_mode != AttackMode.RANGED and dist <= attack_range and dist > 0.0:
+					if attack_mode != AttackMode.RANGED and dist <= effective_attack_range and dist > 0.0:
 						_pending_ranged = false
 						_enter_windup(to_target.normalized())
-					elif can_ranged and dist <= ranged_attack_range and (attack_mode == AttackMode.RANGED or dist > attack_range * 1.15):
+					elif can_ranged and dist <= ranged_attack_range and (attack_mode == AttackMode.RANGED or dist > effective_attack_range * 1.15):
 						_pending_ranged = true
 						_enter_windup(to_target.normalized())
 					elif attack_mode == AttackMode.RANGED and dist < preferred_min_range and dist > 0.0:
@@ -197,7 +206,10 @@ func _physics_process(delta: float) -> void:
 						_ranged_fired = true
 						_fire_ranged_attack()
 				else:
-					move_velocity = _attack_dir * attack_lunge_speed
+					var stop_dist: float = get_body_radius() + 7.0
+					var target_dist: float = global_position.distance_to(_target.global_position) if _has_living_target() else INF
+					if not _has_hit_player and target_dist > stop_dist:
+						move_velocity = _attack_dir * attack_lunge_speed
 					_try_hit_player()
 				_state_timer -= delta
 				if _state_timer <= 0.0:
@@ -209,6 +221,7 @@ func _physics_process(delta: float) -> void:
 					_state = AttackState.CHASE
 
 	velocity = move_velocity + _knockback_velocity
+	_update_flying_player_collision()
 	move_and_slide()
 	_update_elevation_ai(delta, is_stunned)
 	_animator.update(
@@ -263,9 +276,11 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 	hp = maxi(0, hp - result.total_damage)
 	EnemyHPBar.update_value(_hp_bar, hp, max_hp)
 	var popup_parent: Node = get_parent() if is_instance_valid(get_parent()) else self
-	FloatingDamageNumber.spawn(popup_parent, global_position, result)
+	var elev_z: float = get_elevation_z()
+	var mid_pos: Vector2 = global_position + Vector2(0.0, -maxf(8.0, body_height * 0.45) - elev_z)
+	FloatingDamageNumber.spawn(popup_parent, mid_pos, result)
 	if not packet.is_dot and result.total_damage > 0:
-		ElementalHitBurst.spawn(popup_parent, global_position, result.primary_element, result.was_crit)
+		ElementalHitBurst.spawn(popup_parent, mid_pos, result.primary_element, result.was_crit)
 		if result.was_crit:
 			AudioManager.play_sfx(&"crit_hit")
 		elif result.primary_element != ElementType.Element.PHYSICAL:
@@ -329,8 +344,9 @@ func _setup_elevation() -> void:
 		elevation.name = "ElevationComponent"
 		add_child(elevation)
 	elevation.body_height = body_height
-	elevation.shadow_radius_x = 8.0
-	elevation.shadow_radius_y = 3.5
+	var base_r: float = get_body_radius()
+	elevation.shadow_radius_x = maxf(8.0, base_r * 0.95)
+	elevation.shadow_radius_y = maxf(3.5, base_r * 0.42)
 	elevation.auto_apply_gravity = (domain != EnemyDomain.FLYING)
 	if is_instance_valid(visual):
 		_base_visual_y = visual.position.y
@@ -529,7 +545,7 @@ func _fire_ranged_attack() -> void:
 	var parent_node: Node = get_parent() if is_instance_valid(get_parent()) else self
 	for ang in angles:
 		var proj := EnemyProjectile.new()
-		proj.global_position = global_position + Vector2(0.0, -8.0) + dir.rotated(ang) * 10.0
+		proj.global_position = global_position + Vector2(0.0, -10.0 - get_elevation_z()) + dir.rotated(ang) * 10.0
 		proj.setup(dir.rotated(ang), projectile_speed, projectile_damage, elem, style_to_use, procs, self)
 		parent_node.add_child(proj)
 
@@ -579,7 +595,14 @@ func _enter_cooldown(duration: float = -1.0) -> void:
 func _try_hit_player() -> void:
 	if _has_hit_player or contact_damage <= 0 or not _has_living_target():
 		return
-	if global_position.distance_to(_target.global_position) <= attack_hit_radius:
+	var e_z_min: float = get_z_min()
+	var e_z_max: float = get_z_max()
+	var t_z_min: float = float(_target.call("get_z_min")) if _target.has_method("get_z_min") else 0.0
+	var t_z_max: float = float(_target.call("get_z_max")) if _target.has_method("get_z_max") else 18.0
+	if not ElevationComponent.overlaps_band(e_z_min, e_z_max, t_z_min, t_z_max):
+		return
+	var effective_hit_radius: float = attack_hit_radius + get_reach_bonus()
+	if global_position.distance_to(_target.global_position) <= effective_hit_radius:
 		_has_hit_player = true
 		var push_dir := (_target.global_position - global_position).normalized()
 		var elem: ElementType.Element = elemental_profile.innate_attack_element if elemental_profile != null else ElementType.Element.PHYSICAL
@@ -600,16 +623,69 @@ func _compute_separation() -> Vector2:
 	if separation_radius <= 0.0 or separation_strength <= 0.0:
 		return Vector2.ZERO
 	var push := Vector2.ZERO
+	var my_r: float = get_body_radius()
 	for other in get_tree().get_nodes_in_group("enemies"):
 		if other == self or not (other is Node2D):
 			continue
+		var other_r: float = float(other.call("get_body_radius")) if other.has_method("get_body_radius") else 9.0
+		var req_sep: float = maxf(separation_radius, (my_r + other_r) * 1.15)
 		var diff: Vector2 = global_position - (other as Node2D).global_position
 		var dist: float = diff.length()
-		if dist > 0.001 and dist < separation_radius:
-			push += diff.normalized() * ((separation_radius - dist) / separation_radius)
+		if dist > 0.001 and dist < req_sep:
+			push += diff.normalized() * ((req_sep - dist) / req_sep)
 	if push == Vector2.ZERO:
 		return Vector2.ZERO
 	return push.limit_length(1.0) * separation_strength
+
+
+func get_body_radius() -> float:
+	if not is_instance_valid(_body_collision):
+		_body_collision = get_node_or_null("BodyCollision") as CollisionShape2D
+	if is_instance_valid(_body_collision) and _body_collision.shape != null:
+		var s := _body_collision.shape
+		if s is CircleShape2D:
+			return (s as CircleShape2D).radius * maxf(absf(_body_collision.scale.x), absf(_body_collision.scale.y))
+		if s is CapsuleShape2D:
+			var cap := s as CapsuleShape2D
+			var horiz_extent: float = cap.height * 0.5 if absf(sin(_body_collision.rotation)) > 0.5 else cap.radius
+			return horiz_extent * maxf(absf(_body_collision.scale.x), absf(_body_collision.scale.y))
+		if s is RectangleShape2D:
+			var rect := s as RectangleShape2D
+			return maxf(rect.size.x, rect.size.y) * 0.5 * maxf(absf(_body_collision.scale.x), absf(_body_collision.scale.y))
+	return 9.0
+
+
+func get_reach_bonus() -> float:
+	return maxf(0.0, get_body_radius() - 9.0)
+
+
+func _ensure_unique_collision_shapes() -> void:
+	if is_instance_valid(_body_collision) and _body_collision.shape != null:
+		_body_collision.shape = _body_collision.shape.duplicate() as Shape2D
+	if is_instance_valid(_hurtbox_shape) and _hurtbox_shape.shape != null:
+		_hurtbox_shape.shape = _hurtbox_shape.shape.duplicate() as Shape2D
+
+
+func _update_flying_player_collision() -> void:
+	if domain != EnemyDomain.FLYING:
+		return
+	var tree := get_tree()
+	if tree == null:
+		return
+	var p := _target if is_instance_valid(_target) else (tree.get_first_node_in_group("player") as PlayerScript)
+	if not is_instance_valid(p):
+		return
+	var p_z_min: float = float(p.call("get_z_min")) if p.has_method("get_z_min") else 0.0
+	var p_z_max: float = float(p.call("get_z_max")) if p.has_method("get_z_max") else 18.0
+	var should_exempt: bool = not ElevationComponent.overlaps_band(get_z_min(), get_z_max(), p_z_min, p_z_max)
+	if should_exempt and not _flying_player_exempt:
+		add_collision_exception_with(p)
+		_flying_player_exempt = true
+	elif not should_exempt and _flying_player_exempt:
+		var p_r: float = float(p.call("get_body_radius")) if p.has_method("get_body_radius") else 6.0
+		if global_position.distance_to(p.global_position) >= get_body_radius() + p_r + 2.0:
+			remove_collision_exception_with(p)
+			_flying_player_exempt = false
 
 
 func _spawn_gold_drops() -> void:

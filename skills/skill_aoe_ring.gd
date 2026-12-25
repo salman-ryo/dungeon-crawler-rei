@@ -75,7 +75,8 @@ func _hit_enemies_in_radius(radius: float) -> void:
 
 		var enemy_node := node as Node2D
 		var to_enemy: Vector2 = enemy_node.global_position - global_position
-		if to_enemy.length() <= radius:
+		var reach_bonus: float = float(enemy_node.call("get_reach_bonus")) if enemy_node.has_method("get_reach_bonus") else 0.0
+		if to_enemy.length() <= radius + reach_bonus:
 			_hit_enemy_ids.append(enemy_id)
 			var push_dir: Vector2 = to_enemy.normalized() if to_enemy.length_squared() > 0.001 else Vector2.RIGHT
 			if enemy_node.has_method("take_damage_packet"):
