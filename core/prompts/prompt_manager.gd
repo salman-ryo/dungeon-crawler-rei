@@ -814,6 +814,13 @@ func _update_world_callouts() -> void:
 		if suppress or not (target_inst as Node2D).is_visible_in_tree():
 			panel.visible = false
 			continue
+		var ip_node: Node = (target_inst as Node).get_node_or_null("InteractPromptComponent")
+		if is_instance_valid(ip_node):
+			var ip_visible: bool = ip_node.has_method("is_prompt_visible") and bool(ip_node.call("is_prompt_visible"))
+			var ip_in_range: bool = ip_node.has_method("is_player_in_range") and bool(ip_node.call("is_player_in_range"))
+			if ip_visible or ip_in_range:
+				panel.visible = false
+				continue
 		var world_pos: Vector2 = (target_inst as Node2D).global_position + (entry.get("offset", Vector2(0, -56)) as Vector2)
 		var screen_pos: Vector2 = main_node.call("world_to_hd_screen", world_pos) if is_instance_valid(main_node) and main_node.has_method("world_to_hd_screen") else world_pos
 		var vp_size := _root.get_viewport_rect().size

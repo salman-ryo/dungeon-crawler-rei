@@ -809,11 +809,13 @@ func _complete_equip_tutorial() -> void:
 		qm.report_object_interacted(&"equip_starter_gear")
 	if is_instance_valid(PromptManager):
 		PromptManager.clear_ui_highlight(&"equip_tutorial")
-		PromptManager.hide_control_hint(&"tutorial_controls")
+		PromptManager.show_control_hint(&"tutorial_controls", [
+			{"action": &"interact", "text": "Talk to Sir Kidnot to complete the quest"},
+		])
 		PromptManager.show_unlock_banner(
 			&"equip_tutorial_done",
 			"Gear Equipped!",
-			"Speak with Sir Kidnot again or visit the Cat God Shrine.",
+			"Speak with Sir Kidnot to show your gear and complete the quest!",
 			null,
 			&"",
 			3.8

@@ -45,3 +45,4 @@ objectives = Array[Resource]([SubResource("KillObjective_hard")])
 rewards = Array[Resource]([SubResource("XPReward_hard"), SubResource("GoldReward_hard"), SubResource("ItemReward_hard"), SubResource("SkillPointReward_hard")])
 giver_npc_id = &"sir_kidnot"
 turn_in_npc_id = &"sir_kidnot"
+prerequisite_quest_ids = Array[StringName]([&"main_opening_ambush"])

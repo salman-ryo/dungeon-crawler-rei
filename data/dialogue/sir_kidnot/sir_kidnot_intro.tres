@@ -235,7 +235,7 @@ item = ExtResource("8_ring")
 [sub_resource type="Resource" id="DialogueNode_happy_bonus_2"]
 script = ExtResource("2_node")
 node_id = &"happy_bonus_2"
-text = "Here, take this Leather Vest and Vitality Ring too!"
+text = "Here, take this Leather Vest and Vitality Ring too! Open your Bag [I] and equip your gear so I can see how you look!"
 gifts = Array[ExtResource("4_gift")]([SubResource("DialogueGift_vest"), SubResource("DialogueGift_ring")])
 
 [sub_resource type="Resource" id="DialogueNode_gave_fists"]
@@ -248,7 +248,7 @@ sets_flag = &"received_starter_gear"
 [sub_resource type="Resource" id="DialogueNode_gave_fists_2"]
 script = ExtResource("2_node")
 node_id = &"gave_fists_2"
-text = "Well, at least take this Leather Vest and Vitality Ring so you don't fold on the first hit!"
+text = "Well, take this Leather Vest and Vitality Ring so you don't fold on the first hit! Open your Bag [I] and put them on so I can see!"
 gifts = Array[ExtResource("4_gift")]([SubResource("DialogueGift_vest"), SubResource("DialogueGift_ring")])
 
 [sub_resource type="Resource" id="DialogueNode_go_already"]
@@ -260,7 +260,7 @@ next_node_id = &"go_already_2"
 [sub_resource type="Resource" id="DialogueNode_go_already_2"]
 script = ExtResource("2_node")
 node_id = &"go_already_2"
-text = "The monsters aren't going to defeat themselves!"
+text = "At least open your Bag [I] and equip your weapon first so I can see how you look holding it!"
 
 [sub_resource type="Resource" id="DialogueNode_silence"]
 script = ExtResource("2_node")

@@ -3,7 +3,7 @@ class_name QuestDialogueBuilder
 ## Builds concise, modern RPG quest dialogue for NPCs:
 ## - Greets the player at most once per interaction (never re-greets after a hub choice).
 ## - Uses the player's name ("Rei") sparingly so dialogue feels natural.
-## - Never shows quest.title in spoken offer text (shown only on turn-in).
+## - Never shows quest.title in spoken dialogue (shown only on the quest card/hub list).
 
 const DialogueDataScript = preload("res://entities/npc/dialogue/dialogue_data.gd")
 const DialogueNodeScript = preload("res://entities/npc/dialogue/dialogue_node.gd")
@@ -52,13 +52,13 @@ const IN_PROGRESS_FROM_HUB: Array[String] = [
 ]
 
 const READY_DIRECT: Array[String] = [
-	"Nice work, Rei—\"%s\" is done! Ready to claim your reward?",
-	"You pulled it off! \"%s\" is finished. Here's your reward.",
+	"Nice work, Rei! You handled that cleanly. Ready to claim your reward?",
+	"You pulled it off! Everything's taken care of—here's your reward.",
 ]
 
 const READY_FROM_HUB: Array[String] = [
-	"\"%s\" is all done! Ready for your reward?",
-	"Nice work finishing \"%s\". Go ahead and claim your reward.",
+	"All done! Ready for your reward?",
+	"Nice work wrapping that up. Go ahead and claim your reward.",
 ]
 
 
@@ -141,7 +141,7 @@ static func build_quest_dialogue(
 			if quest.ready_dialogue != null:
 				return _inject_turn_in_choices(quest.ready_dialogue)
 			var ready_pool: Array[String] = READY_FROM_HUB if from_hub else READY_DIRECT
-			var line: String = ready_pool[seed_idx % ready_pool.size()] % quest.title
+			var line: String = ready_pool[seed_idx % ready_pool.size()]
 			var dlg := _make_single_node_dialogue(npc_name, portrait, line)
 			return _inject_turn_in_choices(dlg)
 		1:

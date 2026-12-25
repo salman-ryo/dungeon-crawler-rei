@@ -414,7 +414,9 @@ func _on_dialogue_finished(_dialogue: Resource) -> void:
 			if is_instance_valid(qm) and qm.has_method("report_object_interacted"):
 				qm.report_object_interacted(&"equip_starter_gear")
 			if is_instance_valid(PromptManager):
-				PromptManager.hide_control_hint(&"tutorial_controls")
+				PromptManager.show_control_hint(&"tutorial_controls", [
+					{"action": &"interact", "text": "Talk to Sir Kidnot to complete the quest"},
+				])
 
 
 func _player_has_equippable_in_bag(player: Node) -> bool:
@@ -538,6 +540,9 @@ func _on_quest_updated(quest_id: StringName) -> void:
 func _on_quest_completed(quest_id: StringName) -> void:
 	if quest_id == &"main_opening_ambush":
 		_pop_ambush_music()
+		if is_instance_valid(PromptManager):
+			PromptManager.hide_control_hint(&"tutorial_controls")
+			PromptManager.hide_world_callout(&"kidnot_callout")
 
 
 func _push_ambush_music() -> void:

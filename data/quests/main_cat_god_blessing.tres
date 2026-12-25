@@ -32,3 +32,4 @@ objectives = Array[Resource]([SubResource("InteractObjective_shrine")])
 rewards = Array[Resource]([SubResource("XPReward_main"), SubResource("GoldReward_main")])
 giver_npc_id = &"sir_kidnot"
 turn_in_npc_id = &"sir_kidnot"
+prerequisite_quest_ids = Array[StringName]([&"main_opening_ambush"])
