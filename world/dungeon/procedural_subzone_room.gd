@@ -799,15 +799,21 @@ func _build_initial_enemy_list(rng: RandomNumberGenerator) -> void:
 	if groups.is_empty() or _floor_cells_list.is_empty():
 		return
 
-	var safe_cells: Array[Vector2i] = []
+	var blocked: Dictionary = _collect_blocked_spawn_cells()
+	var strict_cells: Array[Vector2i] = []
+	var fallback_cells: Array[Vector2i] = []
 	for cell in _floor_cells_list:
-		if not _is_near_any_door_or_spawn(cell, 8):
-			safe_cells.append(cell)
+		if _is_cell_open_for_enemy(cell, blocked, true):
+			strict_cells.append(cell)
+		elif _is_cell_open_for_enemy(cell, blocked, false):
+			fallback_cells.append(cell)
+	var safe_cells: Array[Vector2i] = strict_cells if not strict_cells.is_empty() else fallback_cells
 	if safe_cells.is_empty():
 		return
 
 	var pack_count: int = rng.randi_range(1, 2) if _subzone.room_type == SubzoneNodeDataScript.RoomType.ENTRANCE else rng.randi_range(2, 4)
 	var spawn_idx: int = 0
+	var used_cells: Dictionary = {}
 
 	for _p in range(pack_count):
 		var group: EncounterGroupDataScript = groups[rng.randi_range(0, groups.size() - 1)]
@@ -818,8 +824,10 @@ func _build_initial_enemy_list(rng: RandomNumberGenerator) -> void:
 				continue
 			var count: int = rng.randi_range(maxi(1, slot.min_count), maxi(slot.min_count, slot.max_count))
 			for _c in range(count):
-				var offset_cell: Vector2i = _pick_nearby_floor_cell(pack_center, 3, rng)
-				var world_pos: Vector2 = _cell_to_world_center(offset_cell) + Vector2(rng.randf_range(-4.0, 4.0), rng.randf_range(-4.0, 4.0))
+				var offset_cell: Vector2i = _pick_nearby_enemy_cell(pack_center, 3, blocked, used_cells, safe_cells, rng)
+				used_cells[offset_cell] = true
+				var jitter := Vector2(rng.randf_range(-2.0, 2.0), rng.randf_range(-2.0, 2.0)) if _is_cell_open_for_enemy(offset_cell, blocked, true) else Vector2.ZERO
+				var world_pos: Vector2 = _cell_to_world_center(offset_cell) + jitter
 
 				var tier: int = slot.forced_tier if slot.forced_tier >= 0 else int(EnemyVariantApplierScript.roll_tier_for_zone(_zone, rng))
 				var base_var: EnemyVariantDataScript = EnemyVariantApplierScript.pick_variant_for_zone(_zone, rng)
@@ -838,7 +846,14 @@ func _build_initial_enemy_list(rng: RandomNumberGenerator) -> void:
 		if rng.randf() < _zone.miniboss_spawn_chance:
 			var mb_scene: PackedScene = _zone.miniboss_scenes[rng.randi_range(0, _zone.miniboss_scenes.size() - 1)]
 			if mb_scene != null:
-				var mb_cell: Vector2i = safe_cells[rng.randi_range(0, safe_cells.size() - 1)]
+				var mb_pool: Array[Vector2i] = []
+				for c in safe_cells:
+					if not used_cells.has(c) and _is_cell_8way_open(c, blocked):
+						mb_pool.append(c)
+				if mb_pool.is_empty():
+					mb_pool = safe_cells
+				var mb_cell: Vector2i = mb_pool[rng.randi_range(0, mb_pool.size() - 1)]
+				used_cells[mb_cell] = true
 				var base_var: EnemyVariantDataScript = EnemyVariantApplierScript.pick_variant_for_zone(_zone, rng)
 				spawn_idx += 1
 				_subzone.remaining_enemies_data.append({
@@ -938,6 +953,109 @@ func _pick_nearby_floor_cell(center: Vector2i, radius: int, rng: RandomNumberGen
 	return center
 
 
+func _collect_blocked_spawn_cells() -> Dictionary:
+	var blocked: Dictionary = {}
+	for c in _protected_cells.keys():
+		blocked[c] = true
+	for c in _last_wall_cells.keys():
+		blocked[c] = true
+	for pc in _last_pond_cells:
+		blocked[pc] = true
+	if is_instance_valid(wall_layer):
+		for cell in wall_layer.get_used_cells():
+			var td := wall_layer.get_cell_tile_data(cell)
+			if td != null and td.get_collision_polygons_count(0) > 0:
+				blocked[cell] = true
+	if is_instance_valid(water_layer):
+		for cell in water_layer.get_used_cells():
+			blocked[cell] = true
+	if is_instance_valid(props_container):
+		for prop in props_container.get_children():
+			if not is_instance_valid(prop) or not (prop is Node2D):
+				continue
+			var col_shape := prop.get_node_or_null("StaticBody2D/CollisionShape2D") as CollisionShape2D
+			if col_shape != null and not col_shape.disabled:
+				var p_cell := Vector2i(floori((prop as Node2D).position.x / TILE_SIZE), floori((prop as Node2D).position.y / TILE_SIZE))
+				blocked[p_cell] = true
+	return blocked
+
+
+func _is_cell_open_for_enemy(cell: Vector2i, blocked: Dictionary, require_all_cardinals: bool) -> bool:
+	if _get_cell(cell.x, cell.y) != Cell.FLOOR:
+		return false
+	if blocked.has(cell) or _is_near_any_door_or_spawn(cell, 8):
+		return false
+	# Always require the tile immediately north to be non-blocking so body/visual never clips into south-facing walls.
+	var north := cell + Vector2i(0, -1)
+	if _get_cell(north.x, north.y) != Cell.FLOOR or blocked.has(north):
+		return false
+	if require_all_cardinals:
+		for d in [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
+			var nb: Vector2i = cell + d
+			if _get_cell(nb.x, nb.y) != Cell.FLOOR or blocked.has(nb):
+				return false
+	return _is_world_pos_physics_clear(_cell_to_world_center(cell), 8.0)
+
+
+func _is_cell_8way_open(cell: Vector2i, blocked: Dictionary) -> bool:
+	if not _is_cell_open_for_enemy(cell, blocked, true):
+		return false
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			if dx == 0 and dy == 0:
+				continue
+			var nb := cell + Vector2i(dx, dy)
+			if _get_cell(nb.x, nb.y) != Cell.FLOOR or blocked.has(nb):
+				return false
+	return _is_world_pos_physics_clear(_cell_to_world_center(cell), 13.0)
+
+
+func _is_world_pos_physics_clear(local_pos: Vector2, radius: float) -> bool:
+	if not is_inside_tree() or get_world_2d() == null:
+		return true
+	var space := get_world_2d().direct_space_state
+	if space == null:
+		return true
+	var circle := CircleShape2D.new()
+	circle.radius = radius
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = circle
+	query.transform = Transform2D(0.0, to_global(local_pos + Vector2(0.0, -6.0)))
+	query.collision_mask = 1
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	var hits := space.intersect_shape(query, 1)
+	return hits.is_empty()
+
+
+func _pick_nearby_enemy_cell(
+	center: Vector2i,
+	radius: int,
+	blocked: Dictionary,
+	used_cells: Dictionary,
+	safe_cells: Array[Vector2i],
+	rng: RandomNumberGenerator
+) -> Vector2i:
+	for _attempt in range(16):
+		var c := Vector2i(
+			center.x + rng.randi_range(-radius, radius),
+			center.y + rng.randi_range(-radius, radius)
+		)
+		if not used_cells.has(c) and _is_cell_open_for_enemy(c, blocked, true):
+			return c
+	for _attempt in range(12):
+		var c := Vector2i(
+			center.x + rng.randi_range(-radius, radius),
+			center.y + rng.randi_range(-radius, radius)
+		)
+		if not used_cells.has(c) and _is_cell_open_for_enemy(c, blocked, false):
+			return c
+	for c in safe_cells:
+		if not used_cells.has(c):
+			return c
+	return center
+
+
 func _setup_boss_arena() -> void:
 	if _subzone.boss_defeated:
 		_set_doors_locked(false)
@@ -983,7 +1101,17 @@ func _spawn_boss_in_arena() -> void:
 		_on_boss_defeated()
 		return
 
-	var boss_cell: Vector2i = _find_nearest_floor_cell(Vector2i(_width / 2, _height / 2))
+	var blocked: Dictionary = _collect_blocked_spawn_cells()
+	var center_cell := Vector2i(_width / 2, _height / 2)
+	var boss_cell: Vector2i = _find_nearest_floor_cell(center_cell)
+	if not _is_cell_8way_open(boss_cell, blocked):
+		var best_dist: float = INF
+		for c in _floor_cells_list:
+			if _is_cell_8way_open(c, blocked):
+				var d: float = Vector2(c - center_cell).length_squared()
+				if d < best_dist:
+					best_dist = d
+					boss_cell = c
 	boss.position = _cell_to_world_center(boss_cell)
 	entities_container.add_child(boss)
 
