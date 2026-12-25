@@ -306,7 +306,7 @@ func _play_portal_slime_cutscene() -> void:
 			g_tw.tween_property(glow, "scale", Vector2(1.75, 1.75), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			g_tw.tween_property(glow, "scale", Vector2(1.25, 1.25), 0.35)
 	if is_instance_valid(AudioManager):
-		AudioManager.play_sfx(&"altar_open")
+		AudioManager.play_sfx(&"teleport_spawn")
 
 	_wave2_slime = _create_tutorial_slime(SlimeEmberScene, portal_pos, 20, 4, 46.0, 420.0, 15)
 	if is_instance_valid(_wave2_slime):

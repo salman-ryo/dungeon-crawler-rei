@@ -94,4 +94,6 @@ func _on_interacted() -> void:
 			select_ui.call("open_for_zones", unlocked)
 			return
 
+	if is_instance_valid(AudioManager):
+		AudioManager.play_sfx(&"teleport_spawn")
 	DungeonManager.enter_zone_from_town(unlocked[0])

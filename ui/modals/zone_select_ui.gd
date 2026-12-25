@@ -72,4 +72,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_zone_chosen(zone: ZoneBiomeDataScript) -> void:
 	visible = false
+	if is_instance_valid(AudioManager):
+		AudioManager.play_sfx(&"teleport_spawn")
 	DungeonManager.enter_zone_from_town(zone)

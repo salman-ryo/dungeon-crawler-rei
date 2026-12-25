@@ -185,6 +185,12 @@ const ENTRIES: Dictionary = {
 		"pitch_min": 0.68,
 		"pitch_max": 0.82,
 	},
+	&"teleport_spawn": {
+		"path": "res://assets/audio/sfx/world/teleport_spawn.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"pitch_min": 0.97,
+		"pitch_max": 1.03,
+	},
 }
 
 

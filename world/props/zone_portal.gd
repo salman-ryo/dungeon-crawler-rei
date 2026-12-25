@@ -59,6 +59,8 @@ func _activate_portal() -> void:
 	if use_procedural_dungeon:
 		_enter_procedural_dungeon()
 		return
+	if is_instance_valid(AudioManager):
+		AudioManager.play_sfx(&"teleport_spawn")
 	print("Portal '%s' -> %s (spawn: %s)" % [name, target_zone_path, target_spawn_name])
 	player_entered_portal.emit(target_zone_path, target_spawn_name)
 
@@ -82,6 +84,8 @@ func _enter_procedural_dungeon() -> void:
 		push_warning("ZonePortal: No unlocked procedural zones registered.")
 		return
 	if not open_zone_selector or unlocked.size() == 1:
+		if is_instance_valid(AudioManager):
+			AudioManager.play_sfx(&"teleport_spawn")
 		DungeonManager.enter_zone_from_town(unlocked[0])
 		return
 	var tree: SceneTree = get_tree()
@@ -90,4 +94,6 @@ func _enter_procedural_dungeon() -> void:
 		if is_instance_valid(select_ui) and select_ui.has_method("open_for_zones"):
 			select_ui.call("open_for_zones", unlocked)
 			return
+	if is_instance_valid(AudioManager):
+		AudioManager.play_sfx(&"teleport_spawn")
 	DungeonManager.enter_zone_from_town(unlocked[0])
