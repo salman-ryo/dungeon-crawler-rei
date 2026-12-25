@@ -6,15 +6,11 @@ extends Node
 const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
 
 signal blocking_alert_closed(id: StringName)
-signal control_hint_completed(id: StringName)
 
 const LAYER_ORDER: int = 25
 const KEYCAP_BG := Color(0.14, 0.16, 0.24, 0.96)
 const KEYCAP_BORDER := Color(0.98, 0.84, 0.42, 0.95)
 const KEYCAP_TEXT := Color(1.0, 0.93, 0.58, 1.0)
-const KEYCAP_GREEN_BG := Color(0.10, 0.30, 0.17, 0.98)
-const KEYCAP_GREEN_BORDER := Color(0.34, 0.95, 0.52, 1.0)
-const KEYCAP_GREEN_TEXT := Color(0.68, 1.0, 0.76, 1.0)
 const CALLOUT_BG := Color(0.08, 0.10, 0.16, 0.94)
 const HIGHLIGHT_COLOR_DEFAULT := Color(1.0, 0.86, 0.34, 1.0)
 
@@ -26,13 +22,6 @@ var _control_hints: Dictionary = {}
 var _control_order: Array[StringName] = []
 var _control_bar_panel: PanelContainer = null
 var _control_bar_hbox: HBoxContainer = null
-var _control_key_groups: Array[Dictionary] = [] # [{ "actions": Array[StringName], "pills": Array[PanelContainer], "done": bool }]
-var _control_active_id: StringName = &""
-var _control_completing: bool = false
-var _control_pause_active: bool = false
-var _control_fade_tween: Tween = null
-var _paused_player_id: int = 0
-var _paused_player_prev_mode: int = Node.PROCESS_MODE_INHERIT
 
 # Channel B: Unlock / Milestone Banners (queued)
 var _banner_queue: Array[Dictionary] = []
@@ -55,6 +44,7 @@ var _alert_backdrop: ColorRect = null
 var _alert_panel: PanelContainer = null
 var _alert_title_lbl: Label = null
 var _alert_msg_lbl: Label = null
+var _alert_keys_hbox: HBoxContainer = null
 var _alert_hint_lbl: Label = null
 var _alert_active: bool = false
 var _alert_id: StringName = &""
@@ -85,10 +75,6 @@ func _process(delta: float) -> void:
 func show_control_hint(id: StringName, entries: Array, options: Dictionary = {}) -> void:
 	if id == &"":
 		return
-	if _control_fade_tween != null and _control_fade_tween.is_valid():
-		_control_fade_tween.kill()
-		_control_fade_tween = null
-	_control_completing = false
 	_control_hints[id] = {
 		"entries": entries.duplicate(true),
 		"options": options.duplicate(true),
@@ -101,9 +87,6 @@ func show_control_hint(id: StringName, entries: Array, options: Dictionary = {})
 func hide_control_hint(id: StringName) -> void:
 	if not _control_hints.has(id):
 		return
-	if _control_active_id == id:
-		_release_control_pause()
-		_control_completing = false
 	_control_hints.erase(id)
 	_control_order.erase(id)
 	_rebuild_control_bar()
@@ -191,10 +174,6 @@ func hide_world_callout(id: StringName) -> void:
 
 
 func clear_all() -> void:
-	_release_control_pause()
-	_control_completing = false
-	_control_active_id = &""
-	_control_key_groups.clear()
 	_control_hints.clear()
 	_control_order.clear()
 	_rebuild_control_bar()
@@ -228,7 +207,8 @@ func show_blocking_alert(
 	title: String,
 	message: String = "",
 	dismiss_text: String = "Press any key or click to continue",
-	title_color: Color = Color(1.0, 0.86, 0.36, 1.0)
+	title_color: Color = Color(1.0, 0.86, 0.36, 1.0),
+	control_entries: Array = []
 ) -> void:
 	if _alert_active:
 		_dismiss_blocking_alert()
@@ -246,6 +226,14 @@ func show_blocking_alert(
 	if is_instance_valid(_alert_msg_lbl):
 		_alert_msg_lbl.text = message
 		_alert_msg_lbl.visible = not message.is_empty()
+	if is_instance_valid(_alert_keys_hbox):
+		for c in _alert_keys_hbox.get_children():
+			c.queue_free()
+		if control_entries.is_empty():
+			_alert_keys_hbox.visible = false
+		else:
+			_populate_entries_row(_alert_keys_hbox, control_entries)
+			_alert_keys_hbox.visible = true
 	if is_instance_valid(_alert_hint_lbl):
 		_alert_hint_lbl.text = dismiss_text
 	if is_instance_valid(_alert_backdrop):
@@ -263,25 +251,22 @@ func is_blocking_alert_open() -> bool:
 
 
 func _input(event: InputEvent) -> void:
-	if _alert_active:
-		if Time.get_ticks_msec() - _alert_opened_msec < 180:
-			return
-		var should_dismiss: bool = false
-		if event is InputEventKey:
-			var kev := event as InputEventKey
-			if kev.pressed and not kev.echo:
-				should_dismiss = true
-		elif event is InputEventMouseButton:
-			var mev := event as InputEventMouseButton
-			if mev.pressed:
-				should_dismiss = true
-		if should_dismiss:
-			get_viewport().set_input_as_handled()
-			_dismiss_blocking_alert()
+	if not _alert_active:
 		return
-
-	if not _control_key_groups.is_empty() and not _control_completing and is_instance_valid(_control_bar_panel) and _control_bar_panel.visible:
-		_handle_control_hint_input(event)
+	if Time.get_ticks_msec() - _alert_opened_msec < 180:
+		return
+	var should_dismiss: bool = false
+	if event is InputEventKey:
+		var kev := event as InputEventKey
+		if kev.pressed and not kev.echo:
+			should_dismiss = true
+	elif event is InputEventMouseButton:
+		var mev := event as InputEventMouseButton
+		if mev.pressed:
+			should_dismiss = true
+	if should_dismiss:
+		get_viewport().set_input_as_handled()
+		_dismiss_blocking_alert()
 
 
 func _dismiss_blocking_alert() -> void:
@@ -521,6 +506,13 @@ func _build_ui() -> void:
 	_alert_msg_lbl.add_theme_constant_override("outline_size", 4)
 	al_vbox.add_child(_alert_msg_lbl)
 
+	_alert_keys_hbox = HBoxContainer.new()
+	_alert_keys_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_alert_keys_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	_alert_keys_hbox.add_theme_constant_override("separation", 18)
+	_alert_keys_hbox.visible = false
+	al_vbox.add_child(_alert_keys_hbox)
+
 	_alert_hint_lbl = Label.new()
 	_alert_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_alert_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -550,26 +542,23 @@ func _rebuild_control_bar() -> void:
 		return
 	for child in _control_bar_hbox.get_children():
 		child.queue_free()
-	_control_key_groups.clear()
 
 	if _control_order.is_empty():
-		_control_active_id = &""
-		_release_control_pause()
 		_control_bar_panel.visible = false
 		return
 
 	var active_id: StringName = _control_order[_control_order.size() - 1]
-	_control_active_id = active_id
 	var data: Dictionary = _control_hints.get(active_id, {})
 	var entries: Array = data.get("entries", [])
-	var opts: Dictionary = data.get("options", {})
 	if entries.is_empty():
-		_release_control_pause()
 		_control_bar_panel.visible = false
 		return
 
 	_control_bar_panel.modulate = Color.WHITE
+	_populate_entries_row(_control_bar_hbox, entries)
 
+
+func _populate_entries_row(target_hbox: HBoxContainer, entries: Array) -> void:
 	for i in range(entries.size()):
 		if i > 0:
 			var sep := Label.new()
@@ -577,52 +566,32 @@ func _rebuild_control_bar() -> void:
 			sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			sep.add_theme_font_size_override("font_size", 22)
 			sep.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_MUTED)
-			_control_bar_hbox.add_child(sep)
+			target_hbox.add_child(sep)
 
 		var item: Dictionary = entries[i]
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_theme_constant_override("separation", 8)
-		_control_bar_hbox.add_child(row)
+		target_hbox.add_child(row)
 
+		var key_labels: Array[String] = []
 		if bool(item.get("movement", false)):
-			var move_actions: Array[StringName] = [&"move_up", &"move_left", &"move_down", &"move_right"]
-			var fallback_labels: Array[String] = ["W", "A", "S", "D"]
-			for mi in range(move_actions.size()):
-				var act: StringName = move_actions[mi]
-				var keys: Array[String] = format_action_keys(act, 1)
-				var klbl: String = keys[0] if not keys.is_empty() else fallback_labels[mi]
-				var pill := _make_keycap_pill(klbl)
-				row.add_child(pill)
-				_control_key_groups.append({
-					"actions": [act],
-					"pills": [pill],
-					"done": false,
-				})
+			key_labels = format_movement_keys()
 		elif item.has("action") and StringName(item["action"]) != &"":
-			var act: StringName = StringName(item["action"])
-			var key_labels: Array[String] = format_action_keys(act)
-			var group_pills: Array[PanelContainer] = []
-			for ki in range(key_labels.size()):
-				if ki > 0:
-					var slash := Label.new()
-					slash.text = "/"
-					slash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					slash.add_theme_font_size_override("font_size", 18)
-					slash.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_MUTED)
-					row.add_child(slash)
-				var pill := _make_keycap_pill(key_labels[ki])
-				row.add_child(pill)
-				group_pills.append(pill)
-			if not group_pills.is_empty():
-				_control_key_groups.append({
-					"actions": [act],
-					"pills": group_pills,
-					"done": false,
-				})
+			key_labels = format_action_keys(StringName(item["action"]))
 		elif item.has("keys"):
 			for k in item["keys"]:
-				row.add_child(_make_keycap_pill(String(k)))
+				key_labels.append(String(k))
+
+		for ki in range(key_labels.size()):
+			if ki > 0:
+				var slash := Label.new()
+				slash.text = "/"
+				slash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				slash.add_theme_font_size_override("font_size", 18)
+				slash.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_MUTED)
+				row.add_child(slash)
+			row.add_child(_make_keycap_pill(key_labels[ki]))
 
 		var text_str: String = String(item.get("text", ""))
 		if not text_str.is_empty():
@@ -634,120 +603,6 @@ func _rebuild_control_bar() -> void:
 			lbl.add_theme_color_override("font_outline_color", Color.BLACK)
 			lbl.add_theme_constant_override("outline_size", 4)
 			row.add_child(lbl)
-
-	if bool(opts.get("auto_pause", true)) and not _control_key_groups.is_empty() and not _is_gameplay_modal_open():
-		_acquire_control_pause()
-	else:
-		_release_control_pause()
-
-
-func _acquire_control_pause() -> void:
-	if _control_pause_active:
-		return
-	var tree := get_tree()
-	if tree == null:
-		return
-	_control_pause_active = true
-	tree.paused = true
-	var player := tree.get_first_node_in_group(&"player")
-	if is_instance_valid(player):
-		_paused_player_id = player.get_instance_id()
-		_paused_player_prev_mode = player.process_mode
-		player.process_mode = Node.PROCESS_MODE_ALWAYS
-
-
-func _release_control_pause() -> void:
-	if not _control_pause_active:
-		return
-	_control_pause_active = false
-	if _paused_player_id != 0:
-		var p_inst := instance_from_id(_paused_player_id)
-		if is_instance_valid(p_inst) and p_inst is Node:
-			(p_inst as Node).process_mode = _paused_player_prev_mode as Node.ProcessMode
-		_paused_player_id = 0
-	var tree := get_tree()
-	if tree != null and not _alert_active:
-		tree.paused = false
-
-
-func _handle_control_hint_input(event: InputEvent) -> void:
-	if not (event is InputEventKey or event is InputEventMouseButton):
-		return
-	var any_newly_completed: bool = false
-	for grp in _control_key_groups:
-		if bool(grp.get("done", false)):
-			continue
-		var actions: Array = grp.get("actions", [])
-		for act in actions:
-			if event.is_action_pressed(act):
-				grp["done"] = true
-				any_newly_completed = true
-				_turn_pills_green(grp.get("pills", []))
-				break
-
-	if not any_newly_completed:
-		return
-
-	var all_done: bool = true
-	for grp in _control_key_groups:
-		if not bool(grp.get("done", false)):
-			all_done = false
-			break
-
-	if all_done:
-		_begin_control_hint_close()
-
-
-func _turn_pills_green(pills: Array) -> void:
-	for p in pills:
-		var pill := p as PanelContainer
-		if not is_instance_valid(pill):
-			continue
-		var style := StyleBoxFlat.new()
-		style.bg_color = KEYCAP_GREEN_BG
-		style.border_color = KEYCAP_GREEN_BORDER
-		style.border_width_left = 2
-		style.border_width_top = 2
-		style.border_width_right = 2
-		style.border_width_bottom = 3
-		style.corner_radius_top_left = 5
-		style.corner_radius_top_right = 5
-		style.corner_radius_bottom_left = 5
-		style.corner_radius_bottom_right = 5
-		style.content_margin_left = 10
-		style.content_margin_right = 10
-		style.content_margin_top = 3
-		style.content_margin_bottom = 3
-		pill.add_theme_stylebox_override("panel", style)
-		var lbl := pill.get_child(0) as Label if pill.get_child_count() > 0 else null
-		if is_instance_valid(lbl):
-			lbl.add_theme_color_override("font_color", KEYCAP_GREEN_TEXT)
-		pill.pivot_offset = pill.size * 0.5
-		var tw := create_tween()
-		tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-		tw.tween_property(pill, "scale", Vector2(1.16, 1.16), 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_property(pill, "scale", Vector2.ONE, 0.12)
-
-
-func _begin_control_hint_close() -> void:
-	if _control_completing:
-		return
-	_control_completing = true
-	var completed_id: StringName = _control_active_id
-	_release_control_pause()
-
-	if _control_fade_tween != null and _control_fade_tween.is_valid():
-		_control_fade_tween.kill()
-	_control_fade_tween = create_tween()
-	_control_fade_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_control_fade_tween.tween_interval(0.45)
-	_control_fade_tween.tween_property(_control_bar_panel, "modulate:a", 0.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_control_fade_tween.tween_callback(func() -> void:
-		_control_completing = false
-		if _control_active_id == completed_id:
-			hide_control_hint(completed_id)
-		control_hint_completed.emit(completed_id)
-	)
 
 
 func _make_keycap_pill(key_text: String) -> PanelContainer:

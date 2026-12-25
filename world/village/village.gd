@@ -153,7 +153,11 @@ func on_intro_iris_finished() -> void:
 				"It's an ambush!",
 				"Slimes have surrounded you! Defeat them with your fists to clear a path.",
 				"Press any key or click to fight",
-				Color(1.0, 0.42, 0.36, 1.0)
+				Color(1.0, 0.42, 0.36, 1.0),
+				[
+					{"movement": true, "text": "Move"},
+					{"action": &"attack", "text": "Attack"},
+				]
 			)
 			var closed_id: StringName = await PromptManager.blocking_alert_closed
 			while closed_id != &"ambush_alert" and is_inside_tree() and PromptManager.is_blocking_alert_open():
@@ -163,7 +167,6 @@ func on_intro_iris_finished() -> void:
 		for slime in _wave1_slimes:
 			if is_instance_valid(slime) and not bool(slime.get("_is_dead")):
 				slime.set_physics_process(true)
-		_show_ambush_combat_prompt()
 	elif not StoryFlags.has_flag(&"dash_unlocked"):
 		_show_bridge_rush_prompt()
 	elif not StoryFlags.has_flag(&"received_starter_gear"):
