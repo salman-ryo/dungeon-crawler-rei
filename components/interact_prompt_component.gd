@@ -233,6 +233,10 @@ func is_any_overlay_open() -> bool:
 	var tree := get_tree()
 	if tree == null:
 		return false
+	if tree.root != null:
+		var dm := tree.root.get_node_or_null("DungeonManager")
+		if is_instance_valid(dm) and bool(dm.get("is_warping")):
+			return true
 	for grp in OVERLAY_GROUPS:
 		var node := tree.get_first_node_in_group(grp)
 		if is_instance_valid(node):

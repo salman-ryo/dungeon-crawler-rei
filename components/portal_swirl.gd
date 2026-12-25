@@ -22,9 +22,16 @@ var _height: int = 0
 var _swirl_pixels: Array[Dictionary] = []
 var _angle_offset: float = 0.0
 var _step_accumulator: float = 0.0
+var _base_swirl_speed: float = 2.5
+var _base_swirl_twist: float = 0.0
+var _base_animation_fps: float = 15.0
+var _surge_tween: Tween = null
 
 
 func _ready() -> void:
+	_base_swirl_speed = swirl_speed
+	_base_swirl_twist = swirl_twist
+	_base_animation_fps = animation_fps
 	if texture == null or swirl_radius <= 0.0:
 		set_process(false)
 		return
@@ -98,3 +105,25 @@ func _apply_swirl() -> void:
 		_animated_image.set_pixelv(pixel["pos"], _source_image.get_pixel(src_x, src_y))
 
 	_runtime_texture.update(_animated_image)
+
+
+func set_warp_surge(active: bool) -> void:
+	if _surge_tween != null and _surge_tween.is_valid():
+		_surge_tween.kill()
+	if active:
+		animation_fps = 60.0
+		_surge_tween = create_tween()
+		_surge_tween.set_parallel(true)
+		_surge_tween.tween_property(self, "swirl_speed", maxf(16.0, _base_swirl_speed * 6.0), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_surge_tween.tween_property(self, "swirl_twist", 2.4, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	else:
+		var self_id: int = get_instance_id()
+		_surge_tween = create_tween()
+		_surge_tween.set_parallel(true)
+		_surge_tween.tween_property(self, "swirl_speed", _base_swirl_speed, 0.50).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_surge_tween.tween_property(self, "swirl_twist", _base_swirl_twist, 0.50).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_surge_tween.chain().tween_callback(func() -> void:
+			var inst := instance_from_id(self_id)
+			if is_instance_valid(inst):
+				inst.set("animation_fps", _base_animation_fps)
+		)

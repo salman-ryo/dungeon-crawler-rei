@@ -17,6 +17,7 @@ const DirectionalDoorScript = preload("res://world/props/directional_door.gd")
 const ZonePortalScript = preload("res://world/props/zone_portal.gd")
 const PortalSwirlScript = preload("res://components/portal_swirl.gd")
 const PortalTexture = preload("res://assets/art/village/others/dungeon_portal-export.png")
+const PortalGlowTexture = preload("res://assets/art/village/props/glow_portal.png")
 const PlayerScript = preload("res://entities/player/player.gd")
 const EncounterGroupDataScript = preload("res://world/props/encounter_group_data.gd")
 const EncounterSlotScript = preload("res://world/props/encounter_slot.gd")
@@ -661,6 +662,19 @@ func _spawn_portal(portal_name: String, pos: Vector2, target_zone_path: String, 
 	portal.set("interact_verb", label_text)
 	portal.visible = active_now
 	portal.monitoring = active_now
+
+	var glow := Sprite2D.new()
+	glow.name = "Glow"
+	glow.z_index = -1
+	glow.scale = Vector2(1.25, 1.25)
+	glow.texture = PortalGlowTexture
+	if portal_name == "ReturnToTownPortal":
+		glow.modulate = Color(0.55, 0.85, 1.0, 0.88)
+	elif portal_name == "NextZonePortal":
+		glow.modulate = Color(1.0, 0.82, 0.48, 0.90)
+	else:
+		glow.modulate = Color(0.84, 0.56, 1.0, 0.88)
+	portal.add_child(glow)
 
 	var sprite := Sprite2D.new()
 	sprite.name = "Sprite2D"

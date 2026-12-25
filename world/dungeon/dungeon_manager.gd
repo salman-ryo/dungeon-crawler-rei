@@ -32,6 +32,9 @@ var subzone_graph: Dictionary = {} # Vector2i -> SubzoneNodeData
 var current_grid_pos: Vector2i = Vector2i.ZERO
 var is_in_dungeon: bool = false
 var boss_fight_active: bool = false
+var is_warping: bool = false
+var pending_warp_style: int = 0
+var pending_warp_screen_uv: Vector2 = Vector2(0.5, 0.5)
 ## Maps floor_number (1..total_floors) -> SpecialRoomData scheduled for this run.
 var _scheduled_special_rooms: Dictionary = {}
 var _used_special_room_ids: Dictionary = {}
@@ -162,6 +165,7 @@ func advance_to_next_floor() -> bool:
 
 func enter_zone_from_town(zone: ZoneBiomeDataScript, seed_override: int = -1) -> void:
 	if not start_zone(zone, seed_override):
+		clear_warp_state()
 		return
 	_request_main_load_zone(PROCEDURAL_DUNGEON_SCENE_PATH, "Default", true)
 
@@ -242,7 +246,14 @@ func get_hud_title() -> String:
 
 
 func reset_run_state() -> void:
+	clear_warp_state()
 	_clear_run_state()
+
+
+func clear_warp_state() -> void:
+	is_warping = false
+	pending_warp_style = 0
+	pending_warp_screen_uv = Vector2(0.5, 0.5)
 
 
 func export_save_data() -> Dictionary:

@@ -1,6 +1,7 @@
 extends Node2D
 
 const TransitionOverlayScript = preload("res://ui/overlays/transition_overlay.gd")
+const TeleportWarpVFX = preload("res://combat/vfx/teleport_warp_vfx.gd")
 
 signal room_ready(floor_layer: TileMapLayer, spawn_position: Vector2)
 signal zone_exit_requested(target_zone_path: String, target_spawn_name: String)
@@ -42,13 +43,19 @@ func _exit_tree() -> void:
 func load_room(room_path: String, spawn_name: String, use_transition: bool = false) -> void:
 	_is_transitioning = true
 	var using_overlay: bool = use_transition and is_instance_valid(_transition_overlay)
+	var warp_style: int = DungeonManager.pending_warp_style if using_overlay else 0
+	var warp_uv: Vector2 = DungeonManager.pending_warp_screen_uv
 	var cached_room: Variant = _room_instances.get(room_path)
 	var is_cached: bool = cached_room is Node2D and is_instance_valid(cached_room)
 
 	if using_overlay:
 		var fade_out_time: float = 0.15 if is_cached else 0.18
-		await _transition_overlay.fade_out(fade_out_time, _get_room_loading_label(room_path))
+		if warp_style != TeleportWarpVFX.WarpStyle.NONE:
+			await _transition_overlay.warp_out(0.24, warp_uv, TeleportWarpVFX.get_style_color(warp_style), _get_room_loading_label(room_path))
+		else:
+			await _transition_overlay.fade_out(fade_out_time, _get_room_loading_label(room_path))
 		if not is_inside_tree():
+			DungeonManager.clear_warp_state()
 			return
 
 	if is_instance_valid(_current_room):
@@ -143,7 +150,11 @@ func load_room(room_path: String, spawn_name: String, use_transition: bool = fal
 		if not is_inside_tree() or _current_room != loaded_room:
 			return
 		var fade_in_time: float = 0.18 if is_cached else 0.24
-		await _transition_overlay.fade_in(fade_in_time, _get_room_title(room_path))
+		if warp_style != TeleportWarpVFX.WarpStyle.NONE:
+			var player := tree.get_first_node_in_group(&"player") as Node2D
+			await TeleportWarpVFX.run_arrival_sequence(tree, player, _transition_overlay, warp_style, warp_uv, _current_room, _get_room_title(room_path))
+		else:
+			await _transition_overlay.fade_in(fade_in_time, _get_room_title(room_path))
 		if not is_inside_tree() or _current_room != loaded_room:
 			return
 

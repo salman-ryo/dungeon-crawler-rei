@@ -6,6 +6,7 @@ extends Node2D
 const TransitionOverlayScript = preload("res://ui/overlays/transition_overlay.gd")
 const SubzoneNodeDataScript = preload("res://world/dungeon/subzone_node_data.gd")
 const ZoneBiomeDataScript = preload("res://world/dungeon/zone_biome_data.gd")
+const TeleportWarpVFX = preload("res://combat/vfx/teleport_warp_vfx.gd")
 
 const SUBZONE_ROOM_SCENE_PATH := "res://world/dungeon/procedural_subzone_room.tscn"
 
@@ -58,13 +59,19 @@ func load_subzone(subzone: SubzoneNodeDataScript, spawn_name: String = "Default"
 		return
 	_is_transitioning = true
 	var using_overlay: bool = use_transition and is_instance_valid(_transition_overlay)
+	var warp_style: int = DungeonManager.pending_warp_style if using_overlay else 0
+	var warp_uv: Vector2 = DungeonManager.pending_warp_screen_uv
 	var zone: ZoneBiomeDataScript = DungeonManager.active_zone
 
 	if using_overlay:
 		var floor_text: String = "Floor %d - " % DungeonManager.current_floor if DungeonManager.current_floor >= 1 else ""
 		var loading_label: String = "Entering %s %s%s..." % [zone.display_name if zone != null else "Dungeon", floor_text, subzone.label]
-		await _transition_overlay.fade_out(0.16, loading_label)
+		if warp_style != TeleportWarpVFX.WarpStyle.NONE:
+			await _transition_overlay.warp_out(0.24, warp_uv, TeleportWarpVFX.get_style_color(warp_style), loading_label)
+		else:
+			await _transition_overlay.fade_out(0.16, loading_label)
 		if not is_inside_tree():
+			DungeonManager.clear_warp_state()
 			return
 
 	if is_instance_valid(_current_room):
@@ -88,6 +95,7 @@ func load_subzone(subzone: SubzoneNodeDataScript, spawn_name: String = "Default"
 
 		if _room_scene == null:
 			push_error("ProceduralDungeon: Missing room scene at " + SUBZONE_ROOM_SCENE_PATH)
+			DungeonManager.clear_warp_state()
 			if using_overlay:
 				await _transition_overlay.fade_in(0.2)
 			_is_transitioning = false
@@ -96,6 +104,7 @@ func load_subzone(subzone: SubzoneNodeDataScript, spawn_name: String = "Default"
 		_current_room = _room_scene.instantiate() as Node2D
 
 	if _current_room == null:
+		DungeonManager.clear_warp_state()
 		_is_transitioning = false
 		return
 
@@ -156,7 +165,11 @@ func load_subzone(subzone: SubzoneNodeDataScript, spawn_name: String = "Default"
 				title = "%s\nFloor %d – Area %s" % [zone_name, DungeonManager.current_floor, subzone.label]
 			else:
 				title = "%s\nArea %s" % [zone_name, subzone.label]
-		await _transition_overlay.fade_in(0.2, title)
+		if warp_style != TeleportWarpVFX.WarpStyle.NONE:
+			var player := tree.get_first_node_in_group(&"player") as Node2D
+			await TeleportWarpVFX.run_arrival_sequence(tree, player, _transition_overlay, warp_style, warp_uv, _current_room, title)
+		else:
+			await _transition_overlay.fade_in(0.2, title)
 		if not is_inside_tree() or _current_room != loaded_room:
 			return
 
@@ -206,6 +219,7 @@ func _on_portal_entered(target_zone_path: String, target_spawn_name: String, por
 	_is_transitioning = true
 	if portal_name == "NextFloorPortal":
 		if not DungeonManager.advance_to_next_floor():
+			DungeonManager.clear_warp_state()
 			_is_transitioning = false
 		return
 	if portal_name == "NextZonePortal" and DungeonManager.active_zone != null and DungeonManager.active_zone.next_zone != null:

@@ -22,28 +22,110 @@ const DEFAULT_ZONE_PATHS: Array[String] = [
 @onready var glow_sprite: Sprite2D = $GlowSprite
 
 var _interact_prompt: InteractPromptComponentScript = null
+var _idle_particles: CPUParticles2D = null
 var _pulse_time: float = 0.0
+var _is_engaged: bool = false
+var _warp_active: bool = false
 
 
 func _ready() -> void:
+	add_to_group(&"teleport_circles")
 	collision_layer = 0
 	collision_mask = 2
 	z_index = -3
 
 	_register_all_zones()
+	_ensure_idle_particles()
 	_ensure_prompt_component()
 
 
 func _process(delta: float) -> void:
-	_pulse_time += delta
-	var wave: float = 0.5 + 0.5 * sin(_pulse_time * 2.6)
+	var unlocked: bool = _is_circle_unlocked()
+	if is_instance_valid(_idle_particles):
+		_idle_particles.emitting = unlocked and not _warp_active
+
+	var speed: float = 6.2 if (_warp_active or _is_engaged) else 2.6
+	_pulse_time += delta * speed
+	var wave: float = 0.5 + 0.5 * sin(_pulse_time)
+
 	if is_instance_valid(glow_sprite):
-		glow_sprite.modulate = Color(0.42, 0.86, 1.0, 0.28 + 0.24 * wave)
-		var gs: float = 0.92 + 0.12 * wave
-		glow_sprite.scale = Vector2(gs, gs * 0.75)
+		if _warp_active:
+			glow_sprite.modulate = Color(0.65, 0.96, 1.0, 0.85 + 0.15 * wave)
+			var gs_warp: float = 1.45 + 0.20 * wave
+			glow_sprite.scale = Vector2(gs_warp, gs_warp * 0.72)
+		elif _is_engaged:
+			glow_sprite.modulate = Color(0.52, 0.92, 1.0, 0.56 + 0.28 * wave)
+			var gs_eng: float = 1.12 + 0.14 * wave
+			glow_sprite.scale = Vector2(gs_eng, gs_eng * 0.74)
+		elif unlocked:
+			glow_sprite.modulate = Color(0.42, 0.86, 1.0, 0.28 + 0.24 * wave)
+			var gs: float = 0.92 + 0.12 * wave
+			glow_sprite.scale = Vector2(gs, gs * 0.75)
+		else:
+			glow_sprite.modulate = Color(0.28, 0.42, 0.60, 0.12 + 0.08 * wave)
+			glow_sprite.scale = Vector2(0.84, 0.62)
+
 	if is_instance_valid(circle_sprite):
-		var glow_boost: float = 1.0 + 0.14 * wave
-		circle_sprite.modulate = Color(glow_boost, glow_boost, glow_boost * 1.04, 1.0)
+		if _warp_active:
+			var boost_w: float = 1.38 + 0.24 * wave
+			circle_sprite.modulate = Color(boost_w * 0.95, boost_w * 1.05, boost_w * 1.15, 1.0)
+		elif _is_engaged:
+			var boost_e: float = 1.16 + 0.16 * wave
+			circle_sprite.modulate = Color(boost_e, boost_e * 1.04, boost_e * 1.10, 1.0)
+		elif unlocked:
+			var glow_boost: float = 1.0 + 0.14 * wave
+			circle_sprite.modulate = Color(glow_boost, glow_boost, glow_boost * 1.04, 1.0)
+		else:
+			circle_sprite.modulate = Color(0.72, 0.76, 0.85, 1.0)
+
+
+func set_engaged(active: bool) -> void:
+	_is_engaged = active
+
+
+func set_warp_active(active: bool) -> void:
+	_warp_active = active
+	if not active:
+		_is_engaged = false
+
+
+func _is_circle_unlocked() -> bool:
+	if required_flag == &"":
+		return true
+	var bypass_gate: bool = is_instance_valid(DevTools) and DevTools.should_bypass_quest_gates()
+	return bypass_gate or StoryFlags.has_flag(required_flag)
+
+
+func _ensure_idle_particles() -> void:
+	if _idle_particles != null:
+		return
+	var img := Image.create(2, 2, false, Image.FORMAT_RGBA8)
+	img.fill(Color.WHITE)
+	var tex := ImageTexture.create_from_image(img)
+
+	_idle_particles = CPUParticles2D.new()
+	_idle_particles.name = "IdleMotes"
+	_idle_particles.texture = tex
+	_idle_particles.amount = 6
+	_idle_particles.lifetime = 1.25
+	_idle_particles.preprocess = 0.6
+	_idle_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_idle_particles.emission_rect_extents = Vector2(14.0, 7.0)
+	_idle_particles.gravity = Vector2(0.0, -14.0)
+	_idle_particles.initial_velocity_min = 2.0
+	_idle_particles.initial_velocity_max = 6.0
+	_idle_particles.direction = Vector2.UP
+	_idle_particles.spread = 20.0
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_idle_particles.material = mat
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.45, 0.92, 1.0, 0.0))
+	grad.add_point(0.25, Color(0.55, 0.95, 1.0, 0.72))
+	grad.add_point(0.75, Color(1.0, 0.88, 0.45, 0.45))
+	grad.set_color(grad.get_point_count() - 1, Color(0.45, 0.92, 1.0, 0.0))
+	_idle_particles.color_ramp = grad
+	add_child(_idle_particles)
 
 
 func _register_all_zones() -> void:
@@ -73,9 +155,10 @@ func _ensure_prompt_component() -> void:
 
 
 func _on_interacted() -> void:
-	var bypass_gate: bool = is_instance_valid(DevTools) and DevTools.should_bypass_quest_gates()
-	if required_flag != &"" and not StoryFlags.has_flag(required_flag) and not bypass_gate:
-		var tree := get_tree()
+	if DungeonManager.is_warping or _warp_active:
+		return
+	var tree := get_tree()
+	if not _is_circle_unlocked():
 		if tree != null:
 			var dialogue_ui := tree.get_first_node_in_group(&"dialogue_ui") as DialogueUIScript
 			if is_instance_valid(dialogue_ui) and not dialogue_ui.is_open():
@@ -87,13 +170,14 @@ func _on_interacted() -> void:
 	if unlocked.is_empty():
 		return
 
-	var tree := get_tree()
 	if tree != null:
 		var select_ui: Node = tree.get_first_node_in_group(&"zone_select_ui")
 		if is_instance_valid(select_ui) and select_ui.has_method("open_for_zones"):
-			select_ui.call("open_for_zones", unlocked)
+			set_engaged(true)
+			select_ui.call("open_for_zones", unlocked, self)
 			return
 
+	set_engaged(false)
 	if is_instance_valid(AudioManager):
 		AudioManager.play_sfx(&"teleport_spawn")
 	DungeonManager.enter_zone_from_town(unlocked[0])

@@ -23,6 +23,7 @@ const ElementType = preload("res://combat/element_type.gd")
 const ElevationComponent = preload("res://components/elevation_component.gd")
 const WaterFishHelper = preload("res://world/props/water_fish_helper.gd")
 const FishRegistry = preload("res://items/fish_registry.gd")
+const TeleportWarpShader = preload("res://assets/shaders/teleport_warp.gdshader")
 
 signal health_changed(current_hp: int, max_hp: int)
 signal mana_changed(current_mp: int, max_mp: int)
@@ -114,7 +115,12 @@ var elevation: ElevationComponent = null
 var _base_sprite_y: float = -14.0
 var _base_pivot_y: float = -14.0
 var _base_back_rig_y: float = -14.0
+var _base_sprite_scale: Vector2 = Vector2(0.8, 0.8)
+var _base_shadow_alpha: float = 0.36
 var _back_equipment_rig: Node2D = null
+var _warp_visual_active: bool = false
+var _warp_shader_mat: ShaderMaterial = null
+var _warp_base_pivot_rot: float = 0.0
 
 
 func _ready() -> void:
@@ -181,8 +187,9 @@ func _physics_process(delta: float) -> void:
 
 	if not _input_enabled:
 		velocity = Vector2.ZERO
-		_combat.update(delta, facing_dir, stats.get_attack_damage(), stats.get_attack_speed())
-		_animator.update_movement(false, false, facing_dir, _dash_dir)
+		if not _warp_visual_active:
+			_combat.update(delta, facing_dir, stats.get_attack_damage(), stats.get_attack_speed())
+			_animator.update_movement(false, false, facing_dir, _dash_dir)
 		return
 
 	_update_timers(delta)
@@ -344,11 +351,13 @@ func _setup_elevation() -> void:
 	elevation.auto_apply_gravity = true
 	if is_instance_valid(sprite):
 		_base_sprite_y = sprite.position.y
+		_base_sprite_scale = sprite.scale
 	if is_instance_valid(melee_pivot):
 		_base_pivot_y = melee_pivot.position.y
 	_back_equipment_rig = get_node_or_null("BackEquipmentRig") as Node2D
 	if is_instance_valid(_back_equipment_rig):
 		_base_back_rig_y = _back_equipment_rig.position.y
+	_base_shadow_alpha = elevation.shadow_color.a
 	elevation.elevation_changed.connect(_on_elevation_changed)
 	_on_elevation_changed(elevation.z)
 
@@ -360,6 +369,8 @@ func _update_elevation(delta: float) -> void:
 
 
 func _on_elevation_changed(new_z: float) -> void:
+	if _warp_visual_active:
+		return
 	if is_instance_valid(sprite):
 		sprite.position.y = _base_sprite_y - new_z
 	if is_instance_valid(melee_pivot):
@@ -398,6 +409,7 @@ func get_z_max() -> float:
 
 
 func revive() -> void:
+	clear_warp_visual_state()
 	_is_dead = false
 	_is_dashing = false
 	_is_level_up_spinning = false
@@ -647,6 +659,127 @@ func _try_clear_dash_pass_through() -> void:
 
 func get_body_radius() -> float:
 	return 6.0
+
+
+func face_direction_for_warp(dir: Vector2) -> void:
+	_is_dashing = false
+	_clear_dash_pass_through()
+	if dir.length_squared() > 0.001:
+		facing_dir = dir.normalized()
+	if is_instance_valid(elevation):
+		elevation.reset()
+	_combat.cancel_attack(facing_dir)
+	_animator.force_pose(facing_dir)
+	_combat.sheathe(facing_dir)
+	if is_instance_valid(melee_pivot):
+		_warp_base_pivot_rot = melee_pivot.rotation
+
+
+func set_warp_visual_state(
+	offset: Vector2,
+	scale_mult: Vector2,
+	rot: float,
+	warp_progress: float,
+	energy_flash: float,
+	warp_color: Color,
+	core_color: Color,
+	swirl_strength: float,
+	beam_mode: float,
+	shadow_alpha: float
+) -> void:
+	if not _warp_visual_active:
+		_warp_visual_active = true
+		if is_instance_valid(melee_pivot):
+			_warp_base_pivot_rot = melee_pivot.rotation
+		_apply_warp_material_to_visuals(true)
+
+	if _warp_shader_mat != null:
+		_warp_shader_mat.set_shader_parameter("warp_progress", clampf(warp_progress, 0.0, 1.0))
+		_warp_shader_mat.set_shader_parameter("energy_flash", clampf(energy_flash, 0.0, 1.0))
+		_warp_shader_mat.set_shader_parameter("warp_color", warp_color)
+		_warp_shader_mat.set_shader_parameter("core_color", core_color)
+		_warp_shader_mat.set_shader_parameter("swirl_strength", swirl_strength)
+		_warp_shader_mat.set_shader_parameter("beam_mode", beam_mode)
+
+	if is_instance_valid(sprite):
+		var rel := Vector2(0.0, _base_sprite_y)
+		sprite.position = offset + (rel * scale_mult).rotated(rot)
+		sprite.scale = _base_sprite_scale * scale_mult
+		sprite.rotation = rot
+	if is_instance_valid(melee_pivot):
+		var rel_p := Vector2(0.0, _base_pivot_y)
+		melee_pivot.position = offset + (rel_p * scale_mult).rotated(rot)
+		melee_pivot.scale = scale_mult
+		melee_pivot.rotation = _warp_base_pivot_rot + rot
+	if is_instance_valid(_back_equipment_rig):
+		var rel_b := Vector2(0.0, _base_back_rig_y)
+		_back_equipment_rig.position = offset + (rel_b * scale_mult).rotated(rot)
+		_back_equipment_rig.scale = scale_mult
+		_back_equipment_rig.rotation = rot
+	if is_instance_valid(elevation):
+		elevation.shadow_color.a = _base_shadow_alpha * clampf(shadow_alpha, 0.0, 1.0)
+		elevation.queue_redraw()
+
+
+func clear_warp_visual_state() -> void:
+	if not _warp_visual_active:
+		return
+	_warp_visual_active = false
+	_apply_warp_material_to_visuals(false)
+	var current_z: float = elevation.z if is_instance_valid(elevation) else 0.0
+	if is_instance_valid(sprite):
+		sprite.position = Vector2(0.0, _base_sprite_y - current_z)
+		sprite.scale = _base_sprite_scale
+		sprite.rotation = 0.0
+	if is_instance_valid(melee_pivot):
+		melee_pivot.position = Vector2(0.0, _base_pivot_y - current_z)
+		melee_pivot.scale = Vector2.ONE
+	if is_instance_valid(_back_equipment_rig):
+		_back_equipment_rig.position = Vector2(0.0, _base_back_rig_y - current_z)
+		_back_equipment_rig.scale = Vector2.ONE
+		_back_equipment_rig.rotation = 0.0
+	if is_instance_valid(elevation):
+		elevation.shadow_color.a = _base_shadow_alpha
+		elevation.queue_redraw()
+	_animator.force_pose(facing_dir)
+	_combat.sheathe(facing_dir)
+
+
+func get_warp_sprite_snapshot() -> Dictionary:
+	if not is_instance_valid(sprite) or sprite.sprite_frames == null:
+		return {}
+	var anim: StringName = sprite.animation
+	if not sprite.sprite_frames.has_animation(anim):
+		return {}
+	var frame_count: int = sprite.sprite_frames.get_frame_count(anim)
+	if frame_count <= 0:
+		return {}
+	var idx: int = clampi(sprite.frame, 0, frame_count - 1)
+	var tex: Texture2D = sprite.sprite_frames.get_frame_texture(anim, idx)
+	if tex == null:
+		return {}
+	return {
+		"texture": tex,
+		"global_position": sprite.global_position,
+		"scale": sprite.scale,
+		"rotation": sprite.rotation,
+		"flip_h": sprite.flip_h,
+	}
+
+
+func _apply_warp_material_to_visuals(enabled: bool) -> void:
+	if enabled and _warp_shader_mat == null:
+		_warp_shader_mat = ShaderMaterial.new()
+		_warp_shader_mat.shader = TeleportWarpShader
+	var mat: Material = _warp_shader_mat if enabled else null
+	if is_instance_valid(sprite):
+		sprite.material = mat
+	if is_instance_valid(weapon_sprite):
+		weapon_sprite.material = mat
+	if is_instance_valid(_back_equipment_rig):
+		for child in _back_equipment_rig.get_children():
+			if child is CanvasItem:
+				(child as CanvasItem).material = mat
 
 
 func _on_max_hp_changed(new_max_hp: int, old_max_hp: int) -> void:

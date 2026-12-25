@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const WarpTransitionShader = preload("res://assets/shaders/warp_transition.gdshader")
+
 signal transition_started
 signal transition_finished
 
@@ -21,12 +23,14 @@ var _banner_tween: Tween = null
 var _spinner_angle: float = 0.0
 var _display_progress: float = 0.0
 var _target_progress: float = 0.0
+var _warp_mat: ShaderMaterial = null
 
 
 func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if is_instance_valid(curtain):
+		curtain.material = null
 		curtain.color = Color(0.03, 0.03, 0.05, 0.0)
 		curtain.visible = false
 		curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -52,7 +56,7 @@ func is_transitioning() -> bool:
 	return _is_transitioning
 
 
-func fade_out(duration: float = 0.2, loading_text: String = "Loading...") -> void:
+func _prepare_out_ui(loading_text: String) -> void:
 	_is_transitioning = true
 	transition_started.emit()
 
@@ -71,9 +75,41 @@ func fade_out(duration: float = 0.2, loading_text: String = "Loading...") -> voi
 		loading_panel.visible = false
 		loading_panel.modulate.a = 0.0
 
+
+func _finish_in_ui(location_title: String, location_subtitle: String) -> void:
+	_is_transitioning = false
+	transition_finished.emit()
+	if not location_title.is_empty():
+		show_location_banner(location_title, location_subtitle)
+
+
+func _ensure_warp_material(center_uv: Vector2, rim_color: Color) -> ShaderMaterial:
+	if _warp_mat == null:
+		_warp_mat = ShaderMaterial.new()
+		_warp_mat.shader = WarpTransitionShader
+	var vp_size: Vector2 = curtain.size if is_instance_valid(curtain) else Vector2(1920.0, 1080.0)
+	if vp_size.x <= 1.0 or vp_size.y <= 1.0:
+		vp_size = Vector2(1920.0, 1080.0)
+	var aspect: float = vp_size.x / vp_size.y
+	_warp_mat.set_shader_parameter("center_uv", center_uv)
+	_warp_mat.set_shader_parameter("aspect_ratio", aspect)
+	_warp_mat.set_shader_parameter("rim_color", rim_color)
+	_warp_mat.set_shader_parameter("curtain_color", Color(0.025, 0.022, 0.055, 1.0))
+	return _warp_mat
+
+
+func _set_warp_progress(value: float) -> void:
+	if _warp_mat != null:
+		_warp_mat.set_shader_parameter("progress", clampf(value, 0.0, 1.0))
+
+
+func fade_out(duration: float = 0.2, loading_text: String = "Loading...") -> void:
+	_prepare_out_ui(loading_text)
 	if not is_instance_valid(curtain):
 		return
 
+	curtain.material = null
+	curtain.color = Color(0.03, 0.03, 0.05, 0.0)
 	curtain.visible = true
 	curtain.mouse_filter = Control.MOUSE_FILTER_STOP
 	if _fade_tween != null and _fade_tween.is_valid():
@@ -86,6 +122,36 @@ func fade_out(duration: float = 0.2, loading_text: String = "Loading...") -> voi
 	_fade_tween = create_tween()
 	_fade_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_fade_tween.tween_property(curtain, "color:a", 1.0, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await _fade_tween.finished
+
+
+func warp_out(
+	duration: float = 0.26,
+	center_uv: Vector2 = Vector2(0.5, 0.5),
+	warp_color: Color = Color(0.38, 0.88, 1.0, 1.0),
+	loading_text: String = "Warping..."
+) -> void:
+	_prepare_out_ui(loading_text)
+	if not is_instance_valid(curtain):
+		return
+
+	var mat := _ensure_warp_material(center_uv, warp_color)
+	mat.set_shader_parameter("progress", 0.0)
+	curtain.color = Color(0.025, 0.022, 0.055, 1.0)
+	curtain.material = mat
+	curtain.visible = true
+	curtain.mouse_filter = Control.MOUSE_FILTER_STOP
+
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+
+	if duration <= 0.0:
+		mat.set_shader_parameter("progress", 1.0)
+		return
+
+	_fade_tween = create_tween()
+	_fade_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_fade_tween.tween_method(_set_warp_progress, 0.0, 1.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await _fade_tween.finished
 
 
@@ -147,6 +213,7 @@ func fade_in(duration: float = 0.25, location_title: String = "", location_subti
 		loading_panel.modulate.a = 0.0
 
 	if is_instance_valid(curtain):
+		curtain.material = null
 		if _fade_tween != null and _fade_tween.is_valid():
 			_fade_tween.kill()
 
@@ -163,11 +230,43 @@ func fade_in(duration: float = 0.25, location_title: String = "", location_subti
 				curtain.visible = false
 				curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	_is_transitioning = false
-	transition_finished.emit()
+	_finish_in_ui(location_title, location_subtitle)
 
-	if not location_title.is_empty():
-		show_location_banner(location_title, location_subtitle)
+
+func warp_in(
+	duration: float = 0.28,
+	center_uv: Vector2 = Vector2(0.5, 0.5),
+	warp_color: Color = Color(0.38, 0.88, 1.0, 1.0),
+	location_title: String = "",
+	location_subtitle: String = ""
+) -> void:
+	if is_instance_valid(loading_panel):
+		loading_panel.visible = false
+		loading_panel.modulate.a = 0.0
+
+	if is_instance_valid(curtain):
+		var mat := _ensure_warp_material(center_uv, warp_color)
+		mat.set_shader_parameter("progress", 1.0)
+		curtain.color = Color(0.025, 0.022, 0.055, 1.0)
+		curtain.material = mat
+		curtain.visible = true
+
+		if _fade_tween != null and _fade_tween.is_valid():
+			_fade_tween.kill()
+
+		if duration > 0.0:
+			_fade_tween = create_tween()
+			_fade_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			_fade_tween.tween_method(_set_warp_progress, 1.0, 0.0, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			await _fade_tween.finished
+
+		if is_instance_valid(curtain):
+			curtain.material = null
+			curtain.color = Color(0.03, 0.03, 0.05, 0.0)
+			curtain.visible = false
+			curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	_finish_in_ui(location_title, location_subtitle)
 
 
 func show_location_banner(title: String, subtitle: String = "") -> void:

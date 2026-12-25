@@ -22,6 +22,7 @@ const StashUIScript = preload("res://ui/modals/stash_ui.gd")
 const SaveLoadUIScript = preload("res://ui/menus/save_load_ui.gd")
 const FishingUIScript = preload("res://ui/modals/fishing_ui.gd")
 const HitComboHUDScript = preload("res://ui/hud/hit_combo_hud.gd")
+const TeleportWarpVFX = preload("res://combat/vfx/teleport_warp_vfx.gd")
 
 @onready var world_viewport_container: SubViewportContainer = $WorldViewportContainer
 @onready var world_viewport: SubViewport = $WorldViewportContainer/WorldViewport
@@ -210,6 +211,8 @@ func _is_menu_shortcut_blocked() -> bool:
 		return true
 	if is_instance_valid(fishing_ui) and fishing_ui.is_open():
 		return true
+	if is_instance_valid(DungeonManager) and DungeonManager.is_warping:
+		return true
 	return false
 
 
@@ -262,10 +265,15 @@ func _clamp_camera_target_to_limits(target_pos: Vector2) -> Vector2:
 
 func load_zone(zone_path: String, spawn_name: String = "Default", use_transition: bool = false) -> void:
 	var using_overlay: bool = use_transition and is_instance_valid(transition_overlay)
+	var warp_style: int = DungeonManager.pending_warp_style if (using_overlay and is_instance_valid(DungeonManager)) else 0
+	var warp_uv: Vector2 = DungeonManager.pending_warp_screen_uv if is_instance_valid(DungeonManager) else Vector2(0.5, 0.5)
 	if using_overlay:
 		if is_instance_valid(player_menu) and player_menu.visible and player_menu.has_method("close"):
 			player_menu.close()
-		await transition_overlay.fade_out(0.24, _get_zone_loading_label(zone_path))
+		if warp_style != TeleportWarpVFX.WarpStyle.NONE:
+			await transition_overlay.warp_out(0.26, warp_uv, TeleportWarpVFX.get_style_color(warp_style), _get_zone_loading_label(zone_path))
+		else:
+			await transition_overlay.fade_out(0.24, _get_zone_loading_label(zone_path))
 
 	if is_instance_valid(_current_zone):
 		if _current_zone.get_parent() == zone_container:
@@ -281,6 +289,8 @@ func load_zone(zone_path: String, spawn_name: String = "Default", use_transition
 
 	if packed_zone == null:
 		push_error("Could not load zone: " + zone_path)
+		if is_instance_valid(DungeonManager):
+			DungeonManager.clear_warp_state()
 		if using_overlay:
 			await transition_overlay.fade_in(0.2)
 		return
@@ -288,6 +298,8 @@ func load_zone(zone_path: String, spawn_name: String = "Default", use_transition
 	_current_zone = packed_zone.instantiate() as Node2D
 	if _current_zone == null:
 		push_error("Zone root is not a Node2D: " + zone_path)
+		if is_instance_valid(DungeonManager):
+			DungeonManager.clear_warp_state()
 		if using_overlay:
 			await transition_overlay.fade_in(0.2)
 		return
@@ -311,7 +323,11 @@ func load_zone(zone_path: String, spawn_name: String = "Default", use_transition
 		if tree != null:
 			await tree.physics_frame
 			await tree.physics_frame
-		await transition_overlay.fade_in(0.28, _get_zone_title(zone_path))
+		if warp_style != TeleportWarpVFX.WarpStyle.NONE:
+			var vfx_parent: Node = _current_zone if is_instance_valid(_current_zone) else zone_container
+			await TeleportWarpVFX.run_arrival_sequence(get_tree(), player, transition_overlay, warp_style, warp_uv, vfx_parent, _get_zone_title(zone_path))
+		else:
+			await transition_overlay.fade_in(0.28, _get_zone_title(zone_path))
 
 
 func _on_zone_exit_requested(target_zone_path: String, target_spawn_name: String = "Default") -> void:
@@ -324,11 +340,27 @@ func _on_transition_started() -> void:
 
 
 func _on_transition_finished() -> void:
+	if is_instance_valid(DungeonManager) and DungeonManager.is_warping:
+		return
+	unlock_player_after_warp()
+
+
+func unlock_player_after_warp() -> void:
 	if _match_ended or not is_instance_valid(player) or player.is_dead():
 		return
 	if is_instance_valid(iris_reveal) and iris_reveal.visible:
 		return
 	if is_instance_valid(player_menu) and player_menu.visible:
+		return
+	if is_instance_valid(dialogue_ui) and dialogue_ui.is_open():
+		return
+	if is_instance_valid(zone_select_ui) and zone_select_ui.is_open():
+		return
+	if is_instance_valid(settings_menu) and settings_menu.is_open():
+		return
+	if is_instance_valid(stash_ui) and stash_ui.is_open():
+		return
+	if is_instance_valid(fishing_ui) and fishing_ui.is_open():
 		return
 	player.set_input_enabled(true)
 
@@ -439,6 +471,17 @@ func world_to_hd_screen(world_pos: Vector2) -> Vector2:
 	var canvas_pos: Vector2 = world_viewport.get_canvas_transform() * world_pos
 	var uv: Vector2 = canvas_pos / world_vp_size
 	return uv * ui_vp_size
+
+
+func world_to_hd_uv(world_pos: Vector2) -> Vector2:
+	if not is_instance_valid(world_viewport):
+		return Vector2(0.5, 0.5)
+	var world_vp_size: Vector2 = world_viewport.get_visible_rect().size
+	if world_vp_size.x <= 0.0 or world_vp_size.y <= 0.0:
+		return Vector2(0.5, 0.5)
+	var canvas_pos: Vector2 = world_viewport.get_canvas_transform() * world_pos
+	var uv: Vector2 = canvas_pos / world_vp_size
+	return Vector2(clampf(uv.x, 0.0, 1.0), clampf(uv.y, 0.0, 1.0))
 
 
 func _finish_intro_iris() -> void:
@@ -601,6 +644,8 @@ func _on_save_load_closed() -> void:
 
 func _on_save_load_completed(message: String, loaded_game: bool) -> void:
 	if loaded_game:
+		if is_instance_valid(DungeonManager):
+			DungeonManager.clear_warp_state()
 		if is_instance_valid(PromptManager):
 			PromptManager.clear_all()
 		_camera_override_active = false
@@ -643,6 +688,8 @@ func _on_enemy_defeated(exp_reward: int = 0) -> void:
 
 
 func _on_retry_button_pressed() -> void:
+	if is_instance_valid(DungeonManager):
+		DungeonManager.clear_warp_state()
 	if is_instance_valid(PromptManager):
 		PromptManager.clear_all()
 	_camera_override_active = false
