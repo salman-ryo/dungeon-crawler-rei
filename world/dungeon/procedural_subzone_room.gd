@@ -11,6 +11,8 @@ const FloorSolverScript = preload("res://world/dungeon/floor_solver.gd")
 const WallSolverScript = preload("res://world/dungeon/wall_solver.gd")
 const WaterSolverScript = preload("res://world/dungeon/water_solver.gd")
 const PropSolverScript = preload("res://world/dungeon/prop_solver.gd")
+const WaterFishHelperScript = preload("res://world/props/water_fish_helper.gd")
+const RIPPLE_SHEET_PATH := "res://assets/art/props/fishing_spot/fishing_ripple_sheet.png"
 const DirectionalDoorScript = preload("res://world/props/directional_door.gd")
 const ZonePortalScript = preload("res://world/props/zone_portal.gd")
 const PortalSwirlScript = preload("res://components/portal_swirl.gd")
@@ -508,6 +510,7 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 				_last_pond_cells = pond_cells
 				for pc in pond_cells:
 					_protected_cells[pc] = true
+				_spawn_dungeon_pond_ripples(pond_cells, rng)
 
 	var use_custom_floor: bool = (_zone != null and not _zone.floor_atlas_coords.is_empty())
 	var use_custom_wall: bool = (_zone != null and not _zone.wall_atlas_coords.is_empty())
@@ -533,6 +536,57 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 				if not solved_walls_via_config:
 					var w_coord: Vector2i = wall_pool[rng.randi_range(0, wall_pool.size() - 1)]
 					wall_layer.set_cell(Vector2i(x, y), wall_src, w_coord)
+
+
+func _spawn_dungeon_pond_ripples(pond_cells: Array[Vector2i], rng: RandomNumberGenerator) -> void:
+	if pond_cells.size() < WaterFishHelperScript.MIN_FISHABLE_DUNGEON_POND_CELLS:
+		return
+	if not is_instance_valid(props_container):
+		return
+	var tex: Texture2D = load(RIPPLE_SHEET_PATH) as Texture2D
+	if tex == null:
+		return
+
+	var pond_set: Dictionary = {}
+	for pc in pond_cells:
+		pond_set[pc] = true
+
+	var interior: Array[Vector2i] = []
+	for pc in pond_cells:
+		if (
+			pond_set.has(pc + Vector2i(1, 0))
+			and pond_set.has(pc + Vector2i(-1, 0))
+			and pond_set.has(pc + Vector2i(0, 1))
+			and pond_set.has(pc + Vector2i(0, -1))
+		):
+			interior.append(pc)
+	var candidates: Array[Vector2i] = interior if not interior.is_empty() else pond_cells
+
+	var frames := SpriteFrames.new()
+	frames.add_animation(&"ripple")
+	frames.set_animation_loop(&"ripple", true)
+	frames.set_animation_speed(&"ripple", 2.4)
+	for i in range(3):
+		var atlas := AtlasTexture.new()
+		atlas.atlas = tex
+		atlas.region = Rect2(i * 16, 0, 16, 16)
+		frames.add_frame(&"ripple", atlas)
+
+	var ripple_count: int = mini(2 if pond_cells.size() >= 70 else 1, candidates.size())
+	var used: Array[Vector2i] = []
+	for _i in range(ripple_count):
+		var chosen: Vector2i = candidates[rng.randi_range(0, candidates.size() - 1)]
+		if used.has(chosen):
+			continue
+		used.append(chosen)
+		var anim := AnimatedSprite2D.new()
+		anim.sprite_frames = frames
+		anim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		anim.z_as_relative = false
+		anim.z_index = -7
+		anim.position = _cell_to_world_center(chosen)
+		props_container.add_child(anim)
+		anim.play(&"ripple")
 
 
 func _spawn_props(rng: RandomNumberGenerator) -> void:

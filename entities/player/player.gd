@@ -712,22 +712,15 @@ func try_cast_fishing_rod() -> bool:
 	if fishing_ui.has_method("is_open") and bool(fishing_ui.call("is_open")):
 		return false
 	var rod: WeaponData = equipment.get_equipped_weapon() if is_instance_valid(equipment) else null
+	var cast_dir: Vector2 = facing_dir.normalized() if facing_dir.length_squared() > 0.01 else Vector2.RIGHT
 	var max_dist: float = rod.max_cast_distance if rod != null else 60.0
-	var water_hit: Dictionary = WaterFishHelper.find_nearby_water(self, max_dist)
-	if not bool(water_hit.get("found", false)):
-		if is_instance_valid(AudioManager):
-			AudioManager.play_sfx(&"altar_error")
-		return false
-	var water_pos: Vector2 = water_hit.get("water_pos", global_position)
-	var cast_dir: Vector2 = water_hit.get("dir", facing_dir)
-	if cast_dir.length_squared() > 0.01:
-		facing_dir = cast_dir.normalized()
+	var preview_pos: Vector2 = global_position + cast_dir * minf(max_dist, 40.0)
 	var pool := FishRegistry.load_default_pool()
 	if pool.is_empty():
 		return false
 	var rod_col: Color = rod.rod_color if rod != null else Color(0.76, 0.50, 0.25, 1.0)
-	var rig := WaterFishHelper.spawn_rig(self, water_pos, rod_col)
-	var started: bool = bool(fishing_ui.call("start_fishing", rig, pool, 1.5, 3.6, rod, facing_dir, true))
+	var rig := WaterFishHelper.spawn_rig(self, preview_pos, rod_col)
+	var started: bool = bool(fishing_ui.call("start_fishing", rig, pool, 1.5, 3.6, rod, cast_dir, true, {}))
 	if not started and is_instance_valid(rig):
 		rig.queue_free()
 	return started

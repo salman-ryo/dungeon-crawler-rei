@@ -193,9 +193,11 @@ static func _generate_pond_noise_ca(
 	var rx_avail: float = maxf(2.0, float(box.size.x - 1) * 0.5)
 	var ry_avail: float = maxf(2.0, float(box.size.y - 1) * 0.5)
 
-	var is_large: bool = rng.randf() < 0.45 and max_cells >= 40 and rx_avail >= 4.0 and ry_avail >= 3.5
-	var rx: float = rng.randf_range(minf(4.0, rx_avail), minf(6.5, rx_avail)) if is_large else rng.randf_range(minf(2.8, rx_avail), minf(4.8, rx_avail))
-	var ry: float = rng.randf_range(minf(3.2, ry_avail), minf(5.4, ry_avail)) if is_large else rng.randf_range(minf(2.5, ry_avail), minf(4.0, ry_avail))
+	var target_area: float = rng.randf_range(float(min_cells), float(max_cells))
+	var base_r: float = sqrt(target_area / (PI * 0.68))
+	var aspect: float = rng.randf_range(0.78, 1.32)
+	var rx: float = clampf(base_r * aspect, 2.8, rx_avail)
+	var ry: float = clampf(base_r / aspect, 2.5, ry_avail)
 	if rx > ry * 1.75:
 		rx = ry * 1.75
 	elif ry > rx * 1.75:
@@ -210,7 +212,7 @@ static func _generate_pond_noise_ca(
 		)
 		if pond.size() > best_pond.size():
 			best_pond = pond
-		if best_pond.size() >= mini(16, min_cells):
+		if best_pond.size() >= min_cells:
 			break
 
 	return best_pond

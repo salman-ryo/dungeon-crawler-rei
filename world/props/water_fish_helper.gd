@@ -6,8 +6,10 @@ class_name WaterFishHelper
 const RIPPLE_PATH: String = "res://assets/art/props/fishing_spot/fishing_ripple_sheet.png"
 const BOBBER_PATH: String = "res://assets/art/props/fishing_spot/fishing_bobber.png"
 ## Minimum distance (in world px) a hook landing point must stay away from dry land / grass edges.
-const SHORE_DEPTH_MARGIN_PX: float = 20.0
-const MIN_CAST_DISTANCE_PX: float = 36.0
+const SHORE_DEPTH_MARGIN_PX: float = 8.0
+const MIN_CAST_DISTANCE_PX: float = 28.0
+## Minimum connected WaterLayer tiles required for a dungeon pond to contain fish (and show ripples).
+const MIN_FISHABLE_DUNGEON_POND_CELLS: int = 30
 
 var _player_ref: Node2D = null
 var _water_world_pos: Vector2 = Vector2.ZERO
@@ -36,7 +38,9 @@ static func _get_water_layers(player: Node2D) -> Array[TileMapLayer]:
 	var tree := player.get_tree()
 	if tree == null or tree.current_scene == null:
 		return water_layers
-	var zone := tree.current_scene.get_node_or_null("CurrentZone")
+	var zone: Node = player.get_parent().get_node_or_null("CurrentZone") if is_instance_valid(player.get_parent()) else null
+	if zone == null:
+		zone = tree.current_scene.find_child("CurrentZone", true, false)
 	if zone != null:
 		for child in zone.get_children():
 			var found := child.find_child("WaterLayer", true, false) as TileMapLayer
@@ -76,6 +80,7 @@ static func find_nearby_water(player: Node2D, max_dist: float = 64.0) -> Diction
 					"found": true,
 					"water_pos": pt,
 					"dir": dir,
+					"pond_cells": measure_pond_at_point(player, pt),
 				}
 			dist += step
 	return {"found": false}
@@ -95,22 +100,76 @@ static func check_water_point(player: Node2D, world_pt: Vector2, margin_px: floa
 		return false
 	if not _has_water_cell(water_layers, world_pt):
 		return false
-	# Require surrounding cardinal and diagonal points to also be water so shallow shoreline edges are rejected.
+	# Require surrounding cardinal points to also be water so shallow shoreline edges are rejected.
 	if margin_px > 0.0:
-		var diag: float = margin_px * 0.72
 		for offset in [
 			Vector2(margin_px, 0.0),
 			Vector2(-margin_px, 0.0),
 			Vector2(0.0, margin_px),
 			Vector2(0.0, -margin_px),
-			Vector2(diag, diag),
-			Vector2(-diag, diag),
-			Vector2(diag, -diag),
-			Vector2(-diag, -diag),
 		]:
 			if not _has_water_cell(water_layers, world_pt + offset):
 				return false
 	return true
+
+
+static func measure_pond_at_point(player: Node2D, world_pt: Vector2, max_scan: int = 256) -> int:
+	var water_layers := _get_water_layers(player)
+	for wl in water_layers:
+		var start_cell: Vector2i = wl.local_to_map(wl.to_local(world_pt))
+		if wl.get_cell_source_id(start_cell) == -1:
+			continue
+		var visited: Dictionary = {start_cell: true}
+		var queue: Array[Vector2i] = [start_cell]
+		var head: int = 0
+		while head < queue.size() and visited.size() < max_scan:
+			var cur: Vector2i = queue[head]
+			head += 1
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var nb: Vector2i = cur + d
+				if not visited.has(nb) and wl.get_cell_source_id(nb) != -1:
+					visited[nb] = true
+					queue.append(nb)
+					if visited.size() >= max_scan:
+						break
+		return visited.size()
+	return 0
+
+
+static func inspect_cast_point(player: Node2D, world_pt: Vector2, margin_px: float = SHORE_DEPTH_MARGIN_PX) -> String:
+	var water_layers := _get_water_layers(player)
+	if water_layers.is_empty() or not _has_water_cell(water_layers, world_pt):
+		return "ground"
+	if not check_water_point(player, world_pt, margin_px):
+		return "too_shallow"
+	return "water"
+
+
+static func has_fish_in_pond(player: Node2D, world_pt: Vector2) -> Dictionary:
+	var cells: int = measure_pond_at_point(player, world_pt)
+	var in_dungeon: bool = false
+	if is_instance_valid(player):
+		var dm := player.get_node_or_null("/root/DungeonManager")
+		in_dungeon = is_instance_valid(dm) and bool(dm.get("is_in_dungeon"))
+	var has_fish: bool = (cells >= MIN_FISHABLE_DUNGEON_POND_CELLS) if in_dungeon else (cells > 0)
+	return {"has_fish": has_fish, "pond_cells": cells}
+
+
+static func is_pond_fishable(player: Node2D, world_pt: Vector2) -> Dictionary:
+	if not check_water_point(player, world_pt):
+		return {"ok": false, "pond_cells": 0, "reason": "too_shallow"}
+	var cells: int = measure_pond_at_point(player, world_pt)
+	return {"ok": true, "pond_cells": cells, "reason": ""}
+
+
+static func get_pond_size_tier(pond_cells: int, in_dungeon: bool) -> Dictionary:
+	if not in_dungeon:
+		return {"label": "", "rarity_bonus": 0.0}
+	if pond_cells >= 100:
+		return {"label": "Deep Basin", "rarity_bonus": 0.35}
+	if pond_cells >= 60:
+		return {"label": "Large Pond", "rarity_bonus": 0.18}
+	return {"label": "Medium Pond", "rarity_bonus": 0.0}
 
 
 static func show_head_bubble(player: Node2D, message: String = "Too shallow!") -> void:
@@ -204,11 +263,16 @@ static func spawn_rig(player: Node2D, water_world_pos: Vector2, rod_color: Color
 	rig.z_index = 2
 	rig.call("setup", player, water_world_pos, rod_color)
 	var tree := player.get_tree()
+	var zone: Node = player.get_parent().get_node_or_null("CurrentZone") if is_instance_valid(player.get_parent()) else null
+	if zone == null and tree != null and tree.current_scene != null:
+		zone = tree.current_scene.find_child("CurrentZone", true, false)
+	if zone != null and zone.get_child_count() > 0:
+		zone.get_child(0).add_child(rig)
+		return rig
+	if is_instance_valid(player.get_parent()):
+		player.get_parent().add_child(rig)
+		return rig
 	if tree != null and tree.current_scene != null:
-		var zone := tree.current_scene.get_node_or_null("CurrentZone")
-		if zone != null and zone.get_child_count() > 0:
-			zone.get_child(0).add_child(rig)
-			return rig
 		tree.current_scene.add_child(rig)
 	return rig
 

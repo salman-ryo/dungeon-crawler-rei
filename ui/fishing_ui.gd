@@ -93,6 +93,7 @@ var _grip_fill_style: StyleBoxFlat = null
 var _shake_timer: float = 0.0
 var _panel_base_offset_left: float = 0.0
 var _panel_base_offset_right: float = 0.0
+var _fishing_context: Dictionary = {}
 
 
 func _ready() -> void:
@@ -146,7 +147,8 @@ func start_fishing(
 	bite_max: float = 3.6,
 	rod: WeaponData = null,
 	cast_dir: Vector2 = Vector2.RIGHT,
-	allow_dynamic_range: bool = false
+	allow_dynamic_range: bool = false,
+	context: Dictionary = {}
 ) -> bool:
 	if _state != State.IDLE:
 		return false
@@ -158,6 +160,7 @@ func start_fishing(
 	_allow_dynamic_range = allow_dynamic_range
 	_bite_min = maxf(0.5, bite_min)
 	_bite_max = maxf(_bite_min + 0.2, bite_max)
+	_fishing_context = _build_fishing_context(context)
 
 	_fish_pool = fish_pool.duplicate()
 	if _fish_pool.is_empty():
@@ -234,13 +237,19 @@ func _process(delta: float) -> void:
 				var max_d: float = _active_rod.max_cast_distance if _active_rod != null else 60.0
 				var aim_d: float = lerpf(WaterFishHelper.MIN_CAST_DISTANCE_PX, max_d, _needle_pos)
 				var aim_pt: Vector2 = _player.global_position + _cast_dir * aim_d
-				var is_w: bool = WaterFishHelper.check_water_point(_player, aim_pt)
+				var surface: String = WaterFishHelper.inspect_cast_point(_player, aim_pt)
+				var is_w: bool = (surface == "water")
 				_active_spot.call("update_aim_preview", aim_pt, is_w)
-				status_label.text = "Aim: %s  (%d px)" % ["WATER ✓" if is_w else "TOO SHALLOW ✕", int(roundf(aim_d))]
+				var aim_tag: String = "WATER ✓" if surface == "water" else ("TOO SHALLOW ✕" if surface == "too_shallow" else "GROUND ✕")
+				status_label.text = "Aim: %s  (%d px)" % [aim_tag, int(roundf(aim_d))]
 		State.WAITING:
 			var dots: int = int(floor(_anim_time * 2.5)) % 4
 			var cast_pct: int = int(roundf(_cast_power * 100.0))
-			status_label.text = "Cast %d%%  •  Waiting for a bite%s" % [cast_pct, ".".repeat(dots)]
+			var env_tag: String = String(_fishing_context.get("display_tag", ""))
+			if env_tag.is_empty():
+				status_label.text = "Cast %d%%  •  Waiting for a bite%s" % [cast_pct, ".".repeat(dots)]
+			else:
+				status_label.text = "Cast %d%% (%s)  •  Waiting%s" % [cast_pct, env_tag, ".".repeat(dots)]
 			_bite_wait_remaining -= delta
 			if _bite_wait_remaining <= 0.0:
 				_trigger_bite()
@@ -297,6 +306,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	match _state:
 		State.CASTING:
 			_lock_cast()
+		State.WAITING:
+			_close()
 		State.BITE:
 			_begin_reeling()
 		State.REELING:
@@ -310,26 +321,41 @@ func _lock_cast() -> void:
 	var max_dist: float = _active_rod.max_cast_distance if _active_rod != null else 60.0
 	var desired_dist: float = lerpf(WaterFishHelper.MIN_CAST_DISTANCE_PX, max_dist, _cast_power)
 
+	var target_pos: Vector2 = _player.global_position + _cast_dir * desired_dist if is_instance_valid(_player) else Vector2.ZERO
 	if _allow_dynamic_range and is_instance_valid(_player):
-		var target_pos: Vector2 = _player.global_position + _cast_dir * desired_dist
-		# Strict water check (no auto-correct): hitting land/shallow water cancels immediately with a head bubble!
-		if not WaterFishHelper.check_water_point(_player, target_pos):
+		var surface: String = WaterFishHelper.inspect_cast_point(_player, target_pos)
+		if surface == "ground":
+			if is_instance_valid(AudioManager):
+				AudioManager.play_sfx(&"altar_error")
+			_close()
+			return
+		if surface == "too_shallow":
 			if is_instance_valid(AudioManager):
 				AudioManager.play_sfx(&"altar_error")
 			WaterFishHelper.show_head_bubble(_player, "Too shallow!")
 			_close()
 			return
+		var fish_info: Dictionary = WaterFishHelper.has_fish_in_pond(_player, target_pos)
+		_fishing_context["pond_cells"] = int(fish_info.get("pond_cells", _fishing_context.get("pond_cells", 0)))
+		_fishing_context["has_fish"] = bool(fish_info.get("has_fish", true))
+		_refresh_context_display_tag()
 		if is_instance_valid(_active_spot) and _active_spot.has_method("start_cast_arc"):
 			_active_spot.call("start_cast_arc", target_pos, 0.34)
 	elif is_instance_valid(_active_spot) and _active_spot.has_method("start_cast_arc"):
+		_fishing_context["has_fish"] = true
 		_active_spot.call("start_cast_arc", _active_spot.global_position, 0.34)
 
-	# Compute bite wait using rod + currently equipped bait (NOT consumed yet until a fish bites!)
-	var equipped_bait: BaitData = _player.inventory.get_equipped_bait_item() if is_instance_valid(_player) and is_instance_valid(_player.inventory) else null
-	var rod_speed: float = _active_rod.rod_bite_speed_mult if _active_rod != null else 1.0
-	var bait_speed: float = equipped_bait.bite_speed_mult if equipped_bait != null else 1.0
-	var total_mult: float = clampf(rod_speed * bait_speed, 0.32, 1.4)
-	_bite_wait_remaining = randf_range(maxf(0.45, _bite_min * total_mult), maxf(_bite_min * total_mult + 0.25, _bite_max * total_mult))
+	# Compute bite wait using rod + currently equipped bait + town weather speed modifier.
+	# If the water body has no fish (e.g. a small dungeon puddle without ripples), nothing will ever bite.
+	if not bool(_fishing_context.get("has_fish", true)):
+		_bite_wait_remaining = 999999.0
+	else:
+		var equipped_bait: BaitData = _player.inventory.get_equipped_bait_item() if is_instance_valid(_player) and is_instance_valid(_player.inventory) else null
+		var rod_speed: float = _active_rod.rod_bite_speed_mult if _active_rod != null else 1.0
+		var bait_speed: float = equipped_bait.bite_speed_mult if equipped_bait != null else 1.0
+		var weather_speed: float = maxf(0.5, float(_fishing_context.get("weather_bite_speed_mult", 1.0)))
+		var total_mult: float = clampf((rod_speed * bait_speed) / weather_speed, 0.28, 1.4)
+		_bite_wait_remaining = randf_range(maxf(0.45, _bite_min * total_mult), maxf(_bite_min * total_mult + 0.25, _bite_max * total_mult))
 
 	if is_instance_valid(AudioManager):
 		AudioManager.play_sfx(&"fish_cast")
@@ -346,13 +372,24 @@ func _trigger_bite() -> void:
 		_bait_consumed_this_cast = (_active_bait != null)
 	_refresh_bait_button()
 
-	# Tiered rarity formula: Rod bonus + Bait bonus + Cast Power bonus!
+	# Tiered rarity formula: Rod + Bait + Cast Power + Town Weather + Pond Size!
 	var rod_bonus: float = _active_rod.rod_rarity_bonus if _active_rod != null else 0.0
 	var bait_bonus: float = _active_bait.rarity_boost if _active_bait != null else 0.0
 	var cast_bonus: float = _cast_power * 0.45
-	var total_rarity_boost: float = rod_bonus + bait_bonus + cast_bonus
+	var weather_bonus: float = float(_fishing_context.get("weather_rarity_boost", 0.0))
+	var pond_cells: int = int(_fishing_context.get("pond_cells", 0))
+	var in_dungeon: bool = bool(_fishing_context.get("in_dungeon", false))
+	var pond_tier: Dictionary = WaterFishHelper.get_pond_size_tier(pond_cells, in_dungeon)
+	var pond_bonus: float = float(pond_tier.get("rarity_bonus", 0.0))
+	var total_rarity_boost: float = rod_bonus + bait_bonus + cast_bonus + weather_bonus + pond_bonus
 
-	_hooked_fish = FishRegistry.roll_fish(_fish_pool, total_rarity_boost)
+	_hooked_fish = FishRegistry.roll_fish_with_context(_fish_pool, {
+		"rarity_boost": total_rarity_boost,
+		"zone_id": String(_fishing_context.get("zone_id", "")),
+		"dungeon_floor": int(_fishing_context.get("dungeon_floor", 0)),
+		"pond_cells": pond_cells,
+		"weather_id": String(_fishing_context.get("weather_id", "clear")),
+	})
 	if _hooked_fish == null:
 		_finish_escape("Nothing took the bait.")
 		return
@@ -724,3 +761,55 @@ func _close() -> void:
 		_player.set_input_enabled(true)
 	visibility_toggled.emit(false)
 	fishing_ended.emit(caught)
+
+
+func _build_fishing_context(extra: Dictionary) -> Dictionary:
+	var in_dungeon: bool = false
+	var zone_id: String = "town"
+	var dungeon_floor: int = 0
+	var dm := get_node_or_null("/root/DungeonManager")
+	if is_instance_valid(dm) and bool(dm.get("is_in_dungeon")):
+		in_dungeon = true
+		dungeon_floor = maxi(1, int(dm.get("current_floor")))
+		var az: Variant = dm.get("active_zone")
+		if az != null and az.get("zone_id") != null:
+			zone_id = String(az.get("zone_id"))
+
+	var weather_mods: Dictionary = {
+		"weather_id": "underground" if in_dungeon else "clear",
+		"weather_name": "Underground" if in_dungeon else "Clear",
+		"bite_speed_mult": 1.0,
+		"rarity_boost": 0.0,
+		"size_mult": 1.0,
+	}
+	var wm := get_node_or_null("/root/WeatherManager")
+	if is_instance_valid(wm) and wm.has_method("get_fishing_modifiers"):
+		weather_mods = wm.call("get_fishing_modifiers", in_dungeon) as Dictionary
+
+	var ctx: Dictionary = {
+		"in_dungeon": in_dungeon,
+		"zone_id": zone_id,
+		"dungeon_floor": dungeon_floor,
+		"pond_cells": int(extra.get("pond_cells", 0)),
+		"weather_id": String(weather_mods.get("weather_id", "clear")),
+		"weather_name": String(weather_mods.get("weather_name", "Clear")),
+		"weather_bite_speed_mult": float(weather_mods.get("bite_speed_mult", 1.0)),
+		"weather_rarity_boost": float(weather_mods.get("rarity_boost", 0.0)),
+		"display_tag": "",
+	}
+	_fishing_context = ctx
+	_refresh_context_display_tag()
+	return _fishing_context
+
+
+func _refresh_context_display_tag() -> void:
+	var in_dungeon: bool = bool(_fishing_context.get("in_dungeon", false))
+	if in_dungeon:
+		var floor_num: int = maxi(1, int(_fishing_context.get("dungeon_floor", 1)))
+		var pond_cells: int = int(_fishing_context.get("pond_cells", 0))
+		var tier: Dictionary = WaterFishHelper.get_pond_size_tier(pond_cells, true)
+		var tier_label: String = String(tier.get("label", ""))
+		_fishing_context["display_tag"] = "F%d • %s" % [floor_num, tier_label] if not tier_label.is_empty() else "F%d" % floor_num
+	else:
+		var w_name: String = String(_fishing_context.get("weather_name", "Clear"))
+		_fishing_context["display_tag"] = w_name if w_name != "Clear" else ""

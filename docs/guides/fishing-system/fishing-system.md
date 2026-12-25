@@ -77,3 +77,11 @@ Replace any PNG inside `assets/art/items/fish/` or `assets/art/props/fishing_spo
 - **Equipping Bait:** When a Fishing Rod is equipped in `WPN`, the off-hand **`SHD` slot becomes a live `BAIT` slot**! You can **drag & drop** any bait onto it, **click** the `BAIT` slot to cycle baits, **right-click / double-click / press `[E]`** on a bait stack in your Bag (it gets a gold **`EQP`** badge), **or** click the `BaitButton` right inside `FishingUI` during `CASTING`.
 - **Fair Bait Loss:** Bait is only consumed the moment a fish **bites**. Canceling during `CASTING`/`WAITING` or missing water keeps your bait. If the fish escapes, you miss the bite window, or you cut the line during `BITE`/`REELING`, both the fish and `1` bait are lost!
 - **Temporary Starter Bundle:** Toggle `grant_test_fishing_bundle` off on `Player` (`entities/player/player.gd`) once you add a shopkeeper NPC who sells rods and baits.
+
+---
+
+## Dungeon Pond Size, Floor Depth & Town Weather
+- **Discovery-Based Fishing (No Prompts):** There are no `[G] Fish` prompts—equip any Fishing Rod (`WPN`) and cast into **any** water body with `J` or `G`. Animated **water ripples** (`>= 30`-tile dungeon ponds and Town waters) signal where fish live; casting into empty puddles with no ripples lets you cast and wait, but no fish will bite until you reel back in (`Space`/`J`/`Click`/`Esc`, keeping your bait).
+- **Pond Size Rarity Tiers:** Larger dungeon ponds grant rarity bonuses (`Medium Pond` `30–59`, `Large Pond` `60–99` `+0.18`, `Deep Basin` `100+` `+0.35`).
+- **Deeper Dungeon Scaling:** Deeper floors automatically add `+0.15` rarity boost per floor below Floor 1. On any `FishData` `.tres`, you can also set `min_dungeon_floor`, `max_dungeon_floor`, `allowed_zone_ids`, `min_pond_cells`, and `deep_floor_weight_bonus` under **Habitat & Conditions**.
+- **Town Weather (`WeatherManager`):** Call `WeatherManager.set_weather(...)` or `WeatherManager.cycle_weather()` (`CLEAR`, `OVERCAST`, `RAIN`, `STORM`, `MIST`). Rain/Storm speed up Town bites and boost rare catches (and `preferred_weather` / `weather_exclusive` on `FishData` can boost or gate species like `storm_eel`).

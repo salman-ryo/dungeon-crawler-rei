@@ -10,6 +10,7 @@ const InteractPromptComponentScript = preload("res://components/interact_prompt_
 @export var prompt_verb: String = "Fish"
 ## Offset from this node (player standing spot on pier/bank) to open water where ripples & bobber float.
 @export var water_offset: Vector2 = Vector2(56.0, 0.0)
+@export var pond_cells_count: int = 0
 @export var fish_pool: Array[FishData] = []
 @export var bite_time_min: float = 1.5
 @export var bite_time_max: float = 3.6
@@ -44,8 +45,7 @@ func _ready() -> void:
 		bite_badge.position = water_offset + Vector2(-4.0, -24.0)
 		bite_badge.visible = false
 	if is_instance_valid(interact_prompt):
-		interact_prompt.prompt_verb = prompt_verb
-		interact_prompt.interacted.connect(_on_interacted)
+		interact_prompt.enabled = false
 	if is_instance_valid(interaction_area):
 		interaction_area.body_entered.connect(_on_body_entered)
 		interaction_area.body_exited.connect(_on_body_exited)
@@ -89,9 +89,7 @@ func _process(delta: float) -> void:
 	_time += delta
 
 	if is_instance_valid(interact_prompt):
-		interact_prompt.enabled = not _is_fishing_here
-		if not _is_fishing_here and interact_prompt.is_player_in_range():
-			interact_prompt.set_prompt_override("" if _player_has_rod() else "Equip Rod to Fish")
+		interact_prompt.enabled = false
 
 	if _is_fishing_here:
 		if _fishing_state == "casting":
@@ -194,7 +192,8 @@ func _on_interacted() -> void:
 		if is_instance_valid(eq) and eq.has_method("get_equipped_weapon"):
 			rod_ref = eq.call("get_equipped_weapon")
 	var cast_dir: Vector2 = water_offset.normalized() if water_offset.length_squared() > 0.01 else Vector2.RIGHT
-	var started: bool = bool(fishing_ui.call("start_fishing", self, pool, bite_time_min, bite_time_max, rod_ref, cast_dir, false))
+	var ctx: Dictionary = {"pond_cells": pond_cells_count}
+	var started: bool = bool(fishing_ui.call("start_fishing", self, pool, bite_time_min, bite_time_max, rod_ref, cast_dir, false, ctx))
 	if not started:
 		set_fishing_state("idle")
 

@@ -21,3 +21,5 @@ size_range_cm = Vector2(45, 92)
 catch_difficulty = 0.64
 catch_weight = 6.0
 required_hits = 2
+preferred_weather = PackedStringArray("rain", "storm")
+deep_floor_weight_bonus = 0.2
