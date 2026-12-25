@@ -14,7 +14,7 @@ const DEFAULT_ZONE_PATHS: Array[String] = [
 ]
 
 @export var zones: Array[ZoneBiomeDataScript] = []
-@export var required_flag: StringName = &"received_starter_gear"
+@export var required_flag: StringName = &"dungeon_portal_unlocked"
 @export_multiline var locked_message: String = "The teleportation circle is dormant. Speak with Sir Kidnot in the Town Square first."
 @export var interact_verb: String = "Teleport"
 

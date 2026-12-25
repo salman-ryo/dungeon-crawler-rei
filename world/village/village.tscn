@@ -256,7 +256,7 @@ collision_layer = 0
 collision_mask = 2
 script = ExtResource("3_portal")
 target_zone_path = "res://world/dungeon/dungeon.tscn"
-required_flag = &"received_starter_gear"
+required_flag = &"dungeon_portal_unlocked"
 use_procedural_dungeon = true
 procedural_zones = Array[ExtResource("8_kiacu")]([ExtResource("55_zone1"), ExtResource("56_zone2"), ExtResource("57_zone3")])
 

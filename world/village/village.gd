@@ -87,7 +87,7 @@ func _activate_village() -> void:
 
 	for portal_area in portals:
 		if is_instance_valid(portal_area):
-			if _tutorial_ambush_active and portal_area.name == "DungeonPortal":
+			if portal_area.name == "DungeonPortal" and not StoryFlags.has_flag(&"dungeon_portal_unlocked") and not bypass:
 				portal_area.monitoring = false
 			else:
 				portal_area.monitoring = true
@@ -135,6 +135,10 @@ func _setup_tutorial_state(bypass: bool) -> void:
 
 	# Ambush already cleared previously
 	_set_barriers_sealed(false)
+	var portal_sealed: bool = not StoryFlags.has_flag(&"dungeon_portal_unlocked")
+	var portal_barrier := get_node_or_null("TutorialAmbush/Barriers/PortalBarrier") as TutorialBarrierScript
+	if is_instance_valid(portal_barrier):
+		portal_barrier.set_sealed(portal_sealed)
 	if is_instance_valid(dash_trigger):
 		dash_trigger.monitoring = not StoryFlags.has_flag(&"received_starter_gear")
 
@@ -189,10 +193,21 @@ func _dissolve_bridge_barriers() -> void:
 	if barriers_node == null:
 		return
 	for child in barriers_node.get_children():
-		if child is TutorialBarrierScript:
+		if child is TutorialBarrierScript and child.name != "PortalBarrier":
 			(child as TutorialBarrierScript).dissolve(0.48)
 	if is_instance_valid(AudioManager):
 		AudioManager.play_sfx(&"weapon_imbue", {"pitch_min": 1.08, "pitch_max": 1.15, "volume_db": -6.0})
+
+
+func _dissolve_portal_barrier() -> void:
+	var portal_barrier := get_node_or_null("TutorialAmbush/Barriers/PortalBarrier") as TutorialBarrierScript
+	if is_instance_valid(portal_barrier):
+		portal_barrier.dissolve(0.55)
+	var dungeon_portal := get_node_or_null("Portals/DungeonPortal") as Area2D
+	if is_instance_valid(dungeon_portal):
+		dungeon_portal.monitoring = true
+	if is_instance_valid(AudioManager):
+		AudioManager.play_sfx(&"weapon_imbue", {"pitch_min": 1.12, "pitch_max": 1.20, "volume_db": -5.0})
 
 
 func _spawn_wave1_slimes() -> void:
@@ -345,10 +360,6 @@ func _on_wave2_slime_defeated() -> void:
 	StoryFlags.set_flag(&"opening_ambush_cleared", true)
 	_dissolve_bridge_barriers()
 
-	var dungeon_portal := get_node_or_null("Portals/DungeonPortal") as Area2D
-	if is_instance_valid(dungeon_portal):
-		dungeon_portal.monitoring = true
-
 	var dash_trigger := get_node_or_null("TutorialAmbush/BridgeDashTrigger") as Area2D
 	if is_instance_valid(dash_trigger):
 		dash_trigger.monitoring = not StoryFlags.has_flag(&"received_starter_gear")
@@ -499,6 +510,7 @@ func _complete_tutorial_flags_silently() -> void:
 	StoryFlags.set_flag(&"opening_ambush_cleared", true)
 	StoryFlags.set_flag(&"dash_unlocked", true)
 	StoryFlags.set_flag(&"opening_tutorial_done", true)
+	StoryFlags.set_flag(&"dungeon_portal_unlocked", true)
 	var qm := get_node_or_null("/root/QuestManager")
 	if is_instance_valid(qm) and qm.has_method("force_complete_tutorial_quest"):
 		qm.call("force_complete_tutorial_quest", &"main_opening_ambush")
@@ -537,6 +549,8 @@ func _on_quest_updated(quest_id: StringName) -> void:
 
 func _on_quest_completed(quest_id: StringName) -> void:
 	if quest_id == &"main_opening_ambush":
+		StoryFlags.set_flag(&"dungeon_portal_unlocked", true)
+		_dissolve_portal_barrier()
 		_pop_ambush_music()
 		if is_instance_valid(PromptManager):
 			PromptManager.hide_control_hint(&"tutorial_controls")
