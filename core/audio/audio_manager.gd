@@ -36,18 +36,18 @@ func _ready() -> void:
 			_get_stream(String(entry["path"]))
 
 
-func play_sfx(id: StringName, overrides: Dictionary = {}) -> void:
+func play_sfx(id: StringName, overrides: Dictionary = {}) -> AudioStreamPlayer:
 	var cfg: Dictionary = SfxConfig.get_resolved(id)
 	if cfg.is_empty():
 		push_warning("AudioManager: unknown SFX id '%s'" % id)
-		return
+		return null
 
 	for key in overrides.keys():
 		cfg[key] = overrides[key]
 
 	var stream: AudioStream = _get_stream(String(cfg.get("path", "")))
 	if stream == null:
-		return
+		return null
 
 	var player: AudioStreamPlayer = _acquire_sfx_player()
 	player.stream = stream
@@ -58,6 +58,7 @@ func play_sfx(id: StringName, overrides: Dictionary = {}) -> void:
 	var pitch_max: float = float(cfg.get("pitch_max", 1.0))
 	player.pitch_scale = randf_range(minf(pitch_min, pitch_max), maxf(pitch_min, pitch_max))
 	player.play()
+	return player
 
 
 func play_music(id: StringName, overrides: Dictionary = {}) -> void:
