@@ -12,6 +12,7 @@ signal player_entered_portal(target_zone_path: String, target_spawn_name: String
 @export var required_flag: StringName = &""
 @export_multiline var locked_message: String = "The portal is sealed. Speak with Sir Kidnot in the Town Square first."
 @export var use_procedural_dungeon: bool = false
+@export var open_zone_selector: bool = false
 @export var procedural_zones: Array[ZoneBiomeDataScript] = []
 @export var is_internal_portal: bool = false
 @export var require_interact: bool = true
@@ -24,6 +25,8 @@ var _interact_prompt: InteractPromptComponentScript = null
 func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 2
+	for z in procedural_zones:
+		DungeonManager.register_zone(z)
 	if require_interact:
 		_ensure_prompt_component()
 	else:
@@ -78,7 +81,7 @@ func _enter_procedural_dungeon() -> void:
 	if unlocked.is_empty():
 		push_warning("ZonePortal: No unlocked procedural zones registered.")
 		return
-	if unlocked.size() == 1:
+	if not open_zone_selector or unlocked.size() == 1:
 		DungeonManager.enter_zone_from_town(unlocked[0])
 		return
 	var tree: SceneTree = get_tree()

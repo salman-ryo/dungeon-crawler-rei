@@ -125,8 +125,10 @@ func register_tab(
 	style_normal.corner_radius_bottom_right = 0
 
 	var style_hover := style_normal.duplicate() as StyleBoxFlat
-	style_hover.bg_color = Color(0.17, 0.19, 0.28, 1.0)
-	style_hover.border_color = Color(0.52, 0.58, 0.78, 1.0)
+	style_hover.bg_color = MenuThemeScript.COLOR_BTN_BG_HOVER
+	style_hover.border_color = MenuThemeScript.COLOR_GOLD_GLOW_BORDER
+	style_hover.shadow_color = MenuThemeScript.COLOR_GOLD_GLOW_SHADOW
+	style_hover.shadow_size = 5
 
 	btn.add_theme_stylebox_override("normal", style_normal)
 	btn.add_theme_stylebox_override("hover", style_hover)
@@ -255,25 +257,32 @@ func _refresh_tab_styles() -> void:
 			continue
 		var is_active: bool = (id == _active_tab_id)
 		if is_active:
-			style.bg_color = Color(0.18, 0.21, 0.31, 1.0)
-			style.border_color = MenuThemeScript.COLOR_ACCENT_GOLD
+			style.bg_color = Color(0.20, 0.175, 0.12, 1.0)
+			style.border_color = MenuThemeScript.COLOR_GOLD_GLOW_BORDER
+			style.shadow_color = MenuThemeScript.COLOR_GOLD_GLOW_SHADOW
+			style.shadow_size = 5
 			style.border_width_bottom = 2
 			if hover_style != null:
-				hover_style.bg_color = Color(0.21, 0.24, 0.35, 1.0)
-				hover_style.border_color = MenuThemeScript.COLOR_ACCENT_GOLD
+				hover_style.bg_color = Color(0.23, 0.20, 0.14, 1.0)
+				hover_style.border_color = MenuThemeScript.COLOR_GOLD_GLOW_BORDER
+				hover_style.shadow_color = MenuThemeScript.COLOR_GOLD_GLOW_SHADOW
+				hover_style.shadow_size = 6
 				hover_style.border_width_bottom = 2
 			btn.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56, 1.0))
 			btn.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.72, 1.0))
 		else:
 			style.bg_color = Color(0.1, 0.11, 0.16, 1.0)
 			style.border_color = Color(0.26, 0.29, 0.4, 1.0)
+			style.shadow_size = 0
 			style.border_width_bottom = 1
 			if hover_style != null:
-				hover_style.bg_color = Color(0.15, 0.17, 0.25, 1.0)
-				hover_style.border_color = Color(0.5, 0.56, 0.74, 1.0)
+				hover_style.bg_color = MenuThemeScript.COLOR_BTN_BG_HOVER
+				hover_style.border_color = MenuThemeScript.COLOR_GOLD_GLOW_BORDER
+				hover_style.shadow_color = MenuThemeScript.COLOR_GOLD_GLOW_SHADOW
+				hover_style.shadow_size = 5
 				hover_style.border_width_bottom = 1
 			btn.add_theme_color_override("font_color", Color(0.72, 0.77, 0.88, 1.0))
-			btn.add_theme_color_override("font_hover_color", Color(0.95, 0.97, 1.0, 1.0))
+			btn.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.78, 1.0))
 
 
 func _refresh_summary() -> void:

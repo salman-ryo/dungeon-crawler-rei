@@ -9,6 +9,7 @@ const DialogueNodeScript = preload("res://entities/npc/dialogue/dialogue_node.gd
 const DialogueChoiceScript = preload("res://entities/npc/dialogue/dialogue_choice.gd")
 const DialogueGiftScript = preload("res://entities/npc/dialogue/dialogue_gift.gd")
 const ItemDataScript = preload("res://items/item_data.gd")
+const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
 
 signal dialogue_started(dialogue: DialogueDataScript)
 signal dialogue_finished(dialogue: DialogueDataScript)
@@ -86,18 +87,18 @@ func _init_choice_styles() -> void:
 	_choice_style_normal.content_margin_top = 2.0
 	_choice_style_normal.content_margin_bottom = 2.0
 
-	_choice_style_focus = StyleBoxFlat.new()
-	_choice_style_focus.bg_color = Color(0.22, 0.36, 0.72, 0.58)
-	_choice_style_focus.border_width_left = 2
-	_choice_style_focus.border_color = Color(0.98, 0.85, 0.45, 1.0)
-	_choice_style_focus.corner_radius_top_left = 2
-	_choice_style_focus.corner_radius_top_right = 2
-	_choice_style_focus.corner_radius_bottom_right = 2
-	_choice_style_focus.corner_radius_bottom_left = 2
-	_choice_style_focus.content_margin_left = 4.0
-	_choice_style_focus.content_margin_right = 6.0
-	_choice_style_focus.content_margin_top = 2.0
-	_choice_style_focus.content_margin_bottom = 2.0
+	_choice_style_focus = MenuThemeScript.make_glow_style(
+		MenuThemeScript.COLOR_BTN_BG_HOVER,
+		MenuThemeScript.COLOR_GOLD_GLOW_BORDER,
+		MenuThemeScript.COLOR_GOLD_GLOW_SHADOW,
+		2,
+		4,
+		5
+	)
+	_choice_style_focus.content_margin_left = 6.0
+	_choice_style_focus.content_margin_right = 8.0
+	_choice_style_focus.content_margin_top = 4.0
+	_choice_style_focus.content_margin_bottom = 4.0
 
 
 func bind_player(player: Node) -> void:

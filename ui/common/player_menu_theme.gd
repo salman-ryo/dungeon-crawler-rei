@@ -12,16 +12,18 @@ const COLOR_HEADER_DIVIDER := Color(0.26, 0.29, 0.42, 1.0)
 
 const COLOR_ACCENT_GOLD := Color(0.98, 0.84, 0.42, 1.0)
 const COLOR_ACCENT_GOLD_DIM := Color(0.76, 0.64, 0.34, 1.0)
+const COLOR_GOLD_GLOW_BORDER := Color(1.0, 0.86, 0.40, 1.0)
+const COLOR_GOLD_GLOW_SHADOW := Color(1.0, 0.80, 0.24, 0.40)
 const COLOR_TEXT_PRIMARY := Color(0.92, 0.94, 0.98, 1.0)
 const COLOR_TEXT_SECONDARY := Color(0.72, 0.77, 0.88, 1.0)
 const COLOR_TEXT_MUTED := Color(0.55, 0.6, 0.72, 1.0)
 
-const COLOR_BTN_BG := Color(0.13, 0.15, 0.23, 1.0)
-const COLOR_BTN_BG_HOVER := Color(0.19, 0.23, 0.34, 1.0)
-const COLOR_BTN_BG_PRESSED := Color(0.1, 0.12, 0.19, 1.0)
+const COLOR_BTN_BG := Color(0.11, 0.125, 0.19, 1.0)
+const COLOR_BTN_BG_HOVER := Color(0.20, 0.175, 0.12, 1.0)
+const COLOR_BTN_BG_PRESSED := Color(0.14, 0.12, 0.085, 1.0)
 const COLOR_BTN_BG_DISABLED := Color(0.08, 0.085, 0.125, 0.8)
-const COLOR_BTN_BORDER := Color(0.34, 0.38, 0.52, 1.0)
-const COLOR_BTN_BORDER_HOVER := Color(0.62, 0.72, 0.94, 1.0)
+const COLOR_BTN_BORDER := Color(0.32, 0.35, 0.46, 1.0)
+const COLOR_BTN_BORDER_HOVER := COLOR_GOLD_GLOW_BORDER
 const COLOR_BTN_BORDER_DISABLED := Color(0.2, 0.22, 0.3, 0.75)
 
 # Standardized HD UI Typography Tokens (1920x1080)
@@ -96,18 +98,53 @@ static func make_panel_style(
 	return s
 
 
+static func make_glow_style(
+	bg_color: Color = COLOR_BTN_BG_HOVER,
+	border_color: Color = COLOR_GOLD_GLOW_BORDER,
+	glow_color: Color = COLOR_GOLD_GLOW_SHADOW,
+	border_width: int = 2,
+	corner_radius: int = 6,
+	glow_size: int = 6
+) -> StyleBoxFlat:
+	var s := make_panel_style(bg_color, border_color, border_width, corner_radius)
+	s.shadow_color = glow_color
+	s.shadow_size = glow_size
+	s.shadow_offset = Vector2.ZERO
+	return s
+
+
+static func make_modal_panel_style(
+	border_color: Color = COLOR_ACCENT_GOLD_DIM,
+	corner_radius: int = 8
+) -> StyleBoxFlat:
+	return make_glow_style(
+		Color(0.065, 0.08, 0.14, 0.97),
+		border_color,
+		Color(0.0, 0.0, 0.0, 0.55),
+		2,
+		corner_radius,
+		14
+	)
+
+
 static func make_button_style(
 	bg_color: Color,
 	border_color: Color,
-	pad_h: int = 14,
-	pad_v: int = 6,
-	corner_radius: int = 4
+	pad_h: int = 16,
+	pad_v: int = 8,
+	corner_radius: int = 6,
+	glow_color: Color = Color(0.0, 0.0, 0.0, 0.0),
+	glow_size: int = 0
 ) -> StyleBoxFlat:
 	var s := make_panel_style(bg_color, border_color, 2, corner_radius)
 	s.content_margin_left = pad_h
 	s.content_margin_right = pad_h
 	s.content_margin_top = pad_v
 	s.content_margin_bottom = pad_v
+	if glow_size > 0 and glow_color.a > 0.0:
+		s.shadow_color = glow_color
+		s.shadow_size = glow_size
+		s.shadow_offset = Vector2.ZERO
 	return s
 
 
@@ -118,15 +155,41 @@ static func apply_button_styles(
 	hover_bg: Color = COLOR_BTN_BG_HOVER,
 	hover_border: Color = COLOR_BTN_BORDER_HOVER,
 	pressed_bg: Color = COLOR_BTN_BG_PRESSED,
-	pad_h: int = 5,
-	pad_v: int = 2
+	pad_h: int = 16,
+	pad_v: int = 8,
+	allow_focus: bool = false
 ) -> void:
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_stylebox_override("normal", make_button_style(normal_bg, normal_border, pad_h, pad_v))
-	btn.add_theme_stylebox_override("hover", make_button_style(hover_bg, hover_border, pad_h, pad_v))
-	btn.add_theme_stylebox_override("pressed", make_button_style(pressed_bg, hover_border, pad_h, pad_v))
-	btn.add_theme_stylebox_override("disabled", make_button_style(COLOR_BTN_BG_DISABLED, COLOR_BTN_BORDER_DISABLED, pad_h, pad_v))
-	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	btn.focus_mode = Control.FOCUS_ALL if allow_focus else Control.FOCUS_NONE
+	var hover_style := make_button_style(hover_bg, hover_border, pad_h, pad_v, 6, COLOR_GOLD_GLOW_SHADOW, 6)
+	btn.add_theme_stylebox_override("normal", make_button_style(normal_bg, normal_border, pad_h, pad_v, 6))
+	btn.add_theme_stylebox_override("hover", hover_style)
+	btn.add_theme_stylebox_override("pressed", make_button_style(pressed_bg, hover_border, pad_h, pad_v, 6))
+	btn.add_theme_stylebox_override("disabled", make_button_style(COLOR_BTN_BG_DISABLED, COLOR_BTN_BORDER_DISABLED, pad_h, pad_v, 6))
+	btn.add_theme_stylebox_override("focus", hover_style if allow_focus else StyleBoxEmpty.new())
+	btn.add_theme_color_override("font_color", COLOR_TEXT_PRIMARY)
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.78, 1.0))
+	btn.add_theme_color_override("font_focus_color", Color(1.0, 0.96, 0.78, 1.0))
+	btn.add_theme_color_override("font_pressed_color", COLOR_ACCENT_GOLD)
+
+
+static func apply_selectable_button_styles(
+	btn: Button,
+	pad_h: int = 22,
+	pad_v: int = 12,
+	normal_bg: Color = COLOR_BTN_BG,
+	normal_border: Color = COLOR_BTN_BORDER
+) -> void:
+	apply_button_styles(
+		btn,
+		normal_bg,
+		normal_border,
+		COLOR_BTN_BG_HOVER,
+		COLOR_GOLD_GLOW_BORDER,
+		COLOR_BTN_BG_PRESSED,
+		pad_h,
+		pad_v,
+		true
+	)
 
 
 static func _get_empty_icon() -> ImageTexture:
@@ -147,13 +210,15 @@ static func _build_theme() -> Theme:
 	var empty_icon := _get_empty_icon()
 
 	# --- Buttons ---
-	theme.set_stylebox("normal", "Button", make_button_style(COLOR_BTN_BG, COLOR_BTN_BORDER, 5, 2))
-	theme.set_stylebox("hover", "Button", make_button_style(COLOR_BTN_BG_HOVER, COLOR_BTN_BORDER_HOVER, 5, 2))
-	theme.set_stylebox("pressed", "Button", make_button_style(COLOR_BTN_BG_PRESSED, COLOR_ACCENT_GOLD_DIM, 5, 2))
-	theme.set_stylebox("disabled", "Button", make_button_style(COLOR_BTN_BG_DISABLED, COLOR_BTN_BORDER_DISABLED, 5, 2))
-	theme.set_stylebox("focus", "Button", empty_box)
+	var focus_glow := make_button_style(COLOR_BTN_BG_HOVER, COLOR_GOLD_GLOW_BORDER, 16, 8, 6, COLOR_GOLD_GLOW_SHADOW, 6)
+	theme.set_stylebox("normal", "Button", make_button_style(COLOR_BTN_BG, COLOR_BTN_BORDER, 16, 8, 6))
+	theme.set_stylebox("hover", "Button", focus_glow)
+	theme.set_stylebox("pressed", "Button", make_button_style(COLOR_BTN_BG_PRESSED, COLOR_ACCENT_GOLD_DIM, 16, 8, 6))
+	theme.set_stylebox("disabled", "Button", make_button_style(COLOR_BTN_BG_DISABLED, COLOR_BTN_BORDER_DISABLED, 16, 8, 6))
+	theme.set_stylebox("focus", "Button", focus_glow)
 	theme.set_color("font_color", "Button", COLOR_TEXT_PRIMARY)
-	theme.set_color("font_hover_color", "Button", Color(1.0, 0.98, 0.9, 1.0))
+	theme.set_color("font_hover_color", "Button", Color(1.0, 0.96, 0.78, 1.0))
+	theme.set_color("font_focus_color", "Button", Color(1.0, 0.96, 0.78, 1.0))
 	theme.set_color("font_pressed_color", "Button", COLOR_ACCENT_GOLD)
 	theme.set_color("font_disabled_color", "Button", Color(0.45, 0.48, 0.58, 0.8))
 

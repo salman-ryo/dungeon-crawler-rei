@@ -1,10 +1,14 @@
 extends Control
 class_name ZoneSelectUI
-## Compact Town Portal Device UI allowing one-way travel to any unlocked main Zone.
+## Spacious Teleportation Circle zone selector allowing travel to Floor 1 of any unlocked Zone.
 
 const ZoneBiomeDataScript = preload("res://world/dungeon/zone_biome_data.gd")
 const PlayerScript = preload("res://entities/player/player.gd")
+const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
 
+@onready var panel: PanelContainer = $CenterContainer/Panel
+@onready var title_label: Label = $CenterContainer/Panel/Margin/VBox/HeaderBox/TitleLabel
+@onready var subtitle_label: Label = $CenterContainer/Panel/Margin/VBox/HeaderBox/SubtitleLabel
 @onready var list_box: VBoxContainer = $CenterContainer/Panel/Margin/VBox/ZoneList
 @onready var cancel_button: Button = $CenterContainer/Panel/Margin/VBox/CancelButton
 
@@ -14,6 +18,10 @@ var _player: PlayerScript = null
 func _ready() -> void:
 	add_to_group(&"zone_select_ui")
 	visible = false
+	theme = MenuThemeScript.get_theme()
+	if is_instance_valid(panel):
+		panel.add_theme_stylebox_override("panel", MenuThemeScript.make_modal_panel_style())
+	MenuThemeScript.apply_selectable_button_styles(cancel_button, 24, 10)
 	cancel_button.pressed.connect(close)
 
 
@@ -31,8 +39,11 @@ func open_for_zones(zones: Array[ZoneBiomeDataScript]) -> void:
 
 	for z in zones:
 		var btn := Button.new()
-		btn.text = "%d. %s" % [z.zone_order, z.display_name]
+		btn.text = "Zone %d: %s   —   Floor 1" % [z.zone_order, z.display_name]
+		btn.custom_minimum_size = Vector2(0, 62)
 		btn.add_theme_font_size_override("font_size", 24)
+		MenuThemeScript.apply_selectable_button_styles(btn, 24, 14)
+		btn.mouse_entered.connect(btn.grab_focus)
 		btn.pressed.connect(_on_zone_chosen.bind(z))
 		list_box.add_child(btn)
 

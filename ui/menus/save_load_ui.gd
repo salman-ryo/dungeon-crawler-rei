@@ -34,16 +34,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	theme = MenuThemeScript.get_theme()
-	main_panel.add_theme_stylebox_override("panel", MenuThemeScript.make_panel_style(
-		MenuThemeScript.COLOR_PANEL_BG,
-		MenuThemeScript.COLOR_PANEL_BORDER,
-		1, 3
-	))
-	confirm_panel.add_theme_stylebox_override("panel", MenuThemeScript.make_panel_style(
-		Color(0.08, 0.095, 0.15, 0.99),
-		MenuThemeScript.COLOR_ACCENT_GOLD,
-		1, 3
-	))
+	main_panel.add_theme_stylebox_override("panel", MenuThemeScript.make_modal_panel_style())
+	confirm_panel.add_theme_stylebox_override("panel", MenuThemeScript.make_modal_panel_style(MenuThemeScript.COLOR_ACCENT_GOLD))
 	back_button.pressed.connect(close)
 	confirm_yes_button.pressed.connect(_on_confirm_yes)
 	confirm_no_button.pressed.connect(_on_confirm_no)
@@ -105,11 +97,12 @@ func _build_slot_card(slot_index: int, info: Dictionary) -> Control:
 
 	var normal_bg := Color(0.095, 0.115, 0.185, 0.96) if occupied else Color(0.07, 0.08, 0.12, 0.88)
 	var normal_border := MenuThemeScript.COLOR_ACCENT_GOLD_DIM if occupied else Color(0.24, 0.27, 0.38, 0.9)
-	card_btn.add_theme_stylebox_override("normal", MenuThemeScript.make_button_style(normal_bg, normal_border, 6, 4, 4))
-	card_btn.add_theme_stylebox_override("hover", MenuThemeScript.make_button_style(normal_bg.lightened(0.08), MenuThemeScript.COLOR_ACCENT_GOLD, 6, 4, 4))
-	card_btn.add_theme_stylebox_override("pressed", MenuThemeScript.make_button_style(normal_bg.lightened(0.12), MenuThemeScript.COLOR_ACCENT_GOLD, 6, 4, 4))
-	card_btn.add_theme_stylebox_override("disabled", MenuThemeScript.make_button_style(Color(0.06, 0.065, 0.1, 0.6), Color(0.18, 0.2, 0.28, 0.65), 6, 4, 4))
-	card_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	var hover_style := MenuThemeScript.make_button_style(MenuThemeScript.COLOR_BTN_BG_HOVER, MenuThemeScript.COLOR_GOLD_GLOW_BORDER, 10, 6, 6, MenuThemeScript.COLOR_GOLD_GLOW_SHADOW, 6)
+	card_btn.add_theme_stylebox_override("normal", MenuThemeScript.make_button_style(normal_bg, normal_border, 10, 6, 6))
+	card_btn.add_theme_stylebox_override("hover", hover_style)
+	card_btn.add_theme_stylebox_override("pressed", MenuThemeScript.make_button_style(MenuThemeScript.COLOR_BTN_BG_PRESSED, MenuThemeScript.COLOR_ACCENT_GOLD, 10, 6, 6))
+	card_btn.add_theme_stylebox_override("disabled", MenuThemeScript.make_button_style(Color(0.06, 0.065, 0.1, 0.6), Color(0.18, 0.2, 0.28, 0.65), 10, 6, 6))
+	card_btn.add_theme_stylebox_override("focus", hover_style)
 
 	if _mode == Mode.SAVE:
 		card_btn.pressed.connect(_on_save_slot_clicked.bind(slot_index, occupied))

@@ -46,6 +46,7 @@
 [ext_resource type="PackedScene" path="res://world/props/stash_chest.tscn" id="50_stash_chest"]
 [ext_resource type="PackedScene" path="res://world/props/elemental_altar_pole.tscn" id="50_gem_altar_pole"]
 [ext_resource type="PackedScene" path="res://world/props/fishing_spot.tscn" id="50_fishing_spot"]
+[ext_resource type="PackedScene" path="res://world/props/teleport_circle.tscn" id="50_teleport_circle"]
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot/sir_kidnot_intro.tres" id="51_kidnot_intro"]
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot/sir_kidnot_repeat.tres" id="52_kidnot_repeat"]
 [ext_resource type="Resource" path="res://data/dialogue/sir_kidnot/sir_kidnot_cinematic_intro.tres" id="53_kidnot_cinematic"]
@@ -255,6 +256,9 @@ script = ExtResource("5_swirl")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Portals/DungeonPortal" unique_id=155293341]
 shape = SubResource("RectangleShape2D_portal")
+
+[node name="TeleportCircle" parent="Portals" instance=ExtResource("50_teleport_circle")]
+position = Vector2(448, 412)
 
 [node name="NPCs" type="Node2D" parent="." unique_id=1168022843]
 y_sort_enabled = true

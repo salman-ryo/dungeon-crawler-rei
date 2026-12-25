@@ -36,6 +36,20 @@ var boss_fight_active: bool = false
 var _scheduled_special_rooms: Dictionary = {}
 var _used_special_room_ids: Dictionary = {}
 
+const DEFAULT_ZONE_PATHS: Array[String] = [
+	"res://data/zones/zone_1_cavern.tres",
+	"res://data/zones/zone_2_venom_thicket.tres",
+	"res://data/zones/zone_3_hell.tres",
+]
+
+
+func _ready() -> void:
+	for path in DEFAULT_ZONE_PATHS:
+		if ResourceLoader.exists(path):
+			var z := load(path) as ZoneBiomeDataScript
+			if z != null:
+				register_zone(z)
+
 
 func register_zone(zone: ZoneBiomeDataScript) -> void:
 	if zone == null or zone.zone_id == &"":

@@ -468,32 +468,34 @@ func _refresh_settings_tab_styles() -> void:
 			continue
 		var is_active: bool = (id == _active_settings_tab)
 		if is_active:
-			style.bg_color = Color(0.18, 0.21, 0.31, 1.0)
-			style.border_color = MenuThemeScript.COLOR_ACCENT_GOLD
+			style.bg_color = Color(0.20, 0.175, 0.12, 1.0)
+			style.border_color = MenuThemeScript.COLOR_GOLD_GLOW_BORDER
+			style.shadow_color = MenuThemeScript.COLOR_GOLD_GLOW_SHADOW
+			style.shadow_size = 5
 			style.border_width_bottom = 2
 			if hover_style != null:
-				hover_style.bg_color = Color(0.21, 0.24, 0.35, 1.0)
-				hover_style.border_color = MenuThemeScript.COLOR_ACCENT_GOLD
+				hover_style.bg_color = Color(0.23, 0.20, 0.14, 1.0)
+				hover_style.border_color = MenuThemeScript.COLOR_GOLD_GLOW_BORDER
+				hover_style.shadow_color = MenuThemeScript.COLOR_GOLD_GLOW_SHADOW
+				hover_style.shadow_size = 6
 				hover_style.border_width_bottom = 2
 			btn.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56, 1.0))
 		else:
 			style.bg_color = Color(0.1, 0.11, 0.16, 1.0)
 			style.border_color = Color(0.26, 0.29, 0.4, 1.0)
+			style.shadow_size = 0
 			style.border_width_bottom = 1
 			if hover_style != null:
-				hover_style.bg_color = Color(0.15, 0.17, 0.25, 1.0)
-				hover_style.border_color = Color(0.5, 0.56, 0.74, 1.0)
+				hover_style.bg_color = MenuThemeScript.COLOR_BTN_BG_HOVER
+				hover_style.border_color = MenuThemeScript.COLOR_GOLD_GLOW_BORDER
+				hover_style.shadow_color = MenuThemeScript.COLOR_GOLD_GLOW_SHADOW
+				hover_style.shadow_size = 5
 				hover_style.border_width_bottom = 1
 			btn.add_theme_color_override("font_color", Color(0.72, 0.77, 0.88, 1.0))
 
 
 func _apply_panel_styles() -> void:
-	var panel_style := MenuThemeScript.make_panel_style(
-		MenuThemeScript.COLOR_PANEL_BG,
-		MenuThemeScript.COLOR_PANEL_BORDER,
-		1,
-		3
-	)
+	var panel_style := MenuThemeScript.make_modal_panel_style()
 	pause_panel.add_theme_stylebox_override("panel", panel_style)
 	settings_panel.add_theme_stylebox_override("panel", panel_style)
 	help_panel.add_theme_stylebox_override("panel", panel_style)
