@@ -26,6 +26,7 @@ StashManager="*res://core/save/stash_manager.gd"
 SaveManager="*res://core/save/save_manager.gd"
 LootManager="*res://loot/loot_manager.gd"
 WeatherManager="*res://core/weather/weather_manager.gd"
+RecordsManager="*res://core/records/records_manager.gd"
 DevTools="*res://core/dev/dev_tools.gd"
 
 [display]

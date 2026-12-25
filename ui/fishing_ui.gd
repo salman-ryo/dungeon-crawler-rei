@@ -54,6 +54,18 @@ const WORD_POOLS: Dictionary = {
 @onready var result_meta: Label = $MainPanel/Margin/Root/ResultRow/Info/FishMeta
 @onready var result_note: Label = $MainPanel/Margin/Root/ResultRow/Info/FishNote
 @onready var hint_label: Label = $MainPanel/Margin/Root/HintLabel
+@onready var discovery_overlay: Control = $DiscoveryOverlay
+@onready var discovery_backdrop: ColorRect = $DiscoveryOverlay/Backdrop
+@onready var discovery_banner: Label = $DiscoveryOverlay/CenterBox/DiscoveryBanner
+@onready var discovery_sub_label: Label = $DiscoveryOverlay/CenterBox/DiscoverySubLabel
+@onready var discovery_stage: Control = $DiscoveryOverlay/CenterBox/SpriteStage
+@onready var discovery_glow: TextureRect = $DiscoveryOverlay/CenterBox/SpriteStage/GlowAura
+@onready var discovery_fish_sprite: TextureRect = $DiscoveryOverlay/CenterBox/SpriteStage/CenterFishSprite
+@onready var discovery_name_label: Label = $DiscoveryOverlay/CenterBox/DiscoveryNameLabel
+@onready var discovery_info_card: PanelContainer = $DiscoveryOverlay/CenterBox/InfoCard
+@onready var discovery_desc_label: Label = $DiscoveryOverlay/CenterBox/InfoCard/Margin/VBox/DescLabel
+@onready var discovery_stats_label: Label = $DiscoveryOverlay/CenterBox/InfoCard/Margin/VBox/StatsLabel
+@onready var discovery_hint_label: Label = $DiscoveryOverlay/CenterBox/ContinueHint
 
 var _player: PlayerScript = null
 var _active_spot: Node2D = null
@@ -93,6 +105,10 @@ var _grip_fill_style: StyleBoxFlat = null
 var _shake_timer: float = 0.0
 var _panel_base_offset_left: float = 0.0
 var _panel_base_offset_right: float = 0.0
+var _discovery_tween: Tween = null
+var _discovery_bob_tween: Tween = null
+var _showing_discovery: bool = false
+var _discovery_burst: CPUParticles2D = null
 var _fishing_context: Dictionary = {}
 
 
@@ -112,6 +128,10 @@ func _ready() -> void:
 		_grip_fill_style = StyleBoxFlat.new()
 		_grip_fill_style.bg_color = Color(0.32, 0.88, 0.56, 1.0)
 		grip_bar.add_theme_stylebox_override("fill", _grip_fill_style)
+	if is_instance_valid(discovery_overlay):
+		discovery_overlay.visible = false
+	if is_instance_valid(discovery_backdrop):
+		discovery_backdrop.gui_input.connect(_on_discovery_backdrop_gui_input)
 	if is_instance_valid(bait_button):
 		bait_button.pressed.connect(_on_bait_button_pressed)
 		MenuThemeScript.apply_button_styles(
@@ -274,7 +294,14 @@ func _process(delta: float) -> void:
 			_grip_display = move_toward(_grip_display, _grip, 140.0 * delta)
 			_refresh_grip_bar()
 		State.RESULT:
-			pass
+			if _showing_discovery:
+				var wave: float = 0.5 + 0.5 * sin(_anim_time * 3.4)
+				if is_instance_valid(discovery_glow):
+					discovery_glow.modulate.a = 0.45 + 0.30 * wave
+					var gs: float = 0.94 + 0.10 * wave
+					discovery_glow.scale = Vector2(gs, gs)
+				if is_instance_valid(discovery_hint_label):
+					discovery_hint_label.modulate.a = 0.55 + 0.45 * (0.5 + 0.5 * sin(_anim_time * 3.0))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -583,42 +610,69 @@ func _finish_catch() -> void:
 		else:
 			AudioManager.play_sfx(&"fish_catch")
 
+	var rec: Dictionary = {}
+	if is_instance_valid(RecordsManager):
+		rec = RecordsManager.record_fish_catch(fish, size_cm)
+	var is_new_species: bool = bool(rec.get("is_new_species", true))
+	var is_new_size_record: bool = bool(rec.get("is_new_size_record", false))
+
+	if not is_new_species:
+		if is_instance_valid(_player):
+			var msg: String = "Caught %s! (%.1f cm)" % [fish.display_name, size_cm]
+			if not added_ok:
+				msg = "Bag full! (%s)" % fish.display_name
+			elif is_new_size_record:
+				msg = "New Best! %s (%.1f cm)" % [fish.display_name, size_cm]
+			WaterFishHelper.show_head_bubble(_player, msg)
+		_close()
+		return
+
 	var rc: Color = fish.get_display_color()
-	title_label.text = "CAUGHT!"
-	title_label.add_theme_color_override("font_color", rc)
-	status_badge.text = fish.get_display_tag()
-	status_badge.add_theme_color_override("font_color", rc)
+	_showing_discovery = true
+	if is_instance_valid(main_panel):
+		main_panel.visible = false
 
-	result_icon_frame.add_theme_stylebox_override(
-		"panel",
-		MenuThemeScript.make_panel_style(Color(0.09, 0.11, 0.17, 0.98), rc, 1, 2)
-	)
-	result_icon.texture = fish.get_display_icon()
-	result_icon.visible = true
-	result_name.text = fish.display_name
-	result_name.add_theme_color_override("font_color", rc)
-
-	var meta_parts: Array[String] = ["%.1f cm" % size_cm]
-	if fish.restore_hp > 0:
-		meta_parts.append("+%d HP" % fish.restore_hp)
-	if fish.restore_mp > 0:
-		meta_parts.append("+%d MP" % fish.restore_mp)
-	meta_parts.append("Sell %dG" % fish.get_sell_price())
-	result_meta.text = "  •  ".join(meta_parts)
-
-	var cast_note: String = "Cast %d%%" % int(roundf(_cast_power * 100.0))
-	if added_ok:
-		result_note.text = "Added to Bag! (%s)" % cast_note
-		result_note.add_theme_color_override("font_color", Color(0.55, 0.95, 0.68))
-	else:
-		result_note.text = "Bag full! Fish released. (%s)" % cast_note
-		result_note.add_theme_color_override("font_color", Color(1.0, 0.55, 0.45))
+	var diff_tag: String = fish.get_difficulty_label()
+	var rarity_tag: String = fish.get_display_tag()
+	if is_instance_valid(discovery_banner):
+		discovery_banner.text = "NEW FISH RECORD!"
+	if is_instance_valid(discovery_sub_label):
+		discovery_sub_label.text = "%s  •  %.1f cm  •  %s" % [rarity_tag.to_upper(), size_cm, diff_tag]
+		discovery_sub_label.add_theme_color_override("font_color", rc)
+	if is_instance_valid(discovery_fish_sprite):
+		discovery_fish_sprite.texture = fish.get_display_icon()
+	if is_instance_valid(discovery_name_label):
+		discovery_name_label.text = fish.display_name
+		discovery_name_label.add_theme_color_override("font_color", rc)
+	if is_instance_valid(discovery_info_card):
+		discovery_info_card.add_theme_stylebox_override(
+			"panel",
+			MenuThemeScript.make_panel_style(Color(0.055, 0.075, 0.145, 0.92), rc, 2, 8)
+		)
+	if is_instance_valid(discovery_desc_label):
+		discovery_desc_label.text = fish.description if not fish.description.is_empty() else "A newly discovered aquatic species."
+	if is_instance_valid(discovery_stats_label):
+		var stat_parts: Array[String] = []
+		if fish.restore_hp > 0:
+			stat_parts.append("+%d HP" % fish.restore_hp)
+		if fish.restore_mp > 0:
+			stat_parts.append("+%d MP" % fish.restore_mp)
+		stat_parts.append("Sell %dG" % fish.get_sell_price())
+		stat_parts.append("Recorded & Added to Bag!" if added_ok else "Recorded! (Bag full)")
+		discovery_stats_label.text = "  •  ".join(stat_parts)
+		discovery_stats_label.add_theme_color_override("font_color", Color(0.58, 0.94, 0.72) if added_ok else Color(1.0, 0.65, 0.45))
 
 	_set_state(State.RESULT)
 	_notify_spot_state("result")
+	_play_first_catch_animation(rc)
 
 
 func _finish_escape(reason: String) -> void:
+	_showing_discovery = false
+	if is_instance_valid(main_panel):
+		main_panel.visible = true
+	if is_instance_valid(discovery_overlay):
+		discovery_overlay.visible = false
 	_caught_fish_result = null
 	if is_instance_valid(AudioManager):
 		AudioManager.play_sfx(&"fish_escape")
@@ -658,6 +712,10 @@ func _set_state(next: State) -> void:
 		_grip_fill_style = StyleBoxFlat.new()
 		_grip_fill_style.bg_color = Color(0.32, 0.88, 0.56, 1.0)
 		grip_bar.add_theme_stylebox_override("fill", _grip_fill_style)
+	if is_instance_valid(discovery_overlay):
+		discovery_overlay.visible = false
+	if is_instance_valid(discovery_backdrop):
+		discovery_backdrop.gui_input.connect(_on_discovery_backdrop_gui_input)
 	if is_instance_valid(bait_button):
 		bait_button.visible = (next == State.CASTING or next == State.WAITING)
 		bait_button.disabled = (next != State.CASTING)
@@ -745,6 +803,12 @@ func _notify_spot_state(spot_state: String) -> void:
 
 
 func _close() -> void:
+	_stop_discovery_animations()
+	_showing_discovery = false
+	if is_instance_valid(discovery_overlay):
+		discovery_overlay.visible = false
+	if is_instance_valid(main_panel):
+		main_panel.visible = true
 	var caught := _caught_fish_result
 	_state = State.IDLE
 	visible = false
@@ -761,6 +825,163 @@ func _close() -> void:
 		_player.set_input_enabled(true)
 	visibility_toggled.emit(false)
 	fishing_ended.emit(caught)
+
+
+func _on_discovery_backdrop_gui_input(event: InputEvent) -> void:
+	if _state != State.RESULT or not _showing_discovery or _input_guard > 0.0:
+		return
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		get_viewport().set_input_as_handled()
+		_close()
+
+
+func _play_first_catch_animation(rarity_color: Color = Color(1.0, 0.88, 0.42)) -> void:
+	_stop_discovery_animations()
+	if not is_instance_valid(discovery_overlay):
+		return
+	discovery_overlay.visible = true
+	discovery_overlay.modulate.a = 0.0
+
+	if is_instance_valid(discovery_backdrop) and discovery_backdrop.material is ShaderMaterial:
+		var mat := discovery_backdrop.material as ShaderMaterial
+		mat.set_shader_parameter("spotlight_color", rarity_color)
+		mat.set_shader_parameter("spotlight_radius", 0.02)
+		mat.set_shader_parameter("spotlight_intensity", 0.0)
+
+	if is_instance_valid(discovery_glow):
+		var glow_sz := discovery_glow.size if discovery_glow.size.x > 0.0 else Vector2(330.0, 330.0)
+		discovery_glow.pivot_offset = glow_sz * 0.5
+		discovery_glow.scale = Vector2(0.45, 0.45)
+		discovery_glow.modulate = Color(rarity_color.r, rarity_color.g, rarity_color.b, 0.0)
+
+	var fish_base_y: float = 29.0
+	if is_instance_valid(discovery_stage) and is_instance_valid(discovery_fish_sprite):
+		var stage_h: float = discovery_stage.size.y if discovery_stage.size.y > 0.0 else 250.0
+		var sprite_sz: Vector2 = discovery_fish_sprite.size if discovery_fish_sprite.size.x > 0.0 else Vector2(192.0, 192.0)
+		fish_base_y = (stage_h - sprite_sz.y) * 0.5
+		discovery_fish_sprite.pivot_offset = sprite_sz * 0.5
+		discovery_fish_sprite.position.y = fish_base_y + 110.0
+		discovery_fish_sprite.scale = Vector2(0.25, 0.25)
+		discovery_fish_sprite.rotation = -0.35
+		discovery_fish_sprite.modulate = Color(1.9, 1.9, 1.9, 0.0)
+
+	if is_instance_valid(discovery_banner):
+		discovery_banner.modulate.a = 0.0
+	if is_instance_valid(discovery_sub_label):
+		discovery_sub_label.modulate.a = 0.0
+	if is_instance_valid(discovery_name_label):
+		discovery_name_label.modulate.a = 0.0
+	if is_instance_valid(discovery_info_card):
+		discovery_info_card.modulate.a = 0.0
+		discovery_info_card.pivot_offset = discovery_info_card.size * 0.5
+		discovery_info_card.scale = Vector2(0.92, 0.92)
+	if is_instance_valid(discovery_hint_label):
+		discovery_hint_label.modulate.a = 0.0
+
+	_spawn_discovery_burst(rarity_color)
+
+	_discovery_tween = create_tween()
+	_discovery_tween.set_parallel(true)
+	_discovery_tween.tween_property(discovery_overlay, "modulate:a", 1.0, 0.22)
+
+	if is_instance_valid(discovery_backdrop) and discovery_backdrop.material is ShaderMaterial:
+		var mat_id: int = (discovery_backdrop.material as ShaderMaterial).get_instance_id()
+		_discovery_tween.tween_method(func(v: float) -> void:
+			var m := instance_from_id(mat_id) as ShaderMaterial
+			if is_instance_valid(m):
+				m.set_shader_parameter("spotlight_radius", v)
+		, 0.02, 0.28, 0.52).set_delay(0.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_discovery_tween.tween_method(func(v: float) -> void:
+			var m := instance_from_id(mat_id) as ShaderMaterial
+			if is_instance_valid(m):
+				m.set_shader_parameter("spotlight_intensity", v)
+		, 0.0, 1.0, 0.45).set_delay(0.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+	if is_instance_valid(discovery_glow):
+		_discovery_tween.tween_property(discovery_glow, "modulate:a", 0.65, 0.45).set_delay(0.10)
+		_discovery_tween.tween_property(discovery_glow, "scale", Vector2.ONE, 0.55).set_delay(0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	if is_instance_valid(discovery_fish_sprite):
+		_discovery_tween.tween_property(discovery_fish_sprite, "position:y", fish_base_y - 16.0, 0.26).set_delay(0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_discovery_tween.tween_property(discovery_fish_sprite, "position:y", fish_base_y, 0.22).set_delay(0.32).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		_discovery_tween.tween_property(discovery_fish_sprite, "scale", Vector2.ONE, 0.48).set_delay(0.06).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		_discovery_tween.tween_property(discovery_fish_sprite, "rotation", 0.0, 0.42).set_delay(0.06).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_discovery_tween.tween_property(discovery_fish_sprite, "modulate", Color.WHITE, 0.36).set_delay(0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	if is_instance_valid(discovery_banner):
+		_discovery_tween.tween_property(discovery_banner, "modulate:a", 1.0, 0.28).set_delay(0.14)
+	if is_instance_valid(discovery_sub_label):
+		_discovery_tween.tween_property(discovery_sub_label, "modulate:a", 1.0, 0.28).set_delay(0.20)
+	if is_instance_valid(discovery_name_label):
+		_discovery_tween.tween_property(discovery_name_label, "modulate:a", 1.0, 0.28).set_delay(0.24)
+	if is_instance_valid(discovery_info_card):
+		_discovery_tween.tween_property(discovery_info_card, "modulate:a", 1.0, 0.30).set_delay(0.28)
+		_discovery_tween.tween_property(discovery_info_card, "scale", Vector2.ONE, 0.32).set_delay(0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(discovery_hint_label):
+		_discovery_tween.tween_property(discovery_hint_label, "modulate:a", 1.0, 0.30).set_delay(0.45)
+
+	_discovery_tween.chain().tween_callback(_start_discovery_bob.bind(fish_base_y))
+
+
+func _spawn_discovery_burst(rarity_color: Color) -> void:
+	if is_instance_valid(_discovery_burst):
+		_discovery_burst.queue_free()
+		_discovery_burst = null
+	if not is_instance_valid(discovery_stage):
+		return
+	var img := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	img.fill(Color.WHITE)
+	var tex := ImageTexture.create_from_image(img)
+	var p := CPUParticles2D.new()
+	p.texture = tex
+	var stage_sz: Vector2 = discovery_stage.size if discovery_stage.size.x > 0.0 else Vector2(360.0, 250.0)
+	p.position = stage_sz * 0.5
+	p.one_shot = true
+	p.explosiveness = 0.92
+	p.amount = 28
+	p.lifetime = 0.85
+	p.spread = 180.0
+	p.gravity = Vector2(0.0, 140.0)
+	p.initial_velocity_min = 90.0
+	p.initial_velocity_max = 220.0
+	p.scale_amount_min = 0.8
+	p.scale_amount_max = 1.8
+	p.color = rarity_color.lerp(Color.WHITE, 0.35)
+	discovery_stage.add_child(p)
+	p.emitting = true
+	_discovery_burst = p
+
+
+func _start_discovery_bob(fish_base_y: float = 0.0) -> void:
+	if _state != State.RESULT or not _showing_discovery or not is_instance_valid(discovery_fish_sprite):
+		return
+	if is_instance_valid(_discovery_bob_tween):
+		_discovery_bob_tween.kill()
+	discovery_fish_sprite.pivot_offset = discovery_fish_sprite.size * 0.5
+	_discovery_bob_tween = create_tween()
+	_discovery_bob_tween.set_loops()
+	_discovery_bob_tween.tween_property(discovery_fish_sprite, "position:y", fish_base_y - 8.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_discovery_bob_tween.parallel().tween_property(discovery_fish_sprite, "rotation", 0.05, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_discovery_bob_tween.tween_property(discovery_fish_sprite, "position:y", fish_base_y + 4.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_discovery_bob_tween.parallel().tween_property(discovery_fish_sprite, "rotation", -0.05, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _stop_discovery_animations() -> void:
+	if is_instance_valid(_discovery_tween):
+		_discovery_tween.kill()
+		_discovery_tween = null
+	if is_instance_valid(_discovery_bob_tween):
+		_discovery_bob_tween.kill()
+		_discovery_bob_tween = null
+	if is_instance_valid(_discovery_burst):
+		_discovery_burst.queue_free()
+		_discovery_burst = null
+	if is_instance_valid(discovery_fish_sprite):
+		discovery_fish_sprite.scale = Vector2.ONE
+		discovery_fish_sprite.rotation = 0.0
+		discovery_fish_sprite.modulate = Color.WHITE
+	if is_instance_valid(discovery_info_card):
+		discovery_info_card.scale = Vector2.ONE
 
 
 func _build_fishing_context(extra: Dictionary) -> Dictionary:

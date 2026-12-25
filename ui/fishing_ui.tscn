@@ -1,7 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://ui/fishing_ui.gd" id="1_fishing_ui"]
 [ext_resource type="Script" path="res://ui/fishing_timing_bar.gd" id="2_timing_bar"]
+[ext_resource type="Shader" path="res://assets/shaders/cinematic_spotlight.gdshader" id="3_spotlight_shader"]
+[ext_resource type="Texture2D" path="res://assets/art/village/props/glow_warm.png" id="4_glow_tex"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bite_bg"]
 bg_color = Color(0.08, 0.09, 0.14, 0.95)
@@ -36,6 +38,33 @@ corner_radius_top_left = 2
 corner_radius_top_right = 2
 corner_radius_bottom_right = 2
 corner_radius_bottom_left = 2
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fish_spotlight"]
+shader = ExtResource("3_spotlight_shader")
+shader_parameter/backdrop_color = Color(0.015, 0.02, 0.05, 0.82)
+shader_parameter/spotlight_color = Color(1, 0.86, 0.42, 1)
+shader_parameter/center_uv = Vector2(0.5, 0.43)
+shader_parameter/spotlight_radius = 0.02
+shader_parameter/spotlight_softness = 0.18
+shader_parameter/spotlight_intensity = 0.0
+shader_parameter/cone_spread = 0.22
+shader_parameter/aspect_ratio = 1.77778
+shader_parameter/min_spotlight_alpha = 0.35
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_fish_glow_add"]
+blend_mode = 1
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_discovery_card"]
+bg_color = Color(0.055, 0.075, 0.145, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.84, 0.72, 0.42, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [node name="FishingUI" type="Control"]
 layout_mode = 3
@@ -203,4 +232,155 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.62, 0.68, 0.82, 1)
 theme_override_font_sizes/font_size = 22
 text = "Esc: Cancel"
+horizontal_alignment = 1
+
+[node name="DiscoveryOverlay" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="Backdrop" type="ColorRect" parent="DiscoveryOverlay"]
+material = SubResource("ShaderMaterial_fish_spotlight")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.015, 0.02, 0.05, 0.82)
+
+[node name="CenterBox" type="VBoxContainer" parent="DiscoveryOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = -340.0
+offset_right = 360.0
+offset_bottom = 340.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="DiscoveryBanner" type="Label" parent="DiscoveryOverlay/CenterBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.36, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 44
+text = "NEW FISH RECORD!"
+horizontal_alignment = 1
+
+[node name="DiscoverySubLabel" type="Label" parent="DiscoveryOverlay/CenterBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.9, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 24
+text = "EPIC  •  75.9 cm  •  Hard"
+horizontal_alignment = 1
+
+[node name="SpriteStage" type="Control" parent="DiscoveryOverlay/CenterBox"]
+custom_minimum_size = Vector2(360, 250)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+
+[node name="GlowAura" type="TextureRect" parent="DiscoveryOverlay/CenterBox/SpriteStage"]
+material = SubResource("CanvasItemMaterial_fish_glow_add")
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -165.0
+offset_top = -165.0
+offset_right = 165.0
+offset_bottom = 165.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("4_glow_tex")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CenterFishSprite" type="TextureRect" parent="DiscoveryOverlay/CenterBox/SpriteStage"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -96.0
+offset_top = -96.0
+offset_right = 96.0
+offset_bottom = 96.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DiscoveryNameLabel" type="Label" parent="DiscoveryOverlay/CenterBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 38
+text = "Ember Koi"
+horizontal_alignment = 1
+
+[node name="InfoCard" type="PanelContainer" parent="DiscoveryOverlay/CenterBox"]
+custom_minimum_size = Vector2(580, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_discovery_card")
+
+[node name="Margin" type="MarginContainer" parent="DiscoveryOverlay/CenterBox/InfoCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 26
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 26
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="DiscoveryOverlay/CenterBox/InfoCard/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DescLabel" type="Label" parent="DiscoveryOverlay/CenterBox/InfoCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.98, 1)
+theme_override_font_sizes/font_size = 22
+text = "Fish description."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="StatsLabel" type="Label" parent="DiscoveryOverlay/CenterBox/InfoCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.92, 0.76, 1)
+theme_override_font_sizes/font_size = 20
+text = "+20 HP  •  +10 MP  •  Sell 140G  •  Recorded & Added to Bag!"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ContinueHint" type="Label" parent="DiscoveryOverlay/CenterBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.86, 0.94, 0.9)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "Press Space / Click / Esc to continue"
 horizontal_alignment = 1

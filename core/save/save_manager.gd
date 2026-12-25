@@ -175,6 +175,7 @@ func save_to_slot(slot_index: int, player: Node = null) -> Dictionary:
 		"story_flags": StoryFlags.export_save_data() if is_instance_valid(StoryFlags) else {},
 		"quests": QuestManager.export_save_data() if is_instance_valid(QuestManager) else {},
 		"dungeon": DungeonManager.export_save_data() if is_instance_valid(DungeonManager) else {},
+		"records": RecordsManager.export_save_data() if is_instance_valid(RecordsManager) else {},
 	}
 
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
@@ -222,6 +223,8 @@ func load_from_slot(slot_index: int, player: Node = null) -> Dictionary:
 		QuestManager.import_save_data(data.get("quests", {}))
 	if is_instance_valid(StashManager):
 		StashManager.import_save_data(data.get("stash", {}))
+	if is_instance_valid(RecordsManager):
+		RecordsManager.import_save_data(data.get("records", {}))
 
 	_import_player_data(target_player, data.get("player", {}))
 	_clear_run_snapshot()
