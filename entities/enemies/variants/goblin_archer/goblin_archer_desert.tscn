@@ -8,7 +8,7 @@ size = Vector2(26, 38)
 [node name="GoblinArcherDesert" instance=ExtResource("1_base")]
 attack_mode = 1
 projectile_style = 1
-max_hp = 30
+max_hp = 60
 move_speed = 55.0
 hp_bar_offset = Vector2(-10, -48)
 body_height = 26.0

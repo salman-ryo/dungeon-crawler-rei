@@ -10,7 +10,7 @@ height = 20.0
 size = Vector2(26, 26)
 
 [node name="SlimeHoney" instance=ExtResource("1_base")]
-max_hp = 30
+max_hp = 60
 move_speed = 50.0
 hp_bar_offset = Vector2(-10, -35)
 body_height = 20.0

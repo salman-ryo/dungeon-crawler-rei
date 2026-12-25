@@ -737,7 +737,7 @@ _data = {
 
 [node name="DragonBoss" type="CharacterBody2D" unique_id=663829343]
 script = ExtResource("1_script")
-max_hp = 200
+max_hp = 400
 contact_damage = 18
 move_speed = 48.0
 detection_radius = 150.0

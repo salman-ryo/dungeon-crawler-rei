@@ -12,7 +12,7 @@ size = Vector2(34, 28)
 
 [node name="LadybirdMint" instance=ExtResource("1_base")]
 elemental_profile = ExtResource("3_profile")
-max_hp = 30
+max_hp = 60
 move_speed = 60.0
 hp_bar_offset = Vector2(-10, -39)
 body_height = 22.0

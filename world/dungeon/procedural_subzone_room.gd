@@ -668,18 +668,6 @@ func _spawn_portal(portal_name: String, pos: Vector2, target_zone_path: String, 
 	sprite.script = PortalSwirlScript
 	portal.add_child(sprite)
 
-	var lbl := Label.new()
-	lbl.name = "PortalLabel"
-	lbl.text = label_text
-	lbl.offset_left = -48
-	lbl.offset_top = -34
-	lbl.offset_right = 48
-	lbl.offset_bottom = -20
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 8)
-	lbl.add_theme_color_override("font_color", Color(0.75, 0.94, 1.0, 1.0))
-	portal.add_child(lbl)
-
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(24, 24)

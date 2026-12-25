@@ -27,7 +27,7 @@ enum AttackState { CHASE, WINDUP, ATTACK, COOLDOWN }
 enum AttackMode { MELEE, RANGED, HYBRID }
 enum EnemyDomain { GROUND, FLYING, WATER, AMPHIBIOUS }
 
-@export var max_hp: int = 30
+@export var max_hp: int = 60
 @export var enemy_id: StringName = &""
 @export var defense: int = 0
 @export var elemental_profile: ElementalProfile = null

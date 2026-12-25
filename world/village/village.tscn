@@ -253,18 +253,6 @@ texture = ExtResource("11_glow_portal")
 texture = ExtResource("4_portal_tex")
 script = ExtResource("5_swirl")
 
-[node name="PortalLabel" type="Label" parent="Portals/DungeonPortal" unique_id=419048146]
-offset_left = -36.0
-offset_top = -34.0
-offset_right = 36.0
-offset_bottom = -20.0
-theme_override_colors/font_color = Color(0.75, 0.94, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 10
-text = "Dungeon"
-horizontal_alignment = 1
-
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Portals/DungeonPortal" unique_id=155293341]
 shape = SubResource("RectangleShape2D_portal")
 

@@ -11,7 +11,7 @@ size = Vector2(32, 24)
 
 [node name="BatJade" instance=ExtResource("1_base")]
 elemental_profile = ExtResource("3_profile")
-max_hp = 20
+max_hp = 40
 move_speed = 75.0
 attack_lunge_speed = 130.0
 domain = 1

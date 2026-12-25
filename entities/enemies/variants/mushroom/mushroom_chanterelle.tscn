@@ -6,7 +6,7 @@
 size = Vector2(26, 40)
 
 [node name="MushroomChanterelle" instance=ExtResource("1_base")]
-max_hp = 40
+max_hp = 80
 move_speed = 42.0
 hp_bar_offset = Vector2(-10, -52)
 body_height = 26.0

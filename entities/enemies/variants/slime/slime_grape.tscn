@@ -12,7 +12,7 @@ size = Vector2(26, 26)
 
 [node name="SlimeGrape" instance=ExtResource("1_base")]
 elemental_profile = ExtResource("3_profile")
-max_hp = 30
+max_hp = 60
 move_speed = 50.0
 hp_bar_offset = Vector2(-10, -35)
 body_height = 20.0
