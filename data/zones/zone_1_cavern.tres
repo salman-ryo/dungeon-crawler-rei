@@ -2,10 +2,14 @@
 
 [ext_resource type="Script" path="res://world/dungeon/zone_biome_data.gd" id="1_zone"]
 [ext_resource type="Resource" path="res://data/encounters/tier1_cave_swarm.tres" id="2_enc1"]
-[ext_resource type="Resource" path="res://data/enemies/variants/frost_variant.tres" id="3_frost"]
-[ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://entities/enemies/legacy/orc.tscn" id="4_orc"]
-[ext_resource type="Resource" path="res://data/zones/zone_2_venom_thicket.tres" id="5_next"]
-[ext_resource type="Resource" path="res://data/dungeon/special_rooms/zone_1_test_room.tres" id="6_special"]
+[ext_resource type="Resource" path="res://data/encounters/cavern_f1_fungus_patrol.tres" id="3_enc_f1"]
+[ext_resource type="Resource" path="res://data/encounters/cavern_f2_beetle_ambush.tres" id="4_enc_f2"]
+[ext_resource type="Resource" path="res://data/encounters/cavern_f3_deep_haunt.tres" id="5_enc_f3"]
+[ext_resource type="Resource" path="res://data/encounters/cavern_f3_orc_raiders.tres" id="6_enc_orc"]
+[ext_resource type="Resource" path="res://data/enemies/variants/frost_variant.tres" id="7_frost"]
+[ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://entities/enemies/legacy/orc.tscn" id="8_orc"]
+[ext_resource type="Resource" path="res://data/zones/zone_2_venom_thicket.tres" id="9_next"]
+[ext_resource type="Resource" path="res://data/dungeon/special_rooms/zone_1_test_room.tres" id="10_special"]
 
 [resource]
 script = ExtResource("1_zone")
@@ -18,20 +22,20 @@ max_floors = 4
 
 ; subzones mean rooms on each floor
 min_subzones = 5
- 
 max_subzones = 16
-next_zone = ExtResource("5_next")
+next_zone = ExtResource("9_next")
 floor_source_id = 2
 wall_source_id = 1
 accent_source_id = 1
 zone_config_path = "res://data/zones/cavern.json"
 ambient_modulate = Color(0.84, 0.9, 1, 1)
-encounter_groups = Array[Resource]([ExtResource("2_enc1")])
-primary_variants = Array[Resource]([ExtResource("3_frost")])
+encounter_groups = Array[Resource]([ExtResource("2_enc1"), ExtResource("3_enc_f1"), ExtResource("4_enc_f2"), ExtResource("5_enc_f3"), ExtResource("6_enc_orc")])
+primary_variants = Array[Resource]([ExtResource("7_frost")])
 allow_mixed_elements = false
-variant_apply_chance = 0.15
-enlarged_elite_chance = 0.0
+variant_apply_chance = 0.10
+enlarged_elite_chance = 0.03
 miniboss_spawn_chance = 0.0
-boss_scene = ExtResource("4_orc")
-special_rooms = Array[Resource]([ExtResource("6_special")])
+miniboss_scenes = Array[PackedScene]([ExtResource("8_orc")])
+boss_scene = ExtResource("8_orc")
+special_rooms = Array[Resource]([ExtResource("10_special")])
 max_special_rooms_per_run = 1

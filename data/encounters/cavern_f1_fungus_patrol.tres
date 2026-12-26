@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EncounterGroupData" format=3]
+
+[ext_resource type="Script" path="res://world/props/encounter_group_data.gd" id="1_group"]
+[ext_resource type="Script" path="res://world/props/encounter_slot.gd" id="2_slot"]
+[ext_resource type="PackedScene" path="res://entities/enemies/variants/mushroom/mushroom_moss.tscn" id="3_mush"]
+[ext_resource type="PackedScene" path="res://entities/enemies/variants/slime/slime_grape.tscn" id="4_slime"]
+
+[sub_resource type="Resource" id="Slot_mush"]
+script = ExtResource("2_slot")
+enemy_scene = ExtResource("3_mush")
+role_tag = 0
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="Slot_slime"]
+script = ExtResource("2_slot")
+enemy_scene = ExtResource("4_slime")
+role_tag = 1
+min_count = 1
+max_count = 2
+
+[resource]
+script = ExtResource("1_group")
+group_id = &"cavern_f1_fungus_patrol"
+min_floor = 1
+max_floor = 2
+biome_tags = Array[StringName]([&"cavern"])
+slots = Array[ExtResource("2_slot")]([SubResource("Slot_mush"), SubResource("Slot_slime")])
+mini_boss_rule = 0
+pack_archetype = &"patrol"
+min_pack_spacing_tiles = 11
+min_member_spacing_tiles = 2

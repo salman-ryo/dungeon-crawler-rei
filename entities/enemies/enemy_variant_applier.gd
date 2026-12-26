@@ -190,7 +190,7 @@ static func _pick_extras_for_enemy(enemy: Node, is_mini_boss: bool) -> Array[Str
 	var extras: Array[StringName] = []
 	if enemy.attack_mode == 1: # RANGED
 		extras.append(&"spread_shot")
-	elif enemy.max_hp >= 40:
+	elif enemy.max_hp >= 90 and int(enemy.get("domain")) != 1: # Non-flying bruisers
 		extras.append(&"ranged_throw")
 		if is_mini_boss:
 			extras.append(&"shockwave_slam")

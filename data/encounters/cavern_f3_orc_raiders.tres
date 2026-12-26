@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EncounterGroupData" format=3]
+
+[ext_resource type="Script" path="res://world/props/encounter_group_data.gd" id="1_group"]
+[ext_resource type="Script" path="res://world/props/encounter_slot.gd" id="2_slot"]
+[ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://entities/enemies/legacy/orc.tscn" id="3_orc"]
+[ext_resource type="PackedScene" path="res://entities/enemies/variants/goblin_archer/goblin_archer_dusk.tscn" id="5_arch"]
+
+[sub_resource type="Resource" id="Slot_orc"]
+script = ExtResource("2_slot")
+enemy_scene = ExtResource("3_orc")
+role_tag = 4
+min_count = 1
+max_count = 1
+forced_tier = 0
+
+[sub_resource type="Resource" id="Slot_arch"]
+script = ExtResource("2_slot")
+enemy_scene = ExtResource("5_arch")
+role_tag = 2
+min_count = 1
+max_count = 1
+
+[resource]
+script = ExtResource("1_group")
+group_id = &"cavern_f3_orc_raiders"
+min_floor = 4
+max_floor = 4
+biome_tags = Array[StringName]([&"cavern"])
+slots = Array[ExtResource("2_slot")]([SubResource("Slot_orc"), SubResource("Slot_arch")])
+mini_boss_rule = 2
+pack_archetype = &"escort"
+min_pack_spacing_tiles = 13
+min_member_spacing_tiles = 2

@@ -17,3 +17,8 @@ enum MiniBossRule {
 @export var biome_tags: Array[StringName] = []
 @export var slots: Array[EncounterSlot] = []
 @export var mini_boss_rule: MiniBossRule = MiniBossRule.CHANCE
+@export var pack_archetype: StringName = &"balanced"
+## Minimum tile distance between this pack's center and any other pack center in the same room.
+@export_range(4, 24, 1) var min_pack_spacing_tiles: int = 11
+## Minimum tile separation between individual monsters spawned in the same pack.
+@export_range(1, 5, 1) var min_member_spacing_tiles: int = 2

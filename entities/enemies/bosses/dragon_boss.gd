@@ -12,7 +12,7 @@ var _facing_dir: String = "east"
 
 
 func _ready() -> void:
-	projectile_speed = 160.0
+	projectile_speed = 245.0
 	projectile_damage = 12
 	if elemental_profile == null:
 		elemental_profile = load("res://data/combat/profiles/dragon_boss_profile.tres")
@@ -76,7 +76,7 @@ func _apply_facing(dir_name: String) -> void:
 func _fire_projectile() -> void:
 	var dir := _attack_dir
 	if is_instance_valid(_target):
-		dir = (_target.global_position - global_position).normalized()
+		dir = EnemyArchetypeAI.compute_aim_direction(global_position, _target, projectile_speed, 0.45)
 	if dir == Vector2.ZERO:
 		dir = Vector2.RIGHT
 

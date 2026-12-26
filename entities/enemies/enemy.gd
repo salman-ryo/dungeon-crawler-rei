@@ -18,12 +18,13 @@ const ElementalProfile = preload("res://combat/elemental_profile.gd")
 const StatusEffectComponent = preload("res://components/status_effect_component.gd")
 const EnemyVariantData = preload("res://entities/enemies/enemy_variant_data.gd")
 const EnemyVariantApplier = preload("res://entities/enemies/enemy_variant_applier.gd")
+const EnemyArchetypeAI = preload("res://entities/enemies/enemy_archetype_ai.gd")
 const EnemyProjectile = preload("res://entities/enemies/enemy_projectile.gd")
 const PlayerScript = preload("res://entities/player/player.gd")
 
 signal defeated
 
-enum AttackState { CHASE, WINDUP, ATTACK, COOLDOWN }
+enum AttackState { PATROL, ALERT, CHASE, REPOSITION, WINDUP, ATTACK, COOLDOWN, RETURN }
 enum AttackMode { MELEE, RANGED, HYBRID }
 enum EnemyDomain { GROUND, FLYING, WATER, AMPHIBIOUS }
 
@@ -43,14 +44,21 @@ enum EnemyDomain { GROUND, FLYING, WATER, AMPHIBIOUS }
 ## -1 uses tier default (1 chest max for normal/elite/mini-boss, multi-chest for bosses).
 @export var max_loot_chests: int = -1
 @export_group("Movement & Combat")
+@export var ai_archetype: StringName = &""
+@export var patrol_enabled: bool = true
+## 0.0 derives patrol radius automatically from monster archetype / encounter role.
+@export var patrol_radius: float = 0.0
 @export var move_speed: float = 55.0
-@export var detection_radius: float = 120.0
+@export var detection_radius: float = 125.0
+## 0.0 derives chase leash radius automatically from monster rarity tier.
+@export var leash_radius: float = 0.0
 @export var attack_range: float = 28.0
 @export var attack_hit_radius: float = 26.0
 @export var attack_mode: AttackMode = AttackMode.MELEE
-@export var ranged_attack_range: float = 115.0
-@export var preferred_min_range: float = 52.0
-@export var projectile_speed: float = 155.0
+@export var ranged_attack_range: float = 145.0
+@export var preferred_min_range: float = 56.0
+## 0.0 uses style-tuned speed (Arrow 270, Axe 245, Energy Orb 220) scaled by rarity.
+@export var projectile_speed: float = 0.0
 @export var projectile_damage: int = 10
 @export var projectile_style: EnemyProjectile.Style = EnemyProjectile.Style.ENERGY_ORB
 @export var unlocked_extras: Array[StringName] = []
@@ -93,7 +101,7 @@ var status_effects: StatusEffectComponent = null
 var _target: PlayerScript = null
 var _knockback_velocity: Vector2 = Vector2.ZERO
 var _hp_bar: ProgressBar = null
-var _state: AttackState = AttackState.CHASE
+var _state: AttackState = AttackState.PATROL
 var _state_timer: float = 0.0
 var _attack_dir: Vector2 = Vector2.RIGHT
 var _has_hit_player: bool = false
@@ -109,6 +117,33 @@ var _hover_time: float = 0.0
 var _flying_player_exempt: bool = false
 var _body_collision: CollisionShape2D = null
 var _hurtbox_shape: CollisionShape2D = null
+
+var _archetype: StringName = &"generic"
+var _rarity_profile: Dictionary = {}
+var _nav_grid: Variant = null
+var _pack_id: StringName = &""
+var _role_tag: int = -1
+var _home_pos: Vector2 = Vector2.ZERO
+var _home_initialized: bool = false
+var _patrol_target: Vector2 = Vector2.ZERO
+var _has_patrol_target: bool = false
+var _patrol_pause_timer: float = 0.0
+var _threat_memory_timer: float = 0.0
+var _nav_path: PackedVector2Array = PackedVector2Array()
+var _nav_path_idx: int = 0
+var _nav_repath_timer: float = 0.0
+var _behavior_time: float = 0.0
+var _special_cooldown: float = 0.0
+var _special_action: StringName = &""
+var _reposition_dir: Vector2 = Vector2.ZERO
+var _is_phasing: bool = false
+var _post_reposition_cooldown: float = 0.0
+var _strafe_sign: float = 1.0
+var _telegraph_locked: bool = false
+var _windup_total_dur: float = 0.4
+var _volley_remaining: int = 0
+var _volley_timer: float = 0.0
+var _volley_base_dir: Vector2 = Vector2.RIGHT
 
 
 func _ready() -> void:
@@ -152,18 +187,69 @@ func _ready() -> void:
 	_telegraph.visible = false
 	add_child(_telegraph)
 
-	var circle := detection_shape.shape as CircleShape2D
-	if circle != null:
-		circle.radius = detection_radius
+	_archetype = EnemyArchetypeAI.resolve_archetype(self)
+	_strafe_sign = -1.0 if (absi(get_instance_id()) % 2 == 0) else 1.0
+	_behavior_time = randf() * TAU
+	_nav_repath_timer = randf_range(0.0, 0.25)
+	_patrol_pause_timer = randf_range(0.4, 1.8)
+	_refresh_rarity_ai_profile()
 
 	detection_area.body_entered.connect(_on_detection_area_body_entered)
 	detection_area.body_exited.connect(_on_detection_area_body_exited)
+
+
+func configure_room_context(nav_grid: Variant, entry: Dictionary) -> void:
+	_nav_grid = nav_grid
+	_pack_id = StringName(entry.get("pack_id", &""))
+	_role_tag = int(entry.get("role_tag", -1))
+	var explicit_home: Variant = entry.get("home_pos", null)
+	if explicit_home is Vector2:
+		var parent_2d := get_parent() as Node2D
+		var origin: Vector2 = parent_2d.global_position if is_instance_valid(parent_2d) else Vector2.ZERO
+		_home_pos = origin + (explicit_home as Vector2)
+		_home_initialized = true
+	var entry_patrol: float = float(entry.get("patrol_radius", 0.0))
+	if entry_patrol > 0.0 and patrol_radius <= 0.0:
+		patrol_radius = entry_patrol
+	_refresh_rarity_ai_profile()
+
+
+func _refresh_rarity_ai_profile() -> void:
+	_archetype = EnemyArchetypeAI.resolve_archetype(self)
+	_rarity_profile = EnemyArchetypeAI.get_rarity_profile(self)
+	if is_instance_valid(detection_shape) and detection_shape.shape is CircleShape2D:
+		(detection_shape.shape as CircleShape2D).radius = _get_effective_detection_radius()
+
+
+func _get_effective_detection_radius() -> float:
+	var mult: float = float(_rarity_profile.get("detect_mult", 1.0))
+	return maxf(40.0, detection_radius * mult)
+
+
+func _get_effective_leash_radius() -> float:
+	if leash_radius > 0.0:
+		return leash_radius
+	var profile_leash: float = float(_rarity_profile.get("leash_radius", 260.0))
+	return maxf(profile_leash, _get_effective_detection_radius() + 140.0)
+
+
+func _get_effective_patrol_radius() -> float:
+	if patrol_radius > 0.0:
+		return patrol_radius
+	return EnemyArchetypeAI.get_default_patrol_radius(_archetype)
 
 
 func _physics_process(delta: float) -> void:
 	if _is_dead:
 		return
 
+	if not _home_initialized:
+		_home_pos = global_position
+		_home_initialized = true
+
+	_behavior_time += delta
+	if _special_cooldown > 0.0:
+		_special_cooldown = maxf(0.0, _special_cooldown - delta)
 	_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, knockback_decay * delta)
 
 	var is_stunned: bool = is_instance_valid(status_effects) and status_effects.is_stunned()
@@ -172,55 +258,37 @@ func _physics_process(delta: float) -> void:
 
 	if not _has_living_target():
 		_target = null
-		if _state != AttackState.CHASE:
-			_state = AttackState.CHASE
-			if is_instance_valid(visual):
-				visual.modulate = _base_color
+		if _state != AttackState.PATROL and _state != AttackState.RETURN:
+			_exit_combat_to_return()
 
 	var move_velocity := Vector2.ZERO
 	if not is_stunned:
 		match _state:
-			AttackState.CHASE:
-				if _has_living_target():
-					var to_target: Vector2 = _target.global_position - global_position
-					var dist: float = to_target.length()
-					var reach_bonus: float = get_reach_bonus()
-					var effective_attack_range: float = attack_range + reach_bonus
-					var can_ranged: bool = (attack_mode == AttackMode.RANGED or attack_mode == AttackMode.HYBRID or (&"ranged_throw" in unlocked_extras) or (&"spread_shot" in unlocked_extras))
-					if attack_mode != AttackMode.RANGED and dist <= effective_attack_range and dist > 0.0:
-						_pending_ranged = false
-						_enter_windup(to_target.normalized())
-					elif can_ranged and dist <= ranged_attack_range and (attack_mode == AttackMode.RANGED or dist > effective_attack_range * 1.15):
-						_pending_ranged = true
-						_enter_windup(to_target.normalized())
-					elif attack_mode == AttackMode.RANGED and dist < preferred_min_range and dist > 0.0:
-						move_velocity = -to_target.normalized() * (move_speed * 0.75 * speed_mult)
-					elif dist <= detection_radius and to_target != Vector2.ZERO:
-						move_velocity = to_target.normalized() * (move_speed * speed_mult)
-				move_velocity += _compute_separation()
-			AttackState.WINDUP:
-				_state_timer -= delta * aspd_mult
-				if _state_timer <= 0.0:
-					_enter_attack()
-			AttackState.ATTACK:
-				if _pending_ranged:
-					if not _ranged_fired:
-						_ranged_fired = true
-						_fire_ranged_attack()
-				else:
-					var stop_dist: float = get_body_radius() + 7.0
-					var target_dist: float = global_position.distance_to(_target.global_position) if _has_living_target() else INF
-					if not _has_hit_player and target_dist > stop_dist:
-						move_velocity = _attack_dir * attack_lunge_speed
-					_try_hit_player()
+			AttackState.PATROL:
+				move_velocity = _step_patrol(delta, speed_mult)
+			AttackState.RETURN:
+				move_velocity = _step_return_home(delta, speed_mult)
+			AttackState.ALERT:
 				_state_timer -= delta
+				if _has_living_target():
+					_attack_dir = (_target.global_position - global_position).normalized()
 				if _state_timer <= 0.0:
-					_enter_cooldown()
+					_state = AttackState.CHASE
+			AttackState.CHASE:
+				move_velocity = _step_chase(delta, speed_mult)
+			AttackState.REPOSITION:
+				move_velocity = _step_reposition(delta, speed_mult)
+			AttackState.WINDUP:
+				_step_windup(delta, aspd_mult)
+			AttackState.ATTACK:
+				move_velocity = _step_attack(delta)
 			AttackState.COOLDOWN:
 				move_velocity = _compute_separation() * 0.5
 				_state_timer -= delta
 				if _state_timer <= 0.0:
-					_state = AttackState.CHASE
+					_state = AttackState.CHASE if _has_living_target() else AttackState.RETURN
+	elif _is_phasing:
+		_end_phase_dash()
 
 	velocity = move_velocity + _knockback_velocity
 	_update_flying_player_collision()
@@ -236,11 +304,260 @@ func _physics_process(delta: float) -> void:
 	)
 
 
+func _step_patrol(delta: float, speed_mult: float) -> Vector2:
+	var sep := _compute_separation() * 0.55
+	if not patrol_enabled:
+		return sep
+	var p_rad: float = _get_effective_patrol_radius()
+	if p_rad <= 4.0:
+		return sep
+	if _patrol_pause_timer > 0.0:
+		_patrol_pause_timer -= delta
+		return sep
+
+	if not _has_patrol_target or global_position.distance_to(_patrol_target) <= 8.0:
+		if _has_patrol_target:
+			_has_patrol_target = false
+			_patrol_pause_timer = randf_range(1.1, 2.7)
+			return sep
+		_patrol_target = _pick_patrol_point(p_rad)
+		_has_patrol_target = true
+
+	var dir: Vector2 = _steer_toward(_patrol_target, delta, true)
+	if dir == Vector2.ZERO:
+		_has_patrol_target = false
+		_patrol_pause_timer = randf_range(0.8, 1.8)
+		return sep
+	return dir * (move_speed * 0.45 * speed_mult) + sep
+
+
+func _step_return_home(delta: float, speed_mult: float) -> Vector2:
+	if is_instance_valid(detection_area):
+		for body in detection_area.get_overlapping_bodies():
+			if body is PlayerScript and not (body as PlayerScript).is_dead():
+				alert_target(body as PlayerScript, true)
+				return Vector2.ZERO
+	if global_position.distance_to(_home_pos) <= 16.0:
+		_state = AttackState.PATROL
+		_has_patrol_target = false
+		_patrol_pause_timer = randf_range(0.6, 1.4)
+		return Vector2.ZERO
+	var dir: Vector2 = _steer_toward(_home_pos, delta, false)
+	return dir * (move_speed * 0.72 * speed_mult) + _compute_separation() * 0.6
+
+
+func _step_chase(delta: float, speed_mult: float) -> Vector2:
+	if not _has_living_target():
+		_exit_combat_to_return()
+		return Vector2.ZERO
+
+	var to_target: Vector2 = _target.global_position - global_position
+	var dist: float = to_target.length()
+	var detect_r: float = _get_effective_detection_radius()
+	var leash_r: float = _get_effective_leash_radius()
+	var is_flying: bool = (domain == EnemyDomain.FLYING)
+	var has_los: bool = EnemyArchetypeAI.has_clear_los(
+		get_world_2d(),
+		global_position + Vector2(0.0, -8.0),
+		_target.global_position + Vector2(0.0, -8.0),
+		true
+	)
+
+	if dist <= detect_r and has_los:
+		_threat_memory_timer = float(_rarity_profile.get("memory", 3.5))
+	else:
+		_threat_memory_timer -= delta
+		var dist_from_home: float = global_position.distance_to(_home_pos)
+		if (dist_from_home > leash_r or dist > leash_r * 1.15) and _threat_memory_timer <= 0.0:
+			_target = null
+			_exit_combat_to_return()
+			return Vector2.ZERO
+
+	var reach_bonus: float = get_reach_bonus()
+	var effective_attack_range: float = attack_range + reach_bonus
+	var can_ranged: bool = (attack_mode == AttackMode.RANGED or attack_mode == AttackMode.HYBRID or (&"ranged_throw" in unlocked_extras) or (&"spread_shot" in unlocked_extras))
+
+	if _archetype == &"beetle" and _special_cooldown <= 0.0 and dist >= 44.0 and dist <= 105.0 and has_los and attack_mode != AttackMode.RANGED:
+		_pending_ranged = false
+		_special_action = &"charge"
+		_enter_windup(to_target.normalized(), 0.56)
+		return Vector2.ZERO
+
+	if _archetype == &"mushroom" and _special_cooldown <= 0.0 and dist <= 42.0 and attack_mode != AttackMode.RANGED:
+		_pending_ranged = false
+		_special_action = &"spore_burst"
+		_enter_windup(to_target.normalized(), 0.54)
+		return Vector2.ZERO
+
+	if attack_mode != AttackMode.RANGED and dist <= effective_attack_range and dist > 0.0:
+		_pending_ranged = false
+		_special_action = &""
+		_enter_windup(to_target.normalized())
+		return Vector2.ZERO
+
+	var has_shot_corridor: bool = false
+	if can_ranged and dist <= ranged_attack_range:
+		has_shot_corridor = EnemyArchetypeAI.has_clear_shot_corridor(
+			get_world_2d(),
+			global_position + Vector2(0.0, -6.0),
+			_target.global_position + Vector2(0.0, -6.0),
+			6.0,
+			true
+		)
+
+	if can_ranged and dist <= ranged_attack_range and has_shot_corridor and (attack_mode == AttackMode.RANGED or dist > effective_attack_range * 1.15):
+		if attack_mode != AttackMode.RANGED or dist >= preferred_min_range:
+			_pending_ranged = true
+			_special_action = &""
+			_enter_windup(to_target.normalized(), maxf(windup_duration, 0.48))
+			return Vector2.ZERO
+
+	var move_vec := Vector2.ZERO
+	if attack_mode == AttackMode.RANGED and dist < preferred_min_range and dist > 0.0:
+		var kite_dir: Vector2 = EnemyArchetypeAI.compute_kite_direction(
+			get_world_2d(),
+			global_position,
+			_target.global_position,
+			_nav_grid,
+			_get_room_origin(),
+			is_flying,
+			_strafe_sign
+		)
+		var probe_kite: Vector2 = global_position + kite_dir * 16.0
+		var can_step_kite: bool = (_nav_grid == null) or (not _nav_grid.has_method("is_local_pos_walkable")) or bool(_nav_grid.call("is_local_pos_walkable", probe_kite - _get_room_origin(), is_flying))
+		if can_step_kite and EnemyArchetypeAI.has_clear_los(get_world_2d(), global_position + Vector2(0.0, -6.0), probe_kite + Vector2(0.0, -6.0), is_flying):
+			move_vec = kite_dir * (move_speed * 0.85 * speed_mult)
+		elif has_shot_corridor:
+			_pending_ranged = true
+			_special_action = &""
+			_enter_windup(to_target.normalized(), maxf(windup_duration, 0.48))
+			return Vector2.ZERO
+		else:
+			var vantage: Vector2 = EnemyArchetypeAI.find_ranged_vantage_point(
+				get_world_2d(), global_position, _target.global_position,
+				preferred_min_range, ranged_attack_range, _nav_grid, _get_room_origin(), is_flying, _strafe_sign
+			)
+			move_vec = _steer_toward(vantage, delta, false) * (move_speed * speed_mult)
+	elif can_ranged and dist <= ranged_attack_range and not has_shot_corridor and (attack_mode == AttackMode.RANGED or dist > effective_attack_range * 1.15):
+		var vantage: Vector2 = EnemyArchetypeAI.find_ranged_vantage_point(
+			get_world_2d(), global_position, _target.global_position,
+			preferred_min_range, ranged_attack_range, _nav_grid, _get_room_origin(), is_flying, _strafe_sign
+		)
+		move_vec = _steer_toward(vantage, delta, false) * (move_speed * speed_mult)
+	elif to_target != Vector2.ZERO:
+		var dest: Vector2 = _target.global_position
+		if attack_mode != AttackMode.RANGED and dist <= 82.0 and dist > effective_attack_range:
+			dest = EnemyArchetypeAI.compute_flank_destination(
+				get_instance_id(),
+				_target.global_position,
+				global_position,
+				maxf(effective_attack_range * 0.85, get_body_radius() + 14.0),
+				_nav_grid,
+				_get_room_origin(),
+				is_flying
+			)
+		var nav_dir: Vector2 = _steer_toward(dest, delta, false)
+		var spd: float = move_speed * speed_mult
+		if _archetype == &"bat" or _archetype == &"ladybird":
+			var perp := Vector2(-nav_dir.y, nav_dir.x)
+			nav_dir = (nav_dir + perp * sin(_behavior_time * 4.5) * 0.36).normalized()
+		elif _archetype == &"slime":
+			spd *= (0.68 + 0.52 * absf(sin(_behavior_time * 4.2)))
+		move_vec = nav_dir * spd
+
+	return move_vec + _compute_separation()
+
+
+func _step_reposition(delta: float, speed_mult: float) -> Vector2:
+	_state_timer -= delta
+	if _state_timer <= 0.0:
+		if _is_phasing:
+			_end_phase_dash()
+		if _post_reposition_cooldown > 0.0 and _has_living_target():
+			var cd: float = _post_reposition_cooldown
+			_post_reposition_cooldown = 0.0
+			_enter_cooldown(cd)
+		else:
+			_post_reposition_cooldown = 0.0
+			_state = AttackState.CHASE if _has_living_target() else AttackState.RETURN
+		return Vector2.ZERO
+	if _is_phasing and is_instance_valid(visual):
+		visual.modulate.a = 0.45
+	var spd: float = 220.0 if _is_phasing else (move_speed * 0.95 * speed_mult)
+	return _reposition_dir * spd
+
+
+func _step_windup(delta: float, aspd_mult: float) -> void:
+	_state_timer -= delta * aspd_mult
+	if _pending_ranged and _has_living_target() and not _telegraph_locked:
+		var total_dur: float = maxf(0.05, _windup_total_dur)
+		if _state_timer <= total_dur * 0.32:
+			_telegraph_locked = true
+			if is_instance_valid(_telegraph):
+				_telegraph.update_line_direction(_attack_dir, true)
+		else:
+			var proj_spd: float = EnemyArchetypeAI.get_projectile_speed_for_style(
+				_resolve_projectile_style(),
+				projectile_speed,
+				float(_rarity_profile.get("proj_speed_mult", 1.0))
+			)
+			var lead_factor: float = float(_rarity_profile.get("lead_factor", 0.0))
+			_attack_dir = EnemyArchetypeAI.compute_aim_direction(global_position, _target, proj_spd, lead_factor)
+			if is_instance_valid(_telegraph):
+				_telegraph.update_line_direction(_attack_dir, false)
+	if _state_timer <= 0.0:
+		_enter_attack()
+
+
+func _step_attack(delta: float) -> Vector2:
+	var move_velocity := Vector2.ZERO
+	if _pending_ranged:
+		if not _ranged_fired:
+			_ranged_fired = true
+			_volley_base_dir = _attack_dir
+			_volley_remaining = int(_rarity_profile.get("volley_count", 1)) if not (&"spread_shot" in unlocked_extras) else 1
+			_volley_timer = 0.0
+		if _volley_remaining > 0:
+			_volley_timer -= delta
+			if _volley_timer <= 0.0:
+				_fire_ranged_attack(_volley_base_dir)
+				_volley_remaining -= 1
+				_volley_timer = 0.14
+	elif _special_action == &"spore_burst":
+		pass
+	else:
+		var stop_dist: float = get_body_radius() + 7.0
+		var target_dist: float = global_position.distance_to(_target.global_position) if _has_living_target() else INF
+		var lunge_spd: float = 195.0 if _special_action == &"charge" else attack_lunge_speed
+		if not _has_hit_player and target_dist > stop_dist:
+			move_velocity = _attack_dir * lunge_spd
+		_try_hit_player()
+
+	_state_timer -= delta
+	if _state_timer <= 0.0:
+		if _pending_ranged and _archetype == &"ghost" and _special_cooldown <= 0.0 and _has_living_target():
+			_start_ghost_phase_dash()
+		elif _pending_ranged and attack_mode == AttackMode.RANGED and _has_living_target():
+			_start_ranged_strafe_reposition()
+		elif _special_action == &"charge":
+			_special_cooldown = 4.2
+			_special_action = &""
+			_enter_cooldown(1.30)
+		elif _special_action == &"spore_burst":
+			_special_cooldown = 4.8
+			_special_action = &""
+			_enter_cooldown(1.20)
+		else:
+			_enter_cooldown()
+	return move_velocity
+
+
 func apply_variant(variant: EnemyVariantData) -> void:
 	if variant == null:
 		return
 	variant_data = variant
 	EnemyVariantApplier.apply(self, variant)
+	_refresh_rarity_ai_profile()
 
 
 func apply_slow(multiplier: float, duration: float) -> void:
@@ -291,7 +608,7 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 	if packet.knockback_dir != Vector2.ZERO and packet.knockback_multiplier > 0.0:
 		_knockback_velocity = packet.knockback_dir.normalized() * knockback_strength * packet.knockback_multiplier
 
-	if stagger_on_hit and _state == AttackState.WINDUP and not packet.is_dot:
+	if stagger_on_hit and _state == AttackState.WINDUP and not packet.is_dot and _special_action != &"charge":
 		_enter_cooldown(attack_cooldown * 0.6)
 	if packet.stun_duration > 0.0 and not packet.is_dot:
 		stun(packet.stun_duration)
@@ -314,6 +631,15 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 		result.target_killed = true
 		_handle_death()
 		return result
+
+	if not packet.is_dot:
+		var attacker: PlayerScript = packet.source as PlayerScript if (packet.source is PlayerScript) else null
+		if attacker == null and get_tree() != null:
+			attacker = get_tree().get_first_node_in_group("player") as PlayerScript
+		if is_instance_valid(attacker) and not attacker.is_dead():
+			alert_target(attacker, true)
+		if _archetype == &"ghost" and _special_cooldown <= 0.0 and _state == AttackState.CHASE:
+			_start_ghost_phase_dash()
 
 	if is_instance_valid(status_effects) and not result.applied_statuses.is_empty():
 		for proc in result.applied_statuses:
@@ -456,6 +782,8 @@ func get_enemy_id() -> StringName:
 
 func _handle_death() -> void:
 	_is_dead = true
+	if _is_phasing:
+		_end_phase_dash()
 	if is_instance_valid(_telegraph):
 		_telegraph.hide_telegraph()
 	if &"death_nova" in unlocked_extras:
@@ -510,46 +838,226 @@ func _on_detection_area_body_entered(body: Node2D) -> void:
 	if body is PlayerScript:
 		var player := body as PlayerScript
 		if not player.is_dead():
-			_target = player
+			alert_target(player, true)
 
 
-func _on_detection_area_body_exited(body: Node2D) -> void:
-	if body == _target:
-		_target = null
+func _on_detection_area_body_exited(_body: Node2D) -> void:
+	pass
 
 
-func _enter_windup(dir: Vector2) -> void:
+func alert_target(player: PlayerScript, propagate_to_pack: bool = false) -> void:
+	if _is_dead or not is_instance_valid(player) or player.is_dead():
+		return
+	var was_unaware: bool = (_target == null)
+	_target = player
+	_threat_memory_timer = float(_rarity_profile.get("memory", 3.5))
+	if was_unaware and (_state == AttackState.PATROL or _state == AttackState.RETURN):
+		_state = AttackState.ALERT
+		_state_timer = 0.16
+		_spawn_alert_indicator()
+	if propagate_to_pack and get_tree() != null:
+		var rally_r: float = float(_rarity_profile.get("rally_radius", 80.0))
+		for other in get_tree().get_nodes_in_group("enemies"):
+			if other == self or not is_instance_valid(other) or not (other is Node2D):
+				continue
+			if not other.has_method("alert_target"):
+				continue
+			var other_target: Variant = other.get("_target")
+			if is_instance_valid(other_target):
+				continue
+			var dist: float = global_position.distance_to((other as Node2D).global_position)
+			var same_pack: bool = (_pack_id != &"" and other.get("_pack_id") == _pack_id)
+			var eff_rally: float = rally_r * 1.45 if same_pack else rally_r
+			if dist <= eff_rally:
+				other.call("alert_target", player, false)
+
+
+func _exit_combat_to_return() -> void:
+	if is_instance_valid(_telegraph):
+		_telegraph.hide_telegraph()
+	if _is_phasing:
+		_end_phase_dash()
+	_special_action = &""
+	_nav_path = PackedVector2Array()
+	_state = AttackState.RETURN
+	if is_instance_valid(visual):
+		visual.modulate = _base_color
+
+
+func _spawn_alert_indicator() -> void:
+	var lbl := Label.new()
+	lbl.text = "!"
+	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.25, 1.0))
+	lbl.add_theme_color_override("font_outline_color", Color(0.15, 0.04, 0.04, 1.0))
+	lbl.add_theme_constant_override("outline_size", 3)
+	lbl.position = Vector2(-3.0, hp_bar_offset.y - 16.0 - get_elevation_z())
+	lbl.z_index = 10
+	add_child(lbl)
+	var lid: int = lbl.get_instance_id()
+	var tw := lbl.create_tween()
+	tw.tween_property(lbl, "position:y", lbl.position.y - 8.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(lbl, "modulate:a", 0.0, 0.50).set_delay(0.18)
+	tw.tween_callback(func() -> void:
+		var node := instance_from_id(lid) as Node
+		if is_instance_valid(node):
+			node.queue_free()
+	)
+
+
+func _get_room_origin() -> Vector2:
+	var parent_2d := get_parent() as Node2D
+	return parent_2d.global_position if is_instance_valid(parent_2d) else Vector2.ZERO
+
+
+func _pick_patrol_point(radius: float) -> Vector2:
+	var is_flying: bool = (domain == EnemyDomain.FLYING)
+	var origin: Vector2 = _get_room_origin()
+	for _attempt in range(8):
+		var ang: float = randf() * TAU
+		var dist: float = randf_range(radius * 0.35, radius)
+		var candidate: Vector2 = _home_pos + Vector2.RIGHT.rotated(ang) * dist
+		if _nav_grid != null and _nav_grid.has_method("is_local_pos_walkable"):
+			if not bool(_nav_grid.call("is_local_pos_walkable", candidate - origin, is_flying)):
+				continue
+		if EnemyArchetypeAI.has_clear_los(get_world_2d(), global_position + Vector2(0.0, -6.0), candidate + Vector2(0.0, -6.0), is_flying):
+			return candidate
+	return _home_pos
+
+
+func _steer_toward(dest_global: Vector2, delta: float, direct_only: bool) -> Vector2:
+	var is_flying: bool = (domain == EnemyDomain.FLYING)
+	var from_eye: Vector2 = global_position + Vector2(0.0, -6.0)
+	var to_eye: Vector2 = dest_global + Vector2(0.0, -6.0)
+	var direct_dir: Vector2 = (dest_global - global_position).normalized()
+	if direct_dir == Vector2.ZERO:
+		return Vector2.ZERO
+
+	if EnemyArchetypeAI.has_clear_los(get_world_2d(), from_eye, to_eye, is_flying):
+		return direct_dir
+
+	if not direct_only and _nav_grid != null and _nav_grid.has_method("find_local_path"):
+		_nav_repath_timer -= delta
+		if _nav_repath_timer <= 0.0 or _nav_path_idx >= _nav_path.size():
+			_nav_repath_timer = randf_range(0.22, 0.34)
+			var origin: Vector2 = _get_room_origin()
+			_nav_path = _nav_grid.call("find_local_path", global_position - origin, dest_global - origin, is_flying)
+			_nav_path_idx = 0
+		if _nav_path_idx < _nav_path.size():
+			var origin: Vector2 = _get_room_origin()
+			while _nav_path_idx < _nav_path.size() and global_position.distance_to(origin + _nav_path[_nav_path_idx]) <= 10.0:
+				_nav_path_idx += 1
+			if _nav_path_idx < _nav_path.size():
+				var wp: Vector2 = origin + _nav_path[_nav_path_idx]
+				var wp_dir: Vector2 = (wp - global_position).normalized()
+				if wp_dir != Vector2.ZERO:
+					return wp_dir
+
+	return EnemyArchetypeAI.steer_around_obstacles(get_world_2d(), global_position, direct_dir, 24.0, is_flying, _strafe_sign)
+
+
+func _start_ghost_phase_dash() -> void:
+	if not _has_living_target():
+		return
+	var away: Vector2 = (global_position - _target.global_position).normalized()
+	if away == Vector2.ZERO:
+		away = Vector2.RIGHT
+	_strafe_sign = -_strafe_sign
+	var side_dir: Vector2 = away.rotated(_strafe_sign * 1.15)
+	_reposition_dir = EnemyArchetypeAI.steer_around_obstacles(get_world_2d(), global_position, side_dir, 30.0, true, _strafe_sign)
+	_state = AttackState.REPOSITION
+	_state_timer = 0.20
+	_special_cooldown = 4.2
+	_is_phasing = true
+	if is_instance_valid(visual):
+		visual.modulate = Color(_base_color.r, _base_color.g, _base_color.b, 0.45)
+
+
+func _end_phase_dash() -> void:
+	_is_phasing = false
+	if is_instance_valid(visual):
+		visual.modulate = _base_color
+
+
+func _resolve_projectile_style() -> EnemyProjectile.Style:
+	if &"ranged_throw" in unlocked_extras and attack_mode == AttackMode.MELEE:
+		return EnemyProjectile.Style.THROWN_AXE
+	return projectile_style
+
+
+func _start_ranged_strafe_reposition() -> void:
+	if not _has_living_target():
+		_enter_cooldown()
+		return
+	var away: Vector2 = (global_position - _target.global_position).normalized()
+	if away == Vector2.ZERO:
+		away = Vector2.RIGHT
+	if randf() < 0.35:
+		_strafe_sign = -_strafe_sign
+	var dist: float = global_position.distance_to(_target.global_position)
+	var strafe_angle: float = 1.45 * _strafe_sign if dist >= preferred_min_range + 14.0 else 0.75 * _strafe_sign
+	var is_flying: bool = (domain == EnemyDomain.FLYING)
+	_reposition_dir = EnemyArchetypeAI.steer_around_obstacles(get_world_2d(), global_position, away.rotated(strafe_angle), 24.0, is_flying, _strafe_sign)
+	_state = AttackState.REPOSITION
+	_state_timer = 0.32
+	_post_reposition_cooldown = maxf(0.45, attack_cooldown * 0.72)
+	_is_phasing = false
+
+
+func _enter_windup(dir: Vector2, custom_duration: float = -1.0) -> void:
+	var dur: float = custom_duration if custom_duration > 0.0 else windup_duration
+	_windup_total_dur = dur
 	_state = AttackState.WINDUP
-	_state_timer = windup_duration
+	_state_timer = dur
 	_attack_dir = dir
 	_has_hit_player = false
+	_telegraph_locked = false
 	_animator.pick_attack_animation()
 	if is_instance_valid(_telegraph):
 		var elem: ElementType.Element = elemental_profile.innate_attack_element if elemental_profile != null else ElementType.Element.PHYSICAL
-		if not _pending_ranged and (&"shockwave_slam" in unlocked_extras):
-			_telegraph.show_aoe(48.0, windup_duration, elem)
+		if not _pending_ranged and (_special_action == &"spore_burst" or (&"shockwave_slam" in unlocked_extras)):
+			_telegraph.show_aoe(44.0 if _special_action == &"spore_burst" else 48.0, dur, elem)
+		elif _special_action == &"charge":
+			_telegraph.show_line(dir, 92.0, dur, elem, false)
 		else:
-			var warn_len: float = ranged_attack_range * 0.65 if _pending_ranged else attack_range + 12.0
-			_telegraph.show_line(dir, warn_len, windup_duration, elem)
+			var warn_len: float = ranged_attack_range * 0.78 if _pending_ranged else attack_range + 12.0
+			_telegraph.show_line(dir, warn_len, dur, elem, _pending_ranged)
 
 
 func _enter_attack() -> void:
 	if is_instance_valid(_telegraph):
 		_telegraph.hide_telegraph()
 	_state = AttackState.ATTACK
-	_state_timer = 0.08 if _pending_ranged else attack_duration
+	if _pending_ranged:
+		var v_count: int = int(_rarity_profile.get("volley_count", 1)) if not (&"spread_shot" in unlocked_extras) else 1
+		_state_timer = 0.08 + float(maxi(0, v_count - 1)) * 0.14
+	elif _special_action == &"charge":
+		_state_timer = 0.28
+	elif _special_action == &"spore_burst":
+		_state_timer = 0.12
+	else:
+		_state_timer = attack_duration
 	_has_hit_player = false
 	_ranged_fired = false
-	if not _pending_ranged and (&"shockwave_slam" in unlocked_extras) and randf() < 0.35:
+	if _special_action == &"spore_burst":
+		_trigger_elemental_burst(44.0, maxi(8, int(roundf(float(contact_damage) * 1.1))))
+	elif not _pending_ranged and (&"shockwave_slam" in unlocked_extras) and randf() < 0.35:
 		_trigger_elemental_burst(48.0, maxi(8, int(roundf(float(contact_damage) * 1.15))))
 	if is_instance_valid(visual):
 		visual.modulate = _base_color
 
 
-func _fire_ranged_attack() -> void:
-	var dir: Vector2 = _attack_dir
-	if _has_living_target():
-		dir = (_target.global_position - global_position).normalized()
+func _fire_ranged_attack(base_dir: Vector2 = Vector2.ZERO) -> void:
+	var style_to_use: EnemyProjectile.Style = _resolve_projectile_style()
+	var eff_speed: float = EnemyArchetypeAI.get_projectile_speed_for_style(
+		style_to_use,
+		projectile_speed,
+		float(_rarity_profile.get("proj_speed_mult", 1.0))
+	)
+	var dir: Vector2 = base_dir if base_dir != Vector2.ZERO else _attack_dir
+	if _has_living_target() and dir == Vector2.ZERO:
+		var lead_factor: float = float(_rarity_profile.get("lead_factor", 0.0))
+		dir = EnemyArchetypeAI.compute_aim_direction(global_position, _target, eff_speed, lead_factor)
 	if dir == Vector2.ZERO:
 		dir = Vector2.RIGHT
 
@@ -562,15 +1070,15 @@ func _fire_ranged_attack() -> void:
 	if &"spread_shot" in unlocked_extras:
 		angles = [-0.26, 0.0, 0.26]
 
-	var style_to_use: EnemyProjectile.Style = projectile_style
-	if &"ranged_throw" in unlocked_extras and attack_mode == AttackMode.MELEE:
-		style_to_use = EnemyProjectile.Style.THROWN_AXE
-
 	var parent_node: Node = get_parent() if is_instance_valid(get_parent()) else self
+	var start_z: float = 10.0 + get_elevation_z()
+	var p_z: float = float(_target.call("get_elevation_z")) if (_has_living_target() and _target.has_method("get_elevation_z")) else 0.0
+	var ground_dist: float = global_position.distance_to(_target.global_position) if _has_living_target() else 80.0
 	for ang in angles:
 		var proj := EnemyProjectile.new()
-		proj.global_position = global_position + Vector2(0.0, -10.0 - get_elevation_z()) + dir.rotated(ang) * 10.0
-		proj.setup(dir.rotated(ang), projectile_speed, projectile_damage, elem, style_to_use, procs, self)
+		proj.global_position = global_position + dir.rotated(ang) * 10.0
+		proj.setup(dir.rotated(ang), eff_speed, projectile_damage, elem, style_to_use, procs, self)
+		proj.setup_elevation(start_z, 8.0 + p_z, maxf(18.0, ground_dist - 10.0))
 		parent_node.add_child(proj)
 
 
@@ -688,6 +1196,8 @@ func _ensure_unique_collision_shapes() -> void:
 		_body_collision.shape = _body_collision.shape.duplicate() as Shape2D
 	if is_instance_valid(_hurtbox_shape) and _hurtbox_shape.shape != null:
 		_hurtbox_shape.shape = _hurtbox_shape.shape.duplicate() as Shape2D
+	if is_instance_valid(detection_shape) and detection_shape.shape != null:
+		detection_shape.shape = detection_shape.shape.duplicate() as Shape2D
 
 
 func _update_flying_player_collision() -> void:

@@ -23,6 +23,7 @@ const EncounterGroupDataScript = preload("res://world/props/encounter_group_data
 const EncounterSlotScript = preload("res://world/props/encounter_slot.gd")
 const EnemyVariantDataScript = preload("res://entities/enemies/enemy_variant_data.gd")
 const EnemyVariantApplierScript = preload("res://entities/enemies/enemy_variant_applier.gd")
+const RoomNavGridScript = preload("res://world/dungeon/room_nav_grid.gd")
 const FallbackBossScene = preload("res://entities/enemies/legacy/orc.tscn")
 const ENCOUNTERS_DIR := "res://data/encounters/"
 
@@ -74,6 +75,7 @@ var _floor_cells_list: Array[Vector2i] = []
 var _last_wall_cells: Dictionary = {} # Vector2i -> true
 var _last_floor_cells_set: Dictionary = {} # Vector2i -> true
 var _last_pond_cells: Array[Vector2i] = []
+var _nav_grid: RoomNavGridScript = null
 
 
 func configure(zone: ZoneBiomeDataScript, subzone: SubzoneNodeDataScript) -> void:
@@ -99,6 +101,10 @@ func get_room_pixel_rect() -> Rect2:
 	return Rect2(Vector2.ZERO, Vector2(_width * TILE_SIZE, _height * TILE_SIZE))
 
 
+func get_nav_grid() -> RoomNavGridScript:
+	return _nav_grid
+
+
 func _build_room() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _subzone.room_seed
@@ -116,6 +122,7 @@ func _build_room() -> void:
 	_paint_tilemaps(rng)
 	_spawn_props(rng)
 	_setup_portals()
+	_build_nav_grid()
 	if _subzone.room_type == SubzoneNodeDataScript.RoomType.BOSS:
 		_setup_boss_arena()
 	else:
@@ -813,20 +820,32 @@ func _build_initial_enemy_list(rng: RandomNumberGenerator) -> void:
 	if safe_cells.is_empty():
 		return
 
-	var pack_count: int = rng.randi_range(1, 2) if _subzone.room_type == SubzoneNodeDataScript.RoomType.ENTRANCE else rng.randi_range(2, 4)
+	var floor_num: int = maxi(1, DungeonManager.current_floor)
+	var pack_count: int = 1 if _subzone.room_type == SubzoneNodeDataScript.RoomType.ENTRANCE else (
+		2 if floor_num == 1 else (rng.randi_range(2, 3) if floor_num == 2 else rng.randi_range(2, 4))
+	)
 	var spawn_idx: int = 0
 	var used_cells: Dictionary = {}
+	var pack_centers: Array[Vector2i] = []
 
-	for _p in range(pack_count):
+	for p_idx in range(pack_count):
 		var group: EncounterGroupDataScript = groups[rng.randi_range(0, groups.size() - 1)]
-		var pack_center: Vector2i = safe_cells[rng.randi_range(0, safe_cells.size() - 1)]
+		var min_pack_dist: int = maxi(4, group.min_pack_spacing_tiles)
+		var pack_center: Vector2i = _pick_spaced_pack_center(safe_cells, pack_centers, used_cells, min_pack_dist, rng)
+		pack_centers.append(pack_center)
+		var pack_id := StringName("pack_%d" % (p_idx + 1))
+		var member_spacing: int = maxi(1, group.min_member_spacing_tiles)
 
 		for slot in group.slots:
 			if slot == null or slot.enemy_scene == null:
 				continue
 			var count: int = rng.randi_range(maxi(1, slot.min_count), maxi(slot.min_count, slot.max_count))
+			var ring: Vector2i = slot.get_spawn_ring_tiles()
 			for _c in range(count):
-				var offset_cell: Vector2i = _pick_nearby_enemy_cell(pack_center, 3, blocked, used_cells, safe_cells, rng)
+				var offset_cell: Vector2i = _pick_role_enemy_cell(
+					pack_center, ring.x, ring.y, member_spacing,
+					blocked, used_cells, safe_cells, rng
+				)
 				used_cells[offset_cell] = true
 				var jitter := Vector2(rng.randf_range(-2.0, 2.0), rng.randf_range(-2.0, 2.0)) if _is_cell_open_for_enemy(offset_cell, blocked, true) else Vector2.ZERO
 				var world_pos: Vector2 = _cell_to_world_center(offset_cell) + jitter
@@ -835,63 +854,84 @@ func _build_initial_enemy_list(rng: RandomNumberGenerator) -> void:
 				var base_var: EnemyVariantDataScript = EnemyVariantApplierScript.pick_variant_for_zone(_zone, rng)
 				var var_path: String = base_var.resource_path if base_var != null else ""
 
+				var patrol_r: float = _pick_patrol_radius_for_role(slot.role_tag, rng)
+
 				spawn_idx += 1
 				_subzone.remaining_enemies_data.append({
 					"spawn_uid": StringName("e_%d" % spawn_idx),
 					"scene_path": slot.enemy_scene.resource_path,
 					"pos": world_pos,
+					"home_pos": world_pos,
 					"tier": tier,
 					"variant_path": var_path,
+					"pack_id": pack_id,
+					"role_tag": int(slot.role_tag),
+					"patrol_radius": patrol_r,
 				})
 
-	if _zone != null and _zone.miniboss_spawn_chance > 0.0 and not _zone.miniboss_scenes.is_empty():
+	var current_floor: int = maxi(1, DungeonManager.current_floor)
+	if _zone != null and _zone.miniboss_spawn_chance > 0.0 and not _zone.miniboss_scenes.is_empty() and current_floor >= 2:
 		if rng.randf() < _zone.miniboss_spawn_chance:
 			var mb_scene: PackedScene = _zone.miniboss_scenes[rng.randi_range(0, _zone.miniboss_scenes.size() - 1)]
 			if mb_scene != null:
 				var mb_pool: Array[Vector2i] = []
 				for c in safe_cells:
-					if not used_cells.has(c) and _is_cell_8way_open(c, blocked):
+					if not used_cells.has(c) and _is_cell_8way_open(c, blocked) and _is_cell_spaced_from_used(c, used_cells, 2):
 						mb_pool.append(c)
 				if mb_pool.is_empty():
 					mb_pool = safe_cells
 				var mb_cell: Vector2i = mb_pool[rng.randi_range(0, mb_pool.size() - 1)]
 				used_cells[mb_cell] = true
+				var mb_world: Vector2 = _cell_to_world_center(mb_cell)
 				var base_var: EnemyVariantDataScript = EnemyVariantApplierScript.pick_variant_for_zone(_zone, rng)
 				spawn_idx += 1
 				_subzone.remaining_enemies_data.append({
 					"spawn_uid": StringName("mb_%d" % spawn_idx),
 					"scene_path": mb_scene.resource_path,
-					"pos": _cell_to_world_center(mb_cell),
+					"pos": mb_world,
+					"home_pos": mb_world,
 					"tier": int(EnemyVariantDataScript.Tier.MINI_BOSS),
 					"variant_path": base_var.resource_path if base_var != null else "",
+					"pack_id": &"miniboss_roam",
+					"role_tag": int(EncounterSlotScript.RoleTag.MINI_BOSS),
+					"patrol_radius": 32.0,
 				})
 
 
 func _resolve_encounter_groups() -> Array[EncounterGroupDataScript]:
-	var result: Array[EncounterGroupDataScript] = []
+	var candidates: Array[EncounterGroupDataScript] = []
 	if _zone != null and not _zone.encounter_groups.is_empty():
 		for g in _zone.encounter_groups:
 			if g is EncounterGroupDataScript:
-				result.append(g as EncounterGroupDataScript)
-		if not result.is_empty():
-			return result
+				candidates.append(g as EncounterGroupDataScript)
 
-	var dir := DirAccess.open(ENCOUNTERS_DIR)
-	if dir == null:
-		return result
-	var fallback_all: Array[EncounterGroupDataScript] = []
-	dir.list_dir_begin()
-	var file_name: String = dir.get_next()
-	while not file_name.is_empty():
-		if not dir.current_is_dir() and file_name.ends_with(".tres"):
-			var grp := load(ENCOUNTERS_DIR + file_name) as EncounterGroupDataScript
-			if grp != null:
-				fallback_all.append(grp)
-				if _matches_zone_tags(grp):
-					result.append(grp)
-		file_name = dir.get_next()
-	dir.list_dir_end()
-	return result if not result.is_empty() else fallback_all
+	if candidates.is_empty():
+		var dir := DirAccess.open(ENCOUNTERS_DIR)
+		if dir != null:
+			var fallback_all: Array[EncounterGroupDataScript] = []
+			dir.list_dir_begin()
+			var file_name: String = dir.get_next()
+			while not file_name.is_empty():
+				if not dir.current_is_dir() and file_name.ends_with(".tres"):
+					var grp := load(ENCOUNTERS_DIR + file_name) as EncounterGroupDataScript
+					if grp != null:
+						fallback_all.append(grp)
+						if _matches_zone_tags(grp):
+							candidates.append(grp)
+				file_name = dir.get_next()
+			dir.list_dir_end()
+			if candidates.is_empty():
+				candidates = fallback_all
+
+	if candidates.is_empty():
+		return candidates
+
+	var floor_num: int = maxi(1, DungeonManager.current_floor)
+	var floor_matched: Array[EncounterGroupDataScript] = []
+	for grp in candidates:
+		if floor_num >= grp.min_floor and floor_num <= grp.max_floor:
+			floor_matched.append(grp)
+	return floor_matched if not floor_matched.is_empty() else candidates
 
 
 func _matches_zone_tags(grp: EncounterGroupDataScript) -> bool:
@@ -922,6 +962,9 @@ func _spawn_enemy_entry(entry: Dictionary) -> void:
 		var base_var: EnemyVariantDataScript = load(var_path) as EnemyVariantDataScript if not var_path.is_empty() else null
 		if base_var != null:
 			EnemyVariantApplierScript.apply_tier_and_variant(enemy, base_var, tier as EnemyVariantDataScript.Tier)
+
+	if enemy.has_method("configure_room_context"):
+		enemy.call("configure_room_context", _nav_grid, entry)
 
 	var spawn_uid: StringName = StringName(entry.get("spawn_uid", &""))
 	if enemy.has_signal("defeated"):
@@ -1058,6 +1101,121 @@ func _pick_nearby_enemy_cell(
 	return center
 
 
+func _build_nav_grid() -> void:
+	_nav_grid = RoomNavGridScript.new()
+	var blocked_ground: Dictionary = {}
+	var blocked_flying: Dictionary = {}
+	for c in _last_wall_cells.keys():
+		blocked_ground[c] = true
+		blocked_flying[c] = true
+	if is_instance_valid(wall_layer):
+		for cell in wall_layer.get_used_cells():
+			var td := wall_layer.get_cell_tile_data(cell)
+			if td != null and td.get_collision_polygons_count(0) > 0:
+				blocked_ground[cell] = true
+				blocked_flying[cell] = true
+	for pc in _last_pond_cells:
+		blocked_ground[pc] = true
+	if is_instance_valid(water_layer):
+		for cell in water_layer.get_used_cells():
+			blocked_ground[cell] = true
+	if is_instance_valid(props_container):
+		for prop in props_container.get_children():
+			if not is_instance_valid(prop) or not (prop is Node2D):
+				continue
+			var col_shape := prop.get_node_or_null("StaticBody2D/CollisionShape2D") as CollisionShape2D
+			if col_shape != null and not col_shape.disabled:
+				var p_cell := Vector2i(
+					floori((prop as Node2D).position.x / TILE_SIZE),
+					floori((prop as Node2D).position.y / TILE_SIZE)
+				)
+				blocked_ground[p_cell] = true
+	_nav_grid.build(_width, _height, TILE_SIZE, _last_floor_cells_set, blocked_ground, blocked_flying)
+
+
+func _pick_spaced_pack_center(
+	safe_cells: Array[Vector2i],
+	existing_centers: Array[Vector2i],
+	used_cells: Dictionary,
+	min_dist_tiles: int,
+	rng: RandomNumberGenerator
+) -> Vector2i:
+	for required_dist in [min_dist_tiles, maxi(4, int(min_dist_tiles * 0.7)), 4, 0]:
+		var req_sq: int = required_dist * required_dist
+		var candidates: Array[Vector2i] = []
+		for c in safe_cells:
+			if used_cells.has(c):
+				continue
+			var ok: bool = true
+			for prev in existing_centers:
+				var d: Vector2i = c - prev
+				if d.x * d.x + d.y * d.y < req_sq:
+					ok = false
+					break
+			if ok:
+				candidates.append(c)
+		if not candidates.is_empty():
+			return candidates[rng.randi_range(0, candidates.size() - 1)]
+	return safe_cells[rng.randi_range(0, safe_cells.size() - 1)]
+
+
+func _is_cell_spaced_from_used(cell: Vector2i, used_cells: Dictionary, min_spacing: int) -> bool:
+	if min_spacing <= 0:
+		return true
+	for used_v in used_cells.keys():
+		var u: Vector2i = used_v as Vector2i
+		if maxi(absi(cell.x - u.x), absi(cell.y - u.y)) < min_spacing:
+			return false
+	return true
+
+
+func _pick_role_enemy_cell(
+	center: Vector2i,
+	min_ring: int,
+	max_ring: int,
+	member_spacing: int,
+	blocked: Dictionary,
+	used_cells: Dictionary,
+	safe_cells: Array[Vector2i],
+	rng: RandomNumberGenerator
+) -> Vector2i:
+	var r_min: int = maxi(0, min_ring)
+	var r_max: int = maxi(r_min, max_ring)
+	var ring_strict: Array[Vector2i] = []
+	var ring_relaxed: Array[Vector2i] = []
+	for dy in range(-r_max, r_max + 1):
+		for dx in range(-r_max, r_max + 1):
+			var cheb: int = maxi(absi(dx), absi(dy))
+			if cheb < r_min or cheb > r_max:
+				continue
+			var c: Vector2i = center + Vector2i(dx, dy)
+			if used_cells.has(c):
+				continue
+			if _is_cell_open_for_enemy(c, blocked, true):
+				if _is_cell_spaced_from_used(c, used_cells, member_spacing):
+					ring_strict.append(c)
+				else:
+					ring_relaxed.append(c)
+			elif _is_cell_open_for_enemy(c, blocked, false) and _is_cell_spaced_from_used(c, used_cells, member_spacing):
+				ring_relaxed.append(c)
+	if not ring_strict.is_empty():
+		return ring_strict[rng.randi_range(0, ring_strict.size() - 1)]
+	if not ring_relaxed.is_empty():
+		return ring_relaxed[rng.randi_range(0, ring_relaxed.size() - 1)]
+	return _pick_nearby_enemy_cell(center, r_max + 2, blocked, used_cells, safe_cells, rng)
+
+
+func _pick_patrol_radius_for_role(role_tag: int, rng: RandomNumberGenerator) -> float:
+	match role_tag:
+		EncounterSlotScript.RoleTag.FRONTLINE, EncounterSlotScript.RoleTag.MINI_BOSS:
+			return rng.randf_range(24.0, 38.0)
+		EncounterSlotScript.RoleTag.RANGED:
+			return rng.randf_range(34.0, 52.0)
+		EncounterSlotScript.RoleTag.SWARMER, EncounterSlotScript.RoleTag.ELEMENTAL_THREAT:
+			return rng.randf_range(44.0, 68.0)
+	return rng.randf_range(32.0, 56.0)
+
+
 func _setup_boss_arena() -> void:
 	if _subzone.boss_defeated:
 		_set_doors_locked(false)
@@ -1120,6 +1278,14 @@ func _spawn_boss_in_arena() -> void:
 
 	if _zone != null and _zone.zone_order == 2 and boss_packed.resource_path.ends_with("orc.tscn") and not _zone.primary_variants.is_empty():
 		EnemyVariantApplierScript.apply_tier_and_variant(boss, _zone.primary_variants[0], EnemyVariantDataScript.Tier.ELITE)
+
+	if boss.has_method("configure_room_context"):
+		boss.call("configure_room_context", _nav_grid, {
+			"home_pos": boss.position,
+			"patrol_radius": 24.0,
+			"pack_id": &"boss_arena",
+			"role_tag": int(EncounterSlotScript.RoleTag.MINI_BOSS),
+		})
 
 	if boss.has_signal("defeated"):
 		boss.connect("defeated", _on_boss_defeated, CONNECT_ONE_SHOT)

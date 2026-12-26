@@ -5,19 +5,27 @@
 [ext_resource type="PackedScene" path="res://entities/enemies/variants/bat/bat_cave.tscn" id="3_bat"]
 [ext_resource type="PackedScene" path="res://entities/enemies/variants/slime/slime_honey.tscn" id="4_slime"]
 
-[sub_resource type="Resource" id="Slot_bats"]
-script = ExtResource("2_slot")
-enemy_scene = ExtResource("3_bat")
-min_count = 2
-
 [sub_resource type="Resource" id="Slot_slimes"]
 script = ExtResource("2_slot")
 enemy_scene = ExtResource("4_slime")
+role_tag = 0
+min_count = 1
+max_count = 1
+
+[sub_resource type="Resource" id="Slot_bats"]
+script = ExtResource("2_slot")
+enemy_scene = ExtResource("3_bat")
+role_tag = 1
+min_count = 1
+max_count = 2
 
 [resource]
 script = ExtResource("1_group")
 group_id = &"tier1_cave_swarm"
 max_floor = 2
 biome_tags = Array[StringName]([&"cavern", &"crypt"])
-slots = Array[ExtResource("2_slot")]([SubResource("Slot_bats"), SubResource("Slot_slimes")])
+slots = Array[ExtResource("2_slot")]([SubResource("Slot_slimes"), SubResource("Slot_bats")])
 mini_boss_rule = 0
+pack_archetype = &"swarm"
+min_pack_spacing_tiles = 11
+min_member_spacing_tiles = 2

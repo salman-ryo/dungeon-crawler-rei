@@ -8,6 +8,7 @@ const HitComboComponent = preload("res://components/hit_combo_component.gd")
 const DamagePacket = preload("res://combat/damage_packet.gd")
 const DamageResult = preload("res://combat/damage_result.gd")
 const DamageResolver = preload("res://combat/damage_resolver.gd")
+const FloatingDamageNumber = preload("res://combat/vfx/floating_damage_number.gd")
 const PlayerAnimator = preload("res://entities/player/player_animator.gd")
 const PlayerCombat = preload("res://entities/player/player_combat.gd")
 const PlayerEquipment = preload("res://entities/player/player_equipment.gd")
@@ -464,8 +465,7 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 	if _is_dead or hp <= 0 or packet == null:
 		return DamageResult.new()
 	var dev_node := get_node_or_null("/root/DevTools")
-	if is_instance_valid(dev_node) and dev_node.has_method("is_invincible") and dev_node.is_invincible():
-		return DamageResult.new()
+	var is_dev_invincible: bool = is_instance_valid(dev_node) and dev_node.has_method("is_invincible") and dev_node.is_invincible()
 	if not packet.is_dot and (_is_dashing or _invincibility_timer > 0.0):
 		return DamageResult.new()
 
@@ -478,13 +478,21 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 	if result.total_damage <= 0:
 		return result
 
+	var was_blocked: bool = false
 	var negate_kb: bool = false
 	if not packet.is_dot and _combat.is_blocking():
 		var block_res: Dictionary = _combat.resolve_incoming_block(packet.knockback_dir, result.total_damage, packet.source)
 		if bool(block_res.get("blocked", false)):
+			was_blocked = true
 			result.total_damage = int(block_res.get("damage", result.total_damage))
 			negate_kb = bool(block_res.get("negate_knockback", false))
 			if bool(block_res.get("parried", false)) or result.total_damage <= 0:
+				FloatingDamageNumber.spawn_player_callout(
+					get_parent() if is_instance_valid(get_parent()) else self,
+					global_position + Vector2(0.0, -get_elevation_z()),
+					"PARRY!" if bool(block_res.get("parried", false)) else "BLOCKED",
+					Color(0.55, 0.88, 1.0, 1.0)
+				)
 				return result
 
 	if is_instance_valid(skills) and not packet.is_dot:
@@ -499,6 +507,12 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 				AudioManager.play_sfx(&"level_up", {"pitch_min": 1.3, "pitch_max": 1.45, "volume_db": -6.0})
 				if is_instance_valid(packet.source) and packet.source.has_method("apply_slow"):
 					packet.source.apply_slow(0.25, 1.5)
+				FloatingDamageNumber.spawn_player_callout(
+					get_parent() if is_instance_valid(get_parent()) else self,
+					global_position + Vector2(0.0, -get_elevation_z()),
+					"DEFLECT!",
+					Color(0.45, 0.92, 1.0, 1.0)
+				)
 				result.total_damage = 0
 				return result
 			elif mp > 0:
@@ -507,6 +521,12 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 				spend_mp(mp_used)
 				result.total_damage = maxi(0, result.total_damage - mp_used * 2)
 				if result.total_damage <= 0:
+					FloatingDamageNumber.spawn_player_callout(
+						get_parent() if is_instance_valid(get_parent()) else self,
+						global_position + Vector2(0.0, -get_elevation_z()),
+						"MANA GUARD",
+						Color(0.45, 0.78, 1.0, 1.0)
+					)
 					return result
 
 		# 2. Guardian Barrier absorption
@@ -521,6 +541,12 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 				if shield_hp <= 0:
 					skills.remove_buff(&"guardian")
 				if result.total_damage <= 0:
+					FloatingDamageNumber.spawn_player_callout(
+						get_parent() if is_instance_valid(get_parent()) else self,
+						global_position + Vector2(0.0, -get_elevation_z()),
+						"ABSORBED",
+						Color(0.95, 0.84, 0.38, 1.0)
+					)
 					return result
 
 		# 3. Damage Reflection passive
@@ -535,8 +561,17 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 					packet.source.take_damage(refl_dmg, push_dir)
 
 	var current_max_hp: int = get_max_hp()
-	hp = maxi(0, hp - result.total_damage)
-	health_changed.emit(hp, current_max_hp)
+	if not is_dev_invincible:
+		hp = maxi(0, hp - result.total_damage)
+		health_changed.emit(hp, current_max_hp)
+	FloatingDamageNumber.spawn_player_damage(
+		get_parent() if is_instance_valid(get_parent()) else self,
+		global_position + Vector2(0.0, -get_elevation_z()),
+		result.total_damage,
+		packet,
+		current_max_hp,
+		was_blocked
+	)
 
 	if not negate_kb and packet.knockback_dir != Vector2.ZERO and packet.knockback_multiplier > 0.0:
 		_knockback_velocity = packet.knockback_dir.normalized() * hurt_knockback_strength * packet.knockback_multiplier
