@@ -29,6 +29,7 @@ var _glow_rect: ColorRect = null
 
 var _is_selected: bool = false
 var _is_glowing: bool = false
+var _drag_active: bool = false
 var _glow_time: float = 0.0
 var _base_border_color: Color = Color(0.24, 0.27, 0.38, 1.0)
 var _base_bg_color: Color = Color(0.08, 0.09, 0.14, 0.95)
@@ -285,6 +286,7 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 
 	if is_instance_valid(_owner_tab):
 		_owner_tab.call("_on_slot_drag_started", self)
+	_drag_active = true
 
 	var preview_host := Control.new()
 	var preview := TextureRect.new()
@@ -349,4 +351,9 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAG_END and is_instance_valid(_owner_tab):
+		var was_active: bool = _drag_active
+		_drag_active = false
+		var dropped_outside: bool = was_active and not is_drag_successful() and not is_equip_slot and not is_bait_slot and not is_quick_potion_slot and bag_index >= 0
+		if dropped_outside:
+			_owner_tab.call("_on_bag_drag_dropped_outside", self, get_viewport().get_mouse_position())
 		_owner_tab.call("_on_slot_drag_ended")

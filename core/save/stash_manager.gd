@@ -231,7 +231,7 @@ func swap_slots(from_index: int, to_index: int) -> void:
 
 ## Transfers a bag slot into the chest (smart-stacking first, then first empty unlocked slot).
 ## Returns the number of items moved.
-func transfer_from_bag(inv: PlayerInventoryScript, bag_index: int, target_stash_index: int = -1) -> int:
+func transfer_from_bag(inv: PlayerInventoryScript, bag_index: int, target_stash_index: int = -1, amount: int = -1) -> int:
 	if not is_instance_valid(inv):
 		return 0
 	var bag_slot: Dictionary = inv.get_slot(bag_index)
@@ -240,6 +240,7 @@ func transfer_from_bag(inv: PlayerInventoryScript, bag_index: int, target_stash_
 	if item == null or qty <= 0:
 		return 0
 
+	var move_amount: int = qty if amount <= 0 else clampi(amount, 1, qty)
 	_ensure_slot_capacity()
 
 	# Specific target slot requested (e.g., drag-and-drop onto a chest cell).
@@ -250,26 +251,26 @@ func transfer_from_bag(inv: PlayerInventoryScript, bag_index: int, target_stash_
 		var dest_item: ItemDataScript = dest.get("item", null) as ItemDataScript
 		var dest_qty: int = int(dest.get("quantity", 0))
 		if dest_item == null:
-			_slots[target_stash_index] = {"item": item, "quantity": qty}
-			inv.remove_item(bag_index, qty)
+			_slots[target_stash_index] = {"item": item, "quantity": move_amount}
+			inv.remove_item(bag_index, move_amount)
 			stash_changed.emit()
-			return qty
-		elif dest_item == item and item.max_stack > 1 and dest_qty < item.max_stack:
-			var move_qty: int = mini(qty, item.max_stack - dest_qty)
+			return move_amount
+		elif (dest_item == item or (dest_item.id != &"" and dest_item.id == item.id and item.get_effective_category() != ItemDataScript.ItemCategory.EQUIPMENT)) and item.max_stack > 1 and dest_qty < item.max_stack:
+			var move_qty: int = mini(move_amount, item.max_stack - dest_qty)
 			dest["quantity"] = dest_qty + move_qty
 			inv.remove_item(bag_index, move_qty)
 			stash_changed.emit()
 			return move_qty
-		else:
-			# Swap the two slots directly.
+		elif move_amount == qty:
+			# Swap the two slots directly when moving the entire stack.
 			_slots[target_stash_index] = {"item": item, "quantity": qty}
 			inv._slots[bag_index] = {"item": dest_item, "quantity": dest_qty}
 			inv.inventory_changed.emit()
 			stash_changed.emit()
 			return qty
 
-	var leftover: int = add_item(item, qty)
-	var moved: int = qty - leftover
+	var leftover: int = add_item(item, move_amount)
+	var moved: int = move_amount - leftover
 	if moved > 0:
 		inv.remove_item(bag_index, moved)
 	return moved
@@ -277,7 +278,7 @@ func transfer_from_bag(inv: PlayerInventoryScript, bag_index: int, target_stash_
 
 ## Transfers a chest slot into the player's bag (smart-stacking first).
 ## Returns the number of items moved.
-func transfer_to_bag(inv: PlayerInventoryScript, stash_index: int, target_bag_index: int = -1) -> int:
+func transfer_to_bag(inv: PlayerInventoryScript, stash_index: int, target_bag_index: int = -1, amount: int = -1) -> int:
 	if not is_instance_valid(inv) or not is_slot_unlocked(stash_index):
 		return 0
 	var src: Dictionary = _slots[stash_index]
@@ -286,31 +287,32 @@ func transfer_to_bag(inv: PlayerInventoryScript, stash_index: int, target_bag_in
 	if item == null or qty <= 0:
 		return 0
 
+	var move_amount: int = qty if amount <= 0 else clampi(amount, 1, qty)
+
 	if target_bag_index >= 0 and target_bag_index < inv.max_slots:
 		var bag_slot: Dictionary = inv.get_slot(target_bag_index)
 		var bag_item: ItemDataScript = bag_slot.get("item", null) as ItemDataScript
 		var bag_qty: int = int(bag_slot.get("quantity", 0))
 		if bag_item == null:
-			inv._slots[target_bag_index] = {"item": item, "quantity": qty}
-			_slots[stash_index] = {"item": null, "quantity": 0}
+			inv._slots[target_bag_index] = {"item": item, "quantity": move_amount}
+			remove_item(stash_index, move_amount)
 			inv.inventory_changed.emit()
-			stash_changed.emit()
-			return qty
-		elif bag_item == item and item.max_stack > 1 and bag_qty < item.max_stack:
-			var move_qty: int = mini(qty, item.max_stack - bag_qty)
+			return move_amount
+		elif (bag_item == item or (bag_item.id != &"" and bag_item.id == item.id and item.get_effective_category() != ItemDataScript.ItemCategory.EQUIPMENT)) and item.max_stack > 1 and bag_qty < item.max_stack:
+			var move_qty: int = mini(move_amount, item.max_stack - bag_qty)
 			bag_slot["quantity"] = bag_qty + move_qty
 			remove_item(stash_index, move_qty)
 			inv.inventory_changed.emit()
 			return move_qty
-		else:
+		elif move_amount == qty:
 			inv._slots[target_bag_index] = {"item": item, "quantity": qty}
 			_slots[stash_index] = {"item": bag_item, "quantity": bag_qty}
 			inv.inventory_changed.emit()
 			stash_changed.emit()
 			return qty
 
-	var leftover: int = inv.add_item(item, qty)
-	var moved: int = qty - leftover
+	var leftover: int = inv.add_item(item, move_amount)
+	var moved: int = move_amount - leftover
 	if moved > 0:
 		remove_item(stash_index, moved)
 	return moved

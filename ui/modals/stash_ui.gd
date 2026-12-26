@@ -6,6 +6,7 @@ class_name StashUI
 
 const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
 const StashSlotScript = preload("res://ui/modals/stash_slot.gd")
+const QuantityPickerUIScript = preload("res://ui/modals/quantity_picker_ui.gd")
 const ItemDataScript = preload("res://items/item_data.gd")
 const PlayerScript = preload("res://entities/player/player.gd")
 
@@ -44,6 +45,7 @@ var _active_page: int = 0
 var _page_buttons: Array[Button] = []
 var _toast_timer: float = 0.0
 var _hovered_slot: Button = null
+var _quantity_picker: QuantityPickerUIScript = null
 
 
 func _ready() -> void:
@@ -65,7 +67,9 @@ func _ready() -> void:
 		StashManager.capacity_changed.connect(func(_u: int, _m: int) -> void: _refresh_all())
 
 	hover_card.visible = false
-	toast_label.text = "Right-click / Double-click / Shift+Click or drag to move items"
+	toast_label.text = "R-Click: Move All  •  Shift+Click / Drag Stack: Split Amount"
+	_quantity_picker = QuantityPickerUIScript.new()
+	add_child(_quantity_picker)
 
 
 func bind_player(player_node: PlayerScript) -> void:
@@ -115,13 +119,15 @@ func _process(delta: float) -> void:
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0:
-			toast_label.text = "Right-click / Double-click / Shift+Click or drag to move items"
+			toast_label.text = "R-Click: Move All  •  Shift+Click / Drag Stack: Split Amount"
 	if hover_card.visible:
 		_position_hover_card()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
+		return
+	if is_instance_valid(_quantity_picker) and _quantity_picker.visible:
 		return
 	if event.is_action_pressed(&"ui_cancel"):
 		close()
@@ -308,18 +314,28 @@ func _on_slot_quick_transfer(slot: Button) -> void:
 	_hovered_slot = null
 	var kind: int = int(slot.get("container_kind"))
 	var idx: int = int(slot.get("slot_index"))
+	var item: ItemDataScript = slot.get("current_item") as ItemDataScript
+	var qty: int = int(slot.get("current_qty"))
+	var want_split: bool = Input.is_key_pressed(KEY_SHIFT) and qty > 1 and item != null
+
 	if kind == StashSlotScript.ContainerKind.BAG:
+		if want_split:
+			_quantity_picker.open_for_item("Store in Chest", item, qty, "Store", func(chosen: int) -> void:
+				var moved: int = StashManager.transfer_from_bag(_player.inventory, idx, -1, chosen)
+				_show_toast("Stored %d item(s) in chest" % moved if moved > 0 else "Chest is full!")
+			)
+			return
 		var moved: int = StashManager.transfer_from_bag(_player.inventory, idx)
-		if moved > 0:
-			_show_toast("Stored %d item(s) in chest" % moved)
-		else:
-			_show_toast("Chest is full!")
+		_show_toast("Stored %d item(s) in chest" % moved if moved > 0 else "Chest is full!")
 	else:
+		if want_split:
+			_quantity_picker.open_for_item("Move to Bag", item, qty, "Take", func(chosen: int) -> void:
+				var moved: int = StashManager.transfer_to_bag(_player.inventory, idx, -1, chosen)
+				_show_toast("Took %d item(s) from chest" % moved if moved > 0 else "Bag is full!")
+			)
+			return
 		var moved: int = StashManager.transfer_to_bag(_player.inventory, idx)
-		if moved > 0:
-			_show_toast("Took %d item(s) from chest" % moved)
-		else:
-			_show_toast("Bag is full!")
+		_show_toast("Took %d item(s) from chest" % moved if moved > 0 else "Bag is full!")
 
 
 func _handle_slot_drop(drag_data: Dictionary, target_slot: Button) -> void:
@@ -335,9 +351,31 @@ func _handle_slot_drop(drag_data: Dictionary, target_slot: Button) -> void:
 	elif src_kind == StashSlotScript.ContainerKind.CHEST and dst_kind == StashSlotScript.ContainerKind.CHEST:
 		StashManager.swap_slots(src_idx, dst_idx)
 	elif src_kind == StashSlotScript.ContainerKind.BAG and dst_kind == StashSlotScript.ContainerKind.CHEST:
-		StashManager.transfer_from_bag(_player.inventory, src_idx, dst_idx)
+		var src_slot := _player.inventory.get_slot(src_idx)
+		var item := src_slot.get("item", null) as ItemDataScript
+		var qty := int(src_slot.get("quantity", 0))
+		var dst_item := target_slot.get("current_item") as ItemDataScript
+		var can_split: bool = qty > 1 and item != null and (dst_item == null or (dst_item.id == item.id and item.max_stack > 1))
+		if can_split:
+			_quantity_picker.open_for_item("Store in Chest", item, qty, "Store", func(chosen: int) -> void:
+				var moved: int = StashManager.transfer_from_bag(_player.inventory, src_idx, dst_idx, chosen)
+				_show_toast("Stored %d item(s) in chest" % moved if moved > 0 else "Chest is full!")
+			)
+		else:
+			StashManager.transfer_from_bag(_player.inventory, src_idx, dst_idx)
 	elif src_kind == StashSlotScript.ContainerKind.CHEST and dst_kind == StashSlotScript.ContainerKind.BAG:
-		StashManager.transfer_to_bag(_player.inventory, src_idx, dst_idx)
+		var src_slot := StashManager.get_slot(src_idx)
+		var item := src_slot.get("item", null) as ItemDataScript
+		var qty := int(src_slot.get("quantity", 0))
+		var dst_item := target_slot.get("current_item") as ItemDataScript
+		var can_split: bool = qty > 1 and item != null and (dst_item == null or (dst_item.id == item.id and item.max_stack > 1))
+		if can_split:
+			_quantity_picker.open_for_item("Move to Bag", item, qty, "Take", func(chosen: int) -> void:
+				var moved: int = StashManager.transfer_to_bag(_player.inventory, src_idx, dst_idx, chosen)
+				_show_toast("Took %d item(s) from chest" % moved if moved > 0 else "Bag is full!")
+			)
+		else:
+			StashManager.transfer_to_bag(_player.inventory, src_idx, dst_idx)
 
 
 func _on_quick_stack_pressed() -> void:

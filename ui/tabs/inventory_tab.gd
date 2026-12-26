@@ -14,6 +14,8 @@ const StatusProcData = preload("res://combat/status_proc_data.gd")
 const InventorySlotScript = preload("res://ui/tabs/inventory_slot.gd")
 const UiIconsScript = preload("res://ui/common/ui_icons.gd")
 const ScrollCueScript = preload("res://ui/common/scroll_cue.gd")
+const QuantityPickerUIScript = preload("res://ui/modals/quantity_picker_ui.gd")
+const ItemDropScene = preload("res://items/item_drop.tscn")
 
 @onready var weapon_slot_btn: Button = $Body/LeftCol/PaperdollPanel/PaperdollCanvas/WeaponSlot
 @onready var armor_slot_btn: Button = $Body/LeftCol/PaperdollPanel/PaperdollCanvas/ArmorSlot
@@ -68,6 +70,9 @@ var _hovered_slot: Button = null
 var _is_dragging: bool = false
 var _active_filter: StringName = &"all"
 var _filter_buttons: Dictionary = {}
+var _use_button: Button = null
+var _drop_button: Button = null
+var _quantity_picker: QuantityPickerUIScript = null
 
 
 func _ready() -> void:
@@ -95,15 +100,24 @@ func _ready() -> void:
 	_build_filter_bar()
 	_build_quick_potion_bar()
 	_build_bag_grid()
+	_build_bag_action_bar()
+	_ensure_quantity_picker()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
+	if is_instance_valid(_quantity_picker) and _quantity_picker.visible:
+		return
 	if event is InputEventKey:
 		var ke := event as InputEventKey
 		if ke.pressed and not ke.echo and ke.physical_keycode == KEY_E:
 			if _trigger_selected_equip_action():
+				get_viewport().set_input_as_handled()
+				return
+		if ke.pressed and not ke.echo and (ke.keycode == KEY_DELETE or ke.keycode == KEY_BACKSPACE):
+			if _selected_bag_index >= 0:
+				_request_drop_bag_slot(_selected_bag_index)
 				get_viewport().set_input_as_handled()
 				return
 	if event.is_action_pressed(&"quick_potion_1"):
@@ -170,6 +184,7 @@ func refresh() -> void:
 	_refresh_quick_potion_slots()
 	_refresh_equip_summary()
 	_refresh_bag_grid()
+	_refresh_bag_action_bar()
 	if is_instance_valid(_hovered_slot) and not _is_dragging:
 		_show_hover_card_for_slot(_hovered_slot)
 	if is_visible_in_tree():
@@ -444,6 +459,168 @@ func _toggle_equip_bait(bait: BaitData) -> void:
 		_inventory.set_equipped_bait(bait.id)
 	if is_instance_valid(AudioManager):
 		AudioManager.play_sfx(&"consume_fish", {"volume_db": -12.0, "pitch_min": 1.25, "pitch_max": 1.35})
+	refresh()
+
+
+func _build_bag_action_bar() -> void:
+	var right_col := get_node_or_null("Body/RightCol") as VBoxContainer
+	if right_col == null:
+		return
+	var menu_theme := preload("res://ui/common/player_menu_theme.gd")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+
+	_use_button = Button.new()
+	_use_button.focus_mode = Control.FOCUS_NONE
+	_use_button.text = "Use"
+	_use_button.custom_minimum_size = Vector2(0, 40)
+	_use_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_use_button.add_theme_font_size_override("font_size", 20)
+	menu_theme.apply_selectable_button_styles(_use_button, false)
+	_use_button.pressed.connect(_on_use_button_pressed)
+	row.add_child(_use_button)
+
+	_drop_button = Button.new()
+	_drop_button.focus_mode = Control.FOCUS_NONE
+	_drop_button.text = "Drop (or Drag Out)"
+	_drop_button.custom_minimum_size = Vector2(0, 40)
+	_drop_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_drop_button.add_theme_font_size_override("font_size", 20)
+	menu_theme.apply_selectable_button_styles(_drop_button, false)
+	_drop_button.set_drag_forwarding(Callable(), _can_drop_on_drop_zone, _on_drop_on_drop_zone)
+	_drop_button.pressed.connect(_on_drop_button_pressed)
+	row.add_child(_drop_button)
+
+	right_col.add_child(row)
+
+
+func _ensure_quantity_picker() -> void:
+	if is_instance_valid(_quantity_picker):
+		return
+	var host: Node = get_tree().current_scene.get_node_or_null("UI") if get_tree() != null and is_instance_valid(get_tree().current_scene) else self
+	if not is_instance_valid(host):
+		host = self
+	_quantity_picker = QuantityPickerUIScript.new()
+	host.add_child(_quantity_picker)
+
+
+func _refresh_bag_action_bar() -> void:
+	if not is_instance_valid(_use_button) or not is_instance_valid(_drop_button):
+		return
+	var item: ItemData = null
+	if is_instance_valid(_inventory) and _selected_bag_index >= 0:
+		item = _inventory.get_slot(_selected_bag_index).get("item", null) as ItemData
+	_use_button.disabled = (item == null or not item.is_usable_consumable())
+	_drop_button.disabled = (item == null or item.is_protected_item())
+	if item != null and item.is_protected_item():
+		_drop_button.tooltip_text = "Quest and Key items cannot be dropped."
+	else:
+		_drop_button.tooltip_text = "Drop selected item onto the ground (Del) or drag any bag item here."
+
+
+func _on_use_button_pressed() -> void:
+	if not is_instance_valid(_inventory) or _selected_bag_index < 0:
+		return
+	var item: ItemData = _inventory.get_slot(_selected_bag_index).get("item", null) as ItemData
+	if item != null and item.is_usable_consumable():
+		_consume_bag_slot(_selected_bag_index, item)
+
+
+func _on_drop_button_pressed() -> void:
+	if _selected_bag_index >= 0:
+		_request_drop_bag_slot(_selected_bag_index)
+
+
+func _can_drop_on_drop_zone(_at_pos: Vector2, data: Variant) -> bool:
+	if not (data is Dictionary):
+		return false
+	var d := data as Dictionary
+	if bool(d.get("from_equip", false)) or bool(d.get("from_bait", false)) or bool(d.get("from_quick_potion", false)):
+		return false
+	var idx: int = int(d.get("bag_index", -1))
+	var item: ItemData = d.get("item", null) as ItemData
+	return idx >= 0 and item != null and not item.is_protected_item()
+
+
+func _on_drop_on_drop_zone(_at_pos: Vector2, data: Variant) -> void:
+	if not (data is Dictionary):
+		return
+	var d := data as Dictionary
+	var idx: int = int(d.get("bag_index", -1))
+	if idx >= 0:
+		_request_drop_bag_slot(idx)
+
+
+func _on_bag_drag_dropped_outside(slot_btn: Button, mouse_pos: Vector2) -> void:
+	var panel_rect := _get_menu_panel_rect()
+	if panel_rect.has_area() and panel_rect.has_point(mouse_pos):
+		return
+	var idx: int = int(slot_btn.get("bag_index"))
+	if idx >= 0:
+		_request_drop_bag_slot(idx)
+
+
+func _get_menu_panel_rect() -> Rect2:
+	var node: Node = get_parent()
+	while is_instance_valid(node):
+		if node is PanelContainer:
+			return (node as Control).get_global_rect()
+		node = node.get_parent()
+	return get_global_rect()
+
+
+func _request_drop_bag_slot(slot_index: int) -> void:
+	if not is_instance_valid(_inventory) or not is_instance_valid(_player):
+		return
+	var slot_data: Dictionary = _inventory.get_slot(slot_index)
+	var item: ItemData = slot_data.get("item", null) as ItemData
+	var qty: int = int(slot_data.get("quantity", 0))
+	if item == null or qty <= 0:
+		return
+	if item.is_protected_item():
+		if is_instance_valid(AudioManager):
+			AudioManager.play_sfx(&"altar_error")
+		return
+	if qty <= 1:
+		_execute_drop_bag_slot(slot_index, 1)
+		return
+	_ensure_quantity_picker()
+	_quantity_picker.open_for_item(
+		"Drop Item",
+		item,
+		qty,
+		"Drop",
+		func(chosen_qty: int) -> void:
+			_execute_drop_bag_slot(slot_index, chosen_qty)
+	)
+
+
+func _execute_drop_bag_slot(slot_index: int, drop_qty: int) -> void:
+	if not is_instance_valid(_inventory) or not is_instance_valid(_player):
+		return
+	var slot_data: Dictionary = _inventory.get_slot(slot_index)
+	var item: ItemData = slot_data.get("item", null) as ItemData
+	var current_qty: int = int(slot_data.get("quantity", 0))
+	if item == null or current_qty <= 0 or item.is_protected_item():
+		return
+
+	var clamped_qty: int = clampi(drop_qty, 1, current_qty)
+	var world_parent: Node = _player.get_parent()
+	if is_instance_valid(world_parent):
+		var drop := ItemDropScene.instantiate() as Node2D
+		if drop != null:
+			drop.position = _player.global_position
+			if drop.has_method("setup"):
+				drop.call("setup", item, clamped_qty)
+			world_parent.call_deferred("add_child", drop)
+
+	_inventory.remove_item(slot_index, clamped_qty)
+	if is_instance_valid(AudioManager):
+		AudioManager.play_sfx(&"chest_drop")
+
+	if _inventory.get_slot(slot_index).get("item", null) == null and _selected_bag_index == slot_index:
+		_selected_bag_index = -1
+		_hide_hover_card()
 	refresh()
 
 
