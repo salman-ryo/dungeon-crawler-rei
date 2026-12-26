@@ -111,3 +111,47 @@ func pick_entry_for_rarity(rarity: int, rng: RandomNumberGenerator) -> LootEntry
 		if roll <= acc:
 			return entry
 	return candidates[candidates.size() - 1]
+
+
+## Picks an item entry matching the target chest rarity.
+## If no item exists at that exact rarity, falls back to the nearest populated tier
+## (searching lower tiers first, then higher tiers) so chests are never empty.
+func pick_entry_for_chest_rarity(chest_rarity: int, rng: RandomNumberGenerator) -> LootEntry:
+	var target_r: int = clampi(chest_rarity, int(ItemData.Rarity.COMMON), int(ItemData.Rarity.LEGENDARY))
+	var exact: LootEntry = _pick_weighted_at_exact_rarity(target_r, rng)
+	if exact != null:
+		return exact
+
+	for dist in range(1, 5):
+		var lower_r: int = target_r - dist
+		if lower_r >= int(ItemData.Rarity.COMMON):
+			var lower_pick := _pick_weighted_at_exact_rarity(lower_r, rng)
+			if lower_pick != null:
+				return lower_pick
+		var higher_r: int = target_r + dist
+		if higher_r <= int(ItemData.Rarity.LEGENDARY):
+			var higher_pick := _pick_weighted_at_exact_rarity(higher_r, rng)
+			if higher_pick != null:
+				return higher_pick
+
+	return pick_entry_for_rarity(target_r, rng)
+
+
+func _pick_weighted_at_exact_rarity(rarity: int, rng: RandomNumberGenerator) -> LootEntry:
+	var candidates: Array[LootEntry] = []
+	var total_weight: float = 0.0
+	for entry in pool_entries:
+		if entry == null or entry.item == null or entry.weight <= 0.0:
+			continue
+		if int(entry.item.rarity) == rarity:
+			candidates.append(entry)
+			total_weight += entry.weight
+	if candidates.is_empty() or total_weight <= 0.0:
+		return null
+	var roll: float = rng.randf() * total_weight
+	var acc: float = 0.0
+	for entry in candidates:
+		acc += entry.weight
+		if roll <= acc:
+			return entry
+	return candidates[candidates.size() - 1]

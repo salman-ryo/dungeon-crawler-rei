@@ -1115,6 +1115,7 @@ func _spawn_boss_in_arena() -> void:
 					best_dist = d
 					boss_cell = c
 	boss.position = _cell_to_world_center(boss_cell)
+	boss.add_to_group("bosses")
 	entities_container.add_child(boss)
 
 	if _zone != null and _zone.zone_order == 2 and boss_packed.resource_path.ends_with("orc.tscn") and not _zone.primary_variants.is_empty():

@@ -223,8 +223,8 @@ func _spawn_break_drops() -> void:
 			parent_node.call_deferred("add_child", drop)
 
 	var lm := get_node_or_null("/root/LootManager")
-	if is_instance_valid(lm) and lm.has_method("spawn_loot_for_enemy") and randf() < (0.14 if loot_table_id == "pot_basic" else 0.20):
-		lm.spawn_loot_for_enemy(parent_node, position, 0, null, [], item_mult)
+	if is_instance_valid(lm) and lm.has_method("spawn_direct_loot") and randf() < (0.14 if loot_table_id == "pot_basic" else 0.20):
+		lm.spawn_direct_loot(parent_node, position, 0, null, [], item_mult)
 
 
 ## Shared hit detector for melee swings, AoEs, dashes, and projectiles.

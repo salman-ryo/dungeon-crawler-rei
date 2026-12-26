@@ -205,6 +205,20 @@ const ENTRIES: Dictionary = {
 		"pitch_min": 1.12,
 		"pitch_max": 1.20,
 	},
+	&"chest_drop": {
+		"path": "res://assets/audio/sfx/weapons/sword/sword_enemy_hit.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -12.0,
+		"pitch_min": 0.56,
+		"pitch_max": 0.68,
+	},
+	&"chest_open": {
+		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -5.0,
+		"pitch_min": 1.02,
+		"pitch_max": 1.12,
+	},
 }
 
 

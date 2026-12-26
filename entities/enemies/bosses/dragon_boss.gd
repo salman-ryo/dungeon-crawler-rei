@@ -16,6 +16,7 @@ func _ready() -> void:
 	projectile_damage = 12
 	if elemental_profile == null:
 		elemental_profile = load("res://data/combat/profiles/dragon_boss_profile.tres")
+	add_to_group("bosses")
 	super._ready()
 	attack_range = 110.0
 	attack_lunge_speed = 0.0

@@ -8,6 +8,8 @@
 [ext_resource type="Resource" path="res://data/items/weapons/frostfang_edge.tres" id="6_frost"]
 [ext_resource type="Resource" path="res://data/items/weapons/cinder_reaver.tres" id="7_cinder"]
 [ext_resource type="Resource" path="res://data/items/weapons/blade_of_seven_seas.tres" id="8_seven"]
+[ext_resource type="Resource" path="res://data/items/gems/fire/fire_gem_large.tres" id="9_gem_fire_l"]
+[ext_resource type="Resource" path="res://data/items/gems/ice/ice_gem_large.tres" id="10_gem_ice_l"]
 
 [sub_resource type="Resource" id="LootEntry_pot"]
 script = ExtResource("2_entry")
@@ -45,6 +47,18 @@ script = ExtResource("2_entry")
 item = ExtResource("8_seven")
 weight = 1.0
 
+[sub_resource type="Resource" id="LootEntry_gem_fire_l"]
+script = ExtResource("2_entry")
+item = ExtResource("9_gem_fire_l")
+weight = 1.2
+roll_affixes = false
+
+[sub_resource type="Resource" id="LootEntry_gem_ice_l"]
+script = ExtResource("2_entry")
+item = ExtResource("10_gem_ice_l")
+weight = 1.2
+roll_affixes = false
+
 [resource]
 script = ExtResource("1_table")
 table_id = &"tier_mini_boss"
@@ -56,4 +70,4 @@ uncommon_percent = 30.0
 rare_percent = 35.0
 epic_percent = 18.0
 legendary_percent = 7.0
-pool_entries = Array[ExtResource("2_entry")]([SubResource("LootEntry_pot"), SubResource("LootEntry_stone"), SubResource("LootEntry_temp"), SubResource("LootEntry_frost"), SubResource("LootEntry_cinder"), SubResource("LootEntry_seven")])
+pool_entries = Array[ExtResource("2_entry")]([SubResource("LootEntry_pot"), SubResource("LootEntry_stone"), SubResource("LootEntry_temp"), SubResource("LootEntry_frost"), SubResource("LootEntry_cinder"), SubResource("LootEntry_seven"), SubResource("LootEntry_gem_fire_l"), SubResource("LootEntry_gem_ice_l")])

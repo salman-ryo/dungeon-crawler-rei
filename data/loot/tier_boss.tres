@@ -11,6 +11,8 @@
 [ext_resource type="Resource" path="res://data/items/gems/ice/ice_gem_medium.tres" id="9_gem_ice_m"]
 [ext_resource type="Resource" path="res://data/items/gems/lightning/lightning_gem_medium.tres" id="10_gem_ltng_m"]
 [ext_resource type="Resource" path="res://data/items/gems/poison/poison_gem_medium.tres" id="11_gem_psn_m"]
+[ext_resource type="Resource" path="res://data/items/gems/fire/fire_gem_large.tres" id="12_gem_fire_l"]
+[ext_resource type="Resource" path="res://data/items/gems/lightning/lightning_gem_large.tres" id="13_gem_ltng_l"]
 
 [sub_resource type="Resource" id="LootEntry_stone"]
 script = ExtResource("2_entry")
@@ -64,6 +66,18 @@ item = ExtResource("11_gem_psn_m")
 weight = 1.5
 roll_affixes = false
 
+[sub_resource type="Resource" id="LootEntry_gem_fire_l"]
+script = ExtResource("2_entry")
+item = ExtResource("12_gem_fire_l")
+weight = 1.8
+roll_affixes = false
+
+[sub_resource type="Resource" id="LootEntry_gem_ltng_l"]
+script = ExtResource("2_entry")
+item = ExtResource("13_gem_ltng_l")
+weight = 1.8
+roll_affixes = false
+
 [resource]
 script = ExtResource("1_table")
 table_id = &"tier_boss"
@@ -75,4 +89,4 @@ uncommon_percent = 15.0
 rare_percent = 40.0
 epic_percent = 30.0
 legendary_percent = 15.0
-pool_entries = Array[ExtResource("2_entry")]([SubResource("LootEntry_stone"), SubResource("LootEntry_temp"), SubResource("LootEntry_frost"), SubResource("LootEntry_cinder"), SubResource("LootEntry_seven"), SubResource("LootEntry_gem_fire_m"), SubResource("LootEntry_gem_ice_m"), SubResource("LootEntry_gem_ltng_m"), SubResource("LootEntry_gem_psn_m")])
+pool_entries = Array[ExtResource("2_entry")]([SubResource("LootEntry_stone"), SubResource("LootEntry_temp"), SubResource("LootEntry_frost"), SubResource("LootEntry_cinder"), SubResource("LootEntry_seven"), SubResource("LootEntry_gem_fire_m"), SubResource("LootEntry_gem_ice_m"), SubResource("LootEntry_gem_ltng_m"), SubResource("LootEntry_gem_psn_m"), SubResource("LootEntry_gem_fire_l"), SubResource("LootEntry_gem_ltng_l")])

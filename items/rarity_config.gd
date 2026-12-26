@@ -122,6 +122,59 @@ static func get_loot_drop_sfx(rarity: int) -> StringName:
 	return &"loot_drop_common"
 
 
+static func get_chest_name(rarity: int) -> String:
+	match rarity:
+		0:
+			return "Wooden Chest"
+		1:
+			return "Emerald Chest"
+		2:
+			return "Sapphire Chest"
+		3:
+			return "Amethyst Chest"
+		4:
+			return "Royal Chest"
+	return "Wooden Chest"
+
+
+static func get_chest_tier_slug(rarity: int) -> String:
+	match rarity:
+		0:
+			return "common"
+		1:
+			return "uncommon"
+		2:
+			return "rare"
+		3:
+			return "epic"
+		4:
+			return "legendary"
+	return "common"
+
+
+static func get_chest_closed_texture_path(rarity: int) -> String:
+	return "res://assets/art/props/treasure_chest/%s/closed.png" % get_chest_tier_slug(rarity)
+
+
+static func get_chest_open_texture_path(rarity: int) -> String:
+	return "res://assets/art/props/treasure_chest/%s/open.png" % get_chest_tier_slug(rarity)
+
+
+static func get_chest_beam_height(rarity: int) -> float:
+	match rarity:
+		0:
+			return 0.0
+		1:
+			return 12.0
+		2:
+			return 22.0
+		3:
+			return 32.0
+		4:
+			return 44.0
+	return 0.0
+
+
 static func get_stat_label(stat: StatModifier.Stat) -> String:
 	match stat:
 		StatModifier.Stat.MAX_HP:

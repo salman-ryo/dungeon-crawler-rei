@@ -40,6 +40,8 @@ enum EnemyDomain { GROUND, FLYING, WATER, AMPHIBIOUS }
 @export var loot_table_override: Resource = null
 @export var bonus_loot_entries: Array[Resource] = []
 @export var loot_chance_multiplier: float = 1.0
+## -1 uses tier default (1 chest max for normal/elite/mini-boss, multi-chest for bosses).
+@export var max_loot_chests: int = -1
 @export_group("Movement & Combat")
 @export var move_speed: float = 55.0
 @export var detection_radius: float = 120.0
@@ -729,24 +731,25 @@ func _spawn_item_drops() -> void:
 	if not is_instance_valid(parent_node):
 		return
 	var lm := get_node_or_null("/root/LootManager")
-	if not is_instance_valid(lm) or not lm.has_method("spawn_loot_for_enemy"):
+	if not is_instance_valid(lm) or not lm.has_method("spawn_chests_for_enemy"):
 		return
 	var src_tier: int = 0 # LootManager.SourceTier.NORMAL
-	if variant_data != null:
+	if is_in_group("bosses"):
+		src_tier = 3
+	elif variant_data != null:
 		match variant_data.tier:
 			EnemyVariantData.Tier.ELITE:
 				src_tier = 1
 			EnemyVariantData.Tier.MINI_BOSS:
 				src_tier = 2
-	elif is_in_group("bosses"):
-		src_tier = 3
-	lm.spawn_loot_for_enemy(
+	lm.spawn_chests_for_enemy(
 		parent_node,
 		position,
 		src_tier,
 		loot_table_override,
 		bonus_loot_entries,
-		loot_chance_multiplier
+		loot_chance_multiplier,
+		max_loot_chests
 	)
 
 

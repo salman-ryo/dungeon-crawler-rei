@@ -14,6 +14,8 @@
 [ext_resource type="Resource" path="res://data/items/gems/ice/ice_gem_small.tres" id="12_gem_ice"]
 [ext_resource type="Resource" path="res://data/items/gems/lightning/lightning_gem_small.tres" id="13_gem_ltng"]
 [ext_resource type="Resource" path="res://data/items/gems/poison/poison_gem_small.tres" id="14_gem_psn"]
+[ext_resource type="Resource" path="res://data/items/shields/wooden_buckler.tres" id="15_buckler"]
+[ext_resource type="Resource" path="res://data/items/vitality_ring.tres" id="16_vring"]
 
 [sub_resource type="Resource" id="LootEntry_pot"]
 script = ExtResource("2_entry")
@@ -83,6 +85,16 @@ item = ExtResource("14_gem_psn")
 weight = 1.2
 roll_affixes = false
 
+[sub_resource type="Resource" id="LootEntry_buckler"]
+script = ExtResource("2_entry")
+item = ExtResource("15_buckler")
+weight = 1.0
+
+[sub_resource type="Resource" id="LootEntry_vring"]
+script = ExtResource("2_entry")
+item = ExtResource("16_vring")
+weight = 1.0
+
 [resource]
 script = ExtResource("1_table")
 table_id = &"tier_normal"
@@ -94,4 +106,4 @@ uncommon_percent = 25.0
 rare_percent = 10.0
 epic_percent = 4.0
 legendary_percent = 1.0
-pool_entries = Array[ExtResource("2_entry")]([SubResource("LootEntry_pot"), SubResource("LootEntry_iron"), SubResource("LootEntry_vest"), SubResource("LootEntry_stone"), SubResource("LootEntry_temp"), SubResource("LootEntry_frost"), SubResource("LootEntry_cinder"), SubResource("LootEntry_seven"), SubResource("LootEntry_gem_fire"), SubResource("LootEntry_gem_ice"), SubResource("LootEntry_gem_ltng"), SubResource("LootEntry_gem_psn")])
+pool_entries = Array[ExtResource("2_entry")]([SubResource("LootEntry_pot"), SubResource("LootEntry_iron"), SubResource("LootEntry_vest"), SubResource("LootEntry_stone"), SubResource("LootEntry_temp"), SubResource("LootEntry_frost"), SubResource("LootEntry_cinder"), SubResource("LootEntry_seven"), SubResource("LootEntry_gem_fire"), SubResource("LootEntry_gem_ice"), SubResource("LootEntry_gem_ltng"), SubResource("LootEntry_gem_psn"), SubResource("LootEntry_buckler"), SubResource("LootEntry_vring")])

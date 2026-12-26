@@ -10,6 +10,9 @@
 [ext_resource type="Resource" path="res://data/items/weapons/frostfang_edge.tres" id="8_frost"]
 [ext_resource type="Resource" path="res://data/items/weapons/cinder_reaver.tres" id="9_cinder"]
 [ext_resource type="Resource" path="res://data/items/weapons/blade_of_seven_seas.tres" id="10_seven"]
+[ext_resource type="Resource" path="res://data/items/shields/iron_shield.tres" id="11_ishield"]
+[ext_resource type="Resource" path="res://data/items/gems/fire/fire_gem_medium.tres" id="12_gem_fire_m"]
+[ext_resource type="Resource" path="res://data/items/gems/ice/ice_gem_medium.tres" id="13_gem_ice_m"]
 
 [sub_resource type="Resource" id="LootEntry_pot"]
 script = ExtResource("2_entry")
@@ -55,6 +58,23 @@ script = ExtResource("2_entry")
 item = ExtResource("10_seven")
 weight = 1.0
 
+[sub_resource type="Resource" id="LootEntry_ishield"]
+script = ExtResource("2_entry")
+item = ExtResource("11_ishield")
+weight = 1.2
+
+[sub_resource type="Resource" id="LootEntry_gem_fire_m"]
+script = ExtResource("2_entry")
+item = ExtResource("12_gem_fire_m")
+weight = 1.2
+roll_affixes = false
+
+[sub_resource type="Resource" id="LootEntry_gem_ice_m"]
+script = ExtResource("2_entry")
+item = ExtResource("13_gem_ice_m")
+weight = 1.2
+roll_affixes = false
+
 [resource]
 script = ExtResource("1_table")
 table_id = &"tier_elite"
@@ -66,4 +86,4 @@ uncommon_percent = 35.0
 rare_percent = 20.0
 epic_percent = 8.0
 legendary_percent = 2.0
-pool_entries = Array[ExtResource("2_entry")]([SubResource("LootEntry_pot"), SubResource("LootEntry_iron"), SubResource("LootEntry_vest"), SubResource("LootEntry_stone"), SubResource("LootEntry_temp"), SubResource("LootEntry_frost"), SubResource("LootEntry_cinder"), SubResource("LootEntry_seven")])
+pool_entries = Array[ExtResource("2_entry")]([SubResource("LootEntry_pot"), SubResource("LootEntry_iron"), SubResource("LootEntry_vest"), SubResource("LootEntry_stone"), SubResource("LootEntry_temp"), SubResource("LootEntry_frost"), SubResource("LootEntry_cinder"), SubResource("LootEntry_seven"), SubResource("LootEntry_ishield"), SubResource("LootEntry_gem_fire_m"), SubResource("LootEntry_gem_ice_m")])
