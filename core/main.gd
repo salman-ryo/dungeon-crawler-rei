@@ -22,6 +22,8 @@ const StashUIScript = preload("res://ui/modals/stash_ui.gd")
 const SaveLoadUIScript = preload("res://ui/menus/save_load_ui.gd")
 const FishingUIScript = preload("res://ui/modals/fishing_ui.gd")
 const HitComboHUDScript = preload("res://ui/hud/hit_combo_hud.gd")
+const BookShortcutHUDScript = preload("res://ui/hud/book_shortcut_hud.gd")
+const BookUIScript = preload("res://ui/modals/book_ui.gd")
 const TeleportWarpVFX = preload("res://combat/vfx/teleport_warp_vfx.gd")
 
 @onready var world_viewport_container: SubViewportContainer = $WorldViewportContainer
@@ -46,6 +48,8 @@ const TeleportWarpVFX = preload("res://combat/vfx/teleport_warp_vfx.gd")
 @onready var save_load_ui: SaveLoadUIScript = get_node_or_null("UI/SaveLoadUI") as SaveLoadUIScript
 @onready var fishing_ui: FishingUIScript = get_node_or_null("UI/FishingUI") as FishingUIScript
 @onready var hit_combo_hud: HitComboHUDScript = get_node_or_null("UI/HitComboHUD") as HitComboHUDScript
+@onready var book_shortcut_hud: BookShortcutHUDScript = get_node_or_null("UI/BookShortcutHUD") as BookShortcutHUDScript
+@onready var book_ui: BookUIScript = get_node_or_null("UI/BookUI") as BookUIScript
 @onready var skill_hotbar: SkillHotbarScript = $UI/SkillHotbar
 @onready var player_menu: PlayerMenuUIScript = $UI/PlayerMenuUI
 @onready var dialogue_ui: DialogueUIScript = get_node_or_null("UI/DialogueUI") as DialogueUIScript
@@ -97,6 +101,13 @@ func _ready() -> void:
 			player_menu.set_shortcut_blocker(_is_menu_shortcut_blocked)
 			player_menu.bind_player(player)
 			player_menu.visibility_toggled.connect(_on_player_menu_visibility_toggled)
+			if player_menu.has_signal(&"book_requested"):
+				player_menu.book_requested.connect(_on_book_shortcut_pressed)
+		if is_instance_valid(book_ui):
+			book_ui.set_shortcut_blocker(_is_book_shortcut_blocked)
+			book_ui.visibility_toggled.connect(_on_book_ui_visibility_toggled)
+		if is_instance_valid(book_shortcut_hud):
+			book_shortcut_hud.pressed.connect(_on_book_shortcut_pressed)
 		if is_instance_valid(skill_hotbar):
 			skill_hotbar.bind_player(player)
 		if is_instance_valid(dialogue_ui):
@@ -213,7 +224,15 @@ func _is_menu_shortcut_blocked() -> bool:
 		return true
 	if is_instance_valid(fishing_ui) and fishing_ui.is_open():
 		return true
+	if is_instance_valid(book_ui) and book_ui.is_open():
+		return true
 	if is_instance_valid(DungeonManager) and DungeonManager.is_warping:
+		return true
+	return false
+
+
+func _is_book_shortcut_blocked() -> bool:
+	if _is_menu_shortcut_blocked():
 		return true
 	return false
 
@@ -621,6 +640,30 @@ func _on_fishing_ui_visibility_toggled(is_open: bool) -> void:
 		skill_hotbar.visible = not is_open
 	if is_instance_valid(quest_tracker_hud):
 		quest_tracker_hud.set_dialogue_hidden(is_open)
+	if is_instance_valid(book_shortcut_hud):
+		book_shortcut_hud.set_dialogue_hidden(is_open)
+	if is_instance_valid(player) and not player.is_dead() and not _match_ended:
+		player.set_input_enabled(not is_open)
+
+
+func _on_book_shortcut_pressed() -> void:
+	if is_instance_valid(book_ui) and not _is_book_shortcut_blocked():
+		book_ui.open()
+
+
+func _on_book_ui_visibility_toggled(is_open: bool) -> void:
+	if is_open and is_instance_valid(player_menu) and player_menu.visible:
+		player_menu.close()
+	if not (is_instance_valid(settings_menu) and settings_menu.is_open()):
+		get_tree().paused = is_open
+	if is_instance_valid(skill_hotbar):
+		skill_hotbar.visible = not is_open
+	if is_instance_valid(quest_tracker_hud):
+		quest_tracker_hud.set_dialogue_hidden(is_open)
+	if is_instance_valid(dungeon_minimap):
+		dungeon_minimap.set_dialogue_hidden(is_open)
+	if is_instance_valid(book_shortcut_hud):
+		book_shortcut_hud.set_dialogue_hidden(is_open)
 	if is_instance_valid(player) and not player.is_dead() and not _match_ended:
 		player.set_input_enabled(not is_open)
 
@@ -659,6 +702,8 @@ func _on_save_load_completed(message: String, loaded_game: bool) -> void:
 			AudioManager.set_music_paused(false)
 		if is_instance_valid(settings_menu):
 			settings_menu.visible = false
+		if is_instance_valid(book_ui) and book_ui.is_open():
+			book_ui.close()
 		if is_instance_valid(player) and player.has_method("revive"):
 			player.revive()
 		_refresh_hud_progression()
@@ -694,6 +739,8 @@ func _on_retry_button_pressed() -> void:
 		DungeonManager.clear_warp_state()
 	if is_instance_valid(PromptManager):
 		PromptManager.clear_all()
+	if is_instance_valid(book_ui) and book_ui.is_open():
+		book_ui.close()
 	_camera_override_active = false
 	get_tree().paused = false
 	if is_instance_valid(AudioManager):
@@ -783,6 +830,8 @@ func _on_dialogue_started(_dialogue: Resource) -> void:
 		quest_tracker_hud.set_dialogue_hidden(true)
 	if is_instance_valid(dungeon_minimap):
 		dungeon_minimap.set_dialogue_hidden(true)
+	if is_instance_valid(book_shortcut_hud):
+		book_shortcut_hud.set_dialogue_hidden(true)
 
 
 func _on_dialogue_finished(_dialogue: Resource) -> void:
@@ -790,6 +839,8 @@ func _on_dialogue_finished(_dialogue: Resource) -> void:
 		quest_tracker_hud.set_dialogue_hidden(false)
 	if is_instance_valid(dungeon_minimap):
 		dungeon_minimap.set_dialogue_hidden(false)
+	if is_instance_valid(book_shortcut_hud):
+		book_shortcut_hud.set_dialogue_hidden(false)
 	if is_instance_valid(skill_hotbar):
 		skill_hotbar.modulate.a = 0.0
 		skill_hotbar.visible = true

@@ -226,6 +226,34 @@ const ENTRIES: Dictionary = {
 		"pitch_min": 1.14,
 		"pitch_max": 1.24,
 	},
+	&"book_open": {
+		"path": "res://assets/audio/sfx/ui/book_open.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -2.0,
+		"pitch_min": 0.96,
+		"pitch_max": 1.04,
+	},
+	&"book_close": {
+		"path": "res://assets/audio/sfx/ui/book_close.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -2.0,
+		"pitch_min": 0.95,
+		"pitch_max": 1.03,
+	},
+	&"book_page_flip": {
+		"path": "res://assets/audio/sfx/ui/book_page_flip.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -3.0,
+		"pitch_min": 0.92,
+		"pitch_max": 1.10,
+	},
+	&"book_tab_switch": {
+		"path": "res://assets/audio/sfx/ui/book_page_flip.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -4.0,
+		"pitch_min": 1.15,
+		"pitch_max": 1.26,
+	},
 }
 
 

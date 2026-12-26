@@ -54,6 +54,7 @@ const REBINDABLE_ACTIONS: Array[Dictionary] = [
 	{"action": &"toggle_attributes", "label": "Attributes", "category": "Menus", "description": "Open or close character stats & upgrades"},
 	{"action": &"toggle_skill_tree", "label": "Skills", "category": "Menus", "description": "Open or close the skill tree"},
 	{"action": &"toggle_quests", "label": "Quests", "category": "Menus", "description": "Open or close the quest journal"},
+	{"action": &"toggle_book", "label": "Compendium Book", "category": "Menus", "description": "Open or close the Adventurer's Compendium"},
 ]
 
 var _data: Dictionary = {}

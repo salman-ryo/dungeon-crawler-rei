@@ -76,6 +76,14 @@ vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
 
+[node name="BookButton" type="Button" parent="Panel/Margin/RootVBox/Header"]
+custom_minimum_size = Vector2(118, 42)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 18
+text = "Book [B]"
+
 [node name="CloseButton" type="Button" parent="Panel/Margin/RootVBox/Header"]
 custom_minimum_size = Vector2(48, 42)
 layout_mode = 2

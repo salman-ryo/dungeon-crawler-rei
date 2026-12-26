@@ -1,0 +1,194 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/modals/book_ui.gd" id="1_book"]
+
+[node name="BookUI" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_book")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.025, 0.045, 0.72)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BookRoot" type="Control" parent="CenterContainer"]
+custom_minimum_size = Vector2(1440, 880)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TabRow" type="HBoxContainer" parent="CenterContainer/BookRoot"]
+layout_mode = 0
+offset_left = 72.0
+offset_top = -54.0
+offset_right = 1368.0
+offset_bottom = 18.0
+theme_override_constants/separation = 14
+
+[node name="BookSpread" type="TextureRect" parent="CenterContainer/BookRoot"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CalamityOverlay" type="TextureRect" parent="CenterContainer/BookRoot"]
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LeftPageArea" type="Control" parent="CenterContainer/BookRoot"]
+layout_mode = 0
+offset_left = 96.0
+offset_top = 80.0
+offset_right = 668.0
+offset_bottom = 776.0
+mouse_filter = 1
+
+[node name="EmptyLeftBox" type="CenterContainer" parent="CenterContainer/BookRoot/LeftPageArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer/BookRoot/LeftPageArea/EmptyLeftBox"]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/BookRoot/LeftPageArea/EmptyLeftBox/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 42
+text = "FISH"
+horizontal_alignment = 1
+
+[node name="CountLabel" type="Label" parent="CenterContainer/BookRoot/LeftPageArea/EmptyLeftBox/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Recorded: 0"
+horizontal_alignment = 1
+
+[node name="RightPageArea" type="Control" parent="CenterContainer/BookRoot"]
+layout_mode = 0
+offset_left = 772.0
+offset_top = 80.0
+offset_right = 1344.0
+offset_bottom = 776.0
+mouse_filter = 1
+
+[node name="EmptyRightBox" type="CenterContainer" parent="CenterContainer/BookRoot/RightPageArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer/BookRoot/RightPageArea/EmptyRightBox"]
+custom_minimum_size = Vector2(470, 0)
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/BookRoot/RightPageArea/EmptyRightBox/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "No Fish Recorded Yet"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="HintLabel" type="Label" parent="CenterContainer/BookRoot/RightPageArea/EmptyRightBox/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Cast your line in Oakhaven's river or dungeon ponds."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="PrevPageButton" type="TextureButton" parent="CenterContainer/BookRoot"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 104.0
+offset_top = 738.0
+offset_right = 152.0
+offset_bottom = 786.0
+mouse_default_cursor_shape = 2
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="NextPageButton" type="TextureButton" parent="CenterContainer/BookRoot"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 1288.0
+offset_top = 738.0
+offset_right = 1336.0
+offset_bottom = 786.0
+mouse_default_cursor_shape = 2
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="PageLabel" type="Label" parent="CenterContainer/BookRoot"]
+layout_mode = 0
+offset_left = 930.0
+offset_top = 742.0
+offset_right = 1246.0
+offset_bottom = 782.0
+theme_override_colors/font_color = Color(0.2, 0.13, 0.08, 1)
+theme_override_font_sizes/font_size = 22
+text = "Spread 1 / 1"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="CloseButton" type="TextureButton" parent="CenterContainer/BookRoot"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 1384.0
+offset_top = 36.0
+offset_right = 1432.0
+offset_bottom = 84.0
+mouse_default_cursor_shape = 2
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="FooterHintLabel" type="Label" parent="CenterContainer/BookRoot"]
+layout_mode = 0
+offset_left = 120.0
+offset_top = 892.0
+offset_right = 1320.0
+offset_bottom = 924.0
+theme_override_colors/font_color = Color(0.86, 0.84, 0.78, 0.9)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 21
+text = "[1-4] Switch Section   •   [A/D] or Arrows: Turn Page   •   [B / Esc] Close"
+horizontal_alignment = 1

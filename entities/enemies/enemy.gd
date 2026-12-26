@@ -467,6 +467,24 @@ func _handle_death() -> void:
 	var qm := get_node_or_null("/root/QuestManager")
 	if is_instance_valid(qm) and qm.has_method("report_enemy_killed"):
 		qm.report_enemy_killed(get_enemy_id())
+	var rm := get_node_or_null("/root/RecordsManager")
+	if is_instance_valid(rm) and rm.has_method("record_enemy_defeat"):
+		var rec_summary: Dictionary = rm.record_enemy_defeat(self)
+		var new_entries: Variant = rec_summary.get("new_entries", [])
+		if new_entries is Array and not (new_entries as Array).is_empty():
+			var pm := get_node_or_null("/root/PromptManager")
+			if is_instance_valid(pm) and pm.has_method("show_unlock_banner"):
+				for item in (new_entries as Array):
+					if item is Dictionary:
+						var d := item as Dictionary
+						pm.show_unlock_banner(
+							StringName("compendium_%s_%s" % [str(d.get("category", "")), str(d.get("id", ""))]),
+							String(d.get("display_name", "New Entry")),
+							String(d.get("subtitle", "Recorded in Compendium")),
+							null,
+							&"",
+							3.0
+						)
 	_spawn_gold_drops()
 	_spawn_item_drops()
 	if is_instance_valid(visual):

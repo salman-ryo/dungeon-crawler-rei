@@ -18,6 +18,8 @@
 [ext_resource type="PackedScene" path="res://ui/modals/gem_altar_ui.tscn" id="17_gem_altar_ui"]
 [ext_resource type="PackedScene" path="res://ui/modals/fishing_ui.tscn" id="18_fishing_ui"]
 [ext_resource type="PackedScene" path="res://ui/hud/hit_combo_hud.tscn" id="19_hit_combo_hud"]
+[ext_resource type="PackedScene" path="res://ui/hud/book_shortcut_hud.tscn" id="20_book_hud"]
+[ext_resource type="PackedScene" path="res://ui/modals/book_ui.tscn" id="21_book_ui"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_hp_bg"]
 bg_color = Color(0.12, 0.1, 0.16, 0.92)
@@ -167,6 +169,8 @@ text = "SP: 1"
 
 [node name="DungeonMinimap" parent="UI" instance=ExtResource("12_dungeon_minimap")]
 
+[node name="BookShortcutHUD" parent="UI" instance=ExtResource("20_book_hud")]
+
 [node name="SkillHotbar" parent="UI" instance=ExtResource("6_skill_hotbar")]
 
 [node name="WinLabel" type="Label" parent="UI" unique_id=760667950]
@@ -217,6 +221,8 @@ text = "Retry"
 [node name="GemAltarUI" parent="UI" instance=ExtResource("17_gem_altar_ui")]
 
 [node name="FishingUI" parent="UI" instance=ExtResource("18_fishing_ui")]
+
+[node name="BookUI" parent="UI" instance=ExtResource("21_book_ui")]
 
 [node name="IrisReveal" type="ColorRect" parent="UI" unique_id=2200000001]
 anchors_preset = 15

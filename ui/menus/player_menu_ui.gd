@@ -8,9 +8,11 @@ const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
 
 signal visibility_toggled(is_open: bool)
 signal tab_changed(tab_id: StringName)
+signal book_requested()
 
 @onready var tab_bar: HBoxContainer = $Panel/Margin/RootVBox/Header/TabBar
 @onready var summary_label: Label = $Panel/Margin/RootVBox/Header/SummaryLabel
+@onready var book_button: Button = get_node_or_null("Panel/Margin/RootVBox/Header/BookButton") as Button
 @onready var close_button: Button = $Panel/Margin/RootVBox/Header/CloseButton
 @onready var tab_content: Control = $Panel/Margin/RootVBox/TabContent
 
@@ -38,6 +40,26 @@ func _ready() -> void:
 		2
 	)
 	close_button.pressed.connect(close)
+	if is_instance_valid(book_button):
+		MenuThemeScript.apply_button_styles(
+			book_button,
+			Color(0.14, 0.12, 0.20, 1.0),
+			Color(0.55, 0.45, 0.26, 1.0),
+			MenuThemeScript.COLOR_BTN_BG_HOVER,
+			MenuThemeScript.COLOR_GOLD_GLOW_BORDER,
+			MenuThemeScript.COLOR_BTN_BG_PRESSED,
+			12,
+			4,
+			false
+		)
+		book_button.pressed.connect(func() -> void:
+			close()
+			book_requested.emit()
+		)
+		_refresh_book_button_label()
+		var sm := get_node_or_null("/root/SettingsManager")
+		if is_instance_valid(sm) and sm.has_signal(&"controls_changed"):
+			sm.controls_changed.connect(_refresh_book_button_label)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -313,3 +335,13 @@ func _on_progression_changed(_new_level: int, _sp_gained: int, _ap_gained: int) 
 
 func _on_points_changed(_points: int) -> void:
 	_refresh_summary()
+
+
+func _refresh_book_button_label() -> void:
+	if not is_instance_valid(book_button):
+		return
+	var key_text := "B"
+	var sm := get_node_or_null("/root/SettingsManager")
+	if is_instance_valid(sm) and sm.has_method("get_action_key_label"):
+		key_text = String(sm.get_action_key_label(&"toggle_book"))
+	book_button.text = "Book [%s]" % key_text

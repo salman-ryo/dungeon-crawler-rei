@@ -123,6 +123,8 @@ static func apply_tier_and_variant(enemy: Node, base_var: EnemyVariantData, tier
 static func apply(enemy: Node, variant: EnemyVariantData) -> void:
 	if not is_instance_valid(enemy) or variant == null:
 		return
+	if "variant_data" in enemy:
+		enemy.variant_data = variant
 
 	enemy.max_hp = maxi(1, int(roundf(float(enemy.max_hp) * variant.hp_multiplier)))
 	enemy.hp = enemy.max_hp
