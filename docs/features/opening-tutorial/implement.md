@@ -13,27 +13,24 @@ All on-screen keycap hints, skill-unlock banners, world callouts, and UI slot hi
    - Player starts **unarmed** (`Basic Fist`) and **without `dash` unlocked** (`SkillHotbar` slot 1 starts empty).
    - Player spawns at `TutorialStart` (`~(1136, 252)`) in the northeast clearing of `world/village/village.tscn`.
    - `MainBridge` (`(832, 352)`), `ShrineBridge` (`(856, 609)`), and `DungeonPortal` (`(1184, 114)`) are sealed by visible `TutorialBarrier` nodes (`StaticBody2D` + pulsing barrier visuals) so the player cannot cross into Town Square or enter the dungeon before fighting.
-   - `PromptManager` displays **live `InputMap` control hints** at the bottom-center of the screen: **Move** (`WASD`/Arrows) + **Attack** (`J`/`LMB`).
+   - `PromptManager` displays **one unified ambush popup** (`&"ambush_alert"`) showing **Move** (`WASD`/Arrows) and **Attack** (`J`/`LMB`) together inside one control strip, strictly dismissed with the bound **Interact** key (`Press [G] to fight`) so accidental clicks/movement keys cannot skip it.
    - **3 weak tutorial slimes** (`max_hp = 15`, `contact_damage = 3`, lowered move speed) surround the player so unarmed fists defeat them cleanly.
 2. **Portal Camera Pan & Wave 2 Slime Emergence:**
    - Defeating Wave 1 briefly locks player input (`set_input_enabled(false)`).
    - `Main.camera` smoothly pans up to `DungeonPortal` (`(1184, 114)`).
    - Portal glow/ripple VFX + SFX play as a **4th tutorial slime** visibly hops/emerges out of `DungeonPortal` onto `DungeonExit` (`(1184, 156)`).
-   - `Main.camera` smoothly pans back to the player and restores control; the portal slime rushes the player as **Wave 2**.
-   - `PromptManager` updates the control hint (`"A slime emerged from the portal! Defeat it!"` + **Attack** keycap).
-3. **Path Opens & Dash Skill Unlock on Bridge Rush:**
+   - `Main.camera` smoothly pans back to the player and restores control; the portal slime rushes the player as **Wave 2** (no redundant combat prompt bar).
+3. **Path Opens & Natural Quest-Marker Guidance:**
    - Defeating the Wave 2 portal slime dissolves `MainBridgeBarrier` and `ShrineBridgeBarrier` (with dissolve VFX/SFX) and sets `StoryFlags` `&"opening_ambush_cleared"`.
    - `DungeonPortal` remains gated behind Sir Kidnot's `received_starter_gear` flag.
-   - `PromptManager` guides the player west toward Town Square (`"Path open! Head west across the bridge to Town Square"`).
-   - **Dash Unlock Trigger:** As the player rushes onto/across `MainBridge` (`BridgeDashUnlockTrigger` `Area2D` at `~(840, 352)`), the player unlocks **`dash` (Rank 1)** and auto-assigns it to **`skill_slot_1` (`1`)**:
-     - `PromptManager.show_unlock_banner(...)` displays a celebratory unlock card with the `dash.png` icon (`"SKILL UNLOCKED: Dash"` — `"Evade with i-frames! Press [1] to Dash"`), plays `level_up` / unlock SFX, and updates the live control hint to let the player test `[1] Dash` as they rush into Town Square!
-4. **Guided Talk to Sir Kidnot:**
-   - A `PromptManager` world callout guides the player to **Sir Kidnot** in Town Square (`[G] Talk`, manual interaction).
-   - Sir Kidnot's intro dialogue (`data/dialogue/sir_kidnot/sir_kidnot_intro.tres`) acknowledges the slimes emerging from the portal and places the chosen starter weapon (plus `Leather Vest` / `Vitality Ring` when earned or via the fists branch) into the player's **Bag** (`auto_equip = false`).
-5. **Inventory Open & Equip Tutorial:**
-   - Immediately after receiving starter gear from Sir Kidnot, `PromptManager` displays `"Gear received! Press [I] to open your Bag"` and the tutorial quest objective updates.
-   - Inside `InventoryTab` (`ui/tabs/inventory_tab.gd`), `PromptManager` renders a pulsing **UI highlight frame + badge** over the gifted Bag item slot and the matching Paperdoll slot (`WPN`, `ARM`, or `ACC`) with an inline prompt (*"Click, Double-Click, Drag, or press [E] to Equip"*).
-   - Equipping the item sets `StoryFlags` `&"opening_tutorial_done"`, clears all tutorial prompts/highlights, and transitions cleanly into `"Blessing of the Cat God"` (`main_cat_god_blessing`).
+   - No redundant walking or talking bottom prompts are shown—`QuestTrackerHUD` and Sir Kidnot's overhead `QuestMarker` (`!`/`?`) + `InteractPromptComponent` (`[G] Talk`) guide the player cleanly to Town Square.
+4. **Sir Kidnot & Action-Reactive Bag Shortcut Chip:**
+   - Sir Kidnot's intro dialogue (`data/dialogue/sir_kidnot/sir_kidnot_intro.tres`) acknowledges the slimes emerging from the portal and places the chosen starter weapon (plus `Leather Vest` / `Vitality Ring` when earned) into the player's **Bag** (`auto_equip = false`).
+   - After receiving starter gear, `PromptManager` shows a sleek bottom-right **action-reactive keycap chip** (`[I] Open Bag`, id `&"bag_tutorial"`), which automatically dismisses as soon as `[I]` is pressed or `InventoryTab` is opened (`StoryFlags` `&"bag_tutorial_opened"`) and never reappears.
+   - Inside `InventoryTab` (`ui/tabs/inventory_tab.gd`), `PromptManager.highlight_controls(&"equip_tutorial", ..., "", {"blink": true, "show_arrow": true})` draws a **blinking highlight border**, compact tags (`WEAPON` / `EQUIP HERE`), and an animated directional guide line between the gifted Bag item and its matching Paperdoll slot (`WeaponSlot`, etc.) until the item is equipped (`StoryFlags` `&"opening_tutorial_done"`), without any bottom banner clutter.
+   - Equipping the item updates `"Ambush at the Gate"` to turn-in state (guided by Sir Kidnot's golden `?` `QuestMarker` and `QuestTrackerHUD`), transitioning cleanly into `"Blessing of the Cat God"` (`main_cat_god_blessing`).
+5. **Skill Points Sub-Quest (`side_skill_points_intro`):**
+   - Accepting `"What are skill points?"` shows a single bottom-right action-reactive chip (`[K] Open Skill Tree`, id `&"skill_tree_tutorial"`), which auto-dismisses as soon as `[K]` is pressed or `SkillTreeTab` is opened (`StoryFlags` `&"skill_tree_tutorial_opened"`).
 6. **Dev Mode `F2` Bypass:**
    - Extends `DevTools` (`F2` — `skip_quest_gates` / `should_bypass_quest_gates()`):
      - If `F2` is ON on boot/zone load: skips the ambush completely, spawns at `Default` in Town Square, leaves barriers dissolved, ensures `dash` is unlocked at Rank 1, and unlocks `DungeonPortal` / `TeleportCircle`.
@@ -65,10 +62,10 @@ All on-screen keycap hints, skill-unlock banners, world callouts, and UI slot hi
 - **Changes:**
   1. **`core/prompts/prompt_manager.gd` & `core/prompts/prompt_manager.tscn` (New Autoload, registered in `project.godot`):**
      - Persistent HD `CanvasLayer` (`layer = 25`, `1920x1080`, `PlayerMenuTheme` styled, `mouse_filter = MOUSE_FILTER_IGNORE`).
-     - **Channel A — Live Control Hints (`show_control_hint(id, entries, options)` / `hide_control_hint(id)`):**
-       - Accepts an array of hint items: `{"action": &"attack", "text": "Punch"}` or `{"keys": ["WASD"], "text": "Move"}`.
-       - Includes `format_action_keys(action_name: StringName) -> Array[String]` reading live `InputMap.action_get_events()` (e.g., `J / LMB`, `WASD`, `G`, `I`, `1`, `E`) and auto-refreshing whenever `SettingsManager.controls_changed` emits.
-       - Draws styled keycap pills (`COLOR_BORDER_GOLD` / dark keycap bevel) next to readable labels in a compact bottom-center bar above `SkillHotbar`.
+     - **Channel A — Sleek Action-Reactive Keycap Chip (`show_control_hint(id, entries, options)` / `hide_control_hint(id)`):**
+       - Max 1 active chip at a time, anchored cleanly in the bottom-right HUD corner (`ControlHintChip`) with fade/slide transitions.
+       - Accepts hint items (`{"action": &"toggle_inventory", "text": "Open Bag"}`) and auto-dismisses as soon as the player performs the bound action (`dismiss_on_action` / `dismiss_on_actions` / `auto_dismiss = true`) while letting the input pass through to open the target UI.
+       - Includes `format_action_keys(action_name: StringName)` reading live `InputMap.action_get_events()` and auto-refreshing whenever `SettingsManager.controls_changed` emits.
      - **Channel B — Unlock / Milestone Banners (`show_unlock_banner(id, title, subtitle, icon, action_name, duration)`):**
        - Reusable toast card near top-center (below `PlayerHPBar`, above world center) with optional `Texture2D` icon, title, subtitle, and live keycap pill (e.g., `SKILL UNLOCKED: Dash` + `[1]`), animated scale/fade in & out.
      - **Channel C — Global UI Spotlight / Highlight (`highlight_controls(id, targets, banner_text)` / `clear_ui_highlight(id)`):**

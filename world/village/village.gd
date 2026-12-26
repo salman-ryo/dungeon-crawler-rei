@@ -99,11 +99,9 @@ func _activate_village() -> void:
 
 
 func _setup_tutorial_state(bypass: bool) -> void:
-	var barriers_node := get_node_or_null("TutorialAmbush/Barriers")
 	var dash_trigger := get_node_or_null("TutorialAmbush/BridgeDashTrigger") as Area2D
-
-	if is_instance_valid(dash_trigger) and not dash_trigger.body_entered.is_connected(_on_bridge_dash_trigger_entered):
-		dash_trigger.body_entered.connect(_on_bridge_dash_trigger_entered)
+	if is_instance_valid(dash_trigger):
+		dash_trigger.monitoring = false
 
 	_connect_dialogue_hooks()
 	var qm := get_node_or_null("/root/QuestManager")
@@ -138,7 +136,7 @@ func _setup_tutorial_state(bypass: bool) -> void:
 	if is_instance_valid(portal_barrier):
 		portal_barrier.set_sealed(portal_sealed)
 	if is_instance_valid(dash_trigger):
-		dash_trigger.monitoring = not StoryFlags.has_flag(&"received_starter_gear")
+		dash_trigger.monitoring = false
 
 
 func on_intro_iris_finished() -> void:
@@ -156,12 +154,13 @@ func on_intro_iris_finished() -> void:
 				&"ambush_alert",
 				"It's an ambush!",
 				"Slimes have surrounded you! Defeat them with your fists to clear a path.",
-				"Press any key or click to fight",
+				"fight",
 				Color(1.0, 0.42, 0.36, 1.0),
 				[
 					{"movement": true, "text": "Move"},
 					{"action": &"attack", "text": "Attack"},
-				]
+				],
+				&"interact"
 			)
 			var closed_id: StringName = await PromptManager.blocking_alert_closed
 			while closed_id != &"ambush_alert" and is_inside_tree() and PromptManager.is_blocking_alert_open():
@@ -171,9 +170,7 @@ func on_intro_iris_finished() -> void:
 		for slime in _wave1_slimes:
 			if is_instance_valid(slime) and not bool(slime.get("_is_dead")):
 				slime.set_physics_process(true)
-	elif not StoryFlags.has_flag(&"received_starter_gear"):
-		_show_kidnot_guidance_prompt()
-	elif not StoryFlags.has_flag(&"opening_tutorial_done"):
+	elif StoryFlags.has_flag(&"received_starter_gear") and not StoryFlags.has_flag(&"opening_tutorial_done") and not StoryFlags.has_flag(&"bag_tutorial_opened"):
 		_show_open_bag_prompt()
 
 
@@ -286,9 +283,6 @@ func _play_portal_slime_cutscene() -> void:
 	var portal := get_node_or_null("Portals/DungeonPortal") as Node2D
 	var exit_marker := get_node_or_null("SpawnPoints/DungeonExit") as Marker2D
 
-	if is_instance_valid(PromptManager):
-		PromptManager.hide_control_hint(&"tutorial_controls")
-
 	if is_instance_valid(player) and player.has_method("set_input_enabled"):
 		player.set_input_enabled(false)
 
@@ -347,8 +341,6 @@ func _play_portal_slime_cutscene() -> void:
 		player.set_input_enabled(true)
 
 	_cutscene_playing = false
-	if not _should_bypass_tutorial():
-		_show_portal_slime_prompt()
 
 
 func _on_wave2_slime_defeated() -> void:
@@ -357,25 +349,6 @@ func _on_wave2_slime_defeated() -> void:
 	_tutorial_ambush_active = false
 	StoryFlags.set_flag(&"opening_ambush_cleared", true)
 	_dissolve_bridge_barriers()
-
-	var dash_trigger := get_node_or_null("TutorialAmbush/BridgeDashTrigger") as Area2D
-	if is_instance_valid(dash_trigger):
-		dash_trigger.monitoring = not StoryFlags.has_flag(&"received_starter_gear")
-
-	_show_bridge_rush_prompt()
-
-
-func _on_bridge_dash_trigger_entered(body: Node2D) -> void:
-	if not body.is_in_group(&"player") or _should_bypass_tutorial():
-		return
-	if not StoryFlags.has_flag(&"opening_ambush_cleared"):
-		return
-
-	var dash_trigger := get_node_or_null("TutorialAmbush/BridgeDashTrigger") as Area2D
-	if is_instance_valid(dash_trigger):
-		dash_trigger.set_deferred("monitoring", false)
-
-	_show_kidnot_guidance_prompt()
 
 
 func _connect_dialogue_hooks() -> void:
@@ -395,20 +368,15 @@ func _on_dialogue_finished(_dialogue: Resource) -> void:
 	if _should_bypass_tutorial():
 		return
 	if StoryFlags.has_flag(&"received_starter_gear") and not StoryFlags.has_flag(&"opening_tutorial_done"):
-		if is_instance_valid(PromptManager):
-			PromptManager.hide_world_callout(&"kidnot_callout")
 		var player := get_tree().get_first_node_in_group(&"player") if get_tree() != null else null
 		if _player_has_equippable_in_bag(player):
-			_show_open_bag_prompt()
+			if not StoryFlags.has_flag(&"bag_tutorial_opened"):
+				_show_open_bag_prompt()
 		else:
 			StoryFlags.set_flag(&"opening_tutorial_done", true)
 			var qm := get_node_or_null("/root/QuestManager")
 			if is_instance_valid(qm) and qm.has_method("report_object_interacted"):
 				qm.report_object_interacted(&"equip_starter_gear")
-			if is_instance_valid(PromptManager):
-				PromptManager.show_control_hint(&"tutorial_controls", [
-					{"action": &"interact", "text": "Talk to Sir Kidnot to complete the quest"},
-				])
 
 
 func _player_has_equippable_in_bag(player: Node) -> bool:
@@ -427,48 +395,12 @@ func _player_has_equippable_in_bag(player: Node) -> bool:
 	return false
 
 
-func _show_ambush_combat_prompt() -> void:
-	if not is_instance_valid(PromptManager):
-		return
-	PromptManager.show_control_hint(&"tutorial_controls", [
-		{"movement": true, "text": "Move"},
-		{"action": &"attack", "text": "Punch Slimes"},
-	])
-
-
-func _show_portal_slime_prompt() -> void:
-	if not is_instance_valid(PromptManager):
-		return
-	PromptManager.show_control_hint(&"tutorial_controls", [
-		{"action": &"attack", "text": "Defeat the Portal Slime!"},
-	])
-
-
-func _show_bridge_rush_prompt() -> void:
-	if not is_instance_valid(PromptManager):
-		return
-	PromptManager.show_control_hint(&"tutorial_controls", [
-		{"movement": true, "text": "Cross the bridge west to Town Square"},
-	], {"auto_pause": false})
-
-
-func _show_kidnot_guidance_prompt() -> void:
-	if not is_instance_valid(PromptManager):
-		return
-	PromptManager.show_control_hint(&"tutorial_controls", [
-		{"action": &"interact", "text": "Talk to Sir Kidnot in Town Square"},
-	], {"auto_pause": false})
-	var sir_kidnot := get_node_or_null("NPCs/SirKidnot") as Node2D
-	if is_instance_valid(sir_kidnot) and not StoryFlags.has_flag(&"received_starter_gear"):
-		PromptManager.show_world_callout(&"kidnot_callout", sir_kidnot, "Speak with Sir Kidnot", Vector2(0.0, -58.0), &"interact")
-
-
 func _show_open_bag_prompt() -> void:
 	if not is_instance_valid(PromptManager):
 		return
-	PromptManager.show_control_hint(&"tutorial_controls", [
-		{"action": &"toggle_inventory", "text": "Open Bag to Equip Your Gear"},
-	])
+	PromptManager.show_control_hint(&"bag_tutorial", [
+		{"action": &"toggle_inventory", "text": "Open Bag"},
+	], {"dismiss_on_action": &"toggle_inventory"})
 
 
 func _on_dev_bypass_changed(enabled: bool) -> void:
@@ -531,10 +463,10 @@ func _on_quest_started(quest_id: StringName) -> void:
 			prog.set("skill_points", 1)
 			if prog.has_signal(&"skill_points_changed"):
 				prog.emit_signal(&"skill_points_changed", 1)
-		if is_instance_valid(PromptManager):
+		if is_instance_valid(PromptManager) and not StoryFlags.has_flag(&"skill_tree_tutorial_opened"):
 			PromptManager.show_control_hint(&"skill_tree_tutorial", [
-				{"action": &"toggle_skill_tree", "text": "Open Skill Tree to unlock a skill"},
-			])
+				{"action": &"toggle_skill_tree", "text": "Open Skill Tree"},
+			], {"dismiss_on_action": &"toggle_skill_tree"})
 
 
 func _on_quest_updated(quest_id: StringName) -> void:
@@ -551,8 +483,7 @@ func _on_quest_completed(quest_id: StringName) -> void:
 		_dissolve_portal_barrier()
 		_pop_ambush_music()
 		if is_instance_valid(PromptManager):
-			PromptManager.hide_control_hint(&"tutorial_controls")
-			PromptManager.hide_world_callout(&"kidnot_callout")
+			PromptManager.hide_control_hint(&"bag_tutorial")
 	elif quest_id == &"side_skill_points_intro":
 		if is_instance_valid(PromptManager):
 			PromptManager.hide_control_hint(&"skill_tree_tutorial")

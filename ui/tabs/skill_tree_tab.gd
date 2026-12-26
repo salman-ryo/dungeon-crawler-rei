@@ -59,10 +59,14 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
 		if is_visible_in_tree():
+			if _is_skill_tutorial_active():
+				var flags_node := get_node_or_null("/root/StoryFlags")
+				if is_instance_valid(flags_node):
+					flags_node.set_flag(&"skill_tree_tutorial_opened", true)
+			if is_instance_valid(PromptManager):
+				PromptManager.hide_control_hint(&"skill_tree_tutorial")
 			call_deferred("_scroll_to_bottom")
 			call_deferred("_sync_skill_tutorial_highlight")
-		elif is_instance_valid(PromptManager):
-			PromptManager.clear_ui_highlight(&"skill_tutorial")
 
 
 func _on_tree_scroll_gui_input(event: InputEvent) -> void:
@@ -456,13 +460,9 @@ func _is_skill_tutorial_active() -> bool:
 
 
 func _sync_skill_tutorial_highlight() -> void:
-	if not is_instance_valid(PromptManager):
-		return
 	if not is_visible_in_tree() or not _is_skill_tutorial_active() or not is_instance_valid(_skills):
-		PromptManager.clear_ui_highlight(&"skill_tutorial")
 		return
 
-	var target_skill_id: StringName = &"dash" if not _skills.is_unlocked(&"dash") else &"sprint"
 	if _skills.is_unlocked(&"dash") and _skills.is_unlocked(&"sprint"):
 		_complete_sprint_tutorial(&"sprint")
 		return
@@ -472,52 +472,15 @@ func _sync_skill_tutorial_highlight() -> void:
 		_progression.skill_points = 1
 		_progression.skill_points_changed.emit(_progression.skill_points)
 		refresh()
-		return
-
-	var target_slot: Control = _node_slots.get(target_skill_id, null) as Control
-	if not is_instance_valid(target_slot):
-		return
-
-	var skill_obj: SkillData = SkillDatabase.get_skill(target_skill_id)
-	var skill_label: String = skill_obj.display_name if skill_obj != null else "Skill"
-
-	if _selected_skill_id != target_skill_id:
-		PromptManager.highlight_controls(
-			&"skill_tutorial",
-			[{"control": target_slot, "badge": "SELECT"}],
-			"Click %s in the Mobility tree!" % skill_label
-		)
-	else:
-		PromptManager.highlight_controls(
-			&"skill_tutorial",
-			[
-				{"control": target_slot, "badge": "1 SP"},
-				{"control": learn_button, "badge": "CLICK"},
-			],
-			"Click 'Learn / Upgrade (1 SP)' to unlock %s!" % skill_label
-		)
 
 
-func _complete_sprint_tutorial(learned_id: StringName = &"dash") -> void:
+func _complete_sprint_tutorial(_learned_id: StringName = &"dash") -> void:
 	var qm := get_node_or_null("/root/QuestManager")
 	if is_instance_valid(qm) and qm.has_method("report_object_interacted"):
 		qm.report_object_interacted(&"learn_sprint_skill")
 	if is_instance_valid(PromptManager):
 		PromptManager.clear_ui_highlight(&"skill_tutorial")
 		PromptManager.hide_control_hint(&"skill_tree_tutorial")
-		var sk: SkillData = SkillDatabase.get_skill(learned_id)
-		var icon_tex: Texture2D = sk.icon if sk != null else null
-		var s_name: String = sk.display_name if sk != null else "Skill"
-		var slot_idx: int = _skills.get_slot_for_skill(learned_id) if is_instance_valid(_skills) else 0
-		var slot_action := StringName("skill_slot_%d" % clampi(slot_idx + 1, 1, 4))
-		PromptManager.show_unlock_banner(
-			&"unlock_skill_tut",
-			"Skill Unlocked: %s" % s_name,
-			"%s added to your hotbar! Return to Sir Kidnot." % s_name,
-			icon_tex,
-			slot_action,
-			4.0
-		)
 
 
 func _on_assign_slot_pressed(slot_index: int) -> void:

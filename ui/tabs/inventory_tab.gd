@@ -131,6 +131,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
 		if is_visible_in_tree():
+			var flags_node := get_node_or_null("/root/StoryFlags")
+			if is_instance_valid(flags_node) and bool(flags_node.has_flag(&"received_starter_gear")):
+				flags_node.set_flag(&"bag_tutorial_opened", true)
+			if is_instance_valid(PromptManager):
+				PromptManager.hide_control_hint(&"bag_tutorial")
 			call_deferred("_sync_equip_tutorial_highlight")
 		else:
 			_hide_hover_card()
@@ -225,6 +230,8 @@ func _set_filter(fid: StringName) -> void:
 	_active_filter = fid
 	_refresh_filter_styles()
 	_refresh_bag_grid()
+	if is_visible_in_tree():
+		call_deferred("_sync_equip_tutorial_highlight")
 
 
 func _refresh_filter_styles() -> void:
@@ -1091,14 +1098,20 @@ func _sync_equip_tutorial_highlight() -> void:
 
 	if _active_filter != &"all" and _active_filter != &"gear":
 		_set_filter(&"all")
+		return
 
+	if is_instance_valid(bag_scroll):
+		bag_scroll.ensure_control_visible(target_bag_btn)
+
+	var item_badge: String = "WEAPON" if target_item is WeaponData else "GEAR"
 	PromptManager.highlight_controls(
 		&"equip_tutorial",
 		[
-			{"control": target_bag_btn, "badge": "GEAR"},
-			{"control": target_equip_btn, "badge": "EQUIP"},
+			{"control": target_bag_btn, "badge": item_badge},
+			{"control": target_equip_btn, "badge": "EQUIP HERE"},
 		],
-		"Double-click, right-click, drag, or select & press [E] to Equip!"
+		"",
+		{"blink": true, "show_arrow": true}
 	)
 
 
@@ -1111,17 +1124,7 @@ func _complete_equip_tutorial() -> void:
 		qm.report_object_interacted(&"equip_starter_gear")
 	if is_instance_valid(PromptManager):
 		PromptManager.clear_ui_highlight(&"equip_tutorial")
-		PromptManager.show_control_hint(&"tutorial_controls", [
-			{"action": &"interact", "text": "Talk to Sir Kidnot to complete the quest"},
-		])
-		PromptManager.show_unlock_banner(
-			&"equip_tutorial_done",
-			"Gear Equipped!",
-			"Speak with Sir Kidnot to show your gear and complete the quest!",
-			null,
-			&"",
-			3.8
-		)
+		PromptManager.hide_control_hint(&"bag_tutorial")
 
 
 func _on_bait_changed(_bait_id: StringName) -> void:

@@ -12,20 +12,21 @@ When a new game begins (and `F2` Dev bypass is **OFF**):
    - Instead of spawning in Town Square, the player spawns unarmed at `SpawnPoints/TutorialStart` (`(1136, 248)`), south of `DungeonPortal`.
    - `PlayerSkills` (`entities/player/player_skills.gd`) starts with **`dash` locked**, so the player relies on movement and Basic Fists.
    - Three `TutorialBarrier` nodes (`MainBridgeBarrier`, `EastShoreBarrier`, and `PortalBarrier`) physically and visually block exiting the northeast clearing or entering the portal.
+   - `PromptManager` opens **one unified ambush popup** (`&"ambush_alert"`) showing **Move** (`WASD`/Arrows) and **Attack** (`J`/`LMB`) together, dismissed strictly with the **Interact** key (`Press [G] to fight`).
    - Three weak tutorial slimes (`max_hp = 15`, `contact_damage = 3`, `enemy_id = &"tutorial_slime"`) surround the player.
 2. **Portal Camera Pan & Wave 2:**
    - Defeating the 3 initial slimes triggers `Village._play_portal_slime_cutscene()`.
    - `Main.pan_camera_to()` smoothly pans `Camera2D` to `DungeonPortal` (`(1184, 114)`), pulses the portal glow, and spawns a 4th slime (`max_hp = 20`) hopping out onto `DungeonExit`.
    - `Main.pan_camera_to_player()` returns control to the player to defeat the portal slime.
-3. **Bridge Rush & Dash Unlock:**
-   - Beating the portal slime sets `StoryFlags` `&"opening_ambush_cleared"` and dissolves the barriers.
-   - Walking onto `MainBridge` triggers `BridgeDashTrigger` (`Area2D`), calling `PlayerSkills.unlock_free_skill(&"dash", 1, true)` to unlock **Dash** into hotbar slot `1` and firing a `PromptManager` unlock banner + world callout pointing to **Sir Kidnot**.
-4. **Sir Kidnot & Inventory Equip Highlight:**
+3. **Quest-Marker Navigation & Action-Reactive Bag Shortcut:**
+   - Beating the portal slime sets `StoryFlags` `&"opening_ambush_cleared"` and dissolves the barriers. `QuestTrackerHUD` and Sir Kidnot's overhead `QuestMarker` (`!`/`?`) + `[G] Talk` prompt guide you to Town Square without extra bottom-bar clutter.
    - Sir Kidnot's intro (`data/dialogue/sir_kidnot/sir_kidnot_intro.tres`) acknowledges the slimes from the portal and places starter gear in your **Bag** (`auto_equip = false`).
-   - Opening the Bag (`[I]`) triggers `InventoryTab._sync_equip_tutorial_highlight()`, which uses `PromptManager.highlight_controls()` to pulse around the gifted item and its matching Paperdoll slot (`WPN` / `ARM` / `ACC`) until equipped (`&"opening_tutorial_done"`), readying `"Ambush at the Gate"` (`data/quests/main_opening_ambush.tres`) for turn-in at Sir Kidnot.
-5. **Skill Points Sub-Quest (`"What are skill points?"`):**
+   - After receiving starter gear, `PromptManager` displays a sleek bottom-right `[I] Open Bag` chip that auto-dismisses as soon as you press `[I]` or open the Bag (`&"bag_tutorial_opened"`).
+   - Opening the Bag highlights the gifted weapon (or gear) and its matching Paperdoll slot with a **blinking border + animated arrow** (`PromptManager.highlight_controls` with `{"blink": true, "show_arrow": true}`) until you equip it.
+   - Equipping your gear sets `&"opening_tutorial_done"` and readies `"Ambush at the Gate"` (`data/quests/main_opening_ambush.tres`) for turn-in at Sir Kidnot.
+4. **Skill Points Sub-Quest (`"What are skill points?"`):**
    - Turning in `"Ambush at the Gate"` unlocks `"Blessing of the Cat God"`, `"Cull the Dungeon Beasts"`, and the `"What are skill points?"` Hub choice (`data/quests/side_skill_points_intro.tres`).
-   - Selecting `"What are skill points?"` teaches you about SP and prompts `[K]` to open the Skill Tree, where `SkillTreeTab` spotlights `Sprint` and `LearnButton` via `PromptManager.highlight_controls()` until you unlock `Sprint` and return to Sir Kidnot.
+   - Selecting `"What are skill points?"` teaches you about SP and shows a sleek bottom-right `[K] Open Skill Tree` chip that auto-dismisses as soon as `[K]` is pressed or the Skill Tree opens (`&"skill_tree_tutorial_opened"`).
 
 ---
 
@@ -42,12 +43,25 @@ When a new game begins (and `F2` Dev bypass is **OFF**):
 Instead of building custom prompt panels or highlight shaders inside individual scenes, call `PromptManager` (`core/prompts/prompt_manager.gd`) from anywhere:
 
 ```gdscript
-# 1. Live InputMap keycap hints (auto-updates if controls are rebound!)
-PromptManager.show_control_hint(&"my_hint", [
-	{"movement": true, "text": "Move"},
-	{"action": &"attack", "text": "Attack"},
-])
-PromptManager.hide_control_hint(&"my_hint")
+# 1. Sleek bottom-right action-reactive keycap chip (auto-dismisses when action is pressed!)
+PromptManager.show_control_hint(&"bag_tutorial", [
+	{"action": &"toggle_inventory", "text": "Open Bag"},
+], {"dismiss_on_action": &"toggle_inventory"})
+PromptManager.hide_control_hint(&"bag_tutorial")
+
+# 2. Blocking modal alert (dismissed strictly via bound Interact key by default)
+PromptManager.show_blocking_alert(
+	&"ambush_alert",
+	"It's an ambush!",
+	"Slimes have surrounded you! Defeat them with your fists to clear a path.",
+	"fight",
+	Color(1.0, 0.42, 0.36, 1.0),
+	[
+		{"movement": true, "text": "Move"},
+		{"action": &"attack", "text": "Attack"},
+	],
+	&"interact"
+)
 
 # 2. Top-center Unlock / Milestone Banner
 PromptManager.show_unlock_banner(
