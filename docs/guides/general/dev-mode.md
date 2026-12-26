@@ -14,13 +14,14 @@ A built-in set of testing utilities for debugging gameplay, combat, quests, and 
 | **`F6`** | **2× Speed Boost** | Toggles `2.0x` movement speed for fast map traversal. |
 | **`F7`** | **+5 Levels** | Grants 5 levels immediately. |
 | **`F8`** | **+10 Skill Points** | Adds `10` skill points (`SP`). |
+| **`F9`** | **Enemy Attack Debug Lines** | Toggles raw enemy normal-attack aim/range debug lines (`DEV_LINE`) ON/OFF (`OFF` by default in real gameplay). |
 | **`F12`** | **Toggle Dev HUD** | Shows/hides the compact `[DEV]` status bar in the top-left corner. |
 
 ## How It Works & Release Safety
 
-- **Autoload:** `DevTools` (`res://systems/dev/dev_tools.gd`), registered in `project.godot`.
+- **Autoload:** `DevTools` (`res://core/dev/dev_tools.gd`), registered in `project.godot`.
 - **Automatic Release Disable:** `DevTools.is_dev_active()` requires `DEV_MODE_ENABLED and OS.is_debug_build()`. In release exports, `OS.is_debug_build()` is `false`, so all hotkeys and the HUD are automatically disabled.
-- **Manual Disable:** To turn it off even in the editor/debug builds, open `systems/dev/dev_tools.gd` and set:
+- **Manual Disable:** To turn it off even in the editor/debug builds, open `core/dev/dev_tools.gd` and set:
   ```gdscript
   const DEV_MODE_ENABLED: bool = false
   ```

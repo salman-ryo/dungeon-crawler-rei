@@ -144,6 +144,7 @@ var _windup_total_dur: float = 0.4
 var _volley_remaining: int = 0
 var _volley_timer: float = 0.0
 var _volley_base_dir: Vector2 = Vector2.RIGHT
+var _orc_use_slam_next: bool = false
 
 
 func _ready() -> void:
@@ -377,16 +378,7 @@ func _step_chase(delta: float, speed_mult: float) -> Vector2:
 	var effective_attack_range: float = attack_range + reach_bonus
 	var can_ranged: bool = (attack_mode == AttackMode.RANGED or attack_mode == AttackMode.HYBRID or (&"ranged_throw" in unlocked_extras) or (&"spread_shot" in unlocked_extras))
 
-	if _archetype == &"beetle" and _special_cooldown <= 0.0 and dist >= 44.0 and dist <= 105.0 and has_los and attack_mode != AttackMode.RANGED:
-		_pending_ranged = false
-		_special_action = &"charge"
-		_enter_windup(to_target.normalized(), 0.56)
-		return Vector2.ZERO
-
-	if _archetype == &"mushroom" and _special_cooldown <= 0.0 and dist <= 42.0 and attack_mode != AttackMode.RANGED:
-		_pending_ranged = false
-		_special_action = &"spore_burst"
-		_enter_windup(to_target.normalized(), 0.54)
+	if _try_start_special_attack(dist, to_target, has_los, effective_attack_range):
 		return Vector2.ZERO
 
 	if attack_mode != AttackMode.RANGED and dist <= effective_attack_range and dist > 0.0:
@@ -523,32 +515,24 @@ func _step_attack(delta: float) -> Vector2:
 				_fire_ranged_attack(_volley_base_dir)
 				_volley_remaining -= 1
 				_volley_timer = 0.14
-	elif _special_action == &"spore_burst":
+	elif _special_action == &"spore_burst" or _special_action == &"shockwave_slam" or _special_action == &"orc_slam":
 		pass
+	elif _special_action == &"cleave_arc":
+		var stop_dist_c: float = get_body_radius() + 10.0
+		var target_dist_c: float = global_position.distance_to(_target.global_position) if _has_living_target() else INF
+		if not _has_hit_player and target_dist_c > stop_dist_c:
+			move_velocity = _attack_dir * 85.0
 	else:
 		var stop_dist: float = get_body_radius() + 7.0
 		var target_dist: float = global_position.distance_to(_target.global_position) if _has_living_target() else INF
-		var lunge_spd: float = 195.0 if _special_action == &"charge" else attack_lunge_speed
+		var lunge_spd: float = 210.0 if _special_action == &"charge" else attack_lunge_speed
 		if not _has_hit_player and target_dist > stop_dist:
 			move_velocity = _attack_dir * lunge_spd
 		_try_hit_player()
 
 	_state_timer -= delta
 	if _state_timer <= 0.0:
-		if _pending_ranged and _archetype == &"ghost" and _special_cooldown <= 0.0 and _has_living_target():
-			_start_ghost_phase_dash()
-		elif _pending_ranged and attack_mode == AttackMode.RANGED and _has_living_target():
-			_start_ranged_strafe_reposition()
-		elif _special_action == &"charge":
-			_special_cooldown = 4.2
-			_special_action = &""
-			_enter_cooldown(1.30)
-		elif _special_action == &"spore_burst":
-			_special_cooldown = 4.8
-			_special_action = &""
-			_enter_cooldown(1.20)
-		else:
-			_enter_cooldown()
+		_finish_attack_state()
 	return move_velocity
 
 
@@ -608,7 +592,7 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 	if packet.knockback_dir != Vector2.ZERO and packet.knockback_multiplier > 0.0:
 		_knockback_velocity = packet.knockback_dir.normalized() * knockback_strength * packet.knockback_multiplier
 
-	if stagger_on_hit and _state == AttackState.WINDUP and not packet.is_dot and _special_action != &"charge":
+	if stagger_on_hit and _state == AttackState.WINDUP and not packet.is_dot and _special_action == &"" and not is_in_group("bosses"):
 		_enter_cooldown(attack_cooldown * 0.6)
 	if packet.stun_duration > 0.0 and not packet.is_dot:
 		stun(packet.stun_duration)
@@ -1009,42 +993,186 @@ func _enter_windup(dir: Vector2, custom_duration: float = -1.0) -> void:
 	_windup_total_dur = dur
 	_state = AttackState.WINDUP
 	_state_timer = dur
-	_attack_dir = dir
+	_attack_dir = dir.normalized() if dir != Vector2.ZERO else Vector2.RIGHT
 	_has_hit_player = false
 	_telegraph_locked = false
 	_animator.pick_attack_animation()
-	if is_instance_valid(_telegraph):
-		var elem: ElementType.Element = elemental_profile.innate_attack_element if elemental_profile != null else ElementType.Element.PHYSICAL
-		if not _pending_ranged and (_special_action == &"spore_burst" or (&"shockwave_slam" in unlocked_extras)):
-			_telegraph.show_aoe(44.0 if _special_action == &"spore_burst" else 48.0, dur, elem)
-		elif _special_action == &"charge":
-			_telegraph.show_line(dir, 92.0, dur, elem, false)
-		else:
-			var warn_len: float = ranged_attack_range * 0.78 if _pending_ranged else attack_range + 12.0
-			_telegraph.show_line(dir, warn_len, dur, elem, _pending_ranged)
+	_setup_windup_telegraph(dur)
+
+
+func _setup_windup_telegraph(dur: float) -> void:
+	if not is_instance_valid(_telegraph):
+		return
+	var elem: ElementType.Element = elemental_profile.innate_attack_element if elemental_profile != null else ElementType.Element.PHYSICAL
+	if _special_action == &"spore_burst":
+		_telegraph.show_aoe(46.0, dur, elem)
+	elif _special_action == &"shockwave_slam":
+		_telegraph.show_aoe(52.0, dur, elem)
+	elif _special_action == &"orc_slam":
+		_telegraph.show_aoe(58.0, dur, elem)
+	elif _special_action == &"cleave_arc":
+		_telegraph.show_cone(_attack_dir, 60.0, 0.95, dur, elem)
+	elif _special_action == &"charge":
+		_telegraph.show_charge_lane(_attack_dir, 82.0, 14.0, dur, elem)
+	elif _pending_ranged and (&"spread_shot" in unlocked_extras):
+		_telegraph.show_cone(_attack_dir, minf(ranged_attack_range * 0.72, 108.0), 0.34, dur, elem)
+	else:
+		# Basic normal attacks: hidden in real gameplay, visible only when DevTools F9 debug lines are ON.
+		var warn_len: float = ranged_attack_range * 0.78 if _pending_ranged else attack_range + 12.0
+		_telegraph.show_line(_attack_dir, warn_len, dur, elem, _pending_ranged)
 
 
 func _enter_attack() -> void:
 	if is_instance_valid(_telegraph):
 		_telegraph.hide_telegraph()
 	_state = AttackState.ATTACK
+	_has_hit_player = false
+	_ranged_fired = false
 	if _pending_ranged:
 		var v_count: int = int(_rarity_profile.get("volley_count", 1)) if not (&"spread_shot" in unlocked_extras) else 1
 		_state_timer = 0.08 + float(maxi(0, v_count - 1)) * 0.14
 	elif _special_action == &"charge":
 		_state_timer = 0.28
 	elif _special_action == &"spore_burst":
-		_state_timer = 0.12
+		_state_timer = 0.14
+		_trigger_elemental_burst(46.0, maxi(8, int(roundf(float(contact_damage) * 1.1))))
+	elif _special_action == &"shockwave_slam":
+		_state_timer = 0.16
+		_trigger_elemental_burst(52.0, maxi(10, int(roundf(float(contact_damage) * 1.35))))
+		_shake_boss_camera(1.6, 0.16)
+	elif _special_action == &"orc_slam":
+		_state_timer = 0.18
+		_trigger_elemental_burst(58.0, maxi(12, int(roundf(float(contact_damage) * 1.55))))
+		_shake_boss_camera(2.2, 0.20)
+	elif _special_action == &"cleave_arc":
+		_state_timer = 0.22
+		_execute_cleave_arc(62.0, 1.0, maxi(10, int(roundf(float(contact_damage) * 1.40))))
 	else:
 		_state_timer = attack_duration
-	_has_hit_player = false
-	_ranged_fired = false
-	if _special_action == &"spore_burst":
-		_trigger_elemental_burst(44.0, maxi(8, int(roundf(float(contact_damage) * 1.1))))
-	elif not _pending_ranged and (&"shockwave_slam" in unlocked_extras) and randf() < 0.35:
-		_trigger_elemental_burst(48.0, maxi(8, int(roundf(float(contact_damage) * 1.15))))
 	if is_instance_valid(visual):
 		visual.modulate = _base_color
+
+
+func _is_mini_boss_or_boss() -> bool:
+	if is_in_group("bosses"):
+		return true
+	return variant_data != null and variant_data.tier == EnemyVariantData.Tier.MINI_BOSS
+
+
+func _try_start_special_attack(dist: float, to_target: Vector2, has_los: bool, _effective_attack_range: float) -> bool:
+	if _special_cooldown > 0.0 or attack_mode == AttackMode.RANGED:
+		return false
+	var dir: Vector2 = to_target.normalized() if to_target != Vector2.ZERO else Vector2.RIGHT
+
+	if _archetype == &"beetle" and dist >= 44.0 and dist <= 105.0 and has_los:
+		_pending_ranged = false
+		_special_action = &"charge"
+		_enter_windup(dir, 0.58)
+		return true
+
+	if _archetype == &"mushroom" and dist <= 44.0:
+		_pending_ranged = false
+		_special_action = &"spore_burst"
+		_enter_windup(dir, 0.56)
+		return true
+
+	if _archetype == &"orc":
+		if _is_mini_boss_or_boss() and _orc_use_slam_next and dist <= 56.0:
+			_orc_use_slam_next = false
+			_pending_ranged = false
+			_special_action = &"orc_slam"
+			_enter_windup(dir, 0.78)
+			return true
+		if dist <= 58.0:
+			_orc_use_slam_next = _is_mini_boss_or_boss()
+			_pending_ranged = false
+			_special_action = &"cleave_arc"
+			_enter_windup(dir, 0.66)
+			return true
+
+	if (&"shockwave_slam" in unlocked_extras) and dist <= 50.0:
+		_pending_ranged = false
+		_special_action = &"shockwave_slam"
+		_enter_windup(dir, 0.68)
+		return true
+
+	return false
+
+
+func _finish_attack_state() -> void:
+	if _pending_ranged and _archetype == &"ghost" and _special_cooldown <= 0.0 and _has_living_target():
+		_start_ghost_phase_dash()
+	elif _pending_ranged and attack_mode == AttackMode.RANGED and _has_living_target():
+		_start_ranged_strafe_reposition()
+	elif _special_action == &"charge":
+		_special_cooldown = 4.2
+		_special_action = &""
+		_enter_cooldown(1.30)
+	elif _special_action == &"spore_burst":
+		_special_cooldown = 4.8
+		_special_action = &""
+		_enter_cooldown(1.20)
+	elif _special_action == &"shockwave_slam":
+		_special_cooldown = 5.0
+		_special_action = &""
+		_enter_cooldown(1.25)
+	elif _special_action == &"cleave_arc":
+		_special_cooldown = 4.0
+		_special_action = &""
+		_enter_cooldown(1.10)
+	elif _special_action == &"orc_slam":
+		_special_cooldown = 4.6
+		_special_action = &""
+		_enter_cooldown(1.35)
+	else:
+		_enter_cooldown()
+
+
+func _execute_cleave_arc(radius: float, half_angle_rad: float, cleave_dmg: int) -> void:
+	var elem: ElementType.Element = elemental_profile.innate_attack_element if elemental_profile != null else ElementType.Element.PHYSICAL
+	var col: Color = Color(1.0, 0.72, 0.35, 0.8) if elem == ElementType.Element.PHYSICAL else ElementType.get_color(elem)
+	var arc := Polygon2D.new()
+	var pts := PackedVector2Array([Vector2.ZERO])
+	var base_ang: float = _attack_dir.angle()
+	var segs: int = 16
+	for i in range(segs + 1):
+		var a: float = lerpf(base_ang - half_angle_rad, base_ang + half_angle_rad, float(i) / float(segs))
+		pts.append(Vector2(cos(a), sin(a)) * radius)
+	arc.polygon = pts
+	arc.color = Color(col.r, col.g, col.b, 0.50)
+	arc.global_position = global_position
+	arc.scale = Vector2(0.45, 0.45)
+	var parent_node: Node = get_parent() if is_instance_valid(get_parent()) else self
+	parent_node.add_child(arc)
+	var aid: int = arc.get_instance_id()
+	var tw := arc.create_tween()
+	tw.tween_property(arc, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(arc, "modulate:a", 0.0, 0.22)
+	tw.tween_callback(func() -> void:
+		var n := instance_from_id(aid) as Node
+		if is_instance_valid(n):
+			n.queue_free()
+	)
+	_shake_boss_camera(1.4, 0.12)
+
+	if _has_living_target():
+		var to_p: Vector2 = _target.global_position - global_position
+		if to_p.length() <= radius and (to_p == Vector2.ZERO or absf(_attack_dir.angle_to(to_p.normalized())) <= half_angle_rad):
+			var push_dir: Vector2 = to_p.normalized() if to_p != Vector2.ZERO else _attack_dir
+			var packet := DamagePacket.create_elemental(elem, cleave_dmg, push_dir, 1.55, self)
+			if elemental_profile != null and elemental_profile.innate_proc != null:
+				packet.add_proc(elemental_profile.innate_proc)
+			if _target.has_method("take_damage_packet"):
+				_target.take_damage_packet(packet)
+
+
+func _shake_boss_camera(intensity: float, dur: float) -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+	var cam := get_viewport().get_camera_2d()
+	if cam != null:
+		HitFeedback.shake_camera_rumble(tree, cam, intensity, dur, 4)
 
 
 func _fire_ranged_attack(base_dir: Vector2 = Vector2.ZERO) -> void:

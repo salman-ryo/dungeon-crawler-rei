@@ -6,10 +6,12 @@ extends Node
 const DEV_MODE_ENABLED: bool = true
 
 signal quest_gate_bypass_changed(enabled: bool)
+signal attack_debug_lines_changed(enabled: bool)
 
 var invincible: bool = false
 var speed_boost: bool = false
 var skip_quest_gates: bool = false
+var show_attack_debug_lines: bool = false
 var _hud_visible: bool = false
 
 var _canvas: CanvasLayer = null
@@ -34,6 +36,10 @@ func should_bypass_quest_gates() -> bool:
 
 func should_skip_opening_tutorial() -> bool:
 	return should_bypass_quest_gates()
+
+
+func should_show_attack_debug_lines() -> bool:
+	return is_dev_active() and show_attack_debug_lines
 
 
 func _ready() -> void:
@@ -79,6 +85,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_level_up_player(5)
 		KEY_F8:
 			_add_skill_points(10)
+		KEY_F9:
+			show_attack_debug_lines = not show_attack_debug_lines
+			_refresh_hud()
+			attack_debug_lines_changed.emit(show_attack_debug_lines)
+			print("[DEV] Enemy Attack Debug Lines: ", "ON" if show_attack_debug_lines else "OFF")
 		KEY_F12:
 			_hud_visible = not _hud_visible
 			if is_instance_valid(_canvas):
@@ -165,9 +176,10 @@ func _refresh_hud() -> void:
 	var p := _get_player()
 	if is_instance_valid(p) and "progression" in p and is_instance_valid(p.progression):
 		lv_info = " | LV:%d SP:%d" % [int(p.progression.level), int(p.progression.skill_points)]
-	_label.text = "[DEV] F1:God(%s) | F2:SkipTut/Qst(%s) | F3:Heal | F4:+1LV | F7:+5LV | F8:+10SP | F5:+500g | F6:2xSpd(%s) | F12:Hide%s" % [
+	_label.text = "[DEV] F1:God(%s) | F2:SkipTut/Qst(%s) | F3:Heal | F4:+1LV | F7:+5LV | F8:+10SP | F9:AtkLines(%s) | F5:+500g | F6:2xSpd(%s) | F12:Hide%s" % [
 		"ON" if invincible else "OFF",
 		"ON" if skip_quest_gates else "OFF",
+		"ON" if show_attack_debug_lines else "OFF",
 		"ON" if speed_boost else "OFF",
 		lv_info,
 	]

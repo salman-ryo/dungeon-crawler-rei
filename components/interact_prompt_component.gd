@@ -187,6 +187,8 @@ func _is_valid_player(body: Node) -> bool:
 func _has_valid_player_in_range() -> bool:
 	if not is_instance_valid(_area):
 		return _player_in_range
+	if not _area.monitoring:
+		return false
 	for body in _area.get_overlapping_bodies():
 		if _is_valid_player(body):
 			return true

@@ -33,7 +33,18 @@ To add new packs for **Zone 2** or **Zone 3** later:
 
 ---
 
-## 4. Projectile Tuning
+## 4. Projectile Tuning & Attack Telegraphs
 - Leave `Enemy.projectile_speed = 0.0` to use the automatic style speeds (`ARROW = 235`, `THROWN_AXE = 215`, `ENERGY_ORB = 195` px/s, multiplied by rarity), or set a positive value in the Inspector to override.
 - `EnemyProjectile` travels along its ground footprint while interpolating `z_height` (`setup_elevation()`) from the shooter's height down to the player's torso height, drawing a ground shadow underneath so elevated shots never pass over your head.
-- `AttackTelegraph` draws a live aim line during ranged windup and locks direction shortly before firing so fast projectiles remain fair and dodgeable.
+- **Normal Attacks vs. Special Telegraphs (`AttackTelegraph`):**
+  - Basic melee swings and single ranged shots show **no floor lines** during real gameplay—you read them from the enemy's animation pose (`EnemyAnimator`), keeping combat clean.
+  - Press **`F9`** in Dev Mode (`DevTools`) anytime to toggle raw aim/range debug lines (`DEV_LINE`) ON/OFF while testing enemy AI.
+  - **Special skills, Elite spreads, Mini-Bosses (`Orc`), and Bosses (`DragonBoss`)** display modern ARPG filled ground zones (`CHARGE_LANE`, `AOE_CIRCLE`, `CONE_FAN`, and stationary `TARGET_ZONE`) that fill up to show both the exact hitbox and impact timing.
+
+---
+
+## 5. Adding New Boss / Mini-Boss Telegraphed Attacks
+`entities/enemies/enemy.gd` exposes clean hooks you can override in any boss script (see `entities/enemies/bosses/dragon_boss.gd` as a complete example):
+1. **`_try_start_special_attack(dist, to_target, has_los, effective_attack_range) -> bool`:** Check `_special_cooldown <= 0.0` and distance/LoS, set `_special_action = &"my_skill"`, and call `_enter_windup(dir, windup_sec)`.
+2. **`_setup_windup_telegraph(dur)`:** Call `_telegraph.show_cone(...)`, `_telegraph.show_aoe(...)`, `_telegraph.show_charge_lane(...)`, or `AttackTelegraph.spawn_ground_target(...)` to match your attack's real hitbox.
+3. **`_enter_attack()` & `_step_attack(delta)` & `_finish_attack_state()`:** Execute the burst/charge/volley and reset `_special_cooldown` + `_special_action = &""`. Because `_special_action != &""`, the windup automatically resists basic hit stagger so the boss finishes its telegraphed move (unless frozen/stunned).
