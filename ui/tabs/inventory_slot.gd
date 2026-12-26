@@ -7,8 +7,10 @@ const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
 var is_equip_slot: bool = false
 var is_placeholder: bool = false
 var is_bait_slot: bool = false
+var is_quick_potion_slot: bool = false
 var bag_index: int = -1
 var equip_slot: int = 0 # ItemData.EquipSlot
+var quick_potion_index: int = -1
 var placeholder_name: String = ""
 var placeholder_desc: String = ""
 var empty_tag: String = ""
@@ -299,6 +301,8 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	return {
 		"from_equip": is_equip_slot,
 		"from_bait": is_bait_slot,
+		"from_quick_potion": is_quick_potion_slot,
+		"quick_potion_index": quick_potion_index,
 		"bag_index": bag_index,
 		"equip_slot": equip_slot,
 		"item": current_item,
@@ -315,10 +319,13 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 
 	var from_equip: bool = bool(d.get("from_equip", false))
 	var from_bait: bool = bool(d.get("from_bait", false))
+	var from_quick_potion: bool = bool(d.get("from_quick_potion", false))
+	if is_quick_potion_slot:
+		return not from_equip and not from_bait and dragged_item.is_usable_consumable()
 	if is_bait_slot:
-		return not from_bait and dragged_item.get_script() == preload("res://items/bait_data.gd")
+		return not from_bait and not from_quick_potion and dragged_item.get_script() == preload("res://items/bait_data.gd")
 	if is_equip_slot:
-		if is_placeholder or from_equip or from_bait:
+		if is_placeholder or from_equip or from_bait or from_quick_potion:
 			return false
 		if int(dragged_item.slot) == equip_slot:
 			return true
@@ -329,7 +336,7 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 		return false
 
 	# Target is a bag slot.
-	if from_equip or from_bait:
+	if from_equip or from_bait or from_quick_potion:
 		return true
 	var from_bag: int = int(d.get("bag_index", -1))
 	return from_bag >= 0 and from_bag != bag_index

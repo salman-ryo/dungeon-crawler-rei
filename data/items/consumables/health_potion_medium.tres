@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"health_potion_medium"
+display_name = "Medium Health Potion"
+description = "Refined crimson flask. Restores 35 HP instantly and 25 HP over 3s."
+icon_path = "res://assets/art/items/potions/health_potion_medium.png"
+category = 1
+slot = 0
+rarity = 1
+max_stack = 20
+weight = 0.4
+buy_price = 85
+restore_hp = 35
+restore_hp_over_time = 25
+regen_duration = 3.0
+consume_cooldown = 1.5
+consume_tint = Color(1, 0.32, 0.4, 1)

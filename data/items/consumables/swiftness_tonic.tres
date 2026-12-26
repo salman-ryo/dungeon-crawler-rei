@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1_item"]
+[ext_resource type="Script" path="res://components/stat_modifier.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="StatModifier_spd"]
+script = ExtResource("2_mod")
+stat = 2
+op = 0
+value = 30.0
+
+[sub_resource type="Resource" id="StatModifier_aspd"]
+script = ExtResource("2_mod")
+stat = 4
+op = 0
+value = 0.2
+
+[resource]
+script = ExtResource("1_item")
+id = &"swiftness_tonic"
+display_name = "Swiftness Tonic"
+description = "Zephyr-infused tonic. Grants +30 SPD and +0.2 ATK SPD for 20 seconds."
+icon_path = "res://assets/art/items/potions/swiftness_tonic.png"
+category = 1
+slot = 0
+rarity = 2
+max_stack = 15
+weight = 0.4
+buy_price = 140
+buff_id = &"swiftness"
+buff_duration = 20.0
+buff_modifiers = Array[ExtResource("2_mod")]([SubResource("StatModifier_spd"), SubResource("StatModifier_aspd")])
+consume_cooldown = 1.5
+consume_tint = Color(0.35, 0.94, 0.96, 1)

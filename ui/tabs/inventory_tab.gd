@@ -60,6 +60,7 @@ var _stats: StatsComponent = null
 var _progression: PlayerProgression = null
 
 var _bag_slots: Array[Button] = []
+var _quick_potion_slots: Array[Button] = []
 var _equip_slot_map: Dictionary = {}
 var _selected_bag_index: int = -1
 var _selected_equip_slot: int = ItemData.EquipSlot.NONE
@@ -92,6 +93,7 @@ func _ready() -> void:
 	_setup_placeholder_slot(belt_slot_btn, "BLT", "Belt", "Waist slot (coming soon) for belts and sashes.")
 
 	_build_filter_bar()
+	_build_quick_potion_bar()
 	_build_bag_grid()
 
 
@@ -103,6 +105,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		if ke.pressed and not ke.echo and ke.physical_keycode == KEY_E:
 			if _trigger_selected_equip_action():
 				get_viewport().set_input_as_handled()
+				return
+	if event.is_action_pressed(&"quick_potion_1"):
+		if _try_assign_hovered_or_selected_quick_potion(0):
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"quick_potion_2"):
+		if _try_assign_hovered_or_selected_quick_potion(1):
+			get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:
@@ -146,6 +155,8 @@ func bind_player(player: PlayerScript) -> void:
 		_stats.stats_changed.connect(_on_data_changed)
 	if is_instance_valid(_inventory) and not _inventory.bait_changed.is_connected(_on_bait_changed):
 		_inventory.bait_changed.connect(_on_bait_changed)
+	if is_instance_valid(_inventory) and not _inventory.quick_potions_changed.is_connected(_on_data_changed):
+		_inventory.quick_potions_changed.connect(_on_data_changed)
 	if is_instance_valid(_progression) and not _progression.gold_changed.is_connected(_on_gold_changed):
 		_progression.gold_changed.connect(_on_gold_changed)
 
@@ -156,6 +167,7 @@ func refresh() -> void:
 	if not is_instance_valid(_player):
 		return
 	_refresh_equipment_slots()
+	_refresh_quick_potion_slots()
 	_refresh_equip_summary()
 	_refresh_bag_grid()
 	if is_instance_valid(_hovered_slot) and not _is_dragging:
@@ -313,6 +325,8 @@ func _refresh_bag_grid() -> void:
 
 	var used_count: int = 0
 	var eq_bait_id: StringName = _inventory.equipped_bait_id
+	var qp0: StringName = _inventory.get_quick_potion_id(0)
+	var qp1: StringName = _inventory.get_quick_potion_id(1)
 	for i in range(_bag_slots.size()):
 		var btn: Button = _bag_slots[i]
 		var slot_data: Dictionary = slots[i] if i < slots.size() else {"item": null, "quantity": 0}
@@ -325,6 +339,10 @@ func _refresh_bag_grid() -> void:
 		btn.call("set_slot_content", item, qty, is_sel, rc)
 		if item is BaitData and eq_bait_id != &"" and item.id == eq_bait_id:
 			btn.call("set_custom_badge", "EQP", Color(1.0, 0.88, 0.35, 1.0))
+		elif item != null and qp0 != &"" and item.id == qp0:
+			btn.call("set_custom_badge", "P1", Color(0.98, 0.84, 0.42, 1.0))
+		elif item != null and qp1 != &"" and item.id == qp1:
+			btn.call("set_custom_badge", "P2", Color(0.55, 0.86, 1.0, 1.0))
 		var dimmed: bool = (item != null and is_instance_valid(StashManager) and not StashManager.matches_filter(item, _active_filter))
 		btn.modulate = Color(1, 1, 1, 0.30 if dimmed else 1.0)
 
@@ -381,6 +399,12 @@ func _on_equip_slot_pressed(slot_enum: int) -> void:
 func _on_slot_quick_action(slot_btn: Button) -> void:
 	if not is_instance_valid(_inventory):
 		return
+	if bool(slot_btn.get("is_quick_potion_slot")):
+		var qp_idx: int = int(slot_btn.get("quick_potion_index"))
+		_inventory.set_quick_potion(qp_idx, &"")
+		_hide_hover_card()
+		refresh()
+		return
 	if bool(slot_btn.get("is_bait_slot")):
 		_inventory.set_equipped_bait(&"")
 		if is_instance_valid(AudioManager):
@@ -428,21 +452,90 @@ func _consume_bag_slot(slot_index: int, item: ItemData) -> bool:
 		return false
 	if not item.is_usable_consumable():
 		return false
-	var needs_hp: bool = item.restore_hp > 0 and _player.hp < _player.get_max_hp()
-	var needs_mp: bool = item.restore_mp > 0 and _player.mp < _player.get_max_mp()
-	if not needs_hp and not needs_mp:
+	var cons: Node = _player.get("consumables") as Node
+	var consumed: bool = false
+	if is_instance_valid(cons) and cons.has_method("consume_bag_slot"):
+		consumed = bool(cons.call("consume_bag_slot", slot_index))
+	if not consumed:
 		return false
-	if item.restore_hp > 0:
-		_player.restore_hp(item.restore_hp)
-	if item.restore_mp > 0:
-		_player.restore_mp(item.restore_mp)
-	_inventory.remove_item(slot_index, 1)
-	if is_instance_valid(AudioManager):
-		AudioManager.play_sfx(&"consume_fish")
 	var updated_slot: Dictionary = _inventory.get_slot(slot_index)
 	if updated_slot.get("item", null) == null:
 		_selected_bag_index = -1
 		_hide_hover_card()
+	refresh()
+	return true
+
+
+func _build_quick_potion_bar() -> void:
+	var left_col := get_node_or_null("Body/LeftCol") as VBoxContainer
+	if left_col == null:
+		return
+	var menu_theme := preload("res://ui/common/player_menu_theme.gd")
+	var strip := PanelContainer.new()
+	strip.custom_minimum_size = Vector2(0, 74)
+	strip.add_theme_stylebox_override("panel", menu_theme.make_panel_style(
+		Color(0.06, 0.068, 0.105, 0.96),
+		Color(0.24, 0.27, 0.38, 1.0),
+		1, 2
+	))
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_top", 6)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_bottom", 6)
+	strip.add_child(margin)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	margin.add_child(row)
+
+	var lbl := Label.new()
+	lbl.text = "Quick Potions"
+	lbl.add_theme_font_size_override("font_size", 20)
+	lbl.add_theme_color_override("font_color", menu_theme.COLOR_TEXT_SECONDARY)
+	row.add_child(lbl)
+
+	_quick_potion_slots.clear()
+	for i in range(PlayerInventory.QUICK_POTION_SLOT_COUNT):
+		var btn: Button = InventorySlotScript.new()
+		btn.custom_minimum_size = Vector2(60, 60)
+		btn.call("setup_slot", self, false, -1, "P%d" % (i + 1), false)
+		btn.set("is_quick_potion_slot", true)
+		btn.set("quick_potion_index", i)
+		row.add_child(btn)
+		_quick_potion_slots.append(btn)
+
+	left_col.add_child(strip)
+
+
+func _refresh_quick_potion_slots() -> void:
+	if not is_instance_valid(_inventory):
+		return
+	for i in range(_quick_potion_slots.size()):
+		var btn: Button = _quick_potion_slots[i]
+		if not is_instance_valid(btn):
+			continue
+		var item: ItemData = _inventory.get_quick_potion_item(i)
+		var qty: int = _inventory.get_quick_potion_count(i)
+		var col: Color = item.get_display_color() if item != null else Color.WHITE
+		btn.call("set_slot_content", item, qty, false, col)
+		btn.modulate = Color(1, 1, 1, 0.45 if (item != null and qty <= 0) else 1.0)
+
+
+func _try_assign_hovered_or_selected_quick_potion(qp_idx: int) -> bool:
+	if not is_instance_valid(_inventory):
+		return false
+	var target_btn: Button = _hovered_slot
+	var item: ItemData = target_btn.get("current_item") as ItemData if is_instance_valid(target_btn) else null
+	if item == null and _selected_bag_index >= 0:
+		item = _inventory.get_slot(_selected_bag_index).get("item", null) as ItemData
+	if item == null or not item.is_usable_consumable():
+		return false
+	if _inventory.get_quick_potion_id(qp_idx) == item.id:
+		_inventory.set_quick_potion(qp_idx, &"")
+	else:
+		_inventory.set_quick_potion(qp_idx, item.id)
 	refresh()
 	return true
 
@@ -461,6 +554,10 @@ func _on_slot_hold_started(slot_btn: Button) -> void:
 				b.call("set_glow_active", true)
 	elif item is BaitData and _has_fishing_rod_equipped() and is_instance_valid(shield_slot_btn):
 		shield_slot_btn.call("set_glow_active", true)
+	elif item.is_usable_consumable():
+		for qp_btn in _quick_potion_slots:
+			if is_instance_valid(qp_btn):
+				qp_btn.call("set_glow_active", true)
 	elif item.slot != ItemData.EquipSlot.NONE:
 		_glow_matching_equip_slot(item.slot, item)
 
@@ -489,8 +586,24 @@ func _handle_slot_drop(data: Dictionary, target_btn: Button) -> void:
 
 	var from_equip: bool = bool(data.get("from_equip", false))
 	var from_bait: bool = bool(data.get("from_bait", false))
+	var from_qp: bool = bool(data.get("from_quick_potion", false))
 	var target_is_equip: bool = bool(target_btn.get("is_equip_slot"))
 	var target_is_bait: bool = bool(target_btn.get("is_bait_slot"))
+	var target_is_qp: bool = bool(target_btn.get("is_quick_potion_slot"))
+
+	if target_is_qp:
+		var dragged: ItemData = data.get("item", null) as ItemData
+		if dragged != null and dragged.is_usable_consumable():
+			var qp_idx: int = int(target_btn.get("quick_potion_index"))
+			_inventory.set_quick_potion(qp_idx, dragged.id)
+			refresh()
+		return
+	elif from_qp:
+		var src_qp_idx: int = int(data.get("quick_potion_index", -1))
+		if src_qp_idx >= 0:
+			_inventory.set_quick_potion(src_qp_idx, &"")
+			refresh()
+		return
 
 	if target_is_bait:
 		var dragged: ItemData = data.get("item", null) as ItemData
@@ -570,6 +683,9 @@ func _clear_all_glows() -> void:
 	for btn in _bag_slots:
 		if is_instance_valid(btn):
 			btn.call("set_glow_active", false)
+	for btn in _quick_potion_slots:
+		if is_instance_valid(btn):
+			btn.call("set_glow_active", false)
 	if is_instance_valid(shield_slot_btn):
 		shield_slot_btn.call("set_glow_active", false)
 
@@ -592,7 +708,17 @@ func _show_hover_card_for_slot(slot_btn: Button) -> void:
 	var item: ItemData = slot_btn.get("current_item") as ItemData
 
 	if item == null:
-		if bool(slot_btn.get("is_bait_slot")):
+		if bool(slot_btn.get("is_quick_potion_slot")):
+			var qp_idx: int = int(slot_btn.get("quick_potion_index")) + 1
+			hover_title.text = "Quick Potion Slot %d" % qp_idx
+			hover_title.add_theme_color_override("font_color", Color(0.98, 0.84, 0.42))
+			hover_slot.text = "HUD Quick-Use • Key [%d]" % (4 + qp_idx)
+			hover_desc.text = "Drag any potion or consumable here, or hover one in your bag and press [%d] to assign it." % (4 + qp_idx)
+			hover_meta.visible = false
+			hover_hint.visible = false
+			hover_card.visible = true
+			_position_hover_card(slot_btn)
+		elif bool(slot_btn.get("is_bait_slot")):
 			hover_title.text = "Fishing Bait"
 			hover_title.add_theme_color_override("font_color", Color(0.98, 0.84, 0.42))
 			hover_slot.text = "Off-Hand • Active while Fishing Rod is equipped"
@@ -641,12 +767,8 @@ func _show_hover_card_for_slot(slot_btn: Button) -> void:
 			if proc != null and proc.status_type != StatusProcData.StatusType.NONE:
 				desc_lines.append("On Hit: %d%% %s (%.1fs)" % [int(roundf(proc.chance * 100.0)), StatusProcData.get_label(proc.status_type), proc.duration])
 	if item.is_usable_consumable():
-		var parts: Array[String] = []
-		if item.restore_hp > 0:
-			parts.append("+%d HP" % item.restore_hp)
-		if item.restore_mp > 0:
-			parts.append("+%d MP" % item.restore_mp)
-		desc_lines.append("Use: Restores %s" % " / ".join(parts))
+		for line in item.get_consumable_summary_lines():
+			desc_lines.append("Use: %s" % line)
 	if item is FishData:
 		var fish_item := item as FishData
 		desc_lines.append("Catch Difficulty: %s" % fish_item.get_difficulty_label())
@@ -696,8 +818,11 @@ func _show_hover_card_for_slot(slot_btn: Button) -> void:
 		var is_eq_hint: bool = is_instance_valid(_inventory) and _inventory.equipped_bait_id == item.id
 		hover_hint.text = "R-Click / Dbl-Click to unequip bait" if is_eq_hint else "R-Click / Dbl-Click to equip bait"
 		hover_hint.visible = true
+	elif bool(slot_btn.get("is_quick_potion_slot")):
+		hover_hint.text = "R-Click / Drag to bag to unassign"
+		hover_hint.visible = true
 	elif item.is_usable_consumable():
-		hover_hint.text = "R-Click / Dbl-Click to use"
+		hover_hint.text = "R-Click / Dbl-Click to use  •  [5]/[6] Quick-Slot"
 		hover_hint.visible = true
 	else:
 		hover_hint.visible = false

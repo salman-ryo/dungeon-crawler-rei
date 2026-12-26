@@ -289,7 +289,9 @@ func _would_exceed_weight(player: Node) -> bool:
 		return false
 	if item.is_protected_item():
 		return false
-	return float(inv.call("get_current_weight")) + item.weight > float(inv.call("get_max_weight"))
+	if not inv.has_method("get_total_weight") or not inv.has_method("get_max_weight"):
+		return false
+	return float(inv.call("get_total_weight")) + item.weight > float(inv.call("get_max_weight"))
 
 
 func _start_fade_out() -> void:

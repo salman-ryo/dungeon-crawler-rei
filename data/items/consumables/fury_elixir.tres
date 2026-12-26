@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1_item"]
+[ext_resource type="Script" path="res://components/stat_modifier.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="StatModifier_atk"]
+script = ExtResource("2_mod")
+stat = 1
+op = 0
+value = 8.0
+
+[resource]
+script = ExtResource("1_item")
+id = &"fury_elixir"
+display_name = "Fury Elixir"
+description = "Fiery battle draught. Grants +8 ATK for 20 seconds."
+icon_path = "res://assets/art/items/potions/fury_elixir.png"
+category = 1
+slot = 0
+rarity = 1
+max_stack = 15
+weight = 0.4
+buy_price = 110
+buff_id = &"fury"
+buff_duration = 20.0
+buff_modifiers = Array[ExtResource("2_mod")]([SubResource("StatModifier_atk")])
+consume_cooldown = 1.5
+consume_tint = Color(1, 0.56, 0.25, 1)

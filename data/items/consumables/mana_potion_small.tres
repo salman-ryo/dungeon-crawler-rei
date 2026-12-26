@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"mana_potion_small"
+display_name = "Small Mana Potion"
+description = "Sapphire essence vial. Restores 12 MP instantly and 13 MP over 3s."
+icon_path = "res://assets/art/items/potions/mana_potion_small.png"
+category = 1
+slot = 0
+rarity = 0
+max_stack = 20
+weight = 0.3
+buy_price = 35
+restore_mp = 12
+restore_mp_over_time = 13
+regen_duration = 3.0
+consume_cooldown = 1.5
+consume_tint = Color(0.38, 0.72, 1, 1)

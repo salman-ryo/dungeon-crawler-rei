@@ -4,16 +4,21 @@ class_name PlayerInventory
 
 const ItemData = preload("res://items/item_data.gd")
 const BaitData = preload("res://items/bait_data.gd")
+const FishData = preload("res://items/fish_data.gd")
 const PlayerEquipment = preload("res://entities/player/player_equipment.gd")
 const StatsComponent = preload("res://components/stats_component.gd")
+
+const QUICK_POTION_SLOT_COUNT: int = 2
 
 signal inventory_changed
 signal weight_changed(current_weight: float, max_weight: float)
 signal bait_changed(bait_id: StringName)
+signal quick_potions_changed
 
 @export var max_slots: int = 16
 
 var equipped_bait_id: StringName = &""
+var quick_potion_ids: Array[StringName] = [&"", &""]
 var _slots: Array[Dictionary] = []
 var _equipment: PlayerEquipment = null
 var _stats: StatsComponent = null
@@ -56,7 +61,7 @@ func can_accept_item(item: ItemData, _quantity: int = 1) -> bool:
 	if stack_cap > 1:
 		for slot_data in _slots:
 			var slot_item: ItemData = slot_data.get("item", null) as ItemData
-			if slot_item == item and int(slot_data.get("quantity", 0)) < stack_cap:
+			if _can_stack_together(slot_item, item) and int(slot_data.get("quantity", 0)) < stack_cap:
 				return true
 	for slot_data in _slots:
 		if slot_data.get("item", null) == null:
@@ -76,7 +81,7 @@ func add_item(item: ItemData, quantity: int = 1) -> int:
 		for i in range(_slots.size()):
 			var slot_data: Dictionary = _slots[i]
 			var slot_item: ItemData = slot_data.get("item", null) as ItemData
-			if slot_item == item:
+			if _can_stack_together(slot_item, item):
 				var current_qty: int = int(slot_data.get("quantity", 0))
 				if current_qty < stack_cap:
 					var add_now: int = mini(remaining, stack_cap - current_qty)
@@ -85,6 +90,7 @@ func add_item(item: ItemData, quantity: int = 1) -> int:
 					if remaining <= 0:
 						inventory_changed.emit()
 						_notify_quest_item_collected(item, quantity)
+						_try_auto_assign_quick_potion(item)
 						return 0
 
 	for i in range(_slots.size()):
@@ -95,11 +101,13 @@ func add_item(item: ItemData, quantity: int = 1) -> int:
 			if remaining <= 0:
 				inventory_changed.emit()
 				_notify_quest_item_collected(item, quantity)
+				_try_auto_assign_quick_potion(item)
 				return 0
 
 	if remaining != quantity:
 		inventory_changed.emit()
 		_notify_quest_item_collected(item, quantity - remaining)
+		_try_auto_assign_quick_potion(item)
 	return remaining
 
 
@@ -267,6 +275,80 @@ func consume_item(item_id: StringName, count: int = 1) -> bool:
 			break
 	inventory_changed.emit()
 	return true
+
+
+func find_first_slot_by_id(item_id: StringName) -> int:
+	if item_id == &"":
+		return -1
+	_ensure_slot_capacity()
+	for i in range(_slots.size()):
+		var it: ItemData = _slots[i].get("item", null) as ItemData
+		if it != null and it.id == item_id and int(_slots[i].get("quantity", 0)) > 0:
+			return i
+	return -1
+
+
+func get_quick_potion_id(quick_index: int) -> StringName:
+	if quick_index < 0 or quick_index >= QUICK_POTION_SLOT_COUNT:
+		return &""
+	return quick_potion_ids[quick_index]
+
+
+func set_quick_potion(quick_index: int, item_id: StringName) -> void:
+	if quick_index < 0 or quick_index >= QUICK_POTION_SLOT_COUNT:
+		return
+	while quick_potion_ids.size() < QUICK_POTION_SLOT_COUNT:
+		quick_potion_ids.append(&"")
+	if item_id != &"":
+		for i in range(QUICK_POTION_SLOT_COUNT):
+			if i != quick_index and quick_potion_ids[i] == item_id:
+				quick_potion_ids[i] = &""
+	quick_potion_ids[quick_index] = item_id
+	quick_potions_changed.emit()
+
+
+func get_quick_potion_item(quick_index: int) -> ItemData:
+	var item_id: StringName = get_quick_potion_id(quick_index)
+	if item_id == &"":
+		return null
+	var idx: int = find_first_slot_by_id(item_id)
+	if idx >= 0:
+		return _slots[idx].get("item", null) as ItemData
+	var qm := get_node_or_null("/root/QuestManager")
+	if is_instance_valid(qm) and qm.has_method("find_item_by_id"):
+		return qm.call("find_item_by_id", item_id) as ItemData
+	return null
+
+
+func get_quick_potion_count(quick_index: int) -> int:
+	var item_id: StringName = get_quick_potion_id(quick_index)
+	if item_id == &"":
+		return 0
+	return get_item_count(item_id)
+
+
+func _try_auto_assign_quick_potion(item: ItemData) -> void:
+	if item == null or item.id == &"" or not item.is_usable_consumable() or (item is FishData):
+		return
+	while quick_potion_ids.size() < QUICK_POTION_SLOT_COUNT:
+		quick_potion_ids.append(&"")
+	if item.id in quick_potion_ids:
+		return
+	var prefer_slot: int = 0 if (item.restore_hp > 0 or item.restore_hp_over_time > 0) else 1
+	if quick_potion_ids[prefer_slot] == &"":
+		set_quick_potion(prefer_slot, item.id)
+	elif quick_potion_ids[1 - prefer_slot] == &"":
+		set_quick_potion(1 - prefer_slot, item.id)
+
+
+func _can_stack_together(a: ItemData, b: ItemData) -> bool:
+	if a == null or b == null:
+		return false
+	if a == b:
+		return true
+	if a.id != &"" and a.id == b.id and a.get_effective_category() != ItemData.ItemCategory.EQUIPMENT:
+		return true
+	return false
 
 
 func _find_first_empty_slot() -> int:
@@ -448,9 +530,13 @@ func export_save_data() -> Dictionary:
 				if not imbue_dict.is_empty():
 					entry["imbue"] = imbue_dict
 			serialized.append(entry)
+	var saved_qp: Array[String] = []
+	for qp in quick_potion_ids:
+		saved_qp.append(String(qp))
 	return {
 		"max_slots": max_slots,
 		"equipped_bait_id": String(equipped_bait_id),
+		"quick_potion_ids": saved_qp,
 		"slots": serialized,
 	}
 
@@ -458,6 +544,11 @@ func export_save_data() -> Dictionary:
 func import_save_data(data: Dictionary) -> void:
 	max_slots = maxi(1, int(data.get("max_slots", max_slots)))
 	equipped_bait_id = StringName(String(data.get("equipped_bait_id", "")))
+	quick_potion_ids = [&"", &""]
+	var saved_qp: Variant = data.get("quick_potion_ids", [])
+	if saved_qp is Array:
+		for i in range(mini(QUICK_POTION_SLOT_COUNT, (saved_qp as Array).size())):
+			quick_potion_ids[i] = StringName(String((saved_qp as Array)[i]))
 	_slots.clear()
 	_ensure_slot_capacity()
 
@@ -489,4 +580,5 @@ func import_save_data(data: Dictionary) -> void:
 	if equipped_bait_id != &"" and get_item_count(equipped_bait_id) <= 0:
 		equipped_bait_id = &""
 	bait_changed.emit(equipped_bait_id)
+	quick_potions_changed.emit()
 	inventory_changed.emit()

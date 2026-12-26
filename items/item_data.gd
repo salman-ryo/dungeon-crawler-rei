@@ -61,6 +61,15 @@ enum Rarity {
 @export_group("Consumable")
 @export var restore_hp: int = 0
 @export var restore_mp: int = 0
+@export var restore_hp_over_time: int = 0
+@export var restore_mp_over_time: int = 0
+@export var regen_duration: float = 3.0
+@export var cure_statuses: bool = false
+@export var buff_id: StringName = &""
+@export var buff_duration: float = 0.0
+@export var buff_modifiers: Array[StatModifier] = []
+@export var consume_cooldown: float = 1.5
+@export var consume_tint: Color = Color.WHITE
 
 var _cached_fallback_icon: Texture2D = null
 
@@ -89,7 +98,46 @@ func is_protected_item() -> bool:
 
 
 func is_usable_consumable() -> bool:
-	return get_effective_category() == ItemCategory.CONSUMABLE and (restore_hp > 0 or restore_mp > 0)
+	if get_effective_category() != ItemCategory.CONSUMABLE:
+		return false
+	return (
+		restore_hp > 0
+		or restore_mp > 0
+		or restore_hp_over_time > 0
+		or restore_mp_over_time > 0
+		or cure_statuses
+		or (buff_id != &"" and buff_duration > 0.0 and not buff_modifiers.is_empty())
+	)
+
+
+func get_consumable_summary_lines() -> Array[String]:
+	var lines: Array[String] = []
+	if restore_hp > 0 and restore_hp_over_time > 0:
+		lines.append("Restores +%d HP instantly, +%d HP over %.0fs" % [restore_hp, restore_hp_over_time, regen_duration])
+	elif restore_hp > 0:
+		lines.append("Restores +%d HP" % restore_hp)
+	elif restore_hp_over_time > 0:
+		lines.append("Restores +%d HP over %.0fs" % [restore_hp_over_time, regen_duration])
+
+	if restore_mp > 0 and restore_mp_over_time > 0:
+		lines.append("Restores +%d MP instantly, +%d MP over %.0fs" % [restore_mp, restore_mp_over_time, regen_duration])
+	elif restore_mp > 0:
+		lines.append("Restores +%d MP" % restore_mp)
+	elif restore_mp_over_time > 0:
+		lines.append("Restores +%d MP over %.0fs" % [restore_mp_over_time, regen_duration])
+
+	if cure_statuses:
+		lines.append("Cures Burn, Poison, Chill, Shock & Arcane Mark")
+
+	if buff_id != &"" and buff_duration > 0.0 and not buff_modifiers.is_empty():
+		var parts: Array[String] = []
+		for mod in buff_modifiers:
+			var txt: String = RarityConfig.format_modifier(mod)
+			if not txt.is_empty():
+				parts.append(txt)
+		if not parts.is_empty():
+			lines.append("Buff (%.0fs): %s" % [buff_duration, ", ".join(parts)])
+	return lines
 
 
 func is_set_item() -> bool:

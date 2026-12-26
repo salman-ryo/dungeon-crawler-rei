@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"panacea_potion"
+display_name = "Panacea Potion"
+description = "Purifying herbal tonic. Cures all negative elemental ailments and restores 10 HP."
+icon_path = "res://assets/art/items/potions/panacea_potion.png"
+category = 1
+slot = 0
+rarity = 1
+max_stack = 20
+weight = 0.3
+buy_price = 75
+restore_hp = 10
+cure_statuses = true
+consume_cooldown = 1.2
+consume_tint = Color(0.42, 0.95, 0.62, 1)

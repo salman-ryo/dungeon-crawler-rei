@@ -14,6 +14,7 @@ const PlayerEquipment = preload("res://entities/player/player_equipment.gd")
 const PlayerInventory = preload("res://entities/player/player_inventory.gd")
 const PlayerProgression = preload("res://entities/player/player_progression.gd")
 const PlayerSkills = preload("res://entities/player/player_skills.gd")
+const PlayerConsumables = preload("res://entities/player/player_consumables.gd")
 const SkillExecutor = preload("res://skills/skill_executor.gd")
 const LevelUpRing = preload("res://combat/vfx/level_up_ring.gd")
 const ItemData = preload("res://items/item_data.gd")
@@ -111,6 +112,7 @@ var _animator := PlayerAnimator.new()
 var _combat := PlayerCombat.new()
 var status_effects: StatusEffectComponent = null
 var hit_combo: HitComboComponent = null
+var consumables: PlayerConsumables = null
 var elevation: ElevationComponent = null
 var _base_sprite_y: float = -14.0
 var _base_pivot_y: float = -14.0
@@ -157,6 +159,12 @@ func _ready() -> void:
 		hit_combo = HitComboComponent.new()
 		hit_combo.name = "HitComboComponent"
 		add_child(hit_combo)
+	consumables = get_node_or_null("PlayerConsumables") as PlayerConsumables
+	if consumables == null:
+		consumables = PlayerConsumables.new()
+		consumables.name = "PlayerConsumables"
+		add_child(consumables)
+	consumables.setup(self, inventory, stats, status_effects)
 	if starting_weapon != null:
 		equip_item(starting_weapon)
 	else:
@@ -215,6 +223,12 @@ func _physics_process(delta: float) -> void:
 			skills.try_cast_slot(2)
 		elif Input.is_action_just_pressed("skill_slot_4"):
 			skills.try_cast_slot(3)
+
+	if is_instance_valid(consumables):
+		if InputMap.has_action("quick_potion_1") and Input.is_action_just_pressed("quick_potion_1"):
+			consumables.try_use_quick_slot(0)
+		elif InputMap.has_action("quick_potion_2") and Input.is_action_just_pressed("quick_potion_2"):
+			consumables.try_use_quick_slot(1)
 
 	var block_held: bool = InputMap.has_action("block") and Input.is_action_pressed("block")
 	_combat.update_block_input(block_held, facing_dir)
@@ -421,6 +435,8 @@ func revive() -> void:
 		status_effects.clear_all()
 	if is_instance_valid(hit_combo):
 		hit_combo.reset_combo()
+	if is_instance_valid(consumables):
+		consumables.clear_all()
 	if is_instance_valid(sprite):
 		sprite.modulate = Color.WHITE
 		if sprite.sprite_frames != null and sprite.sprite_frames.has_animation(&"idle_down"):
@@ -533,6 +549,8 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 		_is_dead = true
 		if is_instance_valid(status_effects):
 			status_effects.clear_all()
+		if is_instance_valid(consumables):
+			consumables.clear_all()
 		_is_dashing = false
 		_is_level_up_spinning = false
 		_clear_dash_pass_through()
@@ -567,6 +585,9 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 func _update_timers(delta: float) -> void:
 	if _invincibility_timer > 0.0:
 		_invincibility_timer = maxf(0.0, _invincibility_timer - delta)
+
+	if is_instance_valid(consumables):
+		consumables.update(delta)
 
 	if is_instance_valid(skills):
 		skills.update_cooldowns(delta)

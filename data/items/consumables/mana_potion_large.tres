@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"mana_potion_large"
+display_name = "Large Mana Potion"
+description = "Crystalline sapphire bottle. Restores 70 MP instantly and 30 MP over 3s."
+icon_path = "res://assets/art/items/potions/mana_potion_large.png"
+category = 1
+slot = 0
+rarity = 2
+max_stack = 20
+weight = 0.5
+buy_price = 180
+restore_mp = 70
+restore_mp_over_time = 30
+regen_duration = 3.0
+consume_cooldown = 1.5
+consume_tint = Color(0.32, 0.74, 1, 1)

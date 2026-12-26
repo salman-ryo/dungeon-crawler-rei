@@ -47,6 +47,8 @@ const REBINDABLE_ACTIONS: Array[Dictionary] = [
 	{"action": &"skill_slot_2", "label": "Skill Slot 2", "category": "Combat", "description": "Cast equipped skill in slot 2"},
 	{"action": &"skill_slot_3", "label": "Skill Slot 3", "category": "Combat", "description": "Cast equipped skill in slot 3"},
 	{"action": &"skill_slot_4", "label": "Skill Slot 4", "category": "Combat", "description": "Cast equipped skill in slot 4"},
+	{"action": &"quick_potion_1", "label": "Potion Slot 1", "category": "Combat", "description": "Drink consumable assigned to Quick-Slot 1"},
+	{"action": &"quick_potion_2", "label": "Potion Slot 2", "category": "Combat", "description": "Drink consumable assigned to Quick-Slot 2"},
 	{"action": &"interact", "label": "Interact", "category": "Interaction", "description": "Talk to NPCs, use portals & shrines, confirm choices"},
 	{"action": &"toggle_inventory", "label": "Bag / Inventory", "category": "Menus", "description": "Open or close inventory & equipment"},
 	{"action": &"toggle_attributes", "label": "Attributes", "category": "Menus", "description": "Open or close character stats & upgrades"},

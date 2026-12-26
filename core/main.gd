@@ -120,6 +120,8 @@ func _ready() -> void:
 		if is_instance_valid(player.status_effects):
 			player.status_effects.status_applied.connect(_on_player_status_changed)
 			player.status_effects.status_removed.connect(_on_player_status_removed)
+		if is_instance_valid(player.consumables):
+			player.consumables.buffs_changed.connect(_refresh_player_status_hud)
 		if is_instance_valid(iris_reveal) and iris_reveal.material is ShaderMaterial:
 			player.set_input_enabled(false)
 			iris_reveal.visible = true
@@ -754,6 +756,24 @@ func _refresh_player_status_hud() -> void:
 		lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.08, 0.95))
 		lbl.add_theme_constant_override("outline_size", 2)
 		_player_status_strip.add_child(lbl)
+
+	if is_instance_valid(player.consumables):
+		if player.consumables.has_active_regen():
+			var r_lbl := Label.new()
+			r_lbl.text = "REGEN"
+			r_lbl.add_theme_font_size_override("font_size", 7)
+			r_lbl.add_theme_color_override("font_color", Color(0.45, 0.96, 0.62))
+			r_lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.08, 0.95))
+			r_lbl.add_theme_constant_override("outline_size", 2)
+			_player_status_strip.add_child(r_lbl)
+		for buff in player.consumables.get_active_buffs():
+			var b_lbl := Label.new()
+			b_lbl.text = String(buff.get("label", "BUFF"))
+			b_lbl.add_theme_font_size_override("font_size", 7)
+			b_lbl.add_theme_color_override("font_color", buff.get("color", Color(1.0, 0.85, 0.4)) as Color)
+			b_lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.08, 0.95))
+			b_lbl.add_theme_constant_override("outline_size", 2)
+			_player_status_strip.add_child(b_lbl)
 
 
 func _on_dialogue_started(_dialogue: Resource) -> void:

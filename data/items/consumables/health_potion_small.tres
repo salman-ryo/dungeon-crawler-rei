@@ -6,10 +6,16 @@
 script = ExtResource("1_item")
 id = &"health_potion_small"
 display_name = "Small Health Potion"
-description = "Restores a modest amount of HP during combat."
+description = "Ruby herbal vial. Restores 15 HP instantly and 15 HP over 3s."
+icon_path = "res://assets/art/items/potions/health_potion_small.png"
 category = 1
 slot = 0
 rarity = 0
 max_stack = 20
 weight = 0.3
 buy_price = 35
+restore_hp = 15
+restore_hp_over_time = 15
+regen_duration = 3.0
+consume_cooldown = 1.5
+consume_tint = Color(1, 0.35, 0.42, 1)

@@ -13,6 +13,9 @@
 [ext_resource type="Resource" path="res://data/items/gems/poison/poison_gem_medium.tres" id="11_gem_psn_m"]
 [ext_resource type="Resource" path="res://data/items/gems/fire/fire_gem_large.tres" id="12_gem_fire_l"]
 [ext_resource type="Resource" path="res://data/items/gems/lightning/lightning_gem_large.tres" id="13_gem_ltng_l"]
+[ext_resource type="Resource" path="res://data/items/consumables/health_potion_large.tres" id="14_hpot_l"]
+[ext_resource type="Resource" path="res://data/items/consumables/mana_potion_large.tres" id="15_mpot_l"]
+[ext_resource type="Resource" path="res://data/items/consumables/rejuvenation_elixir.tres" id="16_rejuv"]
 
 [sub_resource type="Resource" id="LootEntry_stone"]
 script = ExtResource("2_entry")
@@ -78,6 +81,28 @@ item = ExtResource("13_gem_ltng_l")
 weight = 1.8
 roll_affixes = false
 
+[sub_resource type="Resource" id="LootEntry_hpot_l"]
+script = ExtResource("2_entry")
+item = ExtResource("14_hpot_l")
+weight = 0.8
+min_quantity = 1
+max_quantity = 2
+roll_affixes = false
+
+[sub_resource type="Resource" id="LootEntry_mpot_l"]
+script = ExtResource("2_entry")
+item = ExtResource("15_mpot_l")
+weight = 0.7
+min_quantity = 1
+max_quantity = 2
+roll_affixes = false
+
+[sub_resource type="Resource" id="LootEntry_rejuv"]
+script = ExtResource("2_entry")
+item = ExtResource("16_rejuv")
+weight = 0.9
+roll_affixes = false
+
 [resource]
 script = ExtResource("1_table")
 table_id = &"tier_boss"
@@ -89,4 +114,4 @@ uncommon_percent = 15.0
 rare_percent = 40.0
 epic_percent = 30.0
 legendary_percent = 15.0
-pool_entries = Array[ExtResource("2_entry")]([SubResource("LootEntry_stone"), SubResource("LootEntry_temp"), SubResource("LootEntry_frost"), SubResource("LootEntry_cinder"), SubResource("LootEntry_seven"), SubResource("LootEntry_gem_fire_m"), SubResource("LootEntry_gem_ice_m"), SubResource("LootEntry_gem_ltng_m"), SubResource("LootEntry_gem_psn_m"), SubResource("LootEntry_gem_fire_l"), SubResource("LootEntry_gem_ltng_l")])
+pool_entries = Array[ExtResource("2_entry")]([SubResource("LootEntry_stone"), SubResource("LootEntry_temp"), SubResource("LootEntry_frost"), SubResource("LootEntry_cinder"), SubResource("LootEntry_seven"), SubResource("LootEntry_gem_fire_m"), SubResource("LootEntry_gem_ice_m"), SubResource("LootEntry_gem_ltng_m"), SubResource("LootEntry_gem_psn_m"), SubResource("LootEntry_gem_fire_l"), SubResource("LootEntry_gem_ltng_l"), SubResource("LootEntry_hpot_l"), SubResource("LootEntry_mpot_l"), SubResource("LootEntry_rejuv")])

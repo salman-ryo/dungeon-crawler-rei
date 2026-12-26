@@ -16,11 +16,15 @@
 [ext_resource type="Resource" path="res://data/items/gems/poison/poison_gem_small.tres" id="14_gem_psn"]
 [ext_resource type="Resource" path="res://data/items/shields/wooden_buckler.tres" id="15_buckler"]
 [ext_resource type="Resource" path="res://data/items/vitality_ring.tres" id="16_vring"]
+[ext_resource type="Resource" path="res://data/items/consumables/mana_potion_small.tres" id="17_mpot"]
+[ext_resource type="Resource" path="res://data/items/consumables/panacea_potion.tres" id="18_panacea"]
+[ext_resource type="Resource" path="res://data/items/consumables/fury_elixir.tres" id="19_fury"]
+[ext_resource type="Resource" path="res://data/items/consumables/ironbark_brew.tres" id="20_ironbark"]
 
 [sub_resource type="Resource" id="LootEntry_pot"]
 script = ExtResource("2_entry")
 item = ExtResource("3_pot")
-weight = 3.0
+weight = 1.6
 min_quantity = 1
 max_quantity = 2
 roll_affixes = false
@@ -95,6 +99,32 @@ script = ExtResource("2_entry")
 item = ExtResource("16_vring")
 weight = 1.0
 
+[sub_resource type="Resource" id="LootEntry_mpot"]
+script = ExtResource("2_entry")
+item = ExtResource("17_mpot")
+weight = 1.2
+min_quantity = 1
+max_quantity = 2
+roll_affixes = false
+
+[sub_resource type="Resource" id="LootEntry_panacea"]
+script = ExtResource("2_entry")
+item = ExtResource("18_panacea")
+weight = 0.6
+roll_affixes = false
+
+[sub_resource type="Resource" id="LootEntry_fury"]
+script = ExtResource("2_entry")
+item = ExtResource("19_fury")
+weight = 0.45
+roll_affixes = false
+
+[sub_resource type="Resource" id="LootEntry_ironbark"]
+script = ExtResource("2_entry")
+item = ExtResource("20_ironbark")
+weight = 0.45
+roll_affixes = false
+
 [resource]
 script = ExtResource("1_table")
 table_id = &"tier_normal"
@@ -106,4 +136,4 @@ uncommon_percent = 25.0
 rare_percent = 10.0
 epic_percent = 4.0
 legendary_percent = 1.0
-pool_entries = Array[ExtResource("2_entry")]([SubResource("LootEntry_pot"), SubResource("LootEntry_iron"), SubResource("LootEntry_vest"), SubResource("LootEntry_stone"), SubResource("LootEntry_temp"), SubResource("LootEntry_frost"), SubResource("LootEntry_cinder"), SubResource("LootEntry_seven"), SubResource("LootEntry_gem_fire"), SubResource("LootEntry_gem_ice"), SubResource("LootEntry_gem_ltng"), SubResource("LootEntry_gem_psn"), SubResource("LootEntry_buckler"), SubResource("LootEntry_vring")])
+pool_entries = Array[ExtResource("2_entry")]([SubResource("LootEntry_pot"), SubResource("LootEntry_iron"), SubResource("LootEntry_vest"), SubResource("LootEntry_stone"), SubResource("LootEntry_temp"), SubResource("LootEntry_frost"), SubResource("LootEntry_cinder"), SubResource("LootEntry_seven"), SubResource("LootEntry_gem_fire"), SubResource("LootEntry_gem_ice"), SubResource("LootEntry_gem_ltng"), SubResource("LootEntry_gem_psn"), SubResource("LootEntry_buckler"), SubResource("LootEntry_vring"), SubResource("LootEntry_mpot"), SubResource("LootEntry_panacea"), SubResource("LootEntry_fury"), SubResource("LootEntry_ironbark")])

@@ -219,6 +219,13 @@ const ENTRIES: Dictionary = {
 		"pitch_min": 1.02,
 		"pitch_max": 1.12,
 	},
+	&"potion_drink": {
+		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -6.0,
+		"pitch_min": 1.14,
+		"pitch_max": 1.24,
+	},
 }
 
 
