@@ -75,12 +75,14 @@ theme_override_constants/separation = 4
 [node name="ToastPanel" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 1
-anchors_preset = 10
+anchors_preset = 1
+anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -60.0
-offset_top = 180.0
-offset_bottom = 236.0
-grow_horizontal = 2
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 44.0
+grow_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_toast")
 
@@ -95,6 +97,8 @@ theme_override_constants/margin_bottom = 10
 [node name="ToastLabel" type="Label" parent="ToastPanel/Margin"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
+theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 18
 text = "★ Quest Complete!"
-horizontal_alignment = 2
+horizontal_alignment = 1

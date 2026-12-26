@@ -55,25 +55,30 @@ func refresh() -> void:
 		return
 	if _dialogue_hidden:
 		tracker_panel.visible = false
+		_position_toast_panel()
 		return
 	if is_instance_valid(SettingsManager) and not bool(SettingsManager.get_value("gameplay", "show_quest_tracker", true)):
 		tracker_panel.visible = false
+		_position_toast_panel()
 		return
 
 	var qm := _get_qm()
 	if not is_instance_valid(qm):
 		tracker_panel.visible = false
+		_position_toast_panel()
 		return
 
 	var tracked_id: StringName = qm.get_tracked_quest_id()
 	if tracked_id == &"":
 		tracker_panel.visible = false
+		_position_toast_panel()
 		return
 
 	var quest: QuestDataScript = qm.get_quest(tracked_id) as QuestDataScript
 	var q_state: int = int(qm.get_quest_state(tracked_id))
 	if quest == null or (q_state != 1 and q_state != 2):
 		tracker_panel.visible = false
+		_position_toast_panel()
 		return
 
 	tracker_panel.visible = true
@@ -94,6 +99,7 @@ func refresh() -> void:
 		ready_lbl.add_theme_font_size_override("font_size", 16)
 		ready_lbl.add_theme_color_override("font_color", Color(0.62, 0.94, 0.65, 1.0))
 		objectives_box.add_child(ready_lbl)
+		call_deferred("_position_toast_panel")
 		return
 
 	for obj in quest.objectives:
@@ -109,6 +115,7 @@ func refresh() -> void:
 			Color(0.55, 0.90, 0.62, 1.0) if done else Color(0.88, 0.91, 0.98, 1.0)
 		)
 		objectives_box.add_child(lbl)
+	call_deferred("_position_toast_panel")
 
 
 func _on_quest_changed(_quest_id: StringName) -> void:
@@ -119,8 +126,24 @@ func _on_reward_toast_requested(reward_labels: Array[String]) -> void:
 	if reward_labels.is_empty() or not is_instance_valid(toast_panel) or not is_instance_valid(toast_label):
 		return
 	toast_label.text = "★ Quest Complete! " + ", ".join(reward_labels)
+	toast_panel.reset_size()
 	toast_panel.visible = true
 	_toast_timer = 3.5
+	call_deferred("_position_toast_panel")
+
+
+func _position_toast_panel() -> void:
+	if not is_instance_valid(toast_panel):
+		return
+	var top_y: float = 0.0
+	if is_instance_valid(tracker_panel) and tracker_panel.visible:
+		tracker_panel.reset_size()
+		top_y = tracker_panel.position.y + tracker_panel.size.y + 10.0
+	var min_sz: Vector2 = toast_panel.get_combined_minimum_size()
+	toast_panel.offset_left = -min_sz.x
+	toast_panel.offset_right = 0.0
+	toast_panel.offset_top = top_y
+	toast_panel.offset_bottom = top_y + min_sz.y
 
 
 func _get_qm() -> Node:
