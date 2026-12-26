@@ -10,7 +10,7 @@ const ScrollCueScript = preload("res://ui/common/scroll_cue.gd")
 const PLACEHOLDER_ACTIVE_PATH := "res://assets/art/ui/skills/placeholder_active.png"
 const PLACEHOLDER_PASSIVE_PATH := "res://assets/art/ui/skills/placeholder_passive.png"
 
-const MAX_TIER: int = 6
+const MAX_TIER: int = 7
 const NODE_SIZE := Vector2(72, 72)
 const ROW_SEP: int = 44
 const SUBCOL_SEP: int = 18
@@ -196,11 +196,16 @@ func _build_tree_columns() -> void:
 		{1: &"axe_proficiency", 2: &"axe_reaper", 3: &"axe_final_blow"},
 		{1: &"falchion_proficiency", 2: &"falchion_flurry", 3: &"falchion_final_blow"},
 		{4: &"dual_wield", 5: &"cross_slash"},
-		{4: &"hurricane", 6: &"blade_storm"},
+		{4: &"hurricane", 6: &"blade_storm", 7: &"dimension_sever"},
 	])
 
 	_add_branch_group("ARCANE", [
-		{1: &"force_wave", 2: &"force_globe", 3: &"elemental_wave", 4: &"fire_elemental", 5: &"summon_storm", 6: &"guardian"},
+		{1: &"force_wave", 2: &"force_globe", 3: &"elemental_wave", 4: &"fire_elemental", 5: &"summon_storm", 6: &"guardian", 7: &"starfall_cataclysm"},
+		{7: &"abyssal_singularity"},
+	])
+
+	_add_branch_group("MYTHIC", [
+		{1: &"chain_detonation", 3: &"glacial_prison"},
 	])
 
 	call_deferred("_sync_canvas_connections")
@@ -391,14 +396,19 @@ func _refresh_details() -> void:
 		var wpn_col: String = "#9ce8a8" if met else "#ff8888"
 		wpn_tag = "   [color=%s]WPN: %s[/color]" % [wpn_col, req_label]
 
+	var next_sp_tag: String = ""
+	if skill.kind != SkillData.SkillKind.SET_BONUS and rank < skill.max_rank:
+		next_sp_tag = "   [color=#ffd966]COST: %d SP[/color]" % skill.get_sp_cost(rank + 1)
+	var target_tag: String = "   [color=#d8a6ff]GROUND AOE[/color]" if skill.is_ground_targeted else ""
+
 	if skill.kind == SkillData.SkillKind.ACTIVE or skill.kind == SkillData.SkillKind.SET_BONUS:
 		var eff_cd: float = _skills.get_effective_cooldown(skill.id)
-		detail_meta.text = "[color=#6ad4ff]MP: %d[/color]   [color=#ffd966]CD: %.2fs[/color]   [color=#b8c4e0]REQ LV: %d[/color]%s" % [
-			skill.mp_cost, eff_cd, skill.required_level, wpn_tag
+		detail_meta.text = "[color=#6ad4ff]MP: %d[/color]   [color=#ffd966]CD: %.2fs[/color]   [color=#b8c4e0]REQ LV: %d[/color]%s%s%s" % [
+			skill.mp_cost, eff_cd, skill.required_level, next_sp_tag, target_tag, wpn_tag
 		]
 	else:
-		detail_meta.text = "[color=#7ee8a6]PASSIVE[/color]   [color=#b8c4e0]REQ LV: %d[/color]%s" % [
-			skill.required_level, wpn_tag
+		detail_meta.text = "[color=#7ee8a6]PASSIVE[/color]   [color=#b8c4e0]REQ LV: %d[/color]%s%s" % [
+			skill.required_level, next_sp_tag, wpn_tag
 		]
 
 	var desc_bbcode: String = skill.description

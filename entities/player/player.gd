@@ -17,6 +17,9 @@ const PlayerProgression = preload("res://entities/player/player_progression.gd")
 const PlayerSkills = preload("res://entities/player/player_skills.gd")
 const PlayerConsumables = preload("res://entities/player/player_consumables.gd")
 const SkillExecutor = preload("res://skills/skill_executor.gd")
+const SkillData = preload("res://skills/skill_data.gd")
+const SkillDatabase = preload("res://skills/skill_database.gd")
+const SkillTargetReticle = preload("res://skills/skill_target_reticle.gd")
 const LevelUpRing = preload("res://combat/vfx/level_up_ring.gd")
 const ItemData = preload("res://items/item_data.gd")
 const WeaponData = preload("res://items/weapon_data.gd")
@@ -125,6 +128,17 @@ var _warp_visual_active: bool = false
 var _warp_shader_mat: ShaderMaterial = null
 var _warp_base_pivot_rot: float = 0.0
 
+const RETICLE_MOVE_SPEED: float = 195.0
+var _is_aiming_skill: bool = false
+var _aim_slot_index: int = -1
+var _aim_skill_id: StringName = &""
+var _aim_action: StringName = &""
+var _aim_offset: Vector2 = Vector2.ZERO
+var _aim_max_range: float = 150.0
+var _aim_last_mouse_hd: Vector2 = Vector2.ZERO
+var _aim_reticle: SkillTargetReticle = null
+var _aim_attack_suppress_timer: float = 0.0
+
 
 func _ready() -> void:
 	motion_mode = MOTION_MODE_FLOATING
@@ -207,6 +221,15 @@ func _physics_process(delta: float) -> void:
 
 	var input_dir: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	_last_input_dir = input_dir
+
+	if _is_aiming_skill:
+		_combat.update(delta, facing_dir, stats.get_attack_damage(), stats.get_attack_speed(), false)
+		_update_skill_aiming(delta, input_dir)
+		velocity = _knockback_velocity
+		move_and_slide()
+		_animator.update_movement(false, false, facing_dir, _dash_dir)
+		return
+
 	if input_dir != Vector2.ZERO and not _is_dashing:
 		facing_dir = input_dir.normalized()
 
@@ -217,13 +240,13 @@ func _physics_process(delta: float) -> void:
 
 	if is_instance_valid(skills) and _combat.can_cancel_action():
 		if Input.is_action_just_pressed("skill_slot_1"):
-			skills.try_cast_slot(0)
+			_handle_skill_slot_press(0)
 		elif Input.is_action_just_pressed("skill_slot_2"):
-			skills.try_cast_slot(1)
+			_handle_skill_slot_press(1)
 		elif Input.is_action_just_pressed("skill_slot_3"):
-			skills.try_cast_slot(2)
+			_handle_skill_slot_press(2)
 		elif Input.is_action_just_pressed("skill_slot_4"):
-			skills.try_cast_slot(3)
+			_handle_skill_slot_press(3)
 
 	if is_instance_valid(consumables):
 		if InputMap.has_action("quick_potion_1") and Input.is_action_just_pressed("quick_potion_1"):
@@ -234,10 +257,13 @@ func _physics_process(delta: float) -> void:
 	var block_held: bool = InputMap.has_action("block") and Input.is_action_pressed("block")
 	_combat.update_block_input(block_held, facing_dir)
 
+	if _aim_attack_suppress_timer > 0.0:
+		_aim_attack_suppress_timer = maxf(0.0, _aim_attack_suppress_timer - delta)
+
 	if has_fishing_rod_equipped():
-		if Input.is_action_just_pressed("attack"):
+		if Input.is_action_just_pressed("attack") and _aim_attack_suppress_timer <= 0.0:
 			try_cast_fishing_rod()
-	elif not _combat.is_blocking():
+	elif not _combat.is_blocking() and _aim_attack_suppress_timer <= 0.0:
 		if is_instance_valid(skills) and skills.get_rank(&"charge_slash") > 0:
 			if Input.is_action_just_pressed("attack"):
 				_combat.begin_charge()
@@ -319,6 +345,116 @@ func execute_skill(skill_id: StringName, rank: int) -> bool:
 	return SkillExecutor.execute(self, skill_id, rank, _last_input_dir)
 
 
+func execute_skill_at(skill_id: StringName, rank: int, target_world_pos: Vector2) -> bool:
+	return SkillExecutor.execute_at(self, skill_id, rank, target_world_pos)
+
+
+func is_aiming_skill() -> bool:
+	return _is_aiming_skill
+
+
+func cancel_skill_aim() -> void:
+	if not _is_aiming_skill:
+		return
+	_is_aiming_skill = false
+	_aim_slot_index = -1
+	_aim_skill_id = &""
+	_aim_action = &""
+	_aim_offset = Vector2.ZERO
+	if is_instance_valid(_aim_reticle):
+		_aim_reticle.queue_free()
+	_aim_reticle = null
+
+
+func _handle_skill_slot_press(slot_index: int) -> void:
+	if not is_instance_valid(skills) or not skills.can_cast_slot(slot_index):
+		return
+	var skill_id: StringName = skills.get_slot_skill(slot_index)
+	var skill: SkillData = SkillDatabase.get_skill(skill_id)
+	if skill != null and skill.is_ground_targeted:
+		_begin_skill_aim(slot_index, skill)
+		return
+	skills.try_cast_slot(slot_index)
+
+
+func _begin_skill_aim(slot_index: int, skill: SkillData) -> void:
+	cancel_skill_aim()
+	_is_aiming_skill = true
+	_aim_slot_index = slot_index
+	_aim_skill_id = skill.id
+	_aim_action = StringName("skill_slot_%d" % (slot_index + 1))
+	_aim_offset = Vector2.ZERO
+	_aim_max_range = maxf(24.0, skill.max_cast_range)
+	_aim_last_mouse_hd = _get_hd_mouse_position()
+
+	var reticle := SkillTargetReticle.new()
+	var parent_node := get_parent() if is_instance_valid(get_parent()) else self
+	parent_node.add_child(reticle)
+	reticle.setup(self, skill.target_radius, _aim_max_range, skill.accent_color)
+	reticle.update_target(global_position, false)
+	_aim_reticle = reticle
+
+
+func _update_skill_aiming(delta: float, input_dir: Vector2) -> void:
+	if Input.is_action_just_pressed(&"ui_cancel") or (InputMap.has_action("block") and Input.is_action_just_pressed("block")):
+		cancel_skill_aim()
+		return
+
+	# Keyboard steering with movement keys
+	if input_dir != Vector2.ZERO:
+		_aim_offset = (_aim_offset + input_dir.normalized() * RETICLE_MOVE_SPEED * delta).limit_length(_aim_max_range)
+
+	# Mouse steering when cursor moves/drags (stationary mouse never pulls reticle off player)
+	var cur_mouse_hd: Vector2 = _get_hd_mouse_position()
+	if cur_mouse_hd.distance_squared_to(_aim_last_mouse_hd) > 4.0:
+		_aim_last_mouse_hd = cur_mouse_hd
+		var mouse_world: Vector2 = _hd_screen_to_world(cur_mouse_hd)
+		_aim_offset = (mouse_world - global_position).limit_length(_aim_max_range)
+
+	if _aim_offset.length_squared() > 16.0:
+		facing_dir = _aim_offset.normalized()
+
+	var target_world: Vector2 = global_position + _aim_offset
+	if is_instance_valid(_aim_reticle):
+		_aim_reticle.update_target(target_world, _aim_offset.length() >= _aim_max_range - 1.0)
+
+	# Release skill hotkey or press attack to cast at reticle (or at feet if not dragged)
+	if (_aim_action != &"" and Input.is_action_just_released(_aim_action)) or Input.is_action_just_pressed("attack"):
+		_confirm_skill_aim()
+
+
+func _confirm_skill_aim() -> void:
+	if not _is_aiming_skill:
+		return
+	var slot_idx: int = _aim_slot_index
+	var target_world: Vector2 = global_position + _aim_offset
+	_aim_attack_suppress_timer = 0.12
+	cancel_skill_aim()
+	if is_instance_valid(skills) and slot_idx >= 0:
+		skills.try_cast_slot_at(slot_idx, target_world)
+
+
+func _get_hd_mouse_position() -> Vector2:
+	var root_vp := get_tree().root if get_tree() != null else null
+	if root_vp != null:
+		return root_vp.get_mouse_position()
+	return get_viewport().get_mouse_position() if get_viewport() != null else Vector2.ZERO
+
+
+func _hd_screen_to_world(hd_pos: Vector2) -> Vector2:
+	var main_node := get_tree().current_scene
+	if is_instance_valid(main_node) and main_node.has_method("get_world_viewport"):
+		var world_vp := main_node.call("get_world_viewport") as SubViewport
+		var vp_container := main_node.get("world_viewport_container") as Control
+		if is_instance_valid(world_vp) and is_instance_valid(vp_container):
+			var rect: Rect2 = vp_container.get_global_rect()
+			if rect.size.x > 0.0 and rect.size.y > 0.0:
+				var uv: Vector2 = (hd_pos - rect.position) / rect.size
+				var canvas_pos: Vector2 = uv * world_vp.get_visible_rect().size
+				return world_vp.get_canvas_transform().affine_inverse() * canvas_pos
+	return get_global_mouse_position()
+
+
 func equip_item(item: ItemData) -> ItemData:
 	return equipment.equip(item) if is_instance_valid(equipment) else null
 
@@ -344,6 +480,8 @@ func get_combo_exp_multiplier() -> float:
 
 
 func set_input_enabled(enabled: bool) -> void:
+	if not enabled:
+		cancel_skill_aim()
 	_input_enabled = enabled
 	velocity = Vector2.ZERO
 	_knockback_velocity = Vector2.ZERO
@@ -424,6 +562,7 @@ func get_z_max() -> float:
 
 
 func revive() -> void:
+	cancel_skill_aim()
 	clear_warp_visual_state()
 	_is_dead = false
 	_is_dashing = false
@@ -580,6 +719,7 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 		_combat.enter_hitstun(0.18)
 
 	if hp <= 0:
+		cancel_skill_aim()
 		result.target_killed = true
 		_is_dead = true
 		if is_instance_valid(status_effects):
@@ -924,6 +1064,20 @@ func _update_level_up_spin(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_dead or not _input_enabled:
+		return
+	if _is_aiming_skill:
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed:
+				if mb.button_index == MOUSE_BUTTON_RIGHT:
+					cancel_skill_aim()
+					get_viewport().set_input_as_handled()
+				elif mb.button_index == MOUSE_BUTTON_LEFT:
+					_confirm_skill_aim()
+					get_viewport().set_input_as_handled()
+		elif event.is_action_pressed(&"ui_cancel") or (InputMap.has_action("block") and event.is_action_pressed(&"block")):
+			cancel_skill_aim()
+			get_viewport().set_input_as_handled()
 		return
 	if has_fishing_rod_equipped() and event.is_action_pressed(&"interact"):
 		if try_cast_fishing_rod():

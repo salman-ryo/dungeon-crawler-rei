@@ -242,10 +242,11 @@ func can_learn_skill(skill_id: StringName) -> Dictionary:
 			var pre_name: String = pre_skill.display_name if pre_skill != null else String(skill.prerequisite_id)
 			return {"ok": false, "reason": "Requires %s R%d." % [pre_name, skill.prerequisite_rank]}
 
-	if _progression.skill_points <= 0:
-		return {"ok": false, "reason": "Need 1 SP."}
+	var sp_cost: int = skill.get_sp_cost(current_rank + 1)
+	if _progression.skill_points < sp_cost:
+		return {"ok": false, "reason": "Need %d SP." % sp_cost, "sp_cost": sp_cost}
 
-	return {"ok": true, "reason": "Learn / Upgrade (1 SP)"}
+	return {"ok": true, "reason": "Learn / Upgrade (%d SP)" % sp_cost, "sp_cost": sp_cost}
 
 
 func learn_skill(skill_id: StringName) -> bool:
@@ -253,7 +254,8 @@ func learn_skill(skill_id: StringName) -> bool:
 	if not bool(check.get("ok", false)):
 		return false
 
-	if not _progression.spend_skill_point(1):
+	var sp_cost: int = int(check.get("sp_cost", 1))
+	if not _progression.spend_skill_point(sp_cost):
 		return false
 
 	var new_rank: int = get_rank(skill_id) + 1
@@ -327,6 +329,32 @@ func try_cast_slot(slot_index: int) -> bool:
 		if not executed:
 			return false
 
+	_finalize_skill_cast(slot_index, skill_id, skill, rank)
+	return true
+
+
+func try_cast_slot_at(slot_index: int, target_world_pos: Vector2) -> bool:
+	if not can_cast_slot(slot_index):
+		return false
+
+	var skill_id: StringName = get_slot_skill(slot_index)
+	var skill: SkillData = SkillDatabase.get_skill(skill_id)
+	var rank: int = get_rank(skill_id)
+
+	if is_instance_valid(_player) and _player.has_method("execute_skill_at"):
+		var executed: bool = _player.execute_skill_at(skill_id, rank, target_world_pos)
+		if not executed:
+			return false
+	elif is_instance_valid(_player) and _player.has_method("execute_skill"):
+		var executed: bool = _player.execute_skill(skill_id, rank)
+		if not executed:
+			return false
+
+	_finalize_skill_cast(slot_index, skill_id, skill, rank)
+	return true
+
+
+func _finalize_skill_cast(slot_index: int, skill_id: StringName, skill: SkillData, rank: int) -> void:
 	if skill.mp_cost > 0 and is_instance_valid(_player) and _player.has_method("spend_mp"):
 		_player.spend_mp(skill.mp_cost)
 
@@ -336,7 +364,6 @@ func try_cast_slot(slot_index: int) -> bool:
 		cooldowns_updated.emit()
 
 	skill_cast.emit(slot_index, skill_id, rank)
-	return true
 
 
 func apply_buff(buff_id: StringName, duration: float, data: Dictionary = {}) -> void:

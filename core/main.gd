@@ -188,6 +188,8 @@ func _on_global_setting_changed(section: String, key: String, value: Variant) ->
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
+		if is_instance_valid(player) and player.has_method("is_aiming_skill") and player.is_aiming_skill():
+			return
 		if is_instance_valid(settings_menu) and settings_menu.is_open():
 			return
 		if _is_menu_shortcut_blocked():
@@ -201,6 +203,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _is_menu_shortcut_blocked() -> bool:
 	if _match_ended or (is_instance_valid(player) and player.is_dead()):
+		return true
+	if is_instance_valid(player) and player.has_method("is_aiming_skill") and player.is_aiming_skill():
 		return true
 	if is_instance_valid(PromptManager) and PromptManager.is_blocking_alert_open():
 		return true

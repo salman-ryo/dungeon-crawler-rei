@@ -67,10 +67,10 @@ func _init() -> void:
 
 	_kind_badge = Label.new()
 	_kind_badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_kind_badge.offset_left = -12
+	_kind_badge.offset_left = -24
 	_kind_badge.offset_top = 1
 	_kind_badge.offset_right = -2
-	_kind_badge.offset_bottom = 10
+	_kind_badge.offset_bottom = 12
 	_kind_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_kind_badge.add_theme_font_size_override("font_size", 16)
 	_kind_badge.add_theme_color_override("font_color", Color(0.62, 0.85, 1.0, 0.95))
@@ -96,7 +96,15 @@ func _init() -> void:
 func setup(skill: SkillData, placeholder_active: Texture2D, placeholder_passive: Texture2D) -> void:
 	skill_data = skill
 	tooltip_text = skill.display_name
-	_kind_badge.text = "P" if skill.kind == SkillData.SkillKind.PASSIVE else ("S" if skill.kind == SkillData.SkillKind.SET_BONUS else "")
+	var is_capstone: bool = skill.tier >= 7 or skill.branch == SkillData.Branch.MYTHIC
+	if skill.kind == SkillData.SkillKind.PASSIVE:
+		_kind_badge.text = "P★" if is_capstone else "P"
+	elif skill.kind == SkillData.SkillKind.SET_BONUS:
+		_kind_badge.text = "S"
+	else:
+		_kind_badge.text = "★" if is_capstone else ""
+	if is_capstone:
+		_kind_badge.add_theme_color_override("font_color", Color(1.0, 0.86, 0.36, 1.0))
 
 	if skill.icon != null:
 		_icon_rect.texture = skill.icon
@@ -144,8 +152,9 @@ func update_state(rank: int, slot_key: String, is_selected: bool, is_available: 
 		_style.border_color = Color(0.36, 0.9, 0.55, 1.0)
 		_style.bg_color = Color(0.10, 0.15, 0.15, 1.0)
 	else:
-		_style.border_color = Color(0.24, 0.27, 0.36, 1.0)
-		_style.bg_color = Color(0.08, 0.09, 0.13, 1.0)
+		var is_capstone: bool = skill_data.tier >= 7 or skill_data.branch == SkillData.Branch.MYTHIC
+		_style.border_color = Color(0.52, 0.38, 0.72, 1.0) if is_capstone else Color(0.24, 0.27, 0.36, 1.0)
+		_style.bg_color = Color(0.11, 0.08, 0.17, 1.0) if is_capstone else Color(0.08, 0.09, 0.13, 1.0)
 
 
 func _process(delta: float) -> void:

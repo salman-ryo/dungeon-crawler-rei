@@ -18,6 +18,7 @@ var element: ElementType.Element = ElementType.Element.PHYSICAL
 var crit_chance: float = 0.0
 var status_procs: Array[StatusProcData] = []
 var source_node: Node = null
+var chain_depth: int = 0
 
 var _elapsed: float = 0.0
 var _current_radius: float = 8.0
@@ -62,6 +63,8 @@ func _process(delta: float) -> void:
 
 
 func _hit_enemies_in_radius(radius: float) -> void:
+	if damage <= 0:
+		return
 	var tree := get_tree()
 	if tree == null:
 		return
@@ -74,6 +77,8 @@ func _hit_enemies_in_radius(radius: float) -> void:
 			continue
 
 		var enemy_node := node as Node2D
+		if enemy_node.has_method("is_dead") and enemy_node.is_dead():
+			continue
 		var to_enemy: Vector2 = enemy_node.global_position - global_position
 		var reach_bonus: float = float(enemy_node.call("get_reach_bonus")) if enemy_node.has_method("get_reach_bonus") else 0.0
 		if to_enemy.length() <= radius + reach_bonus:
@@ -82,6 +87,7 @@ func _hit_enemies_in_radius(radius: float) -> void:
 			if enemy_node.has_method("take_damage_packet"):
 				var packet := DamagePacket.create_elemental(element, damage, push_dir, knockback_multiplier, source_node, true)
 				packet.crit_chance = crit_chance
+				packet.chain_depth = chain_depth
 				for proc in status_procs:
 					packet.add_proc(proc)
 				if slow_duration > 0.0:

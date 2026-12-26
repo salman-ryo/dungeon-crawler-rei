@@ -254,6 +254,55 @@ const ENTRIES: Dictionary = {
 		"pitch_min": 1.15,
 		"pitch_max": 1.26,
 	},
+	&"skill_singularity": {
+		"path": "res://assets/audio/sfx/world/teleport_spawn.wav",
+		"category": AudioDefaults.SfxCategory.HIT_IMPACT,
+		"volume_db": -6.0,
+		"pitch_min": 0.65,
+		"pitch_max": 0.78,
+	},
+	&"skill_singularity_implode": {
+		"path": "res://assets/audio/sfx/weapons/sword/sword_enemy_hit.wav",
+		"category": AudioDefaults.SfxCategory.HIT_IMPACT,
+		"volume_db": -6.0,
+		"pitch_min": 0.55,
+		"pitch_max": 0.68,
+	},
+	&"skill_meteor_impact": {
+		"path": "res://assets/audio/sfx/weapons/sword/sword_enemy_hit.wav",
+		"category": AudioDefaults.SfxCategory.HIT_IMPACT,
+		"volume_db": -5.0,
+		"pitch_min": 0.52,
+		"pitch_max": 0.66,
+	},
+	&"skill_ice_shatter": {
+		"path": "res://assets/audio/sfx/weapons/sword/sword_enemy_hit.wav",
+		"category": AudioDefaults.SfxCategory.HIT_IMPACT,
+		"volume_db": -6.0,
+		"pitch_min": 1.35,
+		"pitch_max": 1.55,
+	},
+	&"skill_chain_blast": {
+		"path": "res://assets/audio/sfx/weapons/sword/sword_enemy_hit.wav",
+		"category": AudioDefaults.SfxCategory.HIT_IMPACT,
+		"volume_db": -8.0,
+		"pitch_min": 1.10,
+		"pitch_max": 1.28,
+	},
+	&"skill_dimension_slash": {
+		"path": "res://assets/audio/sfx/weapons/sword/sword_swing.wav",
+		"category": AudioDefaults.SfxCategory.WEAPON_SWING,
+		"volume_db": -1.0,
+		"pitch_min": 1.28,
+		"pitch_max": 1.50,
+	},
+	&"skill_dimension_shatter": {
+		"path": "res://assets/audio/sfx/weapons/sword/sword_enemy_hit.wav",
+		"category": AudioDefaults.SfxCategory.HIT_IMPACT,
+		"volume_db": -4.0,
+		"pitch_min": 0.72,
+		"pitch_max": 0.86,
+	},
 }
 
 

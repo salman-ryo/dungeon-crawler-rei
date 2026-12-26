@@ -16,6 +16,7 @@ enum Branch {
 	COMBAT,
 	WEAPONRY,
 	ARCANE,
+	MYTHIC,
 	SET_BONUS,
 }
 
@@ -45,13 +46,25 @@ enum WeaponReq {
 @export var chain_skill_id: StringName = &""
 @export var mp_cost: int = 0
 @export var cooldown_by_rank: Array[float] = [1.0]
+@export var sp_cost_by_rank: Array[int] = [1]
 @export var rank_descriptions: Array[String] = []
 @export var element: ElementType.Element = ElementType.Element.PHYSICAL
 @export var status_procs: Array[StatusProcData] = []
+@export_group("Ground Targeting")
+@export var is_ground_targeted: bool = false
+@export var target_radius: float = 0.0
+@export var max_cast_range: float = 0.0
 @export_group("Vertical Reach (2.5D Z)")
 @export var hit_z_min: float = 0.0
 @export var hit_z_max: float = 64.0
 @export var relative_to_caster_z: bool = false
+
+
+func get_sp_cost(target_rank: int) -> int:
+	if sp_cost_by_rank.is_empty():
+		return 1
+	var idx: int = clampi(target_rank - 1, 0, sp_cost_by_rank.size() - 1)
+	return maxi(1, sp_cost_by_rank[idx])
 
 
 func get_cooldown(rank: int) -> float:
@@ -78,6 +91,8 @@ static func get_branch_label(branch_value: Branch) -> String:
 			return "Weaponry"
 		Branch.ARCANE:
 			return "Arcane"
+		Branch.MYTHIC:
+			return "Mythic"
 		Branch.SET_BONUS:
 			return "Set Skills"
 	return ""

@@ -6,10 +6,55 @@ const SkillAoeRing = preload("res://skills/skill_aoe_ring.gd")
 const SkillProjectile = preload("res://skills/skill_projectile.gd")
 const SkillOrbitOrbs = preload("res://skills/skill_orbit_orbs.gd")
 const SkillStormWisp = preload("res://skills/skill_storm_wisp.gd")
+const SkillSingularity = preload("res://skills/skill_singularity.gd")
+const SkillMeteorStorm = preload("res://skills/skill_meteor_storm.gd")
+const SkillGlacialPrison = preload("res://skills/skill_glacial_prison.gd")
+const SkillDimensionSever = preload("res://skills/skill_dimension_sever.gd")
+const SkillData = preload("res://skills/skill_data.gd")
+const SkillDatabase = preload("res://skills/skill_database.gd")
 const ElementType = preload("res://combat/element_type.gd")
 const StatusProcData = preload("res://combat/status_proc_data.gd")
 const DamagePacket = preload("res://combat/damage_packet.gd")
 const DungeonPropHelper = preload("res://world/props/dungeon_prop.gd")
+
+
+static func execute_at(player: Node2D, skill_id: StringName, rank: int, target_world_pos: Vector2) -> bool:
+	if not is_instance_valid(player):
+		return false
+
+	var crit: float = player.stats.get_crit_chance() if is_instance_valid(player.stats) else 0.0
+	var intl: int = player.progression.intelligence if is_instance_valid(player.progression) else 0
+
+	match skill_id:
+		&"abyssal_singularity":
+			var vortex := SkillSingularity.new()
+			vortex.global_position = target_world_pos
+			var skill: SkillData = SkillDatabase.get_skill(skill_id)
+			var r: float = skill.target_radius if skill != null and skill.target_radius > 0.0 else 88.0
+			vortex.setup(player, rank, r, intl, crit)
+			_spawn_node(player, vortex)
+			return true
+
+		&"starfall_cataclysm":
+			var storm := SkillMeteorStorm.new()
+			storm.global_position = target_world_pos
+			var skill: SkillData = SkillDatabase.get_skill(skill_id)
+			var r: float = skill.target_radius if skill != null and skill.target_radius > 0.0 else 78.0
+			storm.setup(player, rank, r, intl, crit)
+			_spawn_node(player, storm)
+			return true
+
+		&"glacial_prison":
+			var prison := SkillGlacialPrison.new()
+			prison.global_position = target_world_pos
+			var skill: SkillData = SkillDatabase.get_skill(skill_id)
+			var r: float = skill.target_radius if skill != null and skill.target_radius > 0.0 else 72.0
+			prison.setup(player, rank, r, intl, crit)
+			_spawn_node(player, prison)
+			return true
+
+	var dir_to_target: Vector2 = target_world_pos - player.global_position
+	return execute(player, skill_id, rank, dir_to_target)
 
 
 static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: Vector2) -> bool:
@@ -261,6 +306,12 @@ static func execute(player: Node2D, skill_id: StringName, rank: int, input_dir: 
 					_spawn_ring(p, dmg_each, radius, 0.16, col, 0.9, weapon_elem, crit)
 					AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.95, "pitch_max": 1.15})
 				)
+			return true
+
+		&"dimension_sever":
+			var sever := SkillDimensionSever.new()
+			sever.setup(player, rank, atk, intl, crit, dir, weapon_elem)
+			_spawn_node(player, sever)
 			return true
 
 		# =====================================================================

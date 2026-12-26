@@ -20,6 +20,7 @@ const EnemyVariantData = preload("res://entities/enemies/enemy_variant_data.gd")
 const EnemyVariantApplier = preload("res://entities/enemies/enemy_variant_applier.gd")
 const EnemyArchetypeAI = preload("res://entities/enemies/enemy_archetype_ai.gd")
 const EnemyProjectile = preload("res://entities/enemies/enemy_projectile.gd")
+const SkillChainReactions = preload("res://skills/skill_chain_reactions.gd")
 const PlayerScript = preload("res://entities/player/player.gd")
 
 signal defeated
@@ -100,6 +101,11 @@ var _base_color: Color = Color(1.0, 1.0, 1.0, 1.0)
 var status_effects: StatusEffectComponent = null
 var _target: PlayerScript = null
 var _knockback_velocity: Vector2 = Vector2.ZERO
+var _external_pull_velocity: Vector2 = Vector2.ZERO
+var _last_lethal_chain_depth: int = 0
+var _last_hit_source: Node = null
+var _local_time_scale: float = 1.0
+var _local_time_scale_timer: float = 0.0
 var _hp_bar: ProgressBar = null
 var _state: AttackState = AttackState.PATROL
 var _state_timer: float = 0.0
@@ -251,11 +257,15 @@ func _physics_process(delta: float) -> void:
 	_behavior_time += delta
 	if _special_cooldown > 0.0:
 		_special_cooldown = maxf(0.0, _special_cooldown - delta)
+	if _local_time_scale_timer > 0.0:
+		_local_time_scale_timer = maxf(0.0, _local_time_scale_timer - delta)
+		if _local_time_scale_timer <= 0.0:
+			_local_time_scale = 1.0
 	_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, knockback_decay * delta)
 
 	var is_stunned: bool = is_instance_valid(status_effects) and status_effects.is_stunned()
-	var speed_mult: float = status_effects.get_move_speed_multiplier() if is_instance_valid(status_effects) else 1.0
-	var aspd_mult: float = status_effects.get_attack_speed_multiplier() if is_instance_valid(status_effects) else 1.0
+	var speed_mult: float = (status_effects.get_move_speed_multiplier() if is_instance_valid(status_effects) else 1.0) * _local_time_scale
+	var aspd_mult: float = (status_effects.get_attack_speed_multiplier() if is_instance_valid(status_effects) else 1.0) * _local_time_scale
 
 	if not _has_living_target():
 		_target = null
@@ -291,12 +301,13 @@ func _physics_process(delta: float) -> void:
 	elif _is_phasing:
 		_end_phase_dash()
 
-	velocity = move_velocity + _knockback_velocity
+	velocity = move_velocity + _knockback_velocity + _external_pull_velocity
+	_external_pull_velocity = Vector2.ZERO
 	_update_flying_player_collision()
 	move_and_slide()
 	_update_elevation_ai(delta, is_stunned)
 	_animator.update(
-		delta,
+		delta * _local_time_scale,
 		velocity,
 		_state == AttackState.WINDUP,
 		_state == AttackState.ATTACK,
@@ -552,6 +563,25 @@ func apply_slow(multiplier: float, duration: float) -> void:
 		status_effects.apply_status(StatusProcData.StatusType.CHILL, duration, slow_amount)
 
 
+func set_local_time_scale(scale: float, duration: float) -> void:
+	if _is_dead or hp <= 0:
+		return
+	_local_time_scale = clampf(scale, 0.05, 1.0)
+	_local_time_scale_timer = maxf(_local_time_scale_timer, maxf(0.05, duration))
+
+
+func apply_pull_force(center: Vector2, strength: float, min_dist: float = 8.0) -> void:
+	if _is_dead or hp <= 0 or strength <= 0.0:
+		return
+	var to_center: Vector2 = center - global_position
+	var dist: float = to_center.length()
+	if dist <= min_dist:
+		return
+	var mult: float = 0.25 if is_in_group("bosses") else 1.0
+	var pull_spd: float = minf(strength * mult, dist * 12.0)
+	_external_pull_velocity = (_external_pull_velocity + (to_center / dist) * pull_spd).limit_length(240.0)
+
+
 func take_damage(amount: int, knockback_dir: Vector2 = Vector2.ZERO, knockback_multiplier: float = 1.0) -> void:
 	var packet := DamagePacket.create_physical(amount, knockback_dir, knockback_multiplier)
 	take_damage_packet(packet)
@@ -568,9 +598,11 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 	var taken_mult: float = status_effects.get_damage_taken_multiplier() if is_instance_valid(status_effects) else 1.0
 	var result: DamageResult = DamageResolver.resolve(packet, defense, resists, immunities, taken_mult)
 
+	var mark_detonated: bool = false
 	if is_instance_valid(status_effects) and not packet.is_dot:
 		var mark_bonus: int = status_effects.try_detonate_arcane_mark(packet.is_skill or packet.knockback_multiplier >= 1.5)
 		if mark_bonus > 0:
+			mark_detonated = true
 			var arc_resist: float = float(resists.get(ElementType.Element.ARCANE, 0.0))
 			var final_mark: int = maxi(1, int(roundf(float(mark_bonus) * (1.0 - clampf(arc_resist, -1.0, 1.0)))))
 			result.total_damage += final_mark
@@ -612,9 +644,26 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 		packet.source.register_combo_hit()
 
 	if hp <= 0:
+		_last_lethal_chain_depth = packet.chain_depth
+		_last_hit_source = packet.source
 		result.target_killed = true
 		_handle_death()
 		return result
+
+	if has_meta(&"glacial_prison_shatter") and not bool(get_meta(&"glacial_shattered", false)):
+		if not packet.is_dot and packet.chain_depth == 0 and (packet.is_skill or packet.knockback_multiplier >= 1.5):
+			SkillChainReactions.shatter_frozen_enemy(self)
+
+	if mark_detonated and packet.chain_depth < SkillChainReactions.MAX_CHAIN_DEPTH:
+		var spawn_parent: Node = get_parent() if is_instance_valid(get_parent()) else self
+		SkillChainReactions.trigger_chain_detonation(
+			global_position,
+			_resolve_chain_player(packet.source),
+			max_hp,
+			StatusProcData.StatusType.ARCANE_MARK,
+			packet.chain_depth + 1,
+			spawn_parent
+		)
 
 	if not packet.is_dot:
 		var attacker: PlayerScript = packet.source as PlayerScript if (packet.source is PlayerScript) else null
@@ -764,6 +813,14 @@ func get_enemy_id() -> StringName:
 	return StringName(name.to_snake_case())
 
 
+func _resolve_chain_player(src: Node) -> Node:
+	if src is PlayerScript and is_instance_valid(src):
+		return src
+	if get_tree() != null:
+		return get_tree().get_first_node_in_group("player")
+	return null
+
+
 func _handle_death() -> void:
 	_is_dead = true
 	if _is_phasing:
@@ -772,6 +829,20 @@ func _handle_death() -> void:
 		_telegraph.hide_telegraph()
 	if &"death_nova" in unlocked_extras:
 		_trigger_elemental_burst(44.0, maxi(6, int(roundf(float(contact_damage) * 0.9))))
+	if has_meta(&"glacial_prison_shatter") and not bool(get_meta(&"glacial_shattered", false)):
+		SkillChainReactions.shatter_frozen_enemy(self)
+	if is_instance_valid(status_effects) and _last_lethal_chain_depth < SkillChainReactions.MAX_CHAIN_DEPTH:
+		var active_statuses := status_effects.get_active_types()
+		if not active_statuses.is_empty():
+			var spawn_parent: Node = get_parent() if is_instance_valid(get_parent()) else self
+			SkillChainReactions.trigger_chain_detonation(
+				global_position,
+				_resolve_chain_player(_last_hit_source),
+				max_hp,
+				active_statuses[0],
+				_last_lethal_chain_depth + 1,
+				spawn_parent
+			)
 	if is_instance_valid(status_effects):
 		status_effects.clear_all()
 	remove_from_group("enemies")

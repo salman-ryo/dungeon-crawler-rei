@@ -353,6 +353,20 @@ static func _ensure_loaded() -> void:
 		],
 		"res://assets/art/ui/skills/blade_storm.png"
 	))
+	_register(_make_skill(
+		&"dimension_sever", "Dimension Sever", "DSV",
+		"Ultimate: Briefly slows nearby enemies and dims the arena while blinking between targets to etch dimensional tear lines that detonate simultaneously.",
+		SkillDataScript.SkillKind.ACTIVE, SkillDataScript.Branch.WEAPONRY, 7, 3, 12, &"blade_storm", 1,
+		30, [15.0, 13.0, 11.0], Color(0.55, 0.92, 1.0, 1.0),
+		[
+			"Rank 1: Up to 4 targets in 140px, simultaneous tear burst (15s CD).",
+			"Rank 2: Up to 6 targets in 155px, amplified tear burst (13s CD).",
+			"Rank 3: Up to 9 targets in 175px, lethal critical tear burst (11s CD).",
+		],
+		"res://assets/art/ui/skills/dimension_sever.png",
+		SkillDataScript.WeaponReq.ANY, &"", ElementType.Element.ARCANE,
+		[2, 2, 3]
+	))
 
 	# =========================================================================
 	# BRANCH 4: ARCANE & ELEMENTAL ARTS
@@ -435,6 +449,66 @@ static func _ensure_loaded() -> void:
 		"res://assets/art/ui/skills/guardian.png",
 		SkillDataScript.WeaponReq.ANY, &"", ElementType.Element.ARCANE
 	))
+	_register(_make_skill(
+		&"abyssal_singularity", "Abyssal Singularity", "ABS",
+		"Ultimate (Ground Target): Opens a void vortex that pulls enemies inward, marks them, and violently implodes.",
+		SkillDataScript.SkillKind.ACTIVE, SkillDataScript.Branch.ARCANE, 7, 3, 10, &"force_globe", 2,
+		28, [14.0, 12.0, 10.0], Color(0.68, 0.36, 1.0, 1.0),
+		[
+			"Rank 1: 88px vortex for 2.2s, pulls & marks foes + implosion (14s CD).",
+			"Rank 2: 88px vortex for 2.6s, stronger pull & +15% implosion/target (12s CD).",
+			"Rank 3: 88px vortex for 3.0s, heavy crush & massive implosion (10s CD).",
+		],
+		"res://assets/art/ui/skills/abyssal_singularity.png",
+		SkillDataScript.WeaponReq.ANY, &"", ElementType.Element.ARCANE,
+		[2, 2, 3], true, 88.0, 160.0
+	))
+	_register(_make_skill(
+		&"starfall_cataclysm", "Starfall Cataclysm", "SFC",
+		"Ultimate (Ground Target): Calls down staggered meteors from space across the target area, burning foes and leaving magma pools.",
+		SkillDataScript.SkillKind.ACTIVE, SkillDataScript.Branch.ARCANE, 7, 3, 12, &"guardian", 1,
+		34, [16.0, 14.0, 12.0], Color(1.0, 0.44, 0.14, 1.0),
+		[
+			"Rank 1: 3 space meteors over 78px + burning magma pools (16s CD).",
+			"Rank 2: 5 space meteors over 78px + heavy Burn & magma pools (14s CD).",
+			"Rank 3: 7 space meteors over 78px + armor-melting magma pools (12s CD).",
+		],
+		"res://assets/art/ui/skills/starfall_cataclysm.png",
+		SkillDataScript.WeaponReq.ANY, &"", ElementType.Element.FIRE,
+		[3, 2, 3], true, 78.0, 175.0
+	))
+
+	# =========================================================================
+	# BRANCH 5: MYTHIC CAPSTONES (Cross-school ultimates & chain reactions)
+	# =========================================================================
+	_register(_make_skill(
+		&"chain_detonation", "Chain Detonation", "CDN",
+		"Passive: Enemies slain while afflicted by any status—or hit by Arcane Mark detonation—explode in an elemental blast that spreads statuses.",
+		SkillDataScript.SkillKind.PASSIVE, SkillDataScript.Branch.MYTHIC, 1, 3, 6, &"", 0,
+		0, [], Color(1.0, 0.38, 0.72, 1.0),
+		[
+			"Rank 1: 56px elemental blast (18% Max HP + INT*2) on status kill/detonation.",
+			"Rank 2: 64px elemental blast (24% Max HP + INT*3) + status spread.",
+			"Rank 3: 72px elemental blast (32% Max HP + INT*4) + cascading chains.",
+		],
+		"res://assets/art/ui/skills/chain_detonation.png",
+		SkillDataScript.WeaponReq.ANY, &"", ElementType.Element.ARCANE,
+		[2, 2, 2]
+	))
+	_register(_make_skill(
+		&"glacial_prison", "Glacial Prison", "GLP",
+		"Ultimate (Ground Target): Erupts jagged ice spires that Freeze foes; shattering frozen foes fires 6 piercing ice shards.",
+		SkillDataScript.SkillKind.ACTIVE, SkillDataScript.Branch.MYTHIC, 3, 3, 8, &"chain_detonation", 1,
+		24, [12.0, 10.5, 9.0], Color(0.42, 0.9, 1.0, 1.0),
+		[
+			"Rank 1: 72px ice prison, 2.0s Freeze, shatters into 6 shards (12s CD).",
+			"Rank 2: 72px ice prison, 2.5s Freeze, stronger shatter shards (10.5s CD).",
+			"Rank 3: 72px ice prison, 3.0s Freeze, piercing frost nova shards (9s CD).",
+		],
+		"res://assets/art/ui/skills/glacial_prison.png",
+		SkillDataScript.WeaponReq.ANY, &"", ElementType.Element.ICE,
+		[2, 2, 3], true, 72.0, 150.0
+	))
 
 	# =========================================================================
 	# ARMOR SET BONUS SKILLS (Equipped automatically by full matching gear sets)
@@ -487,7 +561,11 @@ static func _make_skill(
 	icon_path: String = "",
 	weapon_req: int = SkillDataScript.WeaponReq.ANY,
 	chain_skill_id: StringName = &"",
-	element: int = ElementType.Element.PHYSICAL
+	element: int = ElementType.Element.PHYSICAL,
+	sp_costs: Array[int] = [1],
+	ground_targeted: bool = false,
+	target_radius: float = 0.0,
+	max_cast_range: float = 0.0
 ) -> SkillDataScript:
 	var s := SkillDataScript.new()
 	s.id = id
@@ -506,15 +584,21 @@ static func _make_skill(
 	s.element = element as ElementType.Element
 	s.mp_cost = mp_cost
 	s.cooldown_by_rank = cooldowns
+	s.sp_cost_by_rank = sp_costs
+	s.is_ground_targeted = ground_targeted
+	s.target_radius = target_radius
+	s.max_cast_range = max_cast_range
 	s.accent_color = accent_color
 	s.rank_descriptions = rank_descs
 	if not icon_path.is_empty():
 		if ResourceLoader.exists(icon_path):
 			s.icon = load(icon_path) as Texture2D
 		else:
-			var img := Image.load_from_file(ProjectSettings.globalize_path(icon_path))
-			if img != null and not img.is_empty():
-				s.icon = ImageTexture.create_from_image(img)
+			var global_path := ProjectSettings.globalize_path(icon_path)
+			if FileAccess.file_exists(global_path):
+				var img := Image.load_from_file(global_path)
+				if img != null and not img.is_empty():
+					s.icon = ImageTexture.create_from_image(img)
 	return s
 
 
