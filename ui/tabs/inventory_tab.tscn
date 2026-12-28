@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/tabs/inventory_tab.gd" id="1_inv_tab"]
 [ext_resource type="Script" path="res://ui/tabs/inventory_slot.gd" id="2_inv_slot"]
-[ext_resource type="Texture2D" uid="uid://cib6gjcy5jl7c" path="res://assets/art/player/rei_opt.png" id="3_hero_tex"]
+[ext_resource type="Texture2D" path="res://assets/art/player/rei_idle_south2.png" id="3_hero_tex"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_subpanel"]
 bg_color = Color(0.06, 0.068, 0.105, 0.96)
@@ -42,7 +42,7 @@ corner_radius_bottom_left = 6
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_hero_idle"]
 atlas = ExtResource("3_hero_tex")
-region = Rect2(4, 5, 38, 40)
+region = Rect2(0, 0, 64, 64)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hover_card"]
 bg_color = Color(0.05, 0.06, 0.1, 0.98)

@@ -22,6 +22,7 @@ const EnemyArchetypeAI = preload("res://entities/enemies/enemy_archetype_ai.gd")
 const EnemyProjectile = preload("res://entities/enemies/enemy_projectile.gd")
 const SkillChainReactions = preload("res://skills/skill_chain_reactions.gd")
 const PlayerScript = preload("res://entities/player/player.gd")
+const BookUIScript = preload("res://ui/modals/book_ui.gd")
 
 signal defeated
 
@@ -864,7 +865,7 @@ func _handle_death() -> void:
 							StringName("compendium_%s_%s" % [str(d.get("category", "")), str(d.get("id", ""))]),
 							String(d.get("display_name", "New Entry")),
 							String(d.get("subtitle", "Recorded in Compendium")),
-							null,
+							BookUIScript.get_book_icon_texture(),
 							&"",
 							3.0
 						)

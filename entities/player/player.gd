@@ -212,7 +212,8 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		if not _warp_visual_active:
 			_combat.update(delta, facing_dir, stats.get_attack_damage(), stats.get_attack_speed())
-			_animator.update_movement(false, false, facing_dir, _dash_dir)
+			var atk_state: int = int(_combat.state) if _combat.is_attacking() else 0
+			_animator.update_movement(false, false, facing_dir, _dash_dir, atk_state, _combat.get_attack_facing())
 		return
 
 	_update_timers(delta)
@@ -291,7 +292,8 @@ func _physics_process(delta: float) -> void:
 			move_mult *= dev_node.get_speed_multiplier()
 		velocity = input_dir * (stats.get_move_speed() * move_mult) + _knockback_velocity
 	move_and_slide()
-	_animator.update_movement(input_dir != Vector2.ZERO or _is_dashing, _is_dashing, facing_dir, _dash_dir)
+	var atk_state: int = int(_combat.state) if _combat.is_attacking() else 0
+	_animator.update_movement(input_dir != Vector2.ZERO or _is_dashing, _is_dashing, facing_dir, _dash_dir, atk_state, _combat.get_attack_facing())
 
 
 func get_max_hp() -> int:

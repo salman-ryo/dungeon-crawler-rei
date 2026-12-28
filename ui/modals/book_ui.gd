@@ -1042,6 +1042,17 @@ static func load_book_texture(path: String) -> Texture2D:
 	return tex
 
 
+static func get_book_icon_texture() -> Texture2D:
+	const CACHE_KEY := "__book_icon_32"
+	if _tex_cache.has(CACHE_KEY):
+		return _tex_cache[CACHE_KEY] as Texture2D
+	var ornaments_tex := load_book_texture(PATH_ORNAMENTS)
+	var icon_tex := _slice_atlas(ornaments_tex, Rect2(96, 0, 32, 32))
+	if icon_tex != null:
+		_tex_cache[CACHE_KEY] = icon_tex
+	return icon_tex
+
+
 static func _slice_atlas(tex: Texture2D, region: Rect2) -> AtlasTexture:
 	if tex == null:
 		return null

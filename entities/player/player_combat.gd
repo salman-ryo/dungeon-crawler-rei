@@ -367,6 +367,10 @@ func is_in_recovery() -> bool:
 	return is_attacking() and attack_phase == AttackPhase.RECOVERY
 
 
+func get_attack_facing() -> Vector2:
+	return _attack_facing
+
+
 func is_blocking() -> bool:
 	return state == CombatState.BLOCK
 
