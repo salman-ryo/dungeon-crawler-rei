@@ -3,6 +3,7 @@ extends Button
 ## double-click / right-click quick equip, press-and-hold glow triggers, and drag-and-drop.
 
 const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const RarityConfig = preload("res://items/rarity_config.gd")
 
 var is_equip_slot: bool = false
 var is_placeholder: bool = false
@@ -164,7 +165,10 @@ func set_slot_content(item: ItemData, qty: int, is_selected: bool, rarity_color:
 			if not badge_txt.is_empty():
 				_badge_label.add_theme_color_override("font_color", item.get_corner_badge_color())
 
-		_base_bg_color = Color(0.13, 0.16, 0.25, 0.98) if is_selected else Color(0.095, 0.115, 0.18, 0.96)
+		if item.get_effective_category() == ItemData.ItemCategory.EQUIPMENT:
+			_base_bg_color = RarityConfig.get_slot_bg_color(int(item.rarity), is_selected)
+		else:
+			_base_bg_color = Color(0.13, 0.16, 0.25, 0.98) if is_selected else Color(0.095, 0.115, 0.18, 0.96)
 		_base_border_color = MenuThemeScript.COLOR_ACCENT_GOLD if is_selected else rarity_color * Color(0.88, 0.88, 0.88, 0.96)
 		_base_border_width = 2 if is_selected else 1
 	else:

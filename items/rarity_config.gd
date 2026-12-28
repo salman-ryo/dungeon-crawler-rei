@@ -47,6 +47,14 @@ static func get_rarity_color(rarity: int) -> Color:
 	return COLOR_COMMON
 
 
+static func get_slot_bg_color(rarity: int, is_selected: bool = false) -> Color:
+	var base := Color(0.095, 0.115, 0.18, 0.96)
+	var rc := get_rarity_color(rarity)
+	var tint_weight: float = 0.08 if rarity <= 0 else 0.24
+	var col := base.lerp(Color(rc.r, rc.g, rc.b, 0.96), tint_weight)
+	return col.lightened(0.12) if is_selected else col
+
+
 static func get_default_compose_slots(rarity: int) -> int:
 	match rarity:
 		0:
