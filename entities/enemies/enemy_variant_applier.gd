@@ -104,6 +104,8 @@ static func apply_tier_and_variant(enemy: Node, base_var: EnemyVariantData, tier
 	if tier == EnemyVariantData.Tier.ELITE:
 		runtime_var.scale_multiplier = 1.20
 		runtime_var.hp_multiplier = 2.0
+		runtime_var.armor_multiplier = 1.35
+		runtime_var.bonus_armor = 25
 		runtime_var.damage_multiplier = 1.35
 		runtime_var.speed_multiplier = 1.12
 		runtime_var.exp_multiplier = 2.5
@@ -111,6 +113,8 @@ static func apply_tier_and_variant(enemy: Node, base_var: EnemyVariantData, tier
 	elif tier == EnemyVariantData.Tier.MINI_BOSS:
 		runtime_var.scale_multiplier = 1.40
 		runtime_var.hp_multiplier = 3.5
+		runtime_var.armor_multiplier = 1.60
+		runtime_var.bonus_armor = 55
 		runtime_var.damage_multiplier = 1.60
 		runtime_var.speed_multiplier = 1.18
 		runtime_var.exp_multiplier = 5.0
@@ -128,6 +132,15 @@ static func apply(enemy: Node, variant: EnemyVariantData) -> void:
 
 	enemy.max_hp = maxi(1, int(roundf(float(enemy.max_hp) * variant.hp_multiplier)))
 	enemy.hp = enemy.max_hp
+	if "max_armor" in enemy:
+		var base_arm: int = int(enemy.max_armor)
+		var scaled_arm: int = int(roundf(float(base_arm) * variant.armor_multiplier)) + variant.bonus_armor
+		if scaled_arm > 0:
+			enemy.max_armor = scaled_arm
+			enemy.armor = scaled_arm
+			if float(enemy.armor_regen_rate) <= 0.0 and (variant.tier == EnemyVariantData.Tier.ELITE or variant.tier == EnemyVariantData.Tier.MINI_BOSS):
+				enemy.armor_regen_delay = 6.5
+				enemy.armor_regen_rate = 6.0 if variant.tier == EnemyVariantData.Tier.ELITE else 10.0
 	enemy.contact_damage = maxi(1, int(roundf(float(enemy.contact_damage) * variant.damage_multiplier)))
 	enemy.projectile_damage = maxi(1, int(roundf(float(enemy.projectile_damage) * variant.damage_multiplier)))
 	enemy.move_speed *= variant.speed_multiplier
@@ -182,8 +195,15 @@ static func apply(enemy: Node, variant: EnemyVariantData) -> void:
 		enemy.add_child(aura)
 	aura.setup(elem, aura_tier, variant.scale_multiplier)
 
-	EnemyHPBar.update_value(enemy._hp_bar, enemy.hp, enemy.max_hp)
-	EnemyHPBar.set_mini_boss_badge(enemy._hp_bar, variant.tier == EnemyVariantData.Tier.MINI_BOSS, ElementType.get_color(elem))
+	if enemy.is_in_group("bosses"):
+		var boss_hud := enemy.get_tree().get_first_node_in_group("boss_health_hud") if enemy.get_tree() != null else null
+		if is_instance_valid(boss_hud) and boss_hud.has_method("register_boss"):
+			boss_hud.call("register_boss", enemy)
+	else:
+		EnemyHPBar.refresh_tier(enemy._hp_bar, enemy)
+		EnemyHPBar.update_value(enemy._hp_bar, enemy.hp, enemy.max_hp)
+		EnemyHPBar.update_armor(enemy._hp_bar, enemy.armor, enemy.max_armor)
+		EnemyHPBar.set_mini_boss_badge(enemy._hp_bar, variant.tier == EnemyVariantData.Tier.MINI_BOSS, ElementType.get_color(elem))
 
 
 static func _pick_extras_for_enemy(enemy: Node, is_mini_boss: bool) -> Array[StringName]:

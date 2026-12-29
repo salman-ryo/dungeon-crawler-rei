@@ -18,7 +18,7 @@ enum MusicCategory {
 
 const SFX_DEFAULTS: Dictionary = {
 	SfxCategory.WEAPON_SWING: {
-		"volume_db": -10.0,
+		"volume_db": -7.0,
 		"pitch_min": 0.92,
 		"pitch_max": 1.12,
 		"bus": &"SFX",

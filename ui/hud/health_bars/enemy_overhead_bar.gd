@@ -1,0 +1,390 @@
+extends Control
+class_name EnemyOverheadBar
+## Pooled HDWorldOverlay overhead health & Arcuz-2-style yellow armor bar for enemies.
+## Uses pre-rendered 9-slice pixel-art frames and wakes _process() only during active animations.
+
+const EnemyBarStyle = preload("res://ui/hud/health_bars/enemy_bar_style.gd")
+const ElementType = preload("res://combat/element_type.gd")
+const StatusProcData = preload("res://combat/status_proc_data.gd")
+const PlayerMenuTheme = preload("res://ui/common/player_menu_theme.gd")
+
+const TRAIL_HOLD_SEC: float = 0.20
+const TRAIL_DRAIN_SPEED: float = 1.65
+const FADE_IN_SPEED: float = 8.0
+const FADE_OUT_DELAY: float = 2.5
+const FADE_OUT_SPEED: float = 2.4
+
+var _hp_ratio: float = 1.0
+var _trail_ratio: float = 1.0
+var _trail_hold_timer: float = 0.0
+var _armor_ratio: float = 0.0
+var _has_armor: bool = false
+
+var _engaged: bool = false
+var _hp_damaged: bool = false
+var _armor_damaged: bool = false
+var _damaged: bool = false
+var _show_on_aggro: bool = false
+var _target_alpha: float = 0.0
+var _fade_delay_timer: float = 0.0
+var _flash_timer: float = 0.0
+var _shake_timer: float = 0.0
+var _shake_amp: float = 0.0
+
+var _bar_width: float = 64.0
+var _hp_height: float = 12.0
+var _armor_height: float = 6.0
+var _inner_pad: float = 4.0
+
+var _root_box: Control = null
+var _title_label: Label = null
+var _hp_frame: NinePatchRect = null
+var _hp_trail: ColorRect = null
+var _hp_fill: ColorRect = null
+var _hp_hi: ColorRect = null
+var _hp_flash: ColorRect = null
+var _ticks_holder: Control = null
+var _badge_icon: TextureRect = null
+var _armor_frame: NinePatchRect = null
+var _armor_fill: ColorRect = null
+var _armor_hi: ColorRect = null
+var _armor_icon: TextureRect = null
+var _status_strip: HBoxContainer = null
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visible = false
+	modulate.a = 0.0
+	set_process(false)
+	_build_nodes()
+
+
+func _build_nodes() -> void:
+	_root_box = Control.new()
+	_root_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root_box)
+
+	_title_label = Label.new()
+	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var f := PlayerMenuTheme.get_font()
+	if f != null:
+		_title_label.add_theme_font_override("font", f)
+	_title_label.add_theme_font_size_override("font_size", 14)
+	_title_label.add_theme_color_override("font_color", PlayerMenuTheme.COLOR_ACCENT_GOLD)
+	_title_label.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.07, 0.98))
+	_title_label.add_theme_constant_override("outline_size", 4)
+	_title_label.visible = false
+	_root_box.add_child(_title_label)
+
+	_hp_frame = NinePatchRect.new()
+	_hp_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hp_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_root_box.add_child(_hp_frame)
+
+	_hp_trail = ColorRect.new()
+	_hp_trail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hp_frame.add_child(_hp_trail)
+
+	_hp_fill = ColorRect.new()
+	_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hp_frame.add_child(_hp_fill)
+
+	_hp_hi = ColorRect.new()
+	_hp_hi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hp_fill.add_child(_hp_hi)
+
+	_hp_flash = ColorRect.new()
+	_hp_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hp_flash.color = Color(1.0, 1.0, 1.0, 0.0)
+	_hp_frame.add_child(_hp_flash)
+
+	_ticks_holder = Control.new()
+	_ticks_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hp_frame.add_child(_ticks_holder)
+
+	_badge_icon = TextureRect.new()
+	_badge_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_badge_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_badge_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_badge_icon.visible = false
+	_root_box.add_child(_badge_icon)
+
+	_armor_frame = NinePatchRect.new()
+	_armor_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_armor_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_armor_frame.texture = EnemyBarStyle.get_texture(EnemyBarStyle.ART_DIR + "armor_frame.png")
+	_armor_frame.patch_margin_left = 2
+	_armor_frame.patch_margin_top = 2
+	_armor_frame.patch_margin_right = 2
+	_armor_frame.patch_margin_bottom = 2
+	_armor_frame.visible = false
+	_root_box.add_child(_armor_frame)
+
+	_armor_fill = ColorRect.new()
+	_armor_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_armor_frame.add_child(_armor_fill)
+
+	_armor_hi = ColorRect.new()
+	_armor_hi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_armor_fill.add_child(_armor_hi)
+
+	_armor_icon = TextureRect.new()
+	_armor_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_armor_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_armor_icon.texture = EnemyBarStyle.get_texture(EnemyBarStyle.ART_DIR + "armor_shield_icon.png")
+	_armor_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_armor_icon.visible = false
+	_root_box.add_child(_armor_icon)
+
+	_status_strip = HBoxContainer.new()
+	_status_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_strip.alignment = BoxContainer.ALIGNMENT_CENTER
+	_status_strip.add_theme_constant_override("separation", 4)
+	_root_box.add_child(_status_strip)
+
+
+func configure_for_enemy(enemy: Node) -> void:
+	var tier: EnemyBarStyle.Tier = EnemyBarStyle.resolve_tier(enemy)
+	var elem: ElementType.Element = EnemyBarStyle.resolve_element(enemy)
+	var preset: Dictionary = EnemyBarStyle.get_preset(tier, elem)
+
+	_bar_width = float(preset["width"])
+	_hp_height = float(preset["hp_height"])
+	_armor_height = float(preset["armor_height"])
+
+	_hp_frame.texture = EnemyBarStyle.get_texture(String(preset["frame_path"]))
+	var pm: int = int(preset["patch_margin"])
+	_hp_frame.patch_margin_left = pm
+	_hp_frame.patch_margin_top = pm
+	_hp_frame.patch_margin_right = pm
+	_hp_frame.patch_margin_bottom = pm
+	_hp_frame.self_modulate = preset["frame_modulate"] as Color
+	_hp_frame.size = Vector2(_bar_width, _hp_height)
+	_hp_frame.position = Vector2(-_bar_width * 0.5, -_hp_height)
+
+	_inner_pad = 4.0
+	var inner_w: float = maxf(4.0, _bar_width - _inner_pad * 2.0)
+	var inner_h: float = maxf(4.0, _hp_height - _inner_pad * 2.0)
+	for rect in [_hp_trail, _hp_fill, _hp_flash]:
+		rect.position = Vector2(_inner_pad, _inner_pad)
+		rect.size = Vector2(inner_w, inner_h)
+	_hp_hi.position = Vector2.ZERO
+	_hp_hi.size = Vector2(inner_w, maxf(2.0, floorf(inner_h * 0.35)))
+
+	_hp_fill.color = preset["hp_fill"] as Color
+	_hp_hi.color = preset["hp_hi"] as Color
+	_hp_trail.color = preset["trail_color"] as Color
+	_armor_fill.color = preset["armor_fill"] as Color
+	_armor_hi.color = preset["armor_hi"] as Color
+
+	_rebuild_ticks(int(preset["tick_count"]), inner_w, inner_h)
+
+	var badge_path: String = String(preset["badge_path"])
+	if not badge_path.is_empty():
+		_badge_icon.texture = EnemyBarStyle.get_texture(badge_path)
+		_badge_icon.modulate = preset["badge_modulate"] as Color
+		_badge_icon.size = Vector2(20.0, 20.0) if tier == EnemyBarStyle.Tier.MINI_BOSS else Vector2(16.0, 16.0)
+		_badge_icon.position = Vector2(_hp_frame.position.x - _badge_icon.size.x - 2.0, _hp_frame.position.y + (_hp_height - _badge_icon.size.y) * 0.5)
+		_badge_icon.visible = true
+	else:
+		_badge_icon.visible = false
+
+	var show_title: bool = bool(preset["show_title"])
+	_title_label.visible = show_title
+	if show_title:
+		_title_label.text = EnemyBarStyle.resolve_display_name(enemy)
+		_title_label.size = Vector2(maxf(180.0, _bar_width + 64.0), 20.0)
+		_title_label.position = Vector2(-_title_label.size.x * 0.5, _hp_frame.position.y - 22.0)
+
+	_armor_frame.size = Vector2(_bar_width, _armor_height)
+	_armor_frame.position = Vector2(-_bar_width * 0.5, _hp_frame.position.y + _hp_height + 2.0)
+	_armor_fill.position = Vector2(2.0, 2.0)
+	_armor_fill.size = Vector2(maxf(2.0, _bar_width - 4.0), maxf(2.0, _armor_height - 4.0))
+	_armor_hi.position = Vector2.ZERO
+	_armor_hi.size = Vector2(_armor_fill.size.x, 1.0)
+	_armor_icon.size = Vector2(14.0, 14.0)
+	_armor_icon.position = Vector2(_armor_frame.position.x - 16.0, _armor_frame.position.y + (_armor_height - 14.0) * 0.5)
+
+	var status_y: float = (_hp_frame.position.y - 36.0) if show_title else (_hp_frame.position.y - 16.0)
+	_status_strip.size = Vector2(maxf(96.0, _bar_width + 24.0), 12.0)
+	_status_strip.position = Vector2(-_status_strip.size.x * 0.5, status_y)
+
+	_hp_ratio = 1.0
+	_trail_ratio = 1.0
+	_armor_ratio = 1.0
+	_engaged = false
+	_hp_damaged = false
+	_armor_damaged = false
+	_damaged = false
+	_show_on_aggro = (tier == EnemyBarStyle.Tier.MINI_BOSS)
+	_target_alpha = 0.0
+	modulate.a = 0.0
+	visible = false
+	set_process(false)
+	_sync_bar_widths()
+
+
+func _rebuild_ticks(count: int, inner_w: float, inner_h: float) -> void:
+	for child in _ticks_holder.get_children():
+		child.queue_free()
+	if count <= 1:
+		return
+	for i in range(1, count):
+		var tick := ColorRect.new()
+		tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tick.color = Color(0.05, 0.05, 0.08, 0.65)
+		var tx: float = _inner_pad + roundf((float(i) / float(count)) * inner_w)
+		tick.position = Vector2(tx, _inner_pad)
+		tick.size = Vector2(2.0, inner_h)
+		_ticks_holder.add_child(tick)
+
+
+func set_hp(current_hp: int, max_hp: int) -> void:
+	var next_ratio: float = clampf(float(current_hp) / float(maxi(1, max_hp)), 0.0, 1.0)
+	if next_ratio < _hp_ratio:
+		_trail_hold_timer = TRAIL_HOLD_SEC
+	elif next_ratio > _hp_ratio:
+		_trail_ratio = maxf(_trail_ratio, next_ratio)
+	_hp_ratio = next_ratio
+	_hp_damaged = current_hp < max_hp
+	_damaged = _hp_damaged or _armor_damaged
+	if current_hp <= 0:
+		_engaged = false
+		_target_alpha = 0.0
+		visible = false
+		set_process(false)
+		return
+	_sync_bar_widths()
+	_refresh_visibility_target()
+
+
+func set_armor(current_armor: int, max_armor: int) -> void:
+	_has_armor = max_armor > 0 and current_armor > 0
+	_armor_damaged = max_armor > 0 and current_armor < max_armor
+	_damaged = _hp_damaged or _armor_damaged
+	_armor_frame.visible = max_armor > 0 and (current_armor > 0 or _damaged or (_show_on_aggro and _engaged))
+	_armor_icon.visible = _has_armor
+	_armor_ratio = clampf(float(current_armor) / float(maxi(1, max_armor)), 0.0, 1.0) if max_armor > 0 else 0.0
+	_armor_frame.modulate = Color(1.0, 1.0, 1.0, 1.0) if current_armor > 0 else Color(0.45, 0.42, 0.35, 0.55)
+	_sync_bar_widths()
+	_refresh_visibility_target()
+
+
+func set_engaged(engaged: bool) -> void:
+	_engaged = engaged
+	if _has_armor or _armor_frame.visible:
+		_armor_frame.visible = _has_armor or _damaged or (_show_on_aggro and engaged)
+	_refresh_visibility_target()
+
+
+func trigger_hit_flash(is_crit: bool = false) -> void:
+	_flash_timer = 0.08
+	_hp_flash.color = Color(1.0, 1.0, 1.0, 0.72 if is_crit else 0.45)
+	if is_crit:
+		_shake_timer = 0.14
+		_shake_amp = 4.0
+	set_process(true)
+
+
+func set_statuses(active_statuses: Array[StatusProcData.StatusType]) -> void:
+	for child in _status_strip.get_children():
+		child.queue_free()
+	for st in active_statuses:
+		var pip := ColorRect.new()
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pip.custom_minimum_size = Vector2(10.0, 10.0)
+		var elem := StatusProcData.get_element_for_status(st)
+		pip.color = ElementType.get_color(elem)
+		_status_strip.add_child(pip)
+
+
+func reset_for_pool() -> void:
+	visible = false
+	modulate.a = 0.0
+	_engaged = false
+	_hp_damaged = false
+	_armor_damaged = false
+	_damaged = false
+	_show_on_aggro = false
+	_target_alpha = 0.0
+	_flash_timer = 0.0
+	_shake_timer = 0.0
+	_root_box.position = Vector2.ZERO
+	_hp_flash.color.a = 0.0
+	for child in _status_strip.get_children():
+		child.queue_free()
+	set_process(false)
+
+
+func _refresh_visibility_target() -> void:
+	var should_show: bool = _damaged or (_show_on_aggro and _engaged)
+	if should_show:
+		_target_alpha = 1.0
+		_fade_delay_timer = 0.0
+		if not visible:
+			visible = true
+		set_process(true)
+	else:
+		_target_alpha = 0.0
+		_fade_delay_timer = FADE_OUT_DELAY
+		if visible:
+			set_process(true)
+
+
+func _sync_bar_widths() -> void:
+	var inner_w: float = maxf(4.0, _bar_width - _inner_pad * 2.0)
+	var hp_w: float = roundf(inner_w * _hp_ratio)
+	var tr_w: float = maxf(hp_w, roundf(inner_w * _trail_ratio))
+	_hp_fill.size.x = hp_w
+	_hp_hi.size.x = hp_w
+	_hp_trail.size.x = tr_w
+
+	var arm_inner_w: float = maxf(2.0, _bar_width - 4.0)
+	var arm_w: float = roundf(arm_inner_w * _armor_ratio)
+	_armor_fill.size.x = arm_w
+	_armor_hi.size.x = arm_w
+
+
+func _process(delta: float) -> void:
+	var still_busy: bool = false
+
+	if _trail_ratio > _hp_ratio:
+		still_busy = true
+		if _trail_hold_timer > 0.0:
+			_trail_hold_timer = maxf(0.0, _trail_hold_timer - delta)
+		else:
+			_trail_ratio = move_toward(_trail_ratio, _hp_ratio, TRAIL_DRAIN_SPEED * delta)
+			_sync_bar_widths()
+
+	if _flash_timer > 0.0:
+		still_busy = true
+		_flash_timer = maxf(0.0, _flash_timer - delta)
+		_hp_flash.color.a = clampf(_flash_timer / 0.08, 0.0, 1.0) * 0.65
+		if _flash_timer <= 0.0:
+			_hp_flash.color.a = 0.0
+
+	if _shake_timer > 0.0:
+		still_busy = true
+		_shake_timer = maxf(0.0, _shake_timer - delta)
+		if _shake_timer <= 0.0:
+			_root_box.position = Vector2.ZERO
+		else:
+			_root_box.position = Vector2(randf_range(-_shake_amp, _shake_amp), randf_range(-_shake_amp * 0.5, _shake_amp * 0.5))
+
+	if _target_alpha > modulate.a:
+		still_busy = true
+		modulate.a = move_toward(modulate.a, _target_alpha, FADE_IN_SPEED * delta)
+	elif _target_alpha < modulate.a:
+		still_busy = true
+		if _fade_delay_timer > 0.0:
+			_fade_delay_timer = maxf(0.0, _fade_delay_timer - delta)
+		else:
+			modulate.a = move_toward(modulate.a, 0.0, FADE_OUT_SPEED * delta)
+			if modulate.a <= 0.001:
+				modulate.a = 0.0
+				visible = false
+
+	if not still_busy:
+		set_process(false)

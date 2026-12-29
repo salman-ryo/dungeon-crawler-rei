@@ -25,6 +25,10 @@ func _ready() -> void:
 	windup_duration = 0.52
 	attack_cooldown = 0.90
 	stagger_on_hit = false
+	is_calamity = true
+	boss_title = "Pyreclaw"
+	boss_epithet = "The Ash-Wing Sovereign"
+	phase_thresholds = PackedFloat32Array([0.66, 0.33])
 	if elemental_profile == null:
 		elemental_profile = load("res://data/combat/profiles/dragon_boss_profile.tres")
 	add_to_group("bosses")

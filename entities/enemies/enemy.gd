@@ -5,6 +5,7 @@ const HitFeedback = preload("res://components/hit_feedback.gd")
 const ElevationComponent = preload("res://components/elevation_component.gd")
 const EnemyAnimator = preload("res://entities/enemies/enemy_animator.gd")
 const EnemyHPBar = preload("res://entities/enemies/enemy_hp_bar.gd")
+const BossHealthHUDScript = preload("res://ui/hud/health_bars/boss_health_hud.gd")
 const FloatingDamageNumber = preload("res://combat/vfx/floating_damage_number.gd")
 const AttackTelegraph = preload("res://combat/vfx/attack_telegraph.gd")
 const ElementalHitBurst = preload("res://combat/vfx/elemental_hit_burst.gd")
@@ -25,6 +26,10 @@ const PlayerScript = preload("res://entities/player/player.gd")
 const BookUIScript = preload("res://ui/modals/book_ui.gd")
 
 signal defeated
+signal health_changed(current_hp: int, max_hp: int)
+signal armor_changed(current_armor: int, max_armor: int)
+signal armor_broken
+signal combat_engaged_changed(engaged: bool)
 
 enum AttackState { PATROL, ALERT, CHASE, REPOSITION, WINDUP, ATTACK, COOLDOWN, RETURN }
 enum AttackMode { MELEE, RANGED, HYBRID }
@@ -82,6 +87,15 @@ enum EnemyDomain { GROUND, FLYING, WATER, AMPHIBIOUS }
 @export var shake_intensity: float = 0.6
 @export var hp_bar_offset: Vector2 = Vector2(-10.0, -18.0)
 @export var hp_bar_size: Vector2 = Vector2(20.0, 3.0)
+@export_group("Armor & Bar Display")
+@export var max_armor: int = 0
+@export_range(0.0, 0.85, 0.05) var armor_damage_reduction: float = 0.35
+@export var armor_regen_delay: float = 0.0
+@export var armor_regen_rate: float = 0.0
+@export var boss_title: String = ""
+@export var boss_epithet: String = ""
+@export var is_calamity: bool = false
+@export var phase_thresholds: PackedFloat32Array = PackedFloat32Array()
 @export_group("Elevation & Domain")
 @export var domain: EnemyDomain = EnemyDomain.GROUND
 @export var body_height: float = 18.0
@@ -97,6 +111,10 @@ enum EnemyDomain { GROUND, FLYING, WATER, AMPHIBIOUS }
 
 var visual: CanvasItem = null
 var hp: int = 0
+var armor: int = 0
+var _armor_regen_timer: float = 0.0
+var _armor_regen_accum: float = 0.0
+var _combat_engaged: bool = false
 var _is_dead: bool = false
 var _base_color: Color = Color(1.0, 1.0, 1.0, 1.0)
 var status_effects: StatusEffectComponent = null
@@ -107,7 +125,7 @@ var _last_lethal_chain_depth: int = 0
 var _last_hit_source: Node = null
 var _local_time_scale: float = 1.0
 var _local_time_scale_timer: float = 0.0
-var _hp_bar: ProgressBar = null
+var _hp_bar: Control = null
 var _state: AttackState = AttackState.PATROL
 var _state_timer: float = 0.0
 var _attack_dir: Vector2 = Vector2.RIGHT
@@ -157,7 +175,9 @@ var _orc_use_slam_next: bool = false
 func _ready() -> void:
 	motion_mode = MOTION_MODE_FLOATING
 	add_to_group("enemies")
+	_init_default_armor_and_bar_profile()
 	hp = max_hp
+	armor = max_armor
 
 	visual = get_node_or_null("EnemyVisual") as CanvasItem
 	if visual == null:
@@ -175,8 +195,14 @@ func _ready() -> void:
 	_hurtbox_shape = get_node_or_null("Hurtbox/HurtboxShape") as CollisionShape2D
 	_ensure_unique_collision_shapes()
 
-	_hp_bar = EnemyHPBar.create_or_get(self, hp_bar_offset, hp_bar_size, max_hp)
-	EnemyHPBar.update_value(_hp_bar, hp, max_hp)
+	if is_in_group("bosses"):
+		var boss_hud := BossHealthHUDScript.get_hud(self)
+		if boss_hud != null:
+			boss_hud.register_boss(self)
+	else:
+		_hp_bar = EnemyHPBar.create_or_get(self, hp_bar_offset, hp_bar_size, max_hp)
+		EnemyHPBar.update_value(_hp_bar, hp, max_hp)
+		EnemyHPBar.update_armor(_hp_bar, armor, max_armor)
 	_setup_elevation()
 
 	if variant_data != null:
@@ -284,6 +310,7 @@ func _physics_process(delta: float) -> void:
 	_behavior_time += delta
 	if _special_cooldown > 0.0:
 		_special_cooldown = maxf(0.0, _special_cooldown - delta)
+	_step_armor_regen(delta)
 	if _local_time_scale_timer > 0.0:
 		_local_time_scale_timer = maxf(0.0, _local_time_scale_timer - delta)
 		if _local_time_scale_timer <= 0.0:
@@ -635,8 +662,33 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 			result.total_damage += final_mark
 			result.breakdown[ElementType.Element.ARCANE] = int(result.breakdown.get(ElementType.Element.ARCANE, 0)) + final_mark
 
+	if not packet.is_dot and armor > 0 and result.total_damage > 0:
+		var raw_armor_dmg: float = float(result.total_damage) * maxf(0.5, packet.armor_damage_mult) + maxf(0.0, packet.armor_pen) * 0.5
+		var armor_dmg: int = maxi(1, int(roundf(raw_armor_dmg)))
+		var prev_armor: int = armor
+		armor = maxi(0, armor - armor_dmg)
+		_armor_regen_timer = armor_regen_delay
+		_armor_regen_accum = 0.0
+		if armor > 0:
+			var bypass_ratio: float = clampf(packet.armor_pen / 25.0, 0.0, 0.8)
+			var effective_red: float = armor_damage_reduction * (1.0 - bypass_ratio)
+			result.total_damage = maxi(1, int(roundf(float(result.total_damage) * (1.0 - effective_red))))
+		armor_changed.emit(armor, max_armor)
+		if prev_armor > 0 and armor == 0:
+			armor_broken.emit()
+			AudioManager.play_sfx(&"shield_block")
+			if not is_in_group("bosses"):
+				_enter_cooldown(0.55)
+			elif _special_action == &"":
+				_enter_cooldown(0.35)
+
 	hp = maxi(0, hp - result.total_damage)
+	health_changed.emit(hp, max_hp)
+	_set_combat_engaged(true)
 	EnemyHPBar.update_value(_hp_bar, hp, max_hp)
+	EnemyHPBar.update_armor(_hp_bar, armor, max_armor)
+	if not packet.is_dot and result.total_damage > 0:
+		EnemyHPBar.trigger_hit_flash(_hp_bar, result.was_crit)
 	var popup_parent: Node = get_parent() if is_instance_valid(get_parent()) else self
 	var elev_z: float = get_elevation_z()
 	var mid_pos: Vector2 = global_position + Vector2(0.0, -maxf(8.0, body_height * 0.45) - elev_z)
@@ -780,7 +832,7 @@ func _update_elevation_ai(delta: float, is_stunned: bool) -> void:
 func _apply_elevation_visuals(display_z: float) -> void:
 	if is_instance_valid(visual):
 		visual.position.y = _base_visual_y - display_z
-	if is_instance_valid(_hp_bar):
+	if is_instance_valid(_hp_bar) and _hp_bar is ProgressBar:
 		_hp_bar.position.y = hp_bar_offset.y - display_z
 
 
@@ -911,8 +963,10 @@ func _handle_death() -> void:
 			hurtbox.set_deferred("monitorable", false)
 		if is_instance_valid(_hp_bar):
 			_hp_bar.visible = false
+		EnemyHPBar.unregister_enemy(self)
 		return
 
+	EnemyHPBar.unregister_enemy(self)
 	queue_free()
 
 
@@ -933,6 +987,7 @@ func alert_target(player: PlayerScript, propagate_to_pack: bool = false) -> void
 	var was_unaware: bool = (_target == null)
 	_target = player
 	_threat_memory_timer = float(_rarity_profile.get("memory", 3.5))
+	_set_combat_engaged(true)
 	if was_unaware and (_state == AttackState.PATROL or _state == AttackState.RETURN):
 		_state = AttackState.ALERT
 		_state_timer = 0.16
@@ -955,6 +1010,7 @@ func alert_target(player: PlayerScript, propagate_to_pack: bool = false) -> void
 
 
 func _exit_combat_to_return() -> void:
+	_set_combat_engaged(false)
 	if is_instance_valid(_telegraph):
 		_telegraph.hide_telegraph()
 	if _is_phasing:
@@ -985,6 +1041,70 @@ func _spawn_alert_indicator() -> void:
 		if is_instance_valid(node):
 			node.queue_free()
 	)
+
+
+func _init_default_armor_and_bar_profile() -> void:
+	var eid: String = String(get_enemy_id())
+	if eid == "dragon_boss":
+		is_calamity = true
+		if boss_title.is_empty():
+			boss_title = "Pyreclaw"
+		if boss_epithet.is_empty():
+			boss_epithet = "The Ash-Wing Sovereign"
+		if phase_thresholds.is_empty():
+			phase_thresholds = PackedFloat32Array([0.66, 0.33])
+		if max_armor <= 0:
+			max_armor = 140
+			armor_regen_delay = 7.5
+			armor_regen_rate = 18.0
+	elif eid == "orc":
+		if is_in_group("bosses"):
+			if boss_title.is_empty():
+				boss_title = "Grommash"
+			if boss_epithet.is_empty():
+				boss_epithet = "Ironjaw, Floor Warden"
+			if phase_thresholds.is_empty():
+				phase_thresholds = PackedFloat32Array([0.5])
+			if max_armor <= 0:
+				max_armor = 90
+				armor_regen_delay = 6.5
+				armor_regen_rate = 14.0
+		elif max_armor <= 0:
+			max_armor = 55
+			armor_regen_delay = 7.0
+			armor_regen_rate = 10.0
+	elif eid.begins_with("rhino_beetle") or eid.begins_with("stag_beetle"):
+		if max_armor <= 0:
+			max_armor = 36
+			armor_regen_delay = 0.0
+			armor_regen_rate = 0.0
+
+
+func _step_armor_regen(delta: float) -> void:
+	if max_armor <= 0 or armor >= max_armor or armor_regen_rate <= 0.0:
+		return
+	if _armor_regen_timer > 0.0:
+		_armor_regen_timer = maxf(0.0, _armor_regen_timer - delta)
+		return
+	_armor_regen_accum += armor_regen_rate * delta
+	if _armor_regen_accum >= 1.0:
+		var gain: int = int(floorf(_armor_regen_accum))
+		_armor_regen_accum -= float(gain)
+		armor = mini(max_armor, armor + gain)
+		armor_changed.emit(armor, max_armor)
+		EnemyHPBar.update_armor(_hp_bar, armor, max_armor)
+
+
+func _set_combat_engaged(engaged: bool) -> void:
+	if _combat_engaged == engaged:
+		return
+	_combat_engaged = engaged
+	combat_engaged_changed.emit(engaged)
+	EnemyHPBar.set_engaged(_hp_bar, engaged)
+
+
+func is_combat_engaged() -> bool:
+	return _combat_engaged
 
 
 func _get_room_origin() -> Vector2:

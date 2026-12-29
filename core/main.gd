@@ -25,6 +25,8 @@ const HitComboHUDScript = preload("res://ui/hud/hit_combo_hud.gd")
 const BookShortcutHUDScript = preload("res://ui/hud/book_shortcut_hud.gd")
 const BookUIScript = preload("res://ui/modals/book_ui.gd")
 const TeleportWarpVFX = preload("res://combat/vfx/teleport_warp_vfx.gd")
+const EnemyBarManagerScript = preload("res://ui/hud/health_bars/enemy_bar_manager.gd")
+const BossHealthHUDScript = preload("res://ui/hud/health_bars/boss_health_hud.gd")
 
 @onready var world_viewport_container: SubViewportContainer = $WorldViewportContainer
 @onready var world_viewport: SubViewport = $WorldViewportContainer/WorldViewport
@@ -77,6 +79,15 @@ var _fps_update_timer: float = 0.0
 
 func _ready() -> void:
 	$UI.visible = true
+	if is_instance_valid(hd_world_overlay) and hd_world_overlay.get_node_or_null("EnemyBarManager") == null:
+		var bar_mgr := EnemyBarManagerScript.new()
+		bar_mgr.name = "EnemyBarManager"
+		hd_world_overlay.add_child(bar_mgr)
+	if $UI.get_node_or_null("BossHealthHUD") == null:
+		var boss_hud := BossHealthHUDScript.new()
+		boss_hud.name = "BossHealthHUD"
+		$UI.add_child(boss_hud)
+		$UI.move_child(boss_hud, skill_hotbar.get_index())
 	win_label.visible = false
 	retry_button.visible = false
 	retry_button.pressed.connect(_on_retry_button_pressed)

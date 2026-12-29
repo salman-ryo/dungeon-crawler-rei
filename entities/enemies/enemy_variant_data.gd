@@ -19,6 +19,8 @@ enum Tier {
 @export_range(0.0, 1.0, 0.05) var tint_strength: float = 0.45
 @export var scale_multiplier: float = 1.0
 @export var hp_multiplier: float = 1.0
+@export var armor_multiplier: float = 1.0
+@export var bonus_armor: int = 0
 @export var damage_multiplier: float = 1.0
 @export var speed_multiplier: float = 1.0
 @export var exp_multiplier: float = 1.0
