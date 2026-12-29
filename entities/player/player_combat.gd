@@ -594,7 +594,7 @@ func resolve_incoming_block(incoming_dir: Vector2, damage: int, attacker: Node) 
 	var reduced: int = maxi(1, int(roundf(float(damage) * (1.0 - clampf(reduction, 0.0, 1.0)))))
 	if is_instance_valid(_back_rig):
 		_back_rig.trigger_block_flash()
-	AudioManager.play_sfx(&"sword_enemy_hit", {"pitch_min": 0.65, "pitch_max": 0.78, "volume_db": -10.0})
+	AudioManager.play_sfx(&"shield_block")
 	return {"blocked": true, "parried": false, "damage": reduced, "negate_knockback": true}
 
 
@@ -1033,16 +1033,16 @@ func _enter_active_phase() -> void:
 		_pending_lunge_dur = 0.0
 	var unarmed: bool = _active_weapon_used == null or _active_weapon_used.weapon_type == WeaponDataScript.WeaponType.UNARMED
 	if unarmed:
-		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 1.3, "pitch_max": 1.45, "volume_db": -6.0})
+		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 1.3, "pitch_max": 1.45, "volume_db": -16.0})
 		_spawn_fist_vfx(_attack_facing)
 	elif _active_motion == AttackStep.MotionType.CROSS_SLASH:
 		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 1.05, "pitch_max": 1.25})
 		_spawn_cross_slash_vfx()
 	elif _active_motion == AttackStep.MotionType.OVERHEAD_SLAM:
-		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.62, "pitch_max": 0.72, "volume_db": 1.5})
+		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.62, "pitch_max": 0.72, "volume_db": -8.5})
 		_spawn_overhead_chop_vfx()
 	elif _active_motion == AttackStep.MotionType.SPIN_CLEAVE:
-		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.56, "pitch_max": 0.66, "volume_db": 2.0})
+		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.56, "pitch_max": 0.66, "volume_db": -8.0})
 		if is_instance_valid(_owner) and _owner.get_viewport() != null:
 			var cam := _owner.get_viewport().get_camera_2d()
 			HitFeedback.shake_camera_rumble(_owner.get_tree(), cam, 2.2, 0.16, 4)
@@ -1057,14 +1057,14 @@ func _enter_active_phase() -> void:
 			_apply_pass_through_enemies()
 		if is_instance_valid(_owner) and _owner.get("_invincibility_timer") != null:
 			_owner.set("_invincibility_timer", maxf(float(_owner.get("_invincibility_timer")), _active_dur + 0.05))
-		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.70, "pitch_max": 0.80, "volume_db": 2.5})
+		AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.70, "pitch_max": 0.80, "volume_db": -7.5})
 		if is_instance_valid(_owner) and _owner.get_viewport() != null:
 			var cam := _owner.get_viewport().get_camera_2d()
 			HitFeedback.shake_camera_rumble(_owner.get_tree(), cam, 2.2, 0.16, 4)
 		_spawn_thrust_vfx()
 	elif _active_motion == AttackStep.MotionType.THRUST:
 		if _is_sword_attack():
-			AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.76, "pitch_max": 0.86, "volume_db": 2.0})
+			AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.76, "pitch_max": 0.86, "volume_db": -8.0})
 			if is_instance_valid(_owner) and _owner.get_viewport() != null:
 				var cam := _owner.get_viewport().get_camera_2d()
 				HitFeedback.shake_camera_rumble(_owner.get_tree(), cam, 1.8, 0.14, 3)
@@ -1074,7 +1074,7 @@ func _enter_active_phase() -> void:
 	else:
 		if _is_sword_attack():
 			if state == CombatState.ATTACK_3:
-				AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.84, "pitch_max": 0.92, "volume_db": 1.0})
+				AudioManager.play_sfx(&"sword_swing", {"pitch_min": 0.84, "pitch_max": 0.92, "volume_db": -9.0})
 				if is_instance_valid(_owner) and _owner.get_viewport() != null:
 					var cam := _owner.get_viewport().get_camera_2d()
 					HitFeedback.shake_camera_rumble(_owner.get_tree(), cam, 1.3, 0.11, 3)

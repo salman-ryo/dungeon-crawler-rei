@@ -192,6 +192,7 @@ func _check_player_hit() -> void:
 		if p_node.global_position.distance_to(global_position) <= hit_radius + 7.0:
 			if p_node.has_method("take_damage_packet"):
 				var packet := DamagePacket.create_elemental(element, damage, direction, 0.85, source_node)
+				packet.is_ranged = true
 				for proc in status_procs:
 					packet.add_proc(proc)
 				p_node.take_damage_packet(packet)

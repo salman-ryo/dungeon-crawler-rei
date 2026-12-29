@@ -7,6 +7,7 @@ const UINav = preload("res://ui/common/ui_nav.gd")
 ## drag-and-drop, smart stacking, Quick Stack, Deposit All, sorting, and filters.
 
 const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const UiIconsScript = preload("res://ui/common/ui_icons.gd")
 const StashSlotScript = preload("res://ui/modals/stash_slot.gd")
 const QuantityPickerUIScript = preload("res://ui/modals/quantity_picker_ui.gd")
 const ItemDataScript = preload("res://items/item_data.gd")
@@ -34,7 +35,9 @@ signal closed
 
 @onready var hover_card: PanelContainer = $HoverCard
 @onready var hover_title: Label = $HoverCard/Margin/VBox/TitleLabel
-@onready var hover_meta: Label = $HoverCard/Margin/VBox/MetaLabel
+@onready var hover_meta: Label = $HoverCard/Margin/VBox/MetaRow/MetaLabel
+@onready var hover_price_icon: TextureRect = $HoverCard/Margin/VBox/MetaRow/PriceIcon
+@onready var hover_price_value: Label = $HoverCard/Margin/VBox/MetaRow/PriceValue
 @onready var hover_desc: Label = $HoverCard/Margin/VBox/DescLabel
 @onready var hover_hint: Label = $HoverCard/Margin/VBox/HintLabel
 
@@ -69,6 +72,7 @@ func _ready() -> void:
 		StashManager.capacity_changed.connect(func(_u: int, _m: int) -> void: _refresh_all())
 
 	hover_card.visible = false
+	hover_price_icon.texture = UiIconsScript.get_icon(&"gold")
 	toast_label.text = "R-Click: Move All  •  Shift+Click / Drag Stack: Split Amount"
 	_quantity_picker = QuantityPickerUIScript.new()
 	add_child(_quantity_picker)
@@ -473,6 +477,8 @@ func _on_slot_hover_entered(slot: Button) -> void:
 		hover_title.text = "Locked Slot"
 		hover_title.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD_DIM)
 		hover_meta.text = "Upgrade Available Later"
+		hover_price_icon.visible = false
+		hover_price_value.visible = false
 		hover_desc.text = "Spend gold in Oakhaven Village to unlock additional stash space in a future update."
 		hover_hint.text = ""
 		hover_card.visible = true
@@ -487,8 +493,15 @@ func _on_slot_hover_entered(slot: Button) -> void:
 	hover_title.text = item.display_name
 	hover_title.add_theme_color_override("font_color", rarity_col)
 	var kind_str: String = "Bag" if int(slot.get("container_kind")) == StashSlotScript.ContainerKind.BAG else "Chest"
-	var price_str: String = "Sell %dg" % item.get_sell_price() if item.can_sell() else "Protected"
-	hover_meta.text = "%s • %s | Wt %.1fkg | %s" % [item.get_display_tag(), item.get_category_name(), item.get_unit_weight(), price_str]
+	if item.can_sell():
+		hover_meta.text = "%s • %s | Wt %.1fkg | Sell" % [item.get_display_tag(), item.get_category_name(), item.get_unit_weight()]
+		hover_price_icon.visible = true
+		hover_price_value.visible = true
+		hover_price_value.text = "%d" % item.get_sell_price()
+	else:
+		hover_meta.text = "%s • %s | Wt %.1fkg | Protected" % [item.get_display_tag(), item.get_category_name(), item.get_unit_weight()]
+		hover_price_icon.visible = false
+		hover_price_value.visible = false
 	var lines: Array[String] = []
 	if not item.description.is_empty():
 		lines.append(item.description)

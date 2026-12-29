@@ -562,7 +562,7 @@ func _on_combine_pressed() -> void:
 		AudioManager.play_sfx(&"altar_error")
 		_set_feedback("Need 3 matching gems!", Color(1.0, 0.4, 0.4))
 		return
-	if not prog.spend_gold(cost):
+	if not prog.spend_gold(cost, false):
 		AudioManager.play_sfx(&"altar_error")
 		_set_feedback("Not enough gold!", Color(1.0, 0.4, 0.4))
 		return
@@ -625,7 +625,7 @@ func _execute_imbue() -> void:
 		AudioManager.play_sfx(&"altar_error")
 		_set_feedback("Gem not found in bag!", Color(1.0, 0.4, 0.4))
 		return
-	if not prog.spend_gold(cost):
+	if not prog.spend_gold(cost, false):
 		AudioManager.play_sfx(&"altar_error")
 		_set_feedback("Not enough gold!", Color(1.0, 0.4, 0.4))
 		return

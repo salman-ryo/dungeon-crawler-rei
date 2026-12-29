@@ -11,4 +11,4 @@
 
 ## How to Customize
 - **Tune Item Weight/Price:** Open any `.tres` file under `data/items/` in the Godot Inspector and edit `weight`, `buy_price`, `sell_price` (`-1` = auto 40%), or `is_quest_item`.
-- **Replace the Gold Sprite:** Assign your custom `16x16` sprite to `Sprite2D.texture` in `scenes/items/gold_drop.tscn` (currently uses a procedural fallback coin texture if `texture` is null).
+- **Coin Sprite & SFX:** `items/gold_drop.tscn` uses `assets/art/items/coin_16x16.png` (`15` horizontal `16x16` frames; `items/gold_drop.gd` picks from the first few frames `0..3` and builds a 2–3 coin pile when `gold_amount >= 4`). `UiIcons.get_icon(&"gold")` in `ui/common/ui_icons.gd` slices frame `0` (round coin) for menus. Collecting or spending gold plays `assets/audio/sfx/ui/coin_collect.wav` via `&"gold_pickup"` and `&"gold_spend"` in `core/audio/sfx_config.gd`.

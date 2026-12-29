@@ -54,6 +54,7 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	if body.has_method("take_damage_packet"):
 		var packet := DamagePacket.create_elemental(element, damage, direction, 1.0, self)
+		packet.is_ranged = true
 		if burn_chance > 0.0:
 			packet.add_proc(StatusProcData.create_proc(StatusProcData.StatusType.BURN, burn_chance, burn_potency, burn_duration))
 		body.take_damage_packet(packet)

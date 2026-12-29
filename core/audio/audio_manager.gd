@@ -15,6 +15,7 @@ var _base_music_id: StringName = &""
 var _music_overrides: Array[Dictionary] = []
 var _music_loop_active: bool = false
 var _stream_cache: Dictionary = {}
+var _throttle_last_msec: Dictionary = {} # StringName -> int
 
 
 func _ready() -> void:
@@ -47,6 +48,17 @@ func play_sfx(id: StringName, overrides: Dictionary = {}) -> AudioStreamPlayer:
 	for key in overrides.keys():
 		cfg[key] = overrides[key]
 
+	var cooldown_sec: float = float(cfg.get("cooldown_sec", 0.0))
+	var max_concurrent: int = int(cfg.get("max_concurrent", 0))
+	var throttle_group: StringName = StringName(cfg.get("throttle_group", id))
+	var now_msec: int = Time.get_ticks_msec()
+	if cooldown_sec > 0.0:
+		var last_msec: int = int(_throttle_last_msec.get(throttle_group, -1000000))
+		if float(now_msec - last_msec) < cooldown_sec * 1000.0:
+			return null
+	if max_concurrent > 0 and _count_active_in_group(throttle_group) >= max_concurrent:
+		return null
+
 	var stream: AudioStream = _get_stream(String(cfg.get("path", "")))
 	if stream == null:
 		return null
@@ -55,6 +67,9 @@ func play_sfx(id: StringName, overrides: Dictionary = {}) -> AudioStreamPlayer:
 	player.stream = stream
 	player.volume_db = float(cfg.get("volume_db", 0.0))
 	player.bus = StringName(cfg.get("bus", &"Master"))
+	player.set_meta(&"throttle_group", throttle_group)
+	if cooldown_sec > 0.0:
+		_throttle_last_msec[throttle_group] = now_msec
 
 	var pitch_min: float = float(cfg.get("pitch_min", 1.0))
 	var pitch_max: float = float(cfg.get("pitch_max", 1.0))
@@ -199,6 +214,14 @@ func _kill_music_tween() -> void:
 	if _music_tween != null and _music_tween.is_valid():
 		_music_tween.kill()
 	_music_tween = null
+
+
+func _count_active_in_group(group: StringName) -> int:
+	var count: int = 0
+	for player in _sfx_pool:
+		if player.playing and player.get_meta(&"throttle_group", &"") == group:
+			count += 1
+	return count
 
 
 func _acquire_sfx_player() -> AudioStreamPlayer:

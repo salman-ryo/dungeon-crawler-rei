@@ -4,6 +4,7 @@ extends RefCounted
 enum SfxCategory {
 	WEAPON_SWING,
 	HIT_IMPACT,
+	ENEMY_HIT_PLAYER,
 	PLAYER_MOVEMENT,
 	UI,
 	NPC_VOICE,
@@ -17,7 +18,7 @@ enum MusicCategory {
 
 const SFX_DEFAULTS: Dictionary = {
 	SfxCategory.WEAPON_SWING: {
-		"volume_db": 0.0,
+		"volume_db": -10.0,
 		"pitch_min": 0.92,
 		"pitch_max": 1.12,
 		"bus": &"SFX",
@@ -27,6 +28,15 @@ const SFX_DEFAULTS: Dictionary = {
 		"pitch_min": 0.95,
 		"pitch_max": 1.06,
 		"bus": &"SFX",
+	},
+	SfxCategory.ENEMY_HIT_PLAYER: {
+		"volume_db": -11.0,
+		"pitch_min": 0.92,
+		"pitch_max": 1.08,
+		"bus": &"SFX",
+		"cooldown_sec": 0.09,
+		"max_concurrent": 2,
+		"throttle_group": &"enemy_hit_player",
 	},
 	SfxCategory.PLAYER_MOVEMENT: {
 		"volume_db": -4.0,

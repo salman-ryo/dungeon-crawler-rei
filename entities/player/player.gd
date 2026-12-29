@@ -8,6 +8,7 @@ const HitComboComponent = preload("res://components/hit_combo_component.gd")
 const DamagePacket = preload("res://combat/damage_packet.gd")
 const DamageResult = preload("res://combat/damage_result.gd")
 const DamageResolver = preload("res://combat/damage_resolver.gd")
+const CombatAudio = preload("res://combat/combat_audio.gd")
 const FloatingDamageNumber = preload("res://combat/vfx/floating_damage_number.gd")
 const PlayerAnimator = preload("res://entities/player/player_animator.gd")
 const PlayerCombat = preload("res://entities/player/player_combat.gd")
@@ -733,6 +734,8 @@ func take_damage_packet(packet: DamagePacket) -> DamageResult:
 		current_max_hp,
 		was_blocked
 	)
+	if not packet.is_dot and not was_blocked and result.total_damage > 0:
+		CombatAudio.play_player_hit_sfx(packet, result, current_max_hp)
 
 	if not negate_kb and packet.knockback_dir != Vector2.ZERO and packet.knockback_multiplier > 0.0:
 		_knockback_velocity = packet.knockback_dir.normalized() * hurt_knockback_strength * packet.knockback_multiplier

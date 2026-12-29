@@ -141,11 +141,15 @@ func add_gold(amount: int) -> void:
 	gold_changed.emit(gold)
 
 
-func spend_gold(amount: int) -> bool:
+func spend_gold(amount: int, play_sfx: bool = true) -> bool:
 	if amount <= 0 or gold < amount:
 		return false
 	gold -= amount
 	gold_changed.emit(gold)
+	if play_sfx:
+		var am := get_node_or_null("/root/AudioManager")
+		if is_instance_valid(am) and am.has_method("play_sfx"):
+			am.play_sfx(&"gold_spend")
 	return true
 
 

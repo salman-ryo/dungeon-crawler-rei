@@ -2,12 +2,24 @@ extends RefCounted
 ## Procedural 10x10 pixel-art UI icon factory for RPG stat, gold, and weight readouts.
 ## Keeps menus crisp at 639x270 without requiring extra imported texture files.
 
+const COIN_SHEET_PATH := "res://assets/art/items/coin_16x16.png"
+
 static var _cache: Dictionary = {}
 
 
 static func get_icon(icon_name: StringName) -> ImageTexture:
 	if _cache.has(icon_name):
 		return _cache[icon_name] as ImageTexture
+
+	if icon_name == &"gold":
+		var sheet := load(COIN_SHEET_PATH) as Texture2D
+		if sheet != null:
+			var sheet_img: Image = sheet.get_image()
+			if sheet_img != null and sheet_img.get_width() >= 16 and sheet_img.get_height() >= 16:
+				var frame_img: Image = sheet_img.get_region(Rect2i(0, 0, 16, 16))
+				var coin_tex := ImageTexture.create_from_image(frame_img)
+				_cache[icon_name] = coin_tex
+				return coin_tex
 
 	var pattern: PackedStringArray
 	var palette: Dictionary

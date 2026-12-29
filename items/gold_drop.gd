@@ -3,6 +3,9 @@ class_name GoldDrop
 ## Collectible gold coin dropped by defeated monsters.
 
 const PlayerScript = preload("res://entities/player/player.gd")
+const COIN_SHEET_PATH := "res://assets/art/items/coin_16x16.png"
+const COIN_SHEET_FRAMES: int = 15
+const STATIC_COIN_FRAMES: Array[int] = [0, 1, 2, 3]
 
 @export var gold_amount: int = 1
 @export var pickup_delay: float = 0.25
@@ -23,11 +26,40 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 	_sprite = get_node_or_null("Sprite2D") as Sprite2D
-	if _sprite != null and _sprite.texture == null:
-		_sprite.texture = _create_fallback_coin_texture()
+	if _sprite != null:
+		if _sprite.texture == null:
+			var coin_tex := load(COIN_SHEET_PATH) as Texture2D
+			if coin_tex != null:
+				_sprite.texture = coin_tex
+				_sprite.hframes = COIN_SHEET_FRAMES
+			else:
+				_sprite.texture = _create_fallback_coin_texture()
+				_sprite.hframes = 1
+		_setup_coin_visuals()
 
 	_bob_offset = randf() * TAU
 	_play_spawn_hop()
+
+
+func _setup_coin_visuals() -> void:
+	if _sprite == null or _sprite.hframes <= 1:
+		return
+	var primary_frame: int = STATIC_COIN_FRAMES[randi_range(0, mini(2, STATIC_COIN_FRAMES.size() - 1))]
+	_sprite.frame = primary_frame
+
+	# Show a small pile of different coin angles for larger gold drops.
+	if gold_amount >= 4:
+		var pile_offsets: Array[Vector2] = [Vector2(-4.0, 2.0), Vector2(4.0, 1.0)]
+		var extra_count: int = 2 if gold_amount >= 8 else 1
+		for i in range(extra_count):
+			var extra := Sprite2D.new()
+			extra.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			extra.texture = _sprite.texture
+			extra.hframes = _sprite.hframes
+			extra.frame = STATIC_COIN_FRAMES[(primary_frame + i + 1) % STATIC_COIN_FRAMES.size()]
+			extra.position = pile_offsets[i]
+			extra.z_index = -1
+			_sprite.add_child(extra)
 
 
 func _physics_process(delta: float) -> void:

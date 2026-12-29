@@ -331,7 +331,7 @@ alignment = 1
 
 [node name="GoldIcon" type="TextureRect" parent="Body/RightCol/ResourceStrip/ResourceMargin/ResourceRow/GoldGroup"]
 texture_filter = 1
-custom_minimum_size = Vector2(11, 11)
+custom_minimum_size = Vector2(14, 14)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -457,12 +457,32 @@ theme_override_font_sizes/font_size = 24
 text = "Item description."
 autowrap_mode = 3
 
-[node name="HoverMeta" type="Label" parent="HoverCard/HoverMargin/HoverVBox"]
+[node name="HoverMetaRow" type="HBoxContainer" parent="HoverCard/HoverMargin/HoverVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="HoverMeta" type="Label" parent="HoverCard/HoverMargin/HoverVBox/HoverMetaRow"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.76, 0.8, 0.62, 1)
 theme_override_font_sizes/font_size = 22
-text = "WT: 0.0  |  Sell: 0 G"
+text = "WT: 0.0  |  Sell:"
+
+[node name="HoverPriceIcon" type="TextureRect" parent="HoverCard/HoverMargin/HoverVBox/HoverMetaRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(14, 14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+stretch_mode = 5
+
+[node name="HoverPriceValue" type="Label" parent="HoverCard/HoverMargin/HoverVBox/HoverMetaRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.34, 1)
+theme_override_font_sizes/font_size = 22
+text = "0"
 
 [node name="HoverHint" type="Label" parent="HoverCard/HoverMargin/HoverVBox"]
 layout_mode = 2

@@ -53,11 +53,18 @@ const ENTRIES: Dictionary = {
 		"pitch_max": 1.02,
 	},
 	&"gold_pickup": {
-		"path": "res://assets/audio/sfx/player/level_up.wav",
+		"path": "res://assets/audio/sfx/ui/coin_collect.wav",
 		"category": AudioDefaults.SfxCategory.UI,
-		"volume_db": -8.0,
-		"pitch_min": 1.35,
-		"pitch_max": 1.55,
+		"volume_db": -4.0,
+		"pitch_min": 0.96,
+		"pitch_max": 1.06,
+	},
+	&"gold_spend": {
+		"path": "res://assets/audio/sfx/ui/coin_collect.wav",
+		"category": AudioDefaults.SfxCategory.UI,
+		"volume_db": -4.0,
+		"pitch_min": 0.90,
+		"pitch_max": 0.98,
 	},
 	&"loot_drop_common": {
 		"path": "res://assets/audio/sfx/player/level_up.wav",
@@ -302,6 +309,34 @@ const ENTRIES: Dictionary = {
 		"volume_db": -4.0,
 		"pitch_min": 0.72,
 		"pitch_max": 0.86,
+	},
+	&"enemy_hit_light": {
+		"path": "res://assets/audio/sfx/enemies/hit_light.wav",
+		"category": AudioDefaults.SfxCategory.ENEMY_HIT_PLAYER,
+		"pitch_min": 1.00,
+		"pitch_max": 1.15,
+	},
+	&"enemy_hit_medium": {
+		"path": "res://assets/audio/sfx/enemies/hit_medium.wav",
+		"category": AudioDefaults.SfxCategory.ENEMY_HIT_PLAYER,
+		"pitch_min": 0.94,
+		"pitch_max": 1.06,
+	},
+	&"enemy_hit_heavy": {
+		"path": "res://assets/audio/sfx/enemies/hit_heavy.wav",
+		"category": AudioDefaults.SfxCategory.ENEMY_HIT_PLAYER,
+		"pitch_min": 0.88,
+		"pitch_max": 0.98,
+	},
+	&"shield_block": {
+		"path": "res://assets/audio/sfx/combat/shield_block.wav",
+		"category": AudioDefaults.SfxCategory.HIT_IMPACT,
+		"volume_db": -12.0,
+		"pitch_min": 0.92,
+		"pitch_max": 1.08,
+		"cooldown_sec": 0.08,
+		"max_concurrent": 2,
+		"throttle_group": &"shield_block",
 	},
 }
 

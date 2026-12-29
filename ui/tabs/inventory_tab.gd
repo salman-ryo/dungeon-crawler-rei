@@ -53,7 +53,10 @@ const ItemDropScene = preload("res://items/item_drop.tscn")
 @onready var hover_title: Label = $HoverCard/HoverMargin/HoverVBox/HoverTitle
 @onready var hover_slot: Label = $HoverCard/HoverMargin/HoverVBox/HoverSlot
 @onready var hover_desc: Label = $HoverCard/HoverMargin/HoverVBox/HoverDesc
-@onready var hover_meta: Label = $HoverCard/HoverMargin/HoverVBox/HoverMeta
+@onready var hover_meta_row: HBoxContainer = $HoverCard/HoverMargin/HoverVBox/HoverMetaRow
+@onready var hover_meta: Label = $HoverCard/HoverMargin/HoverVBox/HoverMetaRow/HoverMeta
+@onready var hover_price_icon: TextureRect = $HoverCard/HoverMargin/HoverVBox/HoverMetaRow/HoverPriceIcon
+@onready var hover_price_value: Label = $HoverCard/HoverMargin/HoverVBox/HoverMetaRow/HoverPriceValue
 @onready var hover_hint: Label = $HoverCard/HoverMargin/HoverVBox/HoverHint
 
 var _player: PlayerScript = null
@@ -84,6 +87,7 @@ func _ready() -> void:
 	spd_icon.texture = UiIconsScript.get_icon(&"spd")
 	crit_icon.texture = UiIconsScript.get_icon(&"crit")
 	gold_icon.texture = UiIconsScript.get_icon(&"gold")
+	hover_price_icon.texture = UiIconsScript.get_icon(&"gold")
 	weight_icon.texture = UiIconsScript.get_icon(&"weight")
 	ScrollCueScript.attach_inline(resource_row, bag_scroll)
 
@@ -953,7 +957,7 @@ func _show_hover_card_for_slot(slot_btn: Button) -> void:
 			hover_title.add_theme_color_override("font_color", Color(0.98, 0.84, 0.42))
 			hover_slot.text = "HUD Quick-Use • Key [%d]" % (4 + qp_idx)
 			hover_desc.text = "Drag any potion or consumable here, or hover one in your bag and press [%d] to assign it." % (4 + qp_idx)
-			hover_meta.visible = false
+			hover_meta_row.visible = false
 			hover_hint.visible = false
 			hover_card.visible = true
 			_position_hover_card(slot_btn)
@@ -962,7 +966,7 @@ func _show_hover_card_for_slot(slot_btn: Button) -> void:
 			hover_title.add_theme_color_override("font_color", Color(0.98, 0.84, 0.42))
 			hover_slot.text = "Off-Hand • Active while Fishing Rod is equipped"
 			hover_desc.text = "Drag any bait here, click to cycle, or double-click / right-click a bait in your bag to equip it."
-			hover_meta.visible = false
+			hover_meta_row.visible = false
 			hover_hint.visible = false
 			hover_card.visible = true
 			_position_hover_card(slot_btn)
@@ -971,7 +975,7 @@ func _show_hover_card_for_slot(slot_btn: Button) -> void:
 			hover_title.add_theme_color_override("font_color", Color(0.72, 0.78, 0.9))
 			hover_slot.text = "Equipment Slot • Coming Soon"
 			hover_desc.text = String(slot_btn.get("placeholder_desc"))
-			hover_meta.visible = false
+			hover_meta_row.visible = false
 			hover_hint.visible = false
 			hover_card.visible = true
 			_position_hover_card(slot_btn)
@@ -1043,9 +1047,16 @@ func _show_hover_card_for_slot(slot_btn: Button) -> void:
 	hover_desc.text = "\n".join(desc_lines) if not desc_lines.is_empty() else "No description."
 
 	var wt_str: String = "WT: %.1f" % item.get_unit_weight()
-	var price_str: String = "Sell: %d G" % item.get_sell_price() if item.can_sell() else "Unsellable"
-	hover_meta.text = "%s  |  %s" % [wt_str, price_str]
-	hover_meta.visible = true
+	if item.can_sell():
+		hover_meta.text = "%s  |  Sell:" % wt_str
+		hover_price_icon.visible = true
+		hover_price_value.visible = true
+		hover_price_value.text = "%d" % item.get_sell_price()
+	else:
+		hover_meta.text = "%s  |  Unsellable" % wt_str
+		hover_price_icon.visible = false
+		hover_price_value.visible = false
+	hover_meta_row.visible = true
 
 	if is_equip:
 		hover_hint.text = "R-Click / Drag to bag"

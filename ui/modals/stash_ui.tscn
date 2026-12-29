@@ -215,11 +215,31 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Item"
 
-[node name="MetaLabel" type="Label" parent="HoverCard/Margin/VBox"]
+[node name="MetaRow" type="HBoxContainer" parent="HoverCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="MetaLabel" type="Label" parent="HoverCard/Margin/VBox/MetaRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.75, 0.88, 1)
 theme_override_font_sizes/font_size = 16
 text = "Common | 1.0kg"
+
+[node name="PriceIcon" type="TextureRect" parent="HoverCard/Margin/VBox/MetaRow"]
+texture_filter = 1
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+stretch_mode = 5
+
+[node name="PriceValue" type="Label" parent="HoverCard/Margin/VBox/MetaRow"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.34, 1)
+theme_override_font_sizes/font_size = 16
+text = "0"
 
 [node name="DescLabel" type="Label" parent="HoverCard/Margin/VBox"]
 layout_mode = 2

@@ -16,6 +16,7 @@ var status_procs: Array[StatusProcData] = []
 var source: Node = null
 var is_skill: bool = false
 var is_dot: bool = false
+var is_ranged: bool = false
 var chain_depth: int = 0
 var trigger_hit_stop: bool = true
 var armor_pen: float = 0.0
