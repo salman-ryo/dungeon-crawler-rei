@@ -135,6 +135,8 @@ var _charge_ready: bool = false
 # Slash arc debug/feedback visuals
 var _rod_hidden_for_fishing: bool = false
 var _slam_impacted: bool = false
+var _air_attack_stall_used: bool = false
+var _jump_slam_arc_z: float = 0.0
 var _pass_through_bodies: Array[PhysicsBody2D] = []
 
 
@@ -371,6 +373,29 @@ func get_attack_facing() -> Vector2:
 	return _attack_facing
 
 
+func get_attack_phase() -> int:
+	return int(attack_phase)
+
+
+func get_attack_phase_progress() -> float:
+	match attack_phase:
+		AttackPhase.STARTUP:
+			return clampf(1.0 - (_phase_timer / maxf(_startup_dur, 0.001)), 0.0, 1.0)
+		AttackPhase.ACTIVE:
+			return clampf(1.0 - (_phase_timer / maxf(_active_dur, 0.001)), 0.0, 1.0)
+		AttackPhase.RECOVERY:
+			return clampf(1.0 - (_phase_timer / maxf(_recovery_dur, 0.001)), 0.0, 1.0)
+	return 0.0
+
+
+func get_extra_visual_z() -> float:
+	return _jump_slam_arc_z
+
+
+func on_landed() -> void:
+	_air_attack_stall_used = false
+
+
 func is_blocking() -> bool:
 	return state == CombatState.BLOCK
 
@@ -583,7 +608,7 @@ func _spawn_parry_flash() -> void:
 		pts.append(Vector2(cos(a) * 14.0, sin(a) * 14.0))
 	ring.polygon = pts
 	ring.color = Color(1.0, 0.94, 0.45, 0.85)
-	ring.global_position = _owner.global_position + Vector2(0, -10)
+	ring.global_position = _get_air_origin(Vector2(0.0, -10.0))
 	ring.z_index = 6
 	var p_parent := _owner.get_parent()
 	if is_instance_valid(p_parent):
@@ -735,8 +760,8 @@ func _update_attack_fsm(delta: float, facing_dir: Vector2, base_damage: int, att
 			_update_weapon_swing_pose(t)
 			if _active_motion == AttackStep.MotionType.JUMP_SLAM:
 				var arc: float = sin(t * PI)
+				_jump_slam_arc_z = 26.0 * arc if not _slam_impacted else 0.0
 				if is_instance_valid(_sprite):
-					_sprite.position.y = _default_sprite_y - 26.0 * arc
 					# Purely visual 360° front-flip spin from jump takeoff (t=0) to landing/slam (t=0.85).
 					if not _slam_impacted:
 						var spin_t: float = clampf(t / 0.85, 0.0, 1.0)
@@ -744,11 +769,10 @@ func _update_attack_fsm(delta: float, facing_dir: Vector2, base_damage: int, att
 						_sprite.rotation = spin_t * TAU * spin_dir
 					else:
 						_sprite.rotation = 0.0
-				if is_instance_valid(_melee_pivot):
-					_melee_pivot.position.y = _default_pivot_y - 26.0 * arc
 				if t >= 0.85 and not _slam_impacted:
 					_trigger_jump_slam_impact()
 			else:
+				_jump_slam_arc_z = 0.0
 				if _active_motion == AttackStep.MotionType.OVERHEAD_SLAM and t >= 0.38 and not _slam_impacted:
 					_trigger_overhead_slam_impact()
 				_perform_geometric_hits()
@@ -761,6 +785,7 @@ func _update_attack_fsm(delta: float, facing_dir: Vector2, base_damage: int, att
 						_hit_prop_ids.clear()
 						_perform_geometric_hits()
 			if _phase_timer <= 0.0:
+				_jump_slam_arc_z = 0.0
 				if _active_motion == AttackStep.MotionType.JUMP_SLAM and not _slam_impacted:
 					_trigger_jump_slam_impact()
 				elif _active_motion == AttackStep.MotionType.OVERHEAD_SLAM and not _slam_impacted:
@@ -770,7 +795,8 @@ func _update_attack_fsm(delta: float, facing_dir: Vector2, base_damage: int, att
 				_enter_recovery_phase()
 
 		AttackPhase.RECOVERY:
-			if (_is_sword_attack() and _active_motion != AttackStep.MotionType.CROSS_SLASH) or _active_motion == AttackStep.MotionType.OVERHEAD_SLAM or _active_motion == AttackStep.MotionType.SPIN_CLEAVE:
+			_jump_slam_arc_z = 0.0
+			if _active_motion != AttackStep.MotionType.JUMP_SLAM:
 				var rec_t: float = clampf(1.0 - (_phase_timer / maxf(_recovery_dur, 0.001)), 0.0, 1.0)
 				_update_recovery_pose(rec_t)
 			if _phase_timer <= 0.0:
@@ -943,6 +969,7 @@ func _start_step(
 	_active_weapon_used = used_wpn
 	_attack_facing = facing_dir.normalized() if facing_dir != Vector2.ZERO else Vector2.RIGHT
 	_slam_impacted = false
+	_apply_air_attack_hop()
 
 	_startup_dur = maxf(0.02, step.startup_duration / speed_mult)
 	_active_dur = maxf(0.04, step.active_duration / speed_mult)
@@ -1102,9 +1129,15 @@ func _update_weapon_windup_pose(t: float) -> void:
 		_weapon_marker.position = Vector2(lerpf(6.0, 4.5, t) if is_sword else 6.0, lerpf(0.0, 3.0, t) if is_sword else 2.0)
 		_weapon_marker.rotation = lerpf(0.0, -half_arc - (0.42 if is_sword else 0.3), t)
 
-	if (is_sword or _active_motion == AttackStep.MotionType.OVERHEAD_SLAM or _active_motion == AttackStep.MotionType.SPIN_CLEAVE) and is_instance_valid(_sprite):
+	if _active_motion != AttackStep.MotionType.JUMP_SLAM and is_instance_valid(_sprite):
+		var airborne: bool = _is_owner_airborne()
+		var horiz: bool = absf(_attack_facing.x) >= absf(_attack_facing.y)
 		var lean_sign: float = (1.0 if _attack_facing.x >= 0.0 else -1.0) if absf(_attack_facing.x) >= 0.15 else 0.0
-		if _active_motion == AttackStep.MotionType.OVERHEAD_SLAM:
+		if airborne:
+			_sprite.position.x = -_attack_facing.x * 2.2 * t
+			_sprite.rotation = -lean_sign * deg_to_rad(8.0) * t
+			_sprite.scale = _default_sprite_scale * Vector2(lerpf(1.0, 0.90, t), lerpf(1.0, 1.12, t))
+		elif _active_motion == AttackStep.MotionType.OVERHEAD_SLAM:
 			_sprite.position.x = -_attack_facing.x * 3.0 * t
 			_sprite.rotation = -lean_sign * 0.12 * t
 			_sprite.scale = _default_sprite_scale * Vector2(1.0 - 0.08 * t, 1.0 + 0.10 * t)
@@ -1113,9 +1146,11 @@ func _update_weapon_windup_pose(t: float) -> void:
 			_sprite.rotation = -lean_sign * 0.12 * t
 			_sprite.scale = _default_sprite_scale * Vector2(1.0 + 0.08 * t, 1.0 - 0.07 * t)
 		elif _active_motion == AttackStep.MotionType.THRUST or _active_motion == AttackStep.MotionType.SUPER_THRUST:
-			_sprite.position.x = -_attack_facing.x * 4.0 * t
-			_sprite.rotation = -lean_sign * 0.11 * t
-			_sprite.scale = _default_sprite_scale * Vector2(1.0 + 0.06 * t, 1.0 - 0.05 * t)
+			var pullback: float = 4.0 if is_sword else 2.2
+			_sprite.position.x = -_attack_facing.x * pullback * t
+			_sprite.rotation = -lean_sign * (0.11 if is_sword else 0.06) * t
+			var windup_stretch: Vector2 = Vector2(1.0 + 0.06 * t, 1.0 - 0.05 * t) if horiz else Vector2(1.0 - 0.05 * t, 1.0 + 0.06 * t)
+			_sprite.scale = _default_sprite_scale * windup_stretch
 		else:
 			_sprite.position.x = -_attack_facing.x * 2.0 * t
 			_sprite.rotation = -lean_sign * 0.06 * t
@@ -1160,10 +1195,21 @@ func _update_weapon_swing_pose(t: float) -> void:
 			_weapon_marker.position = Vector2(lerpf(5.0, 8.0, sin(t * PI)), lerpf(3.0, -1.0, eased_t))
 		_weapon_marker.rotation = lerpf(-half_arc, half_arc, eased_t)
 
-	if (is_sword or _active_motion == AttackStep.MotionType.OVERHEAD_SLAM or _active_motion == AttackStep.MotionType.SPIN_CLEAVE) and is_instance_valid(_sprite):
+	if _active_motion != AttackStep.MotionType.JUMP_SLAM and is_instance_valid(_sprite):
+		var airborne: bool = _is_owner_airborne()
 		var lean_sign: float = (1.0 if _attack_facing.x >= 0.0 else -1.0) if absf(_attack_facing.x) >= 0.15 else 0.0
 		var horiz: bool = absf(_attack_facing.x) >= absf(_attack_facing.y)
-		if _active_motion == AttackStep.MotionType.OVERHEAD_SLAM:
+		if airborne:
+			var air_tilt: float = deg_to_rad(10.0) * lean_sign * (1.0 - t * 0.25)
+			_sprite.position.x = _attack_facing.x * 4.0 * (1.0 - t * 0.35)
+			_sprite.rotation = air_tilt
+			if t < 0.28:
+				var p: float = t / 0.28
+				_sprite.scale = _default_sprite_scale * Vector2(lerpf(0.90, 1.04, p), lerpf(1.12, 0.96, p))
+			else:
+				var settle: float = (t - 0.28) / 0.72
+				_sprite.scale = _default_sprite_scale * Vector2(lerpf(1.04, 1.0, settle), lerpf(0.96, 1.0, settle))
+		elif _active_motion == AttackStep.MotionType.OVERHEAD_SLAM:
 			var slam_t: float = 1.0 - pow(1.0 - clampf(t / 0.42, 0.0, 1.0), 3.0)
 			var impact_squash: float = sin(clampf((t - 0.30) / 0.55, 0.0, 1.0) * PI)
 			_sprite.position.x = _attack_facing.x * 6.0 * slam_t * (1.0 - t * 0.25)
@@ -1176,8 +1222,9 @@ func _update_weapon_swing_pose(t: float) -> void:
 			_sprite.scale = _default_sprite_scale * Vector2(1.0 + 0.12 * spin_pulse, 1.0 - 0.10 * spin_pulse)
 		elif _active_motion == AttackStep.MotionType.THRUST or _active_motion == AttackStep.MotionType.SUPER_THRUST:
 			var decay: float = 1.0 - t * 0.35
-			_sprite.position.x = _attack_facing.x * 6.5 * decay
-			_sprite.rotation = lean_sign * 0.15 * decay
+			var reach_x: float = 6.5 if is_sword else 3.8
+			_sprite.position.x = _attack_facing.x * reach_x * decay
+			_sprite.rotation = lean_sign * (0.15 if is_sword else 0.08) * decay
 			var stretch: Vector2 = Vector2(1.0 + 0.10 * (1.0 - t), 1.0 - 0.08 * (1.0 - t)) if horiz else Vector2(1.0 - 0.08 * (1.0 - t), 1.0 + 0.10 * (1.0 - t))
 			_sprite.scale = _default_sprite_scale * stretch
 		else:
@@ -1231,6 +1278,15 @@ func _play_slash_visual(flip_v_flag: bool, tint: Color) -> void:
 		_melee_visual.rotation = _default_visual_rot
 		_melee_visual.scale = _default_visual_scale
 		_melee_visual.modulate = tint
+	if _is_owner_airborne():
+		if absf(_attack_facing.x) >= absf(_attack_facing.y):
+			var down_sign: float = -1.0 if _attack_facing.x < 0.0 else 1.0
+			_melee_visual.position.y += 2.5 * down_sign
+			_melee_visual.rotation += 0.18 * down_sign
+		else:
+			_melee_visual.position.x += 2.0
+		_melee_visual.scale *= 1.14
+		_melee_visual.modulate *= Color(1.08, 1.12, 1.18, 1.0)
 	_melee_visual.flip_v = flip_v_flag
 	_melee_visual.visible = true
 	if _melee_visual.sprite_frames != null and _melee_visual.sprite_frames.has_animation(&"sword_attack_effect"):
@@ -1254,7 +1310,7 @@ func _spawn_overhead_chop_vfx() -> void:
 		tint = Color(1.0, 0.80, 0.44, 0.95)
 
 	# Heavy vertical-angled chop arc sweeping downward onto the impact point
-	var origin: Vector2 = _owner.global_position + Vector2(0, -14)
+	var origin: Vector2 = _get_air_origin(Vector2(0.0, -14.0))
 	var impact_dir: Vector2 = _attack_facing
 	var perp: Vector2 = Vector2(-impact_dir.y, impact_dir.x)
 	var arc := Line2D.new()
@@ -1348,7 +1404,7 @@ func _spawn_spin_cleave_vfx() -> void:
 	var tint: Color = _weapon_element_vfx.get_slash_tint() if is_instance_valid(_weapon_element_vfx) else Color(1.0, 0.62, 0.28, 0.95)
 	if tint == Color.WHITE:
 		tint = Color(1.0, 0.62, 0.28, 0.95)
-	var center: Vector2 = _owner.global_position + Vector2(0, -10)
+	var center: Vector2 = _get_air_origin(Vector2(0.0, -10.0))
 	var outer_r: float = maxf(34.0, _attack_radius * 0.64)
 	var inner_r: float = outer_r * 0.68
 
@@ -1411,7 +1467,7 @@ func _spawn_finisher_slash_trail(tint: Color) -> void:
 	c.a = 0.88
 	arc.default_color = c
 	arc.z_index = 6
-	var origin: Vector2 = _owner.global_position + Vector2(0, -10)
+	var origin: Vector2 = _get_air_origin(Vector2(0.0, -10.0))
 	var base_angle: float = _attack_facing.angle()
 	var half_arc: float = _swing_arc_rad * 0.52
 	var radius: float = maxf(28.0, _attack_radius * 0.62)
@@ -1440,7 +1496,7 @@ func _spawn_backhand_trail(tint: Color) -> void:
 	bright.a = 0.85
 	arc.default_color = bright
 	arc.z_index = 6
-	var origin: Vector2 = _owner.global_position + Vector2(0, -11)
+	var origin: Vector2 = _get_air_origin(Vector2(0.0, -11.0))
 	var base_angle: float = _attack_facing.angle()
 	var half_arc: float = _swing_arc_rad * 0.48
 	var radius: float = maxf(24.0, _attack_radius * 0.56)
@@ -1605,7 +1661,7 @@ func _spawn_thrust_vfx() -> void:
 	var base_tint: Color = _weapon_element_vfx.get_slash_tint() if is_instance_valid(_weapon_element_vfx) else Color(0.75, 0.92, 1.0, 0.95)
 	if base_tint == Color.WHITE:
 		base_tint = Color(0.75, 0.92, 1.0, 0.95)
-	var origin: Vector2 = _owner.global_position + Vector2(0, -10) + _attack_facing * 8.0
+	var origin: Vector2 = _get_air_origin(Vector2(0.0, -10.0)) + _attack_facing * 8.0
 	var lance_len: float = maxf(68.0, _attack_radius * 1.45) if is_super else maxf(46.0, _attack_radius * 0.85)
 	var forward: Vector2 = _attack_facing
 	var perp: Vector2 = Vector2(-forward.y, forward.x)
@@ -1704,7 +1760,7 @@ func _spawn_cross_slash_vfx() -> void:
 		line.width = 4.0
 		line.default_color = Color(1.0, 0.92, 0.72, 0.95)
 		line.z_index = 6
-		var center: Vector2 = _owner.global_position + Vector2(0, -10) + _attack_facing * 20.0
+		var center: Vector2 = _get_air_origin(Vector2(0.0, -10.0)) + _attack_facing * 20.0
 		var dir: Vector2 = _attack_facing.rotated(angle_offset)
 		line.add_point(center - dir * 18.0)
 		line.add_point(center + dir * 18.0)
@@ -1727,21 +1783,20 @@ func _spawn_fist_vfx(facing_dir: Vector2) -> void:
 	if not is_instance_valid(_owner):
 		return
 	var dir: Vector2 = facing_dir.normalized() if facing_dir != Vector2.ZERO else Vector2.RIGHT
+	var origin: Vector2 = _get_air_origin(Vector2(0.0, -12.0)) + dir * 13.0
 	var puff := Polygon2D.new()
 	var pts := PackedVector2Array()
 	for i in range(10):
 		var a: float = (float(i) / 10.0) * TAU
 		pts.append(Vector2(cos(a) * 5.0, sin(a) * 4.0))
 	puff.polygon = pts
-	puff.color = Color(1.0, 0.94, 0.82, 0.85)
-	puff.z_index = 2
-	puff.global_position = _owner.global_position + Vector2(0, -12) + dir * 13.0
+	puff.color = Color(1.0, 0.94, 0.82, 0.88)
+	puff.z_index = 6
+	puff.global_position = origin
 	puff.rotation = dir.angle()
 	var parent_node := _owner.get_parent()
-	if is_instance_valid(parent_node):
-		parent_node.add_child(puff)
-	else:
-		_owner.add_child(puff)
+	var host: Node = parent_node if is_instance_valid(parent_node) else _owner
+	host.add_child(puff)
 	var puff_id: int = puff.get_instance_id()
 	var tween := puff.create_tween()
 	tween.tween_property(puff, "scale", Vector2(1.5, 1.5), 0.11)
@@ -1750,6 +1805,27 @@ func _spawn_fist_vfx(facing_dir: Vector2) -> void:
 		var node := instance_from_id(puff_id) as Node
 		if is_instance_valid(node):
 			node.queue_free()
+	)
+
+	var arc := Line2D.new()
+	arc.width = 2.6
+	arc.default_color = Color(1.0, 0.96, 0.84, 0.90)
+	arc.z_index = 6
+	var arc_origin: Vector2 = _get_air_origin(Vector2(0.0, -12.0))
+	var base_ang: float = dir.angle()
+	for i in range(7):
+		var frac: float = float(i) / 6.0
+		var ang: float = base_ang + lerpf(-0.55, 0.55, frac)
+		arc.add_point(arc_origin + Vector2(cos(ang), sin(ang)) * 18.0)
+	host.add_child(arc)
+	var arc_id: int = arc.get_instance_id()
+	var atw := arc.create_tween()
+	atw.tween_property(arc, "width", 0.5, 0.10)
+	atw.parallel().tween_property(arc, "modulate:a", 0.0, 0.10)
+	atw.tween_callback(func() -> void:
+		var n := instance_from_id(arc_id) as Node
+		if is_instance_valid(n):
+			n.queue_free()
 	)
 
 
@@ -1775,10 +1851,6 @@ func sheathe(facing_dir: Vector2) -> void:
 	if is_instance_valid(_weapon_sprite):
 		_weapon_sprite.flip_h = false
 		_weapon_sprite.flip_v = false
-	if is_instance_valid(_sprite) and not is_attacking():
-		_sprite.position.x = 0.0
-		_sprite.rotation = 0.0
-		_sprite.scale = _default_sprite_scale
 	if facing_dir.x < -0.1:
 		_weapon_marker.position = Vector2(-7.0, -7.0)
 		_weapon_marker.rotation = PI * 0.25
@@ -1826,11 +1898,9 @@ func on_death() -> void:
 
 func _trigger_jump_slam_impact() -> void:
 	_slam_impacted = true
+	_jump_slam_arc_z = 0.0
 	if is_instance_valid(_sprite):
-		_sprite.position.y = _default_sprite_y
 		_sprite.rotation = 0.0
-	if is_instance_valid(_melee_pivot):
-		_melee_pivot.position.y = _default_pivot_y
 	if not is_instance_valid(_owner) or _owner.get_tree() == null:
 		return
 	var origin: Vector2 = _owner.global_position + _attack_facing * 20.0
@@ -1900,21 +1970,44 @@ func _clear_pass_through_enemies() -> void:
 	_pass_through_bodies.clear()
 
 
+func _get_owner_z() -> float:
+	if is_instance_valid(_owner) and _owner.has_method("get_elevation_z"):
+		return float(_owner.call("get_elevation_z"))
+	return 0.0
+
+
+func _get_air_origin(base_offset: Vector2 = Vector2(0.0, -10.0)) -> Vector2:
+	return _owner.global_position + base_offset - Vector2(0.0, _get_owner_z() + _jump_slam_arc_z)
+
+
+func _is_owner_airborne() -> bool:
+	if not is_instance_valid(_owner):
+		return false
+	var elev = _owner.get("elevation")
+	return is_instance_valid(elev) and elev.is_airborne()
+
+
+func _apply_air_attack_hop() -> void:
+	if not _is_owner_airborne() or _air_attack_stall_used:
+		return
+	_air_attack_stall_used = true
+	var elev = _owner.get("elevation")
+	if is_instance_valid(elev) and elev.z_velocity < 20.0:
+		elev.z_velocity = 20.0
+
+
 func _update_air_hang_time() -> void:
 	if not is_instance_valid(_owner):
 		return
 	var elev = _owner.get("elevation")
 	if not is_instance_valid(elev):
 		return
-	var is_attacking: bool = state in [
-		CombatState.ATTACK_1,
-		CombatState.ATTACK_2,
-		CombatState.ATTACK_3,
-		CombatState.ATTACK_4,
-		CombatState.ATTACK_5,
-	]
-	if is_attacking and elev.is_airborne() and attack_phase in [AttackPhase.STARTUP, AttackPhase.ACTIVE]:
-		elev.gravity_scale = 0.25
+	if not elev.is_airborne():
+		_air_attack_stall_used = false
+		elev.gravity_scale = 1.0
+		return
+	if is_attacking() and attack_phase == AttackPhase.ACTIVE and elev.z_velocity <= 28.0:
+		elev.gravity_scale = 0.65
 	else:
 		elev.gravity_scale = 1.0
 
@@ -1922,6 +2015,7 @@ func _update_air_hang_time() -> void:
 func _cleanup_attack_visuals() -> void:
 	_clear_pass_through_enemies()
 	_slam_impacted = false
+	_jump_slam_arc_z = 0.0
 	_pending_lunge_velocity = Vector2.ZERO
 	_pending_lunge_dur = 0.0
 	if is_instance_valid(_owner):
@@ -1932,13 +2026,10 @@ func _cleanup_attack_visuals() -> void:
 		_back_offhand_marker.visible = false
 	if is_instance_valid(_sprite):
 		_sprite.position.x = 0.0
-		_sprite.position.y = _default_sprite_y
 		_sprite.rotation = 0.0
 		_sprite.scale = _default_sprite_scale
 	if is_instance_valid(_weapon_sprite):
 		_weapon_sprite.flip_v = false
-	if is_instance_valid(_melee_pivot):
-		_melee_pivot.position.y = _default_pivot_y
 	if is_instance_valid(_melee_hitbox):
 		_melee_hitbox.set_deferred("monitoring", false)
 	if is_instance_valid(_melee_shape):

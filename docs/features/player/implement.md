@@ -19,11 +19,14 @@ Top-down `CharacterBody2D` player with responsive 8-directional movement, a cool
       - `WeaponSprite` (`Sprite2D` at `(10, 0)`, `rotation = PI/4`, always visible while alive; sweeps across `weapon_swing_arc = 2.7` rad during attacks)
 
 ## Requirements & Behavior
-- **Movement & Animation:**
-  - Uses `Input.get_vector("move_left", "move_right", "move_up", "move_down")` at `move_speed = 120.0`.
+- **Movement, Jump & Directional Animation (`PlayerAnimator` + `ElevationComponent`):**
+  - Uses `Input.get_vector("move_left", "move_right", "move_up", "move_down")` at `move_speed = 120.0` and `jump` (`jump_velocity = 165.0`, `jump_gravity = 520.0`) via `ElevationComponent`.
   - Updates `facing_dir` (defaults to `Vector2.RIGHT`) whenever movement input is non-zero and not dashing.
-  - `_update_animation(is_moving)` selects `idle_left` (with `flip_h = true` when `facing_dir.x > 0.0`, `false` otherwise) when horizontal facing dominates, or `idle_up` / `idle_down` (with `flip_h = false`) when vertical facing dominates.
-  - Plays the selected 4-frame animation only when moving (`input_dir != Vector2.ZERO` or `_is_dashing`) at `walk_anim_speed_scale` (`2.0` default). When movement stops mid-cycle, `_stop_after_loop` lets the current loop finish and `animation_looped` pauses on `sprite.frame = 0` as the standing pose.
+  - `Player._sync_elevation_visuals()` is the single source of truth for `CharacterSprite`, `MeleePivot`, and `BackEquipmentRig` `position.y` (`_base_y - (elevation.z + _combat.get_extra_visual_z())`), updated on elevation changes and at the end of `_physics_process()`.
+  - `PlayerAnimator.update_movement()` resolves direction cleanly (`down`, `up`, `right` with `flip_h` for west) with priority `Dead > Dash > Attack > Airborne > Grounded Move > Grounded Idle`:
+    - **Grounded Idle / Move:** Plays `idle_*` (1 frame) or `walk_*` (4 frames at `walk_anim_speed_scale = 2.0`), with a brief landing squash (`notify_landed()`) easing back to `_base_scale`.
+    - **Airborne (Idle or Moving):** Holds phase-selected `walk_*` jump poses based on `z_velocity` (rising leap stride -> apex tuck -> falling brace) with takeoff stretch (`notify_jump()`) and fall stretch—never air-walking or snapping to `idle_*` when releasing movement mid-air.
+    - **Attacking (Armed or Unarmed, Grounded or Airborne):** Phase-locks `attack_*` frames (`STARTUP` 0–1, `ACTIVE` 2–3, `RECOVERY` 4) to `PlayerCombat.get_attack_phase()` / `get_attack_phase_progress()`, while `PlayerCombat` drives weapon/body pose and spawns all world-space VFX at `_get_air_origin()` (`- elevation.z`) with a single gentle air-attack stall per jump (`_air_attack_stall_used`).
 - **Dash:**
   - Triggered by `dash` (`dash_speed = 320.0`, `dash_duration = 0.14`, `dash_cooldown = 0.45`, `dash_anim_speed_scale = 4.0`).
   - Dashes in the current input direction if non-zero, otherwise `facing_dir`.

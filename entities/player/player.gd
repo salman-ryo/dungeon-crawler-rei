@@ -211,9 +211,12 @@ func _physics_process(delta: float) -> void:
 	if not _input_enabled:
 		velocity = Vector2.ZERO
 		if not _warp_visual_active:
+			_update_elevation(delta)
 			_combat.update(delta, facing_dir, stats.get_attack_damage(), stats.get_attack_speed())
-			var atk_state: int = int(_combat.state) if _combat.is_attacking() else 0
-			_animator.update_movement(false, false, facing_dir, _dash_dir, atk_state, _combat.get_attack_facing())
+			var disabled_atk_state: int = int(_combat.state) if _combat.is_attacking() else 0
+			var disabled_z_vel: float = elevation.z_velocity if is_instance_valid(elevation) else 0.0
+			_animator.update_movement(false, false, facing_dir, _dash_dir, disabled_atk_state, _combat.get_attack_facing(), _combat.get_attack_phase(), _combat.get_attack_phase_progress(), is_airborne(), disabled_z_vel, delta)
+			_sync_elevation_visuals()
 		return
 
 	_update_timers(delta)
@@ -228,7 +231,9 @@ func _physics_process(delta: float) -> void:
 		_update_skill_aiming(delta, input_dir)
 		velocity = _knockback_velocity
 		move_and_slide()
-		_animator.update_movement(false, false, facing_dir, _dash_dir)
+		var aim_z_vel: float = elevation.z_velocity if is_instance_valid(elevation) else 0.0
+		_animator.update_movement(false, false, facing_dir, _dash_dir, 0, Vector2.ZERO, 0, 0.0, is_airborne(), aim_z_vel, delta)
+		_sync_elevation_visuals()
 		return
 
 	if input_dir != Vector2.ZERO and not _is_dashing:
@@ -293,7 +298,9 @@ func _physics_process(delta: float) -> void:
 		velocity = input_dir * (stats.get_move_speed() * move_mult) + _knockback_velocity
 	move_and_slide()
 	var atk_state: int = int(_combat.state) if _combat.is_attacking() else 0
-	_animator.update_movement(input_dir != Vector2.ZERO or _is_dashing, _is_dashing, facing_dir, _dash_dir, atk_state, _combat.get_attack_facing())
+	var z_vel: float = elevation.z_velocity if is_instance_valid(elevation) else 0.0
+	_animator.update_movement(input_dir != Vector2.ZERO or _is_dashing, _is_dashing, facing_dir, _dash_dir, atk_state, _combat.get_attack_facing(), _combat.get_attack_phase(), _combat.get_attack_phase_progress(), is_airborne(), z_vel, delta)
+	_sync_elevation_visuals()
 
 
 func get_max_hp() -> int:
@@ -514,6 +521,7 @@ func _setup_elevation() -> void:
 		_base_back_rig_y = _back_equipment_rig.position.y
 	_base_shadow_alpha = elevation.shadow_color.a
 	elevation.elevation_changed.connect(_on_elevation_changed)
+	elevation.landed.connect(_on_elevation_landed)
 	_on_elevation_changed(elevation.z)
 
 
@@ -523,15 +531,25 @@ func _update_elevation(delta: float) -> void:
 	elevation.update_physics(delta)
 
 
-func _on_elevation_changed(new_z: float) -> void:
+func _on_elevation_changed(_new_z: float) -> void:
+	_sync_elevation_visuals()
+
+
+func _on_elevation_landed(_impact_speed: float) -> void:
+	_animator.notify_landed()
+	_combat.on_landed()
+
+
+func _sync_elevation_visuals() -> void:
 	if _warp_visual_active:
 		return
+	var total_z: float = get_elevation_z() + _combat.get_extra_visual_z()
 	if is_instance_valid(sprite):
-		sprite.position.y = _base_sprite_y - new_z
+		sprite.position.y = _base_sprite_y - total_z
 	if is_instance_valid(melee_pivot):
-		melee_pivot.position.y = _base_pivot_y - new_z
+		melee_pivot.position.y = _base_pivot_y - total_z
 	if is_instance_valid(_back_equipment_rig):
-		_back_equipment_rig.position.y = _base_back_rig_y - new_z
+		_back_equipment_rig.position.y = _base_back_rig_y - total_z
 
 
 func try_jump() -> bool:
@@ -542,6 +560,8 @@ func try_jump() -> bool:
 	if _is_dashing or _combat.is_blocking() or _combat.is_in_hitstun():
 		return false
 	elevation.jump(jump_velocity)
+	_animator.notify_jump()
+	_sync_elevation_visuals()
 	if is_instance_valid(AudioManager):
 		AudioManager.play_sfx(&"player_dash", {"pitch_min": 1.18, "pitch_max": 1.30, "volume_db": -8.0})
 	return true
