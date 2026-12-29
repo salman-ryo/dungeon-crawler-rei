@@ -89,7 +89,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _is_open and not _just_opened_frame and not _is_closing and event.is_action_pressed(&"ui_cancel"):
+	if _is_open and not _just_opened_frame and not _is_closing and UINav.is_cancel(event):
 		get_viewport().set_input_as_handled()
 		_intro_data = null
 		_on_complete = Callable()

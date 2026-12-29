@@ -4,6 +4,7 @@ class_name SaveLoadUI
 ## Supports saving to empty slots, overwrite confirmation, loading, and deleting slots.
 
 const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const UINav = preload("res://ui/common/ui_nav.gd")
 const SaveManagerScript = preload("res://core/save/save_manager.gd")
 
 enum Mode {
@@ -36,6 +37,10 @@ func _ready() -> void:
 	theme = MenuThemeScript.get_theme()
 	main_panel.add_theme_stylebox_override("panel", MenuThemeScript.make_modal_panel_style())
 	confirm_panel.add_theme_stylebox_override("panel", MenuThemeScript.make_modal_panel_style(MenuThemeScript.COLOR_ACCENT_GOLD))
+	back_button.focus_mode = Control.FOCUS_ALL
+	confirm_yes_button.focus_mode = Control.FOCUS_ALL
+	confirm_no_button.focus_mode = Control.FOCUS_ALL
+	UINav.wire_horizontal_list([confirm_no_button, confirm_yes_button], true)
 	back_button.pressed.connect(close)
 	confirm_yes_button.pressed.connect(_on_confirm_yes)
 	confirm_no_button.pressed.connect(_on_confirm_no)
@@ -67,7 +72,7 @@ func close() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed(&"ui_cancel"):
+	if UINav.is_cancel(event):
 		if confirm_bar.visible:
 			_on_confirm_no()
 		else:
@@ -77,23 +82,32 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _rebuild_slots() -> void:
 	for child in slots_vbox.get_children():
+		slots_vbox.remove_child(child)
 		child.queue_free()
 
 	if not is_instance_valid(SaveManager):
 		return
 
+	var nav_controls: Array[Control] = []
 	for i in range(SaveManager.MAX_SLOTS):
 		var info: Dictionary = SaveManager.get_slot_summary(i)
 		var card := _build_slot_card(i, info)
 		slots_vbox.add_child(card)
+		if card is BaseButton and not (card as BaseButton).disabled:
+			nav_controls.append(card)
+
+	nav_controls.append(back_button)
+	UINav.wire_vertical_list(nav_controls, true)
+	if visible and not confirm_bar.visible:
+		UINav.focus_first(nav_controls)
 
 
 func _build_slot_card(slot_index: int, info: Dictionary) -> Control:
 	var occupied: bool = bool(info.get("occupied", false))
 	var card_btn := Button.new()
 	card_btn.custom_minimum_size = Vector2(0, 96)
-	card_btn.focus_mode = Control.FOCUS_NONE
 	card_btn.disabled = (_mode == Mode.LOAD and not occupied)
+	card_btn.focus_mode = Control.FOCUS_NONE if card_btn.disabled else Control.FOCUS_ALL
 
 	var normal_bg := Color(0.095, 0.115, 0.185, 0.96) if occupied else Color(0.07, 0.08, 0.12, 0.88)
 	var normal_border := MenuThemeScript.COLOR_ACCENT_GOLD_DIM if occupied else Color(0.24, 0.27, 0.38, 0.9)
@@ -171,6 +185,7 @@ func _on_save_slot_clicked(slot_index: int, occupied: bool) -> void:
 		_pending_action = &"overwrite"
 		confirm_label.text = "Overwrite Slot %d?" % (slot_index + 1)
 		confirm_bar.visible = true
+		confirm_no_button.grab_focus()
 		return
 	_execute_save(slot_index)
 
@@ -180,6 +195,7 @@ func _on_load_slot_clicked(slot_index: int) -> void:
 	_pending_action = &"load"
 	confirm_label.text = "Load Slot %d?" % (slot_index + 1)
 	confirm_bar.visible = true
+	confirm_no_button.grab_focus()
 
 
 func _on_confirm_yes() -> void:
@@ -205,6 +221,16 @@ func _on_confirm_no() -> void:
 	confirm_bar.visible = false
 	_pending_slot = -1
 	_pending_action = &""
+	_focus_first_slot()
+
+
+func _focus_first_slot() -> void:
+	var nav_controls: Array[Control] = []
+	for child in slots_vbox.get_children():
+		if child is BaseButton and not (child as BaseButton).disabled:
+			nav_controls.append(child as Control)
+	nav_controls.append(back_button)
+	UINav.focus_first(nav_controls)
 
 
 func _execute_save(slot_index: int) -> void:

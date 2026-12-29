@@ -14,6 +14,7 @@ const StatusProcData = preload("res://combat/status_proc_data.gd")
 const InventorySlotScript = preload("res://ui/tabs/inventory_slot.gd")
 const UiIconsScript = preload("res://ui/common/ui_icons.gd")
 const ScrollCueScript = preload("res://ui/common/scroll_cue.gd")
+const UINav = preload("res://ui/common/ui_nav.gd")
 const QuantityPickerUIScript = preload("res://ui/modals/quantity_picker_ui.gd")
 const ItemDropScene = preload("res://items/item_drop.tscn")
 
@@ -104,22 +105,28 @@ func _ready() -> void:
 	_ensure_quantity_picker()
 
 
+func on_tab_selected() -> void:
+	call_deferred("focus_first")
+
+
+func focus_first() -> void:
+	UINav.focus_first(_bag_slots)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	if is_instance_valid(_quantity_picker) and _quantity_picker.visible:
 		return
-	if event is InputEventKey:
-		var ke := event as InputEventKey
-		if ke.pressed and not ke.echo and ke.physical_keycode == KEY_E:
-			if _trigger_selected_equip_action():
-				get_viewport().set_input_as_handled()
-				return
-		if ke.pressed and not ke.echo and (ke.keycode == KEY_DELETE or ke.keycode == KEY_BACKSPACE):
-			if _selected_bag_index >= 0:
-				_request_drop_bag_slot(_selected_bag_index)
-				get_viewport().set_input_as_handled()
-				return
+	if UINav.is_secondary(event):
+		if _trigger_selected_equip_action():
+			get_viewport().set_input_as_handled()
+			return
+	if UINav.is_drop(event):
+		if _selected_bag_index >= 0:
+			_request_drop_bag_slot(_selected_bag_index)
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed(&"quick_potion_1"):
 		if _try_assign_hovered_or_selected_quick_potion(0):
 			get_viewport().set_input_as_handled()
@@ -213,7 +220,7 @@ func _build_filter_bar() -> void:
 	for d in defs:
 		var fid: StringName = d["id"]
 		var btn := Button.new()
-		btn.focus_mode = Control.FOCUS_NONE
+		btn.focus_mode = Control.FOCUS_ALL
 		btn.text = String(d["label"])
 		btn.add_theme_font_size_override("font_size", 22)
 		btn.custom_minimum_size = Vector2(48, 34)
@@ -261,8 +268,57 @@ func _build_bag_grid() -> void:
 		btn.custom_minimum_size = Vector2(0, 108)
 		btn.call("setup_slot", self, false, i, "", false)
 		btn.pressed.connect(_on_bag_slot_pressed.bind(i))
+		btn.focus_entered.connect(_on_bag_slot_focused.bind(i))
 		bag_grid.add_child(btn)
 		_bag_slots.append(btn)
+
+	_wire_inventory_focus()
+
+
+func _on_bag_slot_focused(index: int) -> void:
+	_selected_bag_index = index
+	_selected_equip_slot = ItemData.EquipSlot.NONE
+	_refresh_bag_action_bar()
+
+
+func _wire_inventory_focus() -> void:
+	var cols: int = maxi(1, bag_grid.columns)
+	UINav.wire_grid(_bag_slots, cols, false, false)
+	UINav.connect_scroll_on_focus(bag_scroll, _bag_slots)
+
+	var filter_list: Array[Control] = []
+	for k in [&"all", &"gear", &"consumable", &"mats", &"key"]:
+		if _filter_buttons.has(k):
+			filter_list.append(_filter_buttons[k] as Control)
+	UINav.wire_horizontal_list(filter_list, true)
+
+	if not filter_list.is_empty() and not _bag_slots.is_empty():
+		for i in range(mini(cols, _bag_slots.size())):
+			_bag_slots[i].focus_neighbor_top = filter_list[mini(i, filter_list.size() - 1)].get_path()
+		for fb in filter_list:
+			fb.focus_neighbor_bottom = _bag_slots[0].get_path()
+
+	if is_instance_valid(_use_button) and is_instance_valid(_drop_button):
+		UINav.wire_horizontal_list([_use_button, _drop_button], true)
+		if not _bag_slots.is_empty():
+			var last_row_start := maxi(0, _bag_slots.size() - cols)
+			for i in range(last_row_start, _bag_slots.size()):
+				_bag_slots[i].focus_neighbor_bottom = _use_button.get_path()
+			_use_button.focus_neighbor_top = _bag_slots[last_row_start].get_path()
+			_drop_button.focus_neighbor_top = _bag_slots[_bag_slots.size() - 1].get_path()
+
+	var equip_btns: Array[Control] = []
+	for btn_var in [weapon_slot_btn, armor_slot_btn, accessory_slot_btn, shield_slot_btn]:
+		var eb := btn_var as Control
+		if is_instance_valid(eb):
+			equip_btns.append(eb)
+	UINav.wire_vertical_list(equip_btns, false)
+	if not _bag_slots.is_empty():
+		for eb in equip_btns:
+			eb.focus_neighbor_right = _bag_slots[0].get_path()
+		for r in range(0, _bag_slots.size(), cols):
+			if not equip_btns.is_empty():
+				_bag_slots[r].focus_neighbor_left = equip_btns[0].get_path()
 
 
 func _has_fishing_rod_equipped() -> bool:
@@ -478,27 +534,26 @@ func _build_bag_action_bar() -> void:
 	row.add_theme_constant_override("separation", 10)
 
 	_use_button = Button.new()
-	_use_button.focus_mode = Control.FOCUS_NONE
 	_use_button.text = "Use"
 	_use_button.custom_minimum_size = Vector2(0, 40)
 	_use_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_use_button.add_theme_font_size_override("font_size", 20)
-	menu_theme.apply_selectable_button_styles(_use_button, false)
+	menu_theme.apply_selectable_button_styles(_use_button, 16, 6)
 	_use_button.pressed.connect(_on_use_button_pressed)
 	row.add_child(_use_button)
 
 	_drop_button = Button.new()
-	_drop_button.focus_mode = Control.FOCUS_NONE
 	_drop_button.text = "Drop (or Drag Out)"
 	_drop_button.custom_minimum_size = Vector2(0, 40)
 	_drop_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_drop_button.add_theme_font_size_override("font_size", 20)
-	menu_theme.apply_selectable_button_styles(_drop_button, false)
+	menu_theme.apply_selectable_button_styles(_drop_button, 16, 6)
 	_drop_button.set_drag_forwarding(Callable(), _can_drop_on_drop_zone, _on_drop_on_drop_zone)
 	_drop_button.pressed.connect(_on_drop_button_pressed)
 	row.add_child(_drop_button)
 
 	right_col.add_child(row)
+	_wire_inventory_focus()
 
 
 func _ensure_quantity_picker() -> void:

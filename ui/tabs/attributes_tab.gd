@@ -6,6 +6,7 @@ class_name AttributesTab
 const PlayerScript = preload("res://entities/player/player.gd")
 const ElementType = preload("res://combat/element_type.gd")
 const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const UINav = preload("res://ui/common/ui_nav.gd")
 const ScrollCueScript = preload("res://ui/common/scroll_cue.gd")
 
 @onready var level_label: Label = $Body/LeftCol/InfoPanel/InfoMargin/InfoVBox/TopInfoRow/LevelLabel
@@ -70,6 +71,20 @@ func bind_player(player: PlayerScript) -> void:
 	refresh()
 
 
+func on_tab_selected() -> void:
+	call_deferred("focus_first")
+
+
+func focus_first() -> void:
+	var btns: Array[Control] = []
+	for attr in PlayerProgression.Attribute.values():
+		if _attr_rows.has(attr):
+			var btn: Button = _attr_rows[attr]["button"] as Button
+			if is_instance_valid(btn):
+				btns.append(btn)
+	UINav.focus_first(btns)
+
+
 func refresh() -> void:
 	if not is_instance_valid(_player):
 		return
@@ -120,13 +135,20 @@ func _build_attribute_rows() -> void:
 			MenuThemeScript.COLOR_ACCENT_GOLD,
 			Color(0.12, 0.16, 0.22, 1.0),
 			3,
-			1
+			1,
+			true
 		)
 		add_btn.pressed.connect(_on_add_attribute_pressed.bind(attr))
 		row.add_child(add_btn)
 
 		attributes_box.add_child(row)
 		_attr_rows[attr] = {"name": name_lbl, "button": add_btn}
+
+	var all_btns: Array[Control] = []
+	for attr in PlayerProgression.Attribute.values():
+		if _attr_rows.has(attr):
+			all_btns.append(_attr_rows[attr]["button"] as Control)
+	UINav.wire_vertical_list(all_btns, true)
 
 
 func _refresh_info() -> void:

@@ -20,7 +20,7 @@ var _base_icon_tint: Color = Color.WHITE
 func _init() -> void:
 	custom_minimum_size = Vector2(88, 88)
 	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	focus_mode = Control.FOCUS_NONE
+	focus_mode = Control.FOCUS_ALL
 
 	_style = StyleBoxFlat.new()
 	_style.bg_color = Color(0.08, 0.09, 0.14, 1.0)
@@ -36,9 +36,16 @@ func _init() -> void:
 	_style.shadow_size = 1
 	_style.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
 	_style.shadow_offset = Vector2(0, 1)
+	var focus_style := _style.duplicate() as StyleBoxFlat
+	focus_style.border_color = Color(1.0, 0.90, 0.35, 1.0)
+	focus_style.border_width_left = 3
+	focus_style.border_width_top = 3
+	focus_style.border_width_right = 3
+	focus_style.border_width_bottom = 3
 	add_theme_stylebox_override("normal", _style)
 	add_theme_stylebox_override("hover", _style)
 	add_theme_stylebox_override("pressed", _style)
+	add_theme_stylebox_override("focus", focus_style)
 
 	var overlay := Control.new()
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)

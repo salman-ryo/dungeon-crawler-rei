@@ -4,6 +4,7 @@ class_name SettingsMenuUI
 ## Runs with PROCESS_MODE_ALWAYS so it stays responsive while the scene tree is paused.
 
 const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const UINav = preload("res://ui/common/ui_nav.gd")
 const SettingsRowsScript = preload("res://ui/menus/settings_panel_rows.gd")
 const ControlsRebindTabScript = preload("res://ui/menus/controls_rebind_tab.gd")
 
@@ -68,9 +69,25 @@ func _ready() -> void:
 	settings_status_label.text = ""
 
 	_setup_default_settings_tabs()
+	_wire_pause_focus()
 	_rebuild_help_content()
 	if is_instance_valid(SettingsManager):
 		SettingsManager.controls_changed.connect(_rebuild_help_content)
+
+
+func _wire_pause_focus() -> void:
+	var pause_buttons: Array[Control] = [
+		resume_button,
+		save_button,
+		load_button,
+		settings_button,
+		help_button,
+		quit_button,
+	]
+	UINav.wire_vertical_list(pause_buttons, true)
+	settings_back_button.focus_mode = Control.FOCUS_ALL
+	settings_reset_button.focus_mode = Control.FOCUS_ALL
+	help_back_button.focus_mode = Control.FOCUS_ALL
 
 
 func _process(delta: float) -> void:
@@ -84,7 +101,7 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed(&"ui_cancel"):
+	if UINav.is_cancel(event):
 		if _rebind_cancel_handler.is_valid() and bool(_rebind_cancel_handler.call()):
 			get_viewport().set_input_as_handled()
 			return
@@ -93,6 +110,38 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			close()
 		get_viewport().set_input_as_handled()
+		return
+
+	if _current_view == View.SETTINGS:
+		if UINav.is_tab_prev(event):
+			_cycle_settings_tab(-1)
+			get_viewport().set_input_as_handled()
+			return
+		if UINav.is_tab_next(event):
+			_cycle_settings_tab(1)
+			get_viewport().set_input_as_handled()
+			return
+	elif _current_view == View.HELP and is_instance_valid(help_scroll):
+		if UINav.is_nav_down(event):
+			help_scroll.scroll_vertical += 48
+			get_viewport().set_input_as_handled()
+			return
+		if UINav.is_nav_up(event):
+			help_scroll.scroll_vertical = maxi(0, help_scroll.scroll_vertical - 48)
+			get_viewport().set_input_as_handled()
+			return
+
+
+func _cycle_settings_tab(step: int) -> void:
+	if _settings_tab_order.is_empty():
+		return
+	if _rebind_cancel_handler.is_valid():
+		_rebind_cancel_handler.call()
+	var idx := _settings_tab_order.find(_active_settings_tab)
+	if idx < 0:
+		idx = 0
+	var next_idx := (idx + step + _settings_tab_order.size()) % _settings_tab_order.size()
+	_select_settings_tab(_settings_tab_order[next_idx])
 
 
 func is_open() -> bool:
@@ -322,6 +371,7 @@ func _build_audio_tab() -> Control:
 		func() -> bool: return bool(SettingsManager.get_value("audio", "muted", false)),
 		func(v: bool) -> void: SettingsManager.set_value("audio", "muted", v)
 	)
+	page.wire_focus()
 	return page
 
 
@@ -353,6 +403,7 @@ func _build_display_tab() -> Control:
 		func() -> bool: return bool(SettingsManager.get_value("display", "vsync", true)),
 		func(v: bool) -> void: SettingsManager.set_value("display", "vsync", v)
 	)
+	page.wire_focus()
 	return page
 
 
@@ -396,6 +447,7 @@ func _build_gameplay_tab() -> Control:
 		func() -> Variant: return String(SettingsManager.get_value("gameplay", "dialogue_speed", "normal")),
 		func(v: Variant) -> void: SettingsManager.set_value("gameplay", "dialogue_speed", String(v))
 	)
+	page.wire_focus()
 	return page
 
 
@@ -429,6 +481,7 @@ func _build_performance_tab() -> Control:
 		func() -> bool: return bool(SettingsManager.get_value("performance", "show_fps", false)),
 		func(v: bool) -> void: SettingsManager.set_value("performance", "show_fps", v)
 	)
+	page.wire_focus()
 	return page
 
 
@@ -437,12 +490,15 @@ func _show_view(view: View) -> void:
 	pause_panel.visible = (view == View.PAUSE)
 	settings_panel.visible = (view == View.SETTINGS)
 	help_panel.visible = (view == View.HELP)
-	if view == View.SETTINGS:
+	if view == View.PAUSE:
+		resume_button.grab_focus()
+	elif view == View.SETTINGS:
 		_select_settings_tab(_active_settings_tab)
 	elif view == View.HELP:
 		_rebuild_help_content()
 		if is_instance_valid(help_scroll):
 			help_scroll.scroll_vertical = 0
+		help_back_button.grab_focus()
 
 
 func _select_settings_tab(tab_id: StringName) -> void:
@@ -456,6 +512,10 @@ func _select_settings_tab(tab_id: StringName) -> void:
 			if id == _active_settings_tab and ctrl.has_method("refresh"):
 				ctrl.refresh()
 	_refresh_settings_tab_styles()
+	if _current_view == View.SETTINGS and settings_panel.visible:
+		var active_ctrl: Control = _settings_tabs[_active_settings_tab].get("control") as Control
+		if is_instance_valid(active_ctrl) and active_ctrl.has_method("focus_first"):
+			active_ctrl.call_deferred("focus_first")
 
 
 func _refresh_settings_tab_styles() -> void:
@@ -507,7 +567,7 @@ func _apply_panel_styles() -> void:
 		Color(0.32, 0.14, 0.17, 1.0),
 		Color(0.9, 0.44, 0.48, 1.0),
 		Color(0.15, 0.08, 0.1, 1.0),
-		6, 3
+		6, 3, true
 	)
 
 

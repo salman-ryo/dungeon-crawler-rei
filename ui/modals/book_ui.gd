@@ -1,5 +1,7 @@
 extends Control
 class_name BookUI
+
+const UINav = preload("res://ui/common/ui_nav.gd")
 ## Standalone illustrated Compendium Book overlay (1920x1080 HD UI).
 ## Hosts four sections: Fish, Monsters, Mutations (Elites/Mini-Bosses), and Calamities (Bosses).
 ## Modular page controllers plug into each tab's LeftPageArea & RightPageArea.
@@ -147,8 +149,26 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 
-	if event.is_action_pressed(&"ui_cancel"):
+	if UINav.is_cancel(event):
 		close()
+		get_viewport().set_input_as_handled()
+		return
+
+	if UINav.is_tab_prev(event):
+		_cycle_tab(-1)
+		get_viewport().set_input_as_handled()
+		return
+	if UINav.is_tab_next(event):
+		_cycle_tab(1)
+		get_viewport().set_input_as_handled()
+		return
+
+	if UINav.is_nav_left(event):
+		_turn_page(-1)
+		get_viewport().set_input_as_handled()
+		return
+	if UINav.is_nav_right(event):
+		_turn_page(1)
 		get_viewport().set_input_as_handled()
 		return
 
@@ -171,14 +191,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				select_tab(&"calamities")
 				get_viewport().set_input_as_handled()
 				return
-			KEY_LEFT, KEY_A:
-				_turn_page(-1)
-				get_viewport().set_input_as_handled()
-				return
-			KEY_RIGHT, KEY_D:
-				_turn_page(1)
-				get_viewport().set_input_as_handled()
-				return
+
+
+func _cycle_tab(step: int) -> void:
+	var order: Array[StringName] = [&"fish", &"monsters", &"mutations", &"calamities"]
+	var idx: int = order.find(_active_tab_id)
+	if idx < 0:
+		idx = 0
+	var next_idx: int = (idx + step + order.size()) % order.size()
+	select_tab(order[next_idx])
 
 
 func set_shortcut_blocker(blocker: Callable) -> void:

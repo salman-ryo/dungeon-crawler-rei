@@ -5,6 +5,7 @@ class_name ZoneSelectUI
 const ZoneBiomeDataScript = preload("res://world/dungeon/zone_biome_data.gd")
 const PlayerScript = preload("res://entities/player/player.gd")
 const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const UINav = preload("res://ui/common/ui_nav.gd")
 const TeleportWarpVFX = preload("res://combat/vfx/teleport_warp_vfx.gd")
 
 @onready var panel: PanelContainer = $CenterContainer/Panel
@@ -15,6 +16,7 @@ const TeleportWarpVFX = preload("res://combat/vfx/teleport_warp_vfx.gd")
 
 var _player: PlayerScript = null
 var _source_circle: Node2D = null
+var _just_opened_frame: bool = false
 
 
 func _ready() -> void:
@@ -38,8 +40,10 @@ func is_open() -> bool:
 func open_for_zones(zones: Array[ZoneBiomeDataScript], source_circle: Node2D = null) -> void:
 	_source_circle = source_circle
 	for child in list_box.get_children():
+		list_box.remove_child(child)
 		child.queue_free()
 
+	var nav_controls: Array[Control] = []
 	for z in zones:
 		var btn := Button.new()
 		btn.text = "Zone %d: %s   —   Floor 1" % [z.zone_order, z.display_name]
@@ -49,14 +53,21 @@ func open_for_zones(zones: Array[ZoneBiomeDataScript], source_circle: Node2D = n
 		btn.mouse_entered.connect(btn.grab_focus)
 		btn.pressed.connect(_on_zone_chosen.bind(z))
 		list_box.add_child(btn)
+		nav_controls.append(btn)
+
+	nav_controls.append(cancel_button)
+	UINav.wire_vertical_list(nav_controls, true)
 
 	visible = true
+	_just_opened_frame = true
+	call_deferred("_clear_just_opened")
 	if is_instance_valid(_player):
 		_player.set_input_enabled(false)
-	if list_box.get_child_count() > 0:
-		var first_btn := list_box.get_child(0) as Control
-		if first_btn != null:
-			first_btn.grab_focus()
+	UINav.focus_first(nav_controls)
+
+
+func _clear_just_opened() -> void:
+	_just_opened_frame = false
 
 
 func close() -> void:
@@ -71,7 +82,9 @@ func close() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel"):
+	if not visible or _just_opened_frame:
+		return
+	if UINav.is_cancel(event):
 		close()
 		get_viewport().set_input_as_handled()
 

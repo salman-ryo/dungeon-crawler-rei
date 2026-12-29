@@ -5,6 +5,7 @@ class_name PlayerMenuUI
 
 const PlayerScript = preload("res://entities/player/player.gd")
 const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const UINav = preload("res://ui/common/ui_nav.gd")
 
 signal visibility_toggled(is_open: bool)
 signal tab_changed(tab_id: StringName)
@@ -66,10 +67,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _is_shortcut_blocked():
 		return
 
-	if visible and event.is_action_pressed("ui_cancel"):
+	if visible and UINav.is_cancel(event):
 		close()
 		get_viewport().set_input_as_handled()
 		return
+
+	if visible:
+		if UINav.is_tab_prev(event):
+			_cycle_tab(-1)
+			get_viewport().set_input_as_handled()
+			return
+		if UINav.is_tab_next(event):
+			_cycle_tab(1)
+			get_viewport().set_input_as_handled()
+			return
 
 	for tab_id in _tab_order:
 		var entry: Dictionary = _tabs[tab_id]
@@ -258,6 +269,16 @@ func close() -> void:
 	visibility_toggled.emit(false)
 
 
+func _cycle_tab(step: int) -> void:
+	if _tab_order.is_empty():
+		return
+	var idx: int = _tab_order.find(_active_tab_id)
+	if idx < 0:
+		idx = 0
+	var next_idx: int = (idx + step + _tab_order.size()) % _tab_order.size()
+	select_tab(_tab_order[next_idx])
+
+
 func _notify_active_tab_selected() -> void:
 	if _active_tab_id == &"" or not _tabs.has(_active_tab_id):
 		return
@@ -267,6 +288,8 @@ func _notify_active_tab_selected() -> void:
 			control.refresh()
 		if control.has_method("on_tab_selected"):
 			control.on_tab_selected()
+		elif control.has_method("focus_first"):
+			control.call_deferred("focus_first")
 
 
 func _refresh_tab_styles() -> void:

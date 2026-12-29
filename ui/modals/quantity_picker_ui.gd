@@ -5,6 +5,7 @@ class_name QuantityPickerUI
 ## Enter to confirm, Esc to cancel, and automatic clamping of invalid/out-of-range inputs.
 
 const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const UINav = preload("res://ui/common/ui_nav.gd")
 const ItemDataScript = preload("res://items/item_data.gd")
 
 signal confirmed(quantity: int)
@@ -157,6 +158,28 @@ func _build_ui() -> void:
 	_confirm_btn.pressed.connect(confirm)
 	action_row.add_child(_confirm_btn)
 
+	_wire_focus_navigation()
+
+
+func _wire_focus_navigation() -> void:
+	_slider.focus_mode = Control.FOCUS_ALL
+	UINav.wire_horizontal_list([_btn_one, _btn_half, _btn_max], true)
+	UINav.wire_horizontal_list([_cancel_btn, _confirm_btn], true)
+
+	_slider.focus_neighbor_bottom = _btn_half.get_path()
+	_slider.focus_neighbor_top = _confirm_btn.get_path()
+
+	for b in [_btn_one, _btn_half, _btn_max]:
+		b.focus_neighbor_top = _slider.get_path()
+	_btn_one.focus_neighbor_bottom = _cancel_btn.get_path()
+	_btn_half.focus_neighbor_bottom = _confirm_btn.get_path()
+	_btn_max.focus_neighbor_bottom = _confirm_btn.get_path()
+
+	_cancel_btn.focus_neighbor_top = _btn_one.get_path()
+	_confirm_btn.focus_neighbor_top = _btn_max.get_path()
+	_cancel_btn.focus_neighbor_bottom = _slider.get_path()
+	_confirm_btn.focus_neighbor_bottom = _slider.get_path()
+
 
 func _make_preset_btn(label_txt: String, cb: Callable) -> Button:
 	var btn := Button.new()
@@ -202,8 +225,7 @@ func open_for_item(
 	var start_val: int = _max_qty if initial_qty <= 0 else clampi(initial_qty, 1, _max_qty)
 	_set_quantity(start_val)
 	visible = true
-	_qty_edit.grab_focus()
-	_qty_edit.select_all()
+	_slider.grab_focus()
 
 
 func _set_quantity(qty: int) -> void:
@@ -282,9 +304,14 @@ func cancel() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed(&"ui_cancel"):
+	if UINav.is_cancel(event):
 		cancel()
 		get_viewport().set_input_as_handled()
+	elif UINav.is_confirm(event):
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused == _slider or focused == null:
+			confirm()
+			get_viewport().set_input_as_handled()
 	elif event is InputEventKey:
 		var kev := event as InputEventKey
 		if kev.pressed and not kev.echo and (kev.keycode == KEY_ENTER or kev.keycode == KEY_KP_ENTER):

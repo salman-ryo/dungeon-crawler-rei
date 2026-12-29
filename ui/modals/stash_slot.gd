@@ -29,7 +29,7 @@ func setup_slot(owner_ui: Control, kind: ContainerKind, index: int) -> void:
 	_owner_ui = owner_ui
 	container_kind = kind
 	slot_index = index
-	focus_mode = Control.FOCUS_NONE
+	focus_mode = Control.FOCUS_ALL
 	text = ""
 	custom_minimum_size = Vector2(76, 76)
 	_build_visuals()
@@ -37,6 +37,10 @@ func setup_slot(owner_ui: Control, kind: ContainerKind, index: int) -> void:
 		mouse_entered.connect(_on_mouse_entered)
 	if not mouse_exited.is_connected(_on_mouse_exited):
 		mouse_exited.connect(_on_mouse_exited)
+	if not focus_entered.is_connected(_on_mouse_entered):
+		focus_entered.connect(_on_mouse_entered)
+	if not focus_exited.is_connected(_on_mouse_exited):
+		focus_exited.connect(_on_mouse_exited)
 
 
 func _build_visuals() -> void:
@@ -45,10 +49,11 @@ func _build_visuals() -> void:
 
 	_style_normal = MenuThemeScript.make_panel_style(Color(0.08, 0.09, 0.14, 0.94), Color(0.28, 0.32, 0.44, 1.0), 1, 3)
 	_style_hover = MenuThemeScript.make_glow_style(MenuThemeScript.COLOR_BTN_BG_HOVER, MenuThemeScript.COLOR_GOLD_GLOW_BORDER, MenuThemeScript.COLOR_GOLD_GLOW_SHADOW, 1, 3, 4)
+	var style_focus := MenuThemeScript.make_glow_style(MenuThemeScript.COLOR_BTN_BG_HOVER, MenuThemeScript.COLOR_GOLD_GLOW_BORDER, MenuThemeScript.COLOR_GOLD_GLOW_SHADOW, 2, 3, 5)
 	add_theme_stylebox_override("normal", _style_normal)
 	add_theme_stylebox_override("hover", _style_hover)
 	add_theme_stylebox_override("pressed", _style_hover)
-	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	add_theme_stylebox_override("focus", style_focus)
 
 	_icon_rect = TextureRect.new()
 	_icon_rect.set_anchors_preset(Control.PRESET_FULL_RECT)

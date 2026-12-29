@@ -47,7 +47,7 @@ func setup_slot(owner_tab: Control, equip_mode: bool, index_or_slot: int, tag: S
 	else:
 		bag_index = index_or_slot
 
-	focus_mode = Control.FOCUS_NONE
+	focus_mode = Control.FOCUS_ALL
 	text = ""
 	clip_contents = false
 
@@ -61,6 +61,10 @@ func setup_slot(owner_tab: Control, equip_mode: bool, index_or_slot: int, tag: S
 		mouse_entered.connect(_on_mouse_entered)
 	if not mouse_exited.is_connected(_on_mouse_exited):
 		mouse_exited.connect(_on_mouse_exited)
+	if not focus_entered.is_connected(_on_mouse_entered):
+		focus_entered.connect(_on_mouse_entered)
+	if not focus_exited.is_connected(_on_mouse_exited):
+		focus_exited.connect(_on_mouse_exited)
 
 
 func _build_visuals() -> void:
@@ -74,10 +78,11 @@ func _build_visuals() -> void:
 
 	_style_normal = MenuThemeScript.make_panel_style(bg, border, 1, 2)
 	_style_hover = MenuThemeScript.make_panel_style(bg.lightened(0.08), border.lightened(0.28), 1, 2)
+	var style_focus := MenuThemeScript.make_panel_style(bg.lightened(0.08), MenuThemeScript.COLOR_GOLD_GLOW_BORDER, 2, 2)
 	add_theme_stylebox_override("normal", _style_normal)
 	add_theme_stylebox_override("hover", _style_hover)
 	add_theme_stylebox_override("pressed", _style_hover)
-	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	add_theme_stylebox_override("focus", style_focus)
 
 	_glow_rect = ColorRect.new()
 	_glow_rect.set_anchors_preset(Control.PRESET_FULL_RECT)

@@ -1,5 +1,7 @@
 extends Control
 class_name DialogueUI
+
+const UINav = preload("res://ui/common/ui_nav.gd")
 ## Final Fantasy-style bottom dialogue panel with floating nameplate, royal-blue
 ## gradient window, portrait frame, typewriter text, talking blip SFX (stopped on skip),
 ## floating choice window with FF cursor, Esc/Cancel support, item gifts, and optional NPC BGM.
@@ -238,7 +240,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _is_open or _just_opened_frame:
 		return
 
-	if event.is_action_pressed(&"ui_cancel"):
+	if UINav.is_cancel(event):
 		get_viewport().set_input_as_handled()
 		_close_dialogue()
 		return
@@ -246,17 +248,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and ((event as InputEventKey).keycode == KEY_SPACE or (event as InputEventKey).physical_keycode == KEY_SPACE):
 		return
 
-	if event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept"):
+	if UINav.is_confirm(event):
 		get_viewport().set_input_as_handled()
 		_handle_advance_or_select()
 		return
 
 	if not _is_typing and not _choice_buttons.is_empty():
-		if event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_down"):
+		if UINav.is_nav_down(event):
 			get_viewport().set_input_as_handled()
 			_move_choice_focus(1)
 			return
-		if event.is_action_pressed(&"move_up") or event.is_action_pressed(&"ui_up"):
+		if UINav.is_nav_up(event):
 			get_viewport().set_input_as_handled()
 			_move_choice_focus(-1)
 			return

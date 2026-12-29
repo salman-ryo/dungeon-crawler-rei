@@ -6,6 +6,7 @@ class_name QuestsTab
 
 const QuestDataScript = preload("res://quests/quest_data.gd")
 const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const UINav = preload("res://ui/common/ui_nav.gd")
 const ScrollCueScript = preload("res://ui/common/scroll_cue.gd")
 
 @onready var scroll_container: ScrollContainer = $Body/LeftPanel/LeftMargin/LeftVBox/Scroll
@@ -19,6 +20,9 @@ const ScrollCueScript = preload("res://ui/common/scroll_cue.gd")
 var _completed_expanded: bool = false
 var _selected_quest_id: StringName = &""
 var _selected_is_completed: bool = false
+var _selected_card_btn: Button = null
+var _left_nav_controls: Array[Control] = []
+var _detail_action_buttons: Array[Control] = []
 
 
 func _ready() -> void:
@@ -31,7 +35,8 @@ func _ready() -> void:
 			Color(0.42, 0.48, 0.66, 1.0),
 			Color(0.075, 0.085, 0.13, 1.0),
 			6,
-			2
+			2,
+			true
 		)
 		completed_toggle_btn.pressed.connect(_on_completed_toggle_pressed)
 	if is_instance_valid(completed_list):
@@ -49,6 +54,17 @@ func _ready() -> void:
 	refresh()
 
 
+func on_tab_selected() -> void:
+	call_deferred("focus_first")
+
+
+func focus_first() -> void:
+	if is_instance_valid(_selected_card_btn) and UINav.is_focusable(_selected_card_btn):
+		_selected_card_btn.grab_focus()
+		return
+	UINav.focus_first(_left_nav_controls)
+
+
 func bind_player(_player: Node) -> void:
 	refresh()
 
@@ -60,6 +76,8 @@ func refresh() -> void:
 
 	_clear_container(active_list)
 	_clear_container(completed_list)
+	_selected_card_btn = null
+	_left_nav_controls.clear()
 
 	var active_quests: Array = qm.get_active_quests()
 	var completed_quests: Array = qm.get_completed_quests()
@@ -77,11 +95,16 @@ func refresh() -> void:
 		var q := q_var as QuestDataScript
 		if q != null:
 			var is_sel: bool = (selected_quest != null and q.quest_id == selected_quest.quest_id and not _selected_is_completed)
-			active_list.add_child(_build_list_item(q, false, q.quest_id == tracked_id, is_sel))
+			var card := _build_list_item(q, false, q.quest_id == tracked_id, is_sel)
+			active_list.add_child(card)
+			_left_nav_controls.append(card)
+			if is_sel:
+				_selected_card_btn = card
 
 	if is_instance_valid(completed_toggle_btn):
 		var arrow: String = "▼" if _completed_expanded else "▶"
 		completed_toggle_btn.text = "%s Completed (%d)" % [arrow, completed_quests.size()]
+		_left_nav_controls.append(completed_toggle_btn)
 
 	if is_instance_valid(completed_list):
 		completed_list.visible = _completed_expanded
@@ -97,9 +120,30 @@ func refresh() -> void:
 					var q := q_var as QuestDataScript
 					if q != null:
 						var is_sel: bool = (selected_quest != null and q.quest_id == selected_quest.quest_id and _selected_is_completed)
-						completed_list.add_child(_build_list_item(q, true, false, is_sel))
+						var card := _build_list_item(q, true, false, is_sel)
+						completed_list.add_child(card)
+						_left_nav_controls.append(card)
+						if is_sel:
+							_selected_card_btn = card
+
+	UINav.wire_vertical_list(_left_nav_controls, false)
+	UINav.connect_scroll_on_focus(scroll_container, _left_nav_controls)
 
 	_render_details(selected_quest, _selected_is_completed, tracked_id)
+	_wire_cross_pane_focus()
+
+
+func _wire_cross_pane_focus() -> void:
+	if _detail_action_buttons.is_empty():
+		return
+	UINav.wire_horizontal_list(_detail_action_buttons, false)
+	var first_detail: Control = _detail_action_buttons[0]
+	for ctrl in _left_nav_controls:
+		if is_instance_valid(ctrl):
+			ctrl.focus_neighbor_right = first_detail.get_path()
+	var back_target: Control = _selected_card_btn if is_instance_valid(_selected_card_btn) else (_left_nav_controls[0] if not _left_nav_controls.is_empty() else null)
+	if is_instance_valid(back_target):
+		first_detail.focus_neighbor_left = back_target.get_path()
 
 
 func _find_selected_quest(active_quests: Array, completed_quests: Array, tracked_id: StringName) -> QuestDataScript:
@@ -141,7 +185,6 @@ func _build_list_item(quest: QuestDataScript, is_completed: bool, is_tracked: bo
 	var is_main: bool = (quest.category == 0)
 
 	var btn := Button.new()
-	btn.focus_mode = Control.FOCUS_NONE
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.custom_minimum_size = Vector2(0, 74)
 
@@ -155,7 +198,8 @@ func _build_list_item(quest: QuestDataScript, is_completed: bool, is_tracked: bo
 		Color(0.65, 0.72, 0.92, 1.0),
 		bg,
 		6,
-		2 if is_selected else 1
+		2 if is_selected else 1,
+		true
 	)
 	btn.pressed.connect(func() -> void:
 		_selected_quest_id = quest.quest_id
@@ -278,6 +322,7 @@ func _render_details(quest: QuestDataScript, is_completed: bool, tracked_id: Str
 	title_lbl.add_theme_color_override("font_color", Color(0.98, 0.96, 0.92, 1.0))
 	title_col.add_child(title_lbl)
 
+	_detail_action_buttons.clear()
 	if not is_completed:
 		var btn_box := HBoxContainer.new()
 		btn_box.add_theme_constant_override("separation", 10)
@@ -285,7 +330,6 @@ func _render_details(quest: QuestDataScript, is_completed: bool, tracked_id: Str
 		header.add_child(btn_box)
 
 		var pin_btn := Button.new()
-		pin_btn.focus_mode = Control.FOCUS_NONE
 		pin_btn.text = "★ Pinned" if is_tracked else "Pin"
 		pin_btn.custom_minimum_size = Vector2(110, 42)
 		pin_btn.add_theme_font_size_override("font_size", 20)
@@ -296,7 +340,7 @@ func _render_details(quest: QuestDataScript, is_completed: bool, tracked_id: Str
 			Color(0.26, 0.22, 0.1, 1.0),
 			MenuThemeScript.COLOR_ACCENT_GOLD,
 			Color(0.1, 0.12, 0.18, 1.0),
-			6, 2
+			6, 2, true
 		)
 		pin_btn.pressed.connect(func() -> void:
 			var mgr := _get_qm()
@@ -304,10 +348,10 @@ func _render_details(quest: QuestDataScript, is_completed: bool, tracked_id: Str
 				mgr.pin_quest(&"" if is_tracked else quest.quest_id)
 		)
 		btn_box.add_child(pin_btn)
+		_detail_action_buttons.append(pin_btn)
 
 		if not is_main:
 			var drop_btn := Button.new()
-			drop_btn.focus_mode = Control.FOCUS_NONE
 			drop_btn.text = "Drop"
 			drop_btn.custom_minimum_size = Vector2(92, 42)
 			drop_btn.add_theme_font_size_override("font_size", 20)

@@ -1,5 +1,7 @@
 extends Control
 class_name FishingUI
+
+const UINav = preload("res://ui/common/ui_nav.gd")
 ## Bottom-center fishing HUD, oscillating throw-power bar, bait selector, and timing-bar minigame.
 ## Phases: CASTING -> WAITING -> BITE -> REELING -> RESULT.
 
@@ -308,7 +310,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _state == State.IDLE:
 		return
 
-	if event.is_action_pressed(&"ui_cancel"):
+	if UINav.is_cancel(event):
 		get_viewport().set_input_as_handled()
 		# Canceling during CASTING or WAITING keeps bait; canceling during BITE/REELING loses the hooked fish & bait.
 		if _state == State.BITE or _state == State.REELING:
@@ -321,7 +323,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	var is_action: bool = (
-		event.is_action_pressed(&"interact")
+		UINav.is_confirm(event)
 		or event.is_action_pressed(&"attack")
 		or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).physical_keycode == KEY_SPACE)
 		or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT)

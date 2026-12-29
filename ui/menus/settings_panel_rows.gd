@@ -3,11 +3,13 @@ class_name SettingsPanelRows
 ## Reusable pixel-art row builders for SettingsMenuUI tabs (639x270 viewport).
 
 const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const UINav = preload("res://ui/common/ui_nav.gd")
 
 
 class SettingsPage extends ScrollContainer:
 	var content: VBoxContainer = null
 	var _refreshers: Array[Callable] = []
+	var focus_controls: Array[Control] = []
 
 	func add_refresher(cb: Callable) -> void:
 		_refreshers.append(cb)
@@ -16,6 +18,18 @@ class SettingsPage extends ScrollContainer:
 		for cb in _refreshers:
 			if cb.is_valid():
 				cb.call()
+
+	func register_focus_control(ctrl: Control) -> void:
+		if is_instance_valid(ctrl):
+			ctrl.focus_mode = Control.FOCUS_ALL
+			focus_controls.append(ctrl)
+
+	func wire_focus() -> void:
+		UINav.wire_vertical_list(focus_controls, false)
+		UINav.connect_scroll_on_focus(self, focus_controls)
+
+	func focus_first() -> void:
+		UINav.focus_first(focus_controls)
 
 
 static func make_page() -> SettingsPage:
@@ -85,9 +99,10 @@ static func add_slider_row(
 	slider.step = step
 	slider.custom_minimum_size = Vector2(300, 28)
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.focus_mode = Control.FOCUS_NONE
 	slider.value = float(getter.call())
 	row.add_child(slider)
+	page.register_focus_control(slider)
+	_attach_card_focus_highlight(card, slider, st)
 
 	var val_lbl := Label.new()
 	val_lbl.custom_minimum_size = Vector2(76, 0)
@@ -142,12 +157,13 @@ static func add_toggle_row(
 	row.add_child(lbl)
 
 	var btn := CheckButton.new()
-	btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = Vector2(110, 38)
 	btn.button_pressed = bool(getter.call())
 	btn.text = "ON" if btn.button_pressed else "OFF"
 	btn.add_theme_font_size_override("font_size", 22)
 	row.add_child(btn)
+	page.register_focus_control(btn)
+	_attach_card_focus_highlight(card, btn, st)
 
 	var updating := {"flag": false}
 	btn.toggled.connect(func(pressed: bool) -> void:
@@ -195,12 +211,13 @@ static func add_option_row(
 	row.add_child(lbl)
 
 	var opt := OptionButton.new()
-	opt.focus_mode = Control.FOCUS_NONE
 	opt.custom_minimum_size = Vector2(260, 40)
 	opt.add_theme_font_size_override("font_size", 22)
 	for i in options.size():
 		opt.add_item(String(options[i]["label"]), i)
 	row.add_child(opt)
+	page.register_focus_control(opt)
+	_attach_card_focus_highlight(card, opt, st)
 
 	var sync_selection := func() -> void:
 		var cur: Variant = getter.call()
@@ -226,3 +243,20 @@ static func add_option_row(
 		updating["flag"] = false
 	)
 	page.content.add_child(card)
+
+
+static func _attach_card_focus_highlight(card: PanelContainer, ctrl: Control, base_style: StyleBoxFlat) -> void:
+	var focus_style := base_style.duplicate() as StyleBoxFlat
+	focus_style.border_color = MenuThemeScript.COLOR_GOLD_GLOW_BORDER
+	focus_style.bg_color = Color(0.11, 0.125, 0.19, 0.96)
+	var card_id := card.get_instance_id()
+	ctrl.focus_entered.connect(func() -> void:
+		var c := instance_from_id(card_id) as PanelContainer
+		if is_instance_valid(c):
+			c.add_theme_stylebox_override("panel", focus_style)
+	)
+	ctrl.focus_exited.connect(func() -> void:
+		var c := instance_from_id(card_id) as PanelContainer
+		if is_instance_valid(c):
+			c.add_theme_stylebox_override("panel", base_style)
+	)

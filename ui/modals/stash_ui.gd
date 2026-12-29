@@ -1,5 +1,7 @@
 extends Control
 class_name StashUI
+
+const UINav = preload("res://ui/common/ui_nav.gd")
 ## Modern side-by-side Town Stash Chest UI (Player Bag <-> Safe Chest).
 ## Supports one-click transfer (right-click / double-click / Shift+click),
 ## drag-and-drop, smart stacking, Quick Stack, Deposit All, sorting, and filters.
@@ -129,9 +131,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if is_instance_valid(_quantity_picker) and _quantity_picker.visible:
 		return
-	if event.is_action_pressed(&"ui_cancel"):
+	if UINav.is_cancel(event):
 		close()
 		get_viewport().set_input_as_handled()
+		return
+	if UINav.is_tab_prev(event):
+		var max_p: int = StashManager.MAX_PAGES if is_instance_valid(StashManager) else 4
+		_set_page((_active_page - 1 + max_p) % max_p)
+		get_viewport().set_input_as_handled()
+		return
+	if UINav.is_tab_next(event):
+		var max_p: int = StashManager.MAX_PAGES if is_instance_valid(StashManager) else 4
+		_set_page((_active_page + 1) % max_p)
+		get_viewport().set_input_as_handled()
+		return
+	if UINav.is_secondary(event) or UINav.is_confirm(event):
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused != null and focused is StashSlotScript:
+			_on_slot_quick_transfer(focused as Button)
+			get_viewport().set_input_as_handled()
+			return
 
 
 func _apply_styles() -> void:
@@ -158,7 +177,7 @@ func _build_filter_buttons() -> void:
 	for d in defs:
 		var fid: StringName = d["id"]
 		var btn := Button.new()
-		btn.focus_mode = Control.FOCUS_NONE
+		btn.focus_mode = Control.FOCUS_ALL
 		btn.text = String(d["label"])
 		btn.add_theme_font_size_override("font_size", 16)
 		btn.custom_minimum_size = Vector2(26, 14)
@@ -178,7 +197,7 @@ func _build_page_buttons() -> void:
 	for p in range(max_pages):
 		var pbtn := Button.new()
 		pbtn.text = "P%d" % (p + 1)
-		pbtn.focus_mode = Control.FOCUS_NONE
+		pbtn.focus_mode = Control.FOCUS_ALL
 		pbtn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		pbtn.add_theme_font_size_override("font_size", 16)
 		pbtn.custom_minimum_size = Vector2(20, 14)
@@ -247,6 +266,45 @@ func _build_slot_grids() -> void:
 		slot.setup_slot(self, StashSlotScript.ContainerKind.CHEST, start_idx + i)
 		chest_grid.add_child(slot)
 		_chest_slots.append(slot)
+
+	_wire_stash_focus()
+
+
+func _wire_stash_focus() -> void:
+	var bag_cols: int = maxi(1, bag_grid.columns)
+	var chest_cols: int = maxi(1, chest_grid.columns)
+	UINav.wire_grid(_bag_slots, bag_cols, false, false)
+	UINav.wire_grid(_chest_slots, chest_cols, false, false)
+
+	var top_bar_btns: Array[Control] = []
+	for fid in [&"all", &"gear", &"consumable", &"mats", &"key"]:
+		if _filter_buttons.has(fid):
+			top_bar_btns.append(_filter_buttons[fid] as Control)
+	for pbtn in _page_buttons:
+		top_bar_btns.append(pbtn)
+	UINav.wire_horizontal_list(top_bar_btns, true)
+
+	if not _bag_slots.is_empty() and not _chest_slots.is_empty():
+		var bag_rows := ceili(float(_bag_slots.size()) / float(bag_cols))
+		var chest_rows := ceili(float(_chest_slots.size()) / float(chest_cols))
+		for r in range(bag_rows):
+			var right_idx := mini((r + 1) * bag_cols - 1, _bag_slots.size() - 1)
+			var target_chest_row := mini(r, chest_rows - 1)
+			_bag_slots[right_idx].focus_neighbor_right = _chest_slots[target_chest_row * chest_cols].get_path()
+		for r in range(chest_rows):
+			var left_idx := r * chest_cols
+			var target_bag_row := mini(r, bag_rows - 1)
+			var target_bag_idx := mini((target_bag_row + 1) * bag_cols - 1, _bag_slots.size() - 1)
+			_chest_slots[left_idx].focus_neighbor_left = _bag_slots[target_bag_idx].get_path()
+
+	if not top_bar_btns.is_empty() and not _chest_slots.is_empty():
+		for i in range(mini(chest_cols, _chest_slots.size())):
+			_chest_slots[i].focus_neighbor_top = top_bar_btns[mini(i, top_bar_btns.size() - 1)].get_path()
+		for tb in top_bar_btns:
+			tb.focus_neighbor_bottom = _chest_slots[0].get_path()
+
+	if visible:
+		UINav.focus_first(_bag_slots)
 
 
 func _refresh_all() -> void:

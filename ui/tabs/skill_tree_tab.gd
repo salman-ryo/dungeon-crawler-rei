@@ -6,6 +6,7 @@ const PlayerScript = preload("res://entities/player/player.gd")
 const SkillSlotScript = preload("res://ui/tabs/skill_slot.gd")
 const SkillTreeCanvasScript = preload("res://ui/tabs/skill_tree_canvas.gd")
 const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const UINav = preload("res://ui/common/ui_nav.gd")
 const ScrollCueScript = preload("res://ui/common/scroll_cue.gd")
 const PLACEHOLDER_ACTIVE_PATH := "res://assets/art/ui/skills/placeholder_active.png"
 const PLACEHOLDER_PASSIVE_PATH := "res://assets/art/ui/skills/placeholder_passive.png"
@@ -122,6 +123,89 @@ func on_tab_selected() -> void:
 	call_deferred("_sync_canvas_connections")
 	call_deferred("_scroll_to_bottom")
 	call_deferred("_sync_skill_tutorial_highlight")
+	call_deferred("focus_first")
+
+
+func focus_first() -> void:
+	for skill in SkillDatabase.get_all_skills():
+		var slot: Control = _node_slots.get(skill.id, null) as Control
+		if UINav.is_focusable(slot):
+			slot.grab_focus()
+			_on_skill_node_pressed(skill.id)
+			_ensure_slot_visible(slot)
+			return
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused is SkillSlotScript:
+		var dir := Vector2.ZERO
+		if UINav.is_nav_up(event):
+			dir = Vector2.UP
+		elif UINav.is_nav_down(event):
+			dir = Vector2.DOWN
+		elif UINav.is_nav_left(event):
+			dir = Vector2.LEFT
+		elif UINav.is_nav_right(event):
+			dir = Vector2.RIGHT
+		if dir != Vector2.ZERO:
+			var next_slot := _find_nearest_slot_in_dir(focused as Control, dir)
+			if next_slot != null:
+				next_slot.grab_focus()
+				if next_slot.skill_data != null:
+					_on_skill_node_pressed(next_slot.skill_data.id)
+				_ensure_slot_visible(next_slot)
+				get_viewport().set_input_as_handled()
+				return
+
+	if _selected_skill_id != &"":
+		if UINav.is_secondary(event) and is_instance_valid(learn_button) and not learn_button.disabled:
+			_on_learn_pressed()
+			get_viewport().set_input_as_handled()
+			return
+		for i in range(PlayerSkills.SLOT_COUNT):
+			var action_name := StringName("skill_slot_%d" % (i + 1))
+			if InputMap.has_action(action_name) and event.is_action_pressed(action_name):
+				if i < _slot_buttons.size() and not _slot_buttons[i].disabled:
+					_on_assign_slot_pressed(i)
+					get_viewport().set_input_as_handled()
+					return
+
+
+func _find_nearest_slot_in_dir(from_ctrl: Control, dir: Vector2) -> SkillSlotScript:
+	var from_center := from_ctrl.global_position + from_ctrl.size * 0.5
+	var best: SkillSlotScript = null
+	var best_score: float = INF
+	for s_var in _node_slots.values():
+		var slot := s_var as SkillSlotScript
+		if slot == null or slot == from_ctrl or not UINav.is_focusable(slot):
+			continue
+		var to_center := slot.global_position + slot.size * 0.5
+		var delta := to_center - from_center
+		var proj := delta.dot(dir)
+		if proj <= 8.0:
+			continue
+		var perp := absf(delta.cross(dir))
+		var score := proj + perp * 2.5
+		if score < best_score:
+			best_score = score
+			best = slot
+	return best
+
+
+func _ensure_slot_visible(slot: Control) -> void:
+	if not is_instance_valid(tree_scroll) or not is_instance_valid(slot):
+		return
+	UINav.ensure_visible_in_scroll(tree_scroll, slot)
+	var scroll_rect := tree_scroll.get_global_rect()
+	var target_rect := slot.get_global_rect()
+	var pad := 16.0
+	if target_rect.position.x < scroll_rect.position.x + pad:
+		tree_scroll.scroll_horizontal = maxi(0, tree_scroll.scroll_horizontal - int(ceilf((scroll_rect.position.x + pad) - target_rect.position.x)))
+	elif target_rect.end.x > scroll_rect.end.x - pad:
+		tree_scroll.scroll_horizontal = tree_scroll.scroll_horizontal + int(ceilf(target_rect.end.x - (scroll_rect.end.x - pad)))
 
 
 func _scroll_to_bottom() -> void:
@@ -296,7 +380,8 @@ func _build_slot_buttons() -> void:
 			MenuThemeScript.COLOR_ACCENT_GOLD_DIM,
 			Color(0.09, 0.11, 0.17, 1.0),
 			4,
-			2
+			2,
+			true
 		)
 		slot_grid.add_child(btn)
 		_slot_buttons.append(btn)

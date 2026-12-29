@@ -59,14 +59,18 @@ const REBINDABLE_ACTIONS: Array[Dictionary] = [
 
 var _data: Dictionary = {}
 var _default_bindings: Dictionary = {}
+var _base_ui_bindings: Dictionary = {}
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_strip_space_from_ui_accept()
+	_ensure_ui_actions()
+	_snapshot_base_ui_bindings()
 	_snapshot_default_bindings()
 	_reset_data_to_defaults()
 	load_settings()
+	sync_ui_navigation_bindings()
 	apply_all_settings()
 
 
@@ -158,6 +162,7 @@ func load_settings() -> void:
 					_replace_action_events(action, restored)
 		if migrated_interact:
 			call_deferred("save_settings")
+	sync_ui_navigation_bindings()
 
 
 func save_settings() -> void:
@@ -336,6 +341,7 @@ func set_action_binding(action: StringName, new_event: InputEvent, slot_index: i
 		events.append(clean_event)
 
 	_replace_action_events(action, events)
+	sync_ui_navigation_bindings()
 	controls_changed.emit()
 	if auto_save:
 		save_settings()
@@ -354,6 +360,7 @@ func clear_and_set_action_binding(action: StringName, new_event: InputEvent, aut
 		m.pressed = false
 		m.double_click = false
 	_replace_action_events(action, [clean_event])
+	sync_ui_navigation_bindings()
 	controls_changed.emit()
 	if auto_save:
 		save_settings()
@@ -382,9 +389,80 @@ func reset_controls(auto_save: bool = true) -> void:
 			if ev is InputEvent:
 				restored.append((ev as InputEvent).duplicate())
 		_replace_action_events(action as StringName, restored)
+	sync_ui_navigation_bindings()
 	controls_changed.emit()
 	if auto_save:
 		save_settings()
+
+
+func _ensure_ui_actions() -> void:
+	var custom_ui_actions: Dictionary = {
+		&"ui_tab_prev": [KEY_BRACKETLEFT, KEY_PAGEUP],
+		&"ui_tab_next": [KEY_BRACKETRIGHT, KEY_PAGEDOWN],
+		&"ui_secondary": [KEY_E],
+		&"ui_drop": [KEY_DELETE, KEY_BACKSPACE],
+	}
+	for action_name in custom_ui_actions.keys():
+		if not InputMap.has_action(action_name):
+			InputMap.add_action(action_name, 0.2)
+		if InputMap.action_get_events(action_name).is_empty():
+			var keys: Array = custom_ui_actions[action_name]
+			for key_code in keys:
+				var kev := InputEventKey.new()
+				kev.physical_keycode = key_code as Key
+				InputMap.action_add_event(action_name, kev)
+
+
+func _snapshot_base_ui_bindings() -> void:
+	_base_ui_bindings.clear()
+	for ui_action in [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept"]:
+		if not InputMap.has_action(ui_action):
+			continue
+		var copied: Array[InputEvent] = []
+		for ev in InputMap.action_get_events(ui_action):
+			if ev is InputEventKey or ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
+				copied.append(ev.duplicate())
+		_base_ui_bindings[ui_action] = copied
+
+
+func sync_ui_navigation_bindings() -> void:
+	var pairs: Array[Array] = [
+		[&"ui_up", &"move_up"],
+		[&"ui_down", &"move_down"],
+		[&"ui_left", &"move_left"],
+		[&"ui_right", &"move_right"],
+		[&"ui_accept", &"interact"],
+	]
+	for pair in pairs:
+		var ui_action: StringName = pair[0]
+		var game_action: StringName = pair[1]
+		if not InputMap.has_action(ui_action):
+			continue
+		var merged: Array[InputEvent] = []
+		var base_list: Array = _base_ui_bindings.get(ui_action, [])
+		for ev in base_list:
+			if ev is InputEvent:
+				merged.append((ev as InputEvent).duplicate())
+		if InputMap.has_action(game_action):
+			for ev in InputMap.action_get_events(game_action):
+				if not (ev is InputEventKey):
+					continue
+				var dup := ev.duplicate()
+				var already_present := false
+				for existing in merged:
+					if _events_match(existing, dup):
+						already_present = true
+						break
+				if not already_present:
+					merged.append(dup)
+		_replace_action_events(ui_action, merged)
+
+
+func get_action_key_label(action: StringName, fallback: String = "?") -> String:
+	var events := get_action_events(action)
+	if events.is_empty():
+		return fallback
+	return format_event(events[0])
 
 
 func get_action_label(action: StringName) -> String:

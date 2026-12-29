@@ -1,5 +1,7 @@
 extends Control
 class_name SpotlightCinematicOverlay
+
+const UINav = preload("res://ui/common/ui_nav.gd")
 ## Shared base class for full-screen spotlight cinematic overlays (NPC intros,
 ## Cat God Statue blessing, etc.). Handles opaque backdrop spotlight tweening,
 ## centered sprite pop-in, title/subtitle fade, typewriter text reveal,
@@ -158,7 +160,7 @@ func _handle_advance_input(event: InputEvent, label: RichTextLabel, continue_hin
 	if event is InputEventKey and ((event as InputEventKey).keycode == KEY_SPACE or (event as InputEventKey).physical_keycode == KEY_SPACE):
 		return false
 
-	var advance: bool = event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept")
+	var advance: bool = UINav.is_confirm(event)
 	if not advance and event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		advance = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT

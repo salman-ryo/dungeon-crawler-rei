@@ -5,6 +5,7 @@ class_name GemAltarUI
 ## for combining gems (3 -> 1) and imbuing weapons (Main-Hand, Off-Hand, and Bag).
 
 const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const UINav = preload("res://ui/common/ui_nav.gd")
 const GemAltarSlotScript = preload("res://ui/modals/gem_altar_slot.gd")
 const GemAltarRingScript = preload("res://ui/modals/gem_altar_ring.gd")
 const ItemDataScript = preload("res://items/item_data.gd")
@@ -123,12 +124,20 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event.is_action_pressed(&"ui_cancel"):
+	if UINav.is_cancel(event):
 		get_viewport().set_input_as_handled()
 		if warning_overlay.visible:
 			warning_overlay.visible = false
+			UINav.focus_first(_bag_slots)
 		else:
 			close()
+		return
+	if warning_overlay.visible:
+		return
+	if UINav.is_tab_prev(event) or UINav.is_tab_next(event):
+		_set_mode(Mode.IMBUE if _mode == Mode.COMBINE else Mode.COMBINE)
+		get_viewport().set_input_as_handled()
+		return
 
 
 func open() -> void:
@@ -144,6 +153,14 @@ func open() -> void:
 	AudioManager.play_sfx(&"altar_open")
 	_set_mode(_mode)
 	_refresh_all()
+	call_deferred("_focus_default_slot")
+
+
+func _focus_default_slot() -> void:
+	if not visible:
+		return
+	if not UINav.focus_first(_bag_slots):
+		UINav.focus_first([eq_main_slot, eq_off_slot, btn_do_combine, btn_do_imbue])
 
 
 func close() -> void:
@@ -205,12 +222,34 @@ func _set_mode(mode: Mode) -> void:
 
 
 func _ensure_bag_grid(count: int) -> void:
+	var added := false
 	while _bag_slots.size() < count:
 		var s := GemAltarSlotScript.new()
 		s.custom_minimum_size = Vector2(88, 88)
 		bag_grid.add_child(s)
 		s.setup_slot(self, GemAltarSlotScript.SlotRole.BAG, _bag_slots.size(), "")
 		_bag_slots.append(s)
+		added = true
+	if added:
+		_wire_altar_focus()
+
+
+func _wire_altar_focus() -> void:
+	var bag_cols: int = maxi(1, bag_grid.columns)
+	UINav.wire_grid(_bag_slots, bag_cols, false, false)
+	UINav.wire_horizontal_list([eq_main_slot, eq_off_slot], false)
+	if not _bag_slots.is_empty():
+		eq_main_slot.focus_neighbor_bottom = _bag_slots[0].get_path()
+		eq_off_slot.focus_neighbor_bottom = _bag_slots[mini(1, _bag_slots.size() - 1)].get_path()
+		_bag_slots[0].focus_neighbor_top = eq_main_slot.get_path()
+		if _bag_slots.size() > 1:
+			_bag_slots[1].focus_neighbor_top = eq_off_slot.get_path()
+		var rows := ceili(float(_bag_slots.size()) / float(bag_cols))
+		for r in range(rows):
+			var right_idx := mini((r + 1) * bag_cols - 1, _bag_slots.size() - 1)
+			var target_btn: Control = btn_do_combine if _mode == Mode.COMBINE else btn_do_imbue
+			if is_instance_valid(target_btn):
+				_bag_slots[right_idx].focus_neighbor_right = target_btn.get_path()
 
 
 func _get_player() -> Node:
@@ -560,6 +599,8 @@ func _on_imbue_pressed() -> void:
 			sel_w.display_name, prev_elem, prev_tier, _selected_imbue_gem.display_name,
 		]
 		warning_overlay.visible = true
+		UINav.wire_horizontal_list([btn_warn_cancel, btn_warn_confirm], true)
+		btn_warn_cancel.grab_focus()
 		return
 	_execute_imbue()
 

@@ -4,6 +4,7 @@ class_name ControlsRebindTab
 ## Supports Primary and Secondary bindings, Escape-to-cancel, and conflict swapping.
 
 const MenuThemeScript = preload("res://ui/common/player_menu_theme.gd")
+const UINav = preload("res://ui/common/ui_nav.gd")
 
 signal toast_requested(message: String)
 
@@ -12,6 +13,7 @@ var _listening_action: StringName = &""
 var _listening_slot: int = -1
 var _listening_button: Button = null
 var _slot_buttons: Dictionary = {} # StringName -> Array[Button]
+var _all_buttons: Array[Button] = []
 
 
 func _ready() -> void:
@@ -102,6 +104,7 @@ func _build_rows() -> void:
 	for child in _content.get_children():
 		child.queue_free()
 	_slot_buttons.clear()
+	_all_buttons.clear()
 
 	if not is_instance_valid(SettingsManager):
 		return
@@ -148,18 +151,25 @@ func _build_rows() -> void:
 		var buttons_for_action: Array[Button] = []
 		for slot_idx in 2:
 			var btn := Button.new()
-			btn.focus_mode = Control.FOCUS_NONE
+			btn.focus_mode = Control.FOCUS_ALL
 			btn.custom_minimum_size = Vector2(170, 40)
 			btn.add_theme_font_size_override("font_size", 20)
 			btn.clip_text = true
 			btn.pressed.connect(_start_listening.bind(action, slot_idx, btn))
 			row.add_child(btn)
 			buttons_for_action.append(btn)
+			_all_buttons.append(btn)
 
 		_slot_buttons[action] = buttons_for_action
 		_content.add_child(card)
 
+	UINav.wire_grid(_all_buttons, 2, true, false)
+	UINav.connect_scroll_on_focus(self, _all_buttons)
 	refresh()
+
+
+func focus_first() -> void:
+	UINav.focus_first(_all_buttons)
 
 
 func _start_listening(action: StringName, slot_idx: int, btn: Button) -> void:
@@ -205,7 +215,7 @@ func _apply_listening_style(btn: Button, is_active: bool) -> void:
 			Color(0.28, 0.23, 0.1, 1.0),
 			MenuThemeScript.COLOR_ACCENT_GOLD,
 			Color(0.2, 0.16, 0.08, 1.0),
-			4, 1
+			4, 1, true
 		)
 		btn.add_theme_color_override("font_color", MenuThemeScript.COLOR_ACCENT_GOLD)
 	else:
@@ -216,6 +226,6 @@ func _apply_listening_style(btn: Button, is_active: bool) -> void:
 			MenuThemeScript.COLOR_BTN_BG_HOVER,
 			MenuThemeScript.COLOR_BTN_BORDER_HOVER,
 			MenuThemeScript.COLOR_BTN_BG_PRESSED,
-			4, 1
+			4, 1, true
 		)
 		btn.add_theme_color_override("font_color", MenuThemeScript.COLOR_TEXT_PRIMARY)

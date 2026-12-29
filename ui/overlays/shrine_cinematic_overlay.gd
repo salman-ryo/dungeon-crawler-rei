@@ -120,16 +120,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if _pray_locked:
 		if (
-			event.is_action_pressed(&"ui_cancel")
-			or event.is_action_pressed(&"ui_accept")
-			or event.is_action_pressed(&"interact")
+			UINav.is_cancel(event)
+			or UINav.is_confirm(event)
 			or event.is_action_pressed(&"attack")
 			or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed)
 		):
 			get_viewport().set_input_as_handled()
 		return
 
-	if not _just_opened_frame and not _is_closing and event.is_action_pressed(&"ui_cancel"):
+	if not _just_opened_frame and not _is_closing and UINav.is_cancel(event):
 		get_viewport().set_input_as_handled()
 		if is_instance_valid(_blessing_audio_player) and _blessing_audio_player.playing:
 			_blessing_audio_player.stop()
