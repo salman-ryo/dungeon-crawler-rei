@@ -163,6 +163,7 @@ func _ready() -> void:
 	if visual == null:
 		visual = get_node_or_null("AnimatedSprite2D") as CanvasItem
 	if is_instance_valid(visual):
+		_normalize_enemy_visual_size()
 		_base_color = visual.modulate
 		if visual.material == null:
 			var mat := ShaderMaterial.new()
@@ -204,6 +205,31 @@ func _ready() -> void:
 
 	detection_area.body_entered.connect(_on_detection_area_body_entered)
 	detection_area.body_exited.connect(_on_detection_area_body_exited)
+
+
+## Scales non-boss enemy visuals larger than 32x32 (e.g. 64x64 pack frames) down to 32x32
+## before variant/elite/mini-boss multipliers are applied.
+func _normalize_enemy_visual_size() -> void:
+	if is_in_group("bosses") or not (visual is Node2D):
+		return
+	var frame_size := Vector2.ZERO
+	if visual is AnimatedSprite2D:
+		var anim_spr := visual as AnimatedSprite2D
+		if anim_spr.sprite_frames != null and anim_spr.sprite_frames.has_animation(anim_spr.animation):
+			var tex := anim_spr.sprite_frames.get_frame_texture(anim_spr.animation, 0)
+			if tex != null:
+				frame_size = tex.get_size()
+	elif visual is Sprite2D:
+		var spr := visual as Sprite2D
+		if spr.texture != null:
+			frame_size = spr.texture.get_size() / Vector2(maxi(1, spr.hframes), maxi(1, spr.vframes))
+	var max_dim: float = maxf(frame_size.x, frame_size.y)
+	if max_dim > 32.0:
+		var fit: float = 32.0 / max_dim
+		var vis_2d := visual as Node2D
+		vis_2d.scale *= fit
+		vis_2d.position.y *= fit
+		hp_bar_offset.y *= fit
 
 
 func configure_room_context(nav_grid: Variant, entry: Dictionary) -> void:

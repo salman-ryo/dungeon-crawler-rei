@@ -1,15 +1,15 @@
 [gd_scene format=3 uid="uid://dasi65ux28vnr"]
 
 [ext_resource type="Script" uid="uid://bf1rrasvd4k46" path="res://entities/player/player.gd" id="1_player"]
+[ext_resource type="Texture2D" path="res://assets/art/player/rei_idle_south.png" id="2_idle_s"]
+[ext_resource type="Texture2D" path="res://assets/art/player/rei_idle_north.png" id="15_idle_n"]
+[ext_resource type="Texture2D" path="res://assets/art/player/rei_idle_east.png" id="16_idle_e"]
 [ext_resource type="Texture2D" path="res://assets/art/player/rei_walk_south_sheet.png" id="17_walk_s"]
 [ext_resource type="Texture2D" path="res://assets/art/player/rei_walk_north_sheet.png" id="18_walk_n"]
 [ext_resource type="Texture2D" path="res://assets/art/player/rei_walk_east_sheet.png" id="19_walk_e"]
 [ext_resource type="Texture2D" path="res://assets/art/player/rei_attack_south_sheet.png" id="20_atk_s"]
 [ext_resource type="Texture2D" path="res://assets/art/player/rei_attack_north_sheet.png" id="21_atk_n"]
 [ext_resource type="Texture2D" path="res://assets/art/player/rei_attack_east_sheet.png" id="22_atk_e"]
-[ext_resource type="Texture2D" path="res://assets/art/player/rei_idle_south2.png" id="23_idle_s2"]
-[ext_resource type="Texture2D" path="res://assets/art/player/rei_idle_north2.png" id="24_idle_n2"]
-[ext_resource type="Texture2D" path="res://assets/art/player/rei_idle_east2.png" id="25_idle_e2"]
 [ext_resource type="Script" uid="uid://2tb0rblf58xt" path="res://items/item_data.gd" id="3_jej6c"]
 [ext_resource type="Texture2D" uid="uid://c2les17avv8nm" path="res://assets/art/weapons/sword/sword_attack_effect.png" id="3_qhqgy"]
 [ext_resource type="Texture2D" uid="uid://0qrh48tewbx3" path="res://assets/art/weapons/sword_axe_spear_e.png" id="4_dqkch"]
@@ -26,131 +26,123 @@
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_atk_down_0"]
 atlas = ExtResource("20_atk_s")
-region = Rect2(0, 0, 64, 64)
+region = Rect2(0, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_atk_down_1"]
 atlas = ExtResource("20_atk_s")
-region = Rect2(64, 0, 64, 64)
+region = Rect2(32, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_atk_down_2"]
 atlas = ExtResource("20_atk_s")
-region = Rect2(128, 0, 64, 64)
+region = Rect2(64, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_atk_down_3"]
 atlas = ExtResource("20_atk_s")
-region = Rect2(192, 0, 64, 64)
+region = Rect2(96, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_atk_down_4"]
 atlas = ExtResource("20_atk_s")
-region = Rect2(256, 0, 64, 64)
+region = Rect2(128, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_atk_right_0"]
 atlas = ExtResource("22_atk_e")
-region = Rect2(0, 0, 64, 64)
+region = Rect2(0, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_atk_right_1"]
 atlas = ExtResource("22_atk_e")
-region = Rect2(64, 0, 64, 64)
+region = Rect2(32, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_atk_right_2"]
 atlas = ExtResource("22_atk_e")
-region = Rect2(128, 0, 64, 64)
+region = Rect2(64, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_atk_right_3"]
 atlas = ExtResource("22_atk_e")
-region = Rect2(192, 0, 64, 64)
+region = Rect2(96, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_atk_right_4"]
 atlas = ExtResource("22_atk_e")
-region = Rect2(256, 0, 64, 64)
+region = Rect2(128, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_atk_up_0"]
 atlas = ExtResource("21_atk_n")
-region = Rect2(0, 0, 64, 64)
+region = Rect2(0, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_atk_up_1"]
 atlas = ExtResource("21_atk_n")
-region = Rect2(64, 0, 64, 64)
+region = Rect2(32, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_atk_up_2"]
 atlas = ExtResource("21_atk_n")
-region = Rect2(128, 0, 64, 64)
+region = Rect2(64, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_atk_up_3"]
 atlas = ExtResource("21_atk_n")
-region = Rect2(192, 0, 64, 64)
+region = Rect2(96, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_atk_up_4"]
 atlas = ExtResource("21_atk_n")
-region = Rect2(256, 0, 64, 64)
+region = Rect2(128, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_idle_down_1"]
-atlas = ExtResource("23_idle_s2")
-region = Rect2(0, 0, 64, 64)
+atlas = ExtResource("2_idle_s")
+region = Rect2(0, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_idle_right_1"]
-atlas = ExtResource("25_idle_e2")
-region = Rect2(0, 0, 64, 64)
+atlas = ExtResource("16_idle_e")
+region = Rect2(0, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_idle_up_1"]
-atlas = ExtResource("24_idle_n2")
-region = Rect2(0, 0, 64, 64)
+atlas = ExtResource("15_idle_n")
+region = Rect2(0, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_walk_down_0"]
 atlas = ExtResource("17_walk_s")
-region = Rect2(0, 0, 64, 64)
+region = Rect2(0, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_walk_down_1"]
 atlas = ExtResource("17_walk_s")
-region = Rect2(64, 0, 64, 64)
+region = Rect2(32, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_walk_down_2"]
 atlas = ExtResource("17_walk_s")
-region = Rect2(128, 0, 64, 64)
+region = Rect2(64, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_walk_down_3"]
 atlas = ExtResource("17_walk_s")
-region = Rect2(192, 0, 64, 64)
+region = Rect2(96, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_walk_right_0"]
 atlas = ExtResource("19_walk_e")
-region = Rect2(0, 0, 64, 64)
+region = Rect2(0, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_walk_right_1"]
 atlas = ExtResource("19_walk_e")
-region = Rect2(64, 0, 64, 64)
+region = Rect2(32, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_walk_right_2"]
 atlas = ExtResource("19_walk_e")
-region = Rect2(128, 0, 64, 64)
+region = Rect2(64, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_walk_right_3"]
 atlas = ExtResource("19_walk_e")
-region = Rect2(192, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_walk_right_4"]
-atlas = ExtResource("19_walk_e")
-region = Rect2(256, 0, 64, 64)
+region = Rect2(96, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_walk_up_0"]
 atlas = ExtResource("18_walk_n")
-region = Rect2(0, 0, 64, 64)
+region = Rect2(0, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_walk_up_1"]
 atlas = ExtResource("18_walk_n")
-region = Rect2(64, 0, 64, 64)
+region = Rect2(32, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_walk_up_2"]
 atlas = ExtResource("18_walk_n")
-region = Rect2(128, 0, 64, 64)
+region = Rect2(64, 0, 32, 32)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_walk_up_3"]
 atlas = ExtResource("18_walk_n")
-region = Rect2(192, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_walk_up_4"]
-atlas = ExtResource("18_walk_n")
-region = Rect2(256, 0, 64, 64)
+region = Rect2(96, 0, 32, 32)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_fjrip"]
 animations = [{
@@ -267,9 +259,6 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_walk_right_3")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_walk_right_4")
 }],
 "loop": true,
 "name": &"walk_right",
@@ -287,9 +276,6 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_walk_up_3")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_walk_up_4")
 }],
 "loop": true,
 "name": &"walk_up",
@@ -344,8 +330,7 @@ collision_layer = 3
 script = ExtResource("1_player")
 
 [node name="CharacterSprite" type="AnimatedSprite2D" parent="." unique_id=601302584]
-position = Vector2(0, -16)
-scale = Vector2(0.6, 0.6)
+position = Vector2(0, -14)
 sprite_frames = SubResource("SpriteFrames_fjrip")
 animation = &"idle_down"
 
