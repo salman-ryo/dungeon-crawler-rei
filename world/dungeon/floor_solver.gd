@@ -34,6 +34,7 @@ static func solve_and_paint(
 	var floor_cells: Array = layout.get("floor_cells", []) as Array
 	if floor_cells.is_empty():
 		return
+	var paint_cells: Array = layout.get("floor_paint_cells", floor_cells) as Array
 	var wall_cells: Dictionary = layout.get("wall_cells", {}) as Dictionary
 	var room_type: String = String(layout.get("room_type", "combat"))
 	var depth: int = maxi(1, int(layout.get("depth", 1)))
@@ -56,7 +57,7 @@ static func solve_and_paint(
 	var min_b := Vector2i(999999, 999999)
 	var max_b := Vector2i(-999999, -999999)
 
-	for raw_cell in floor_cells:
+	for raw_cell in paint_cells:
 		var cell: Vector2i = raw_cell as Vector2i
 		var bpos := Vector2i(floori(float(cell.x) / float(bw)), floori(float(cell.y) / float(bh)))
 		if not blocks.has(bpos):
@@ -112,7 +113,7 @@ static func solve_and_paint(
 		assigned[bp] = _pick_constrained_tile(active_theme, bp, info, assigned, rng)
 
 	# Paint every cell from its logical block's assigned tile.
-	for raw_cell in floor_cells:
+	for raw_cell in paint_cells:
 		var cell: Vector2i = raw_cell as Vector2i
 		var bp := Vector2i(floori(float(cell.x) / float(bw)), floori(float(cell.y) / float(bh)))
 		var tile: Dictionary = assigned.get(bp, main_theme["base_tile"]) as Dictionary

@@ -535,6 +535,7 @@ func _parse_walls_section(theme_name: String, raw_walls: Dictionary, walls_exclu
 			"min_spacing": maxi(0, int(t.get("min_spacing", 0))),
 			"forbid_door_adjacent": bool(t.get("forbid_door_adjacent", false)),
 			"pair_with": String(t.get("pair_with", "")),
+			"pair_upper": String(t.get("pair_upper", "")),
 		}
 		normalized_tiles.append(entry)
 		tiles_by_id[tid] = entry
@@ -548,6 +549,11 @@ func _parse_walls_section(theme_name: String, raw_walls: Dictionary, walls_exclu
 		push_error("ZoneConfig: Theme '%s' walls in '%s' references missing base_tile_id '%s'." % [theme_name, path, base_tile_id])
 		return {}
 
+	var structures: Dictionary = {}
+	var raw_structures: Variant = raw_walls.get("structures", {})
+	if raw_structures is Dictionary:
+		structures = (raw_structures as Dictionary).duplicate(true)
+
 	return {
 		"base_tile_id": base_tile_id,
 		"base_tile": base_tile,
@@ -555,6 +561,7 @@ func _parse_walls_section(theme_name: String, raw_walls: Dictionary, walls_exclu
 		"tiles": normalized_tiles,
 		"tiles_by_id": tiles_by_id,
 		"tiles_by_role": tiles_by_role,
+		"structures": structures,
 	}
 
 

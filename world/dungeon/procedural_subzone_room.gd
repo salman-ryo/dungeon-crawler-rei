@@ -351,37 +351,96 @@ func _find_door_anchor(dir: StringName) -> Dictionary:
 
 func _place_interior_obstacles(rng: RandomNumberGenerator) -> void:
 	if _subzone.room_type == SubzoneNodeDataScript.RoomType.BOSS:
-		# Keep Boss Arena clean in the center; place 4 corner pillars if large enough.
+		# Keep Boss Arena clean in the center; place 4 symmetric 2x3 spires/monoliths in the corners.
 		var offsets: Array[Vector2i] = [
-			Vector2i(_width / 4, _height / 4),
-			Vector2i((_width * 3) / 4, _height / 4),
-			Vector2i(_width / 4, (_height * 3) / 4),
-			Vector2i((_width * 3) / 4, (_height * 3) / 4),
+			Vector2i(_width / 4 - 1, _height / 4 - 1),
+			Vector2i((_width * 3) / 4 - 1, _height / 4 - 1),
+			Vector2i(_width / 4 - 1, (_height * 3) / 4 - 1),
+			Vector2i((_width * 3) / 4 - 1, (_height * 3) / 4 - 1),
 		]
 		for p in offsets:
-			_try_place_pillar_block(p.x, p.y, 2, 2)
+			if not _try_place_pillar_block(p.x, p.y, 2, 3):
+				_try_place_pillar_block(p.x, p.y, 1, 2)
 		return
 
-	var cluster_count: int = rng.randi_range(4, 8)
-	for _i in range(cluster_count):
-		var px: int = rng.randi_range(5, _width - 7)
-		var py: int = rng.randi_range(5, _height - 7)
-		var pw: int = rng.randi_range(2, 4)
-		var ph: int = rng.randi_range(2, 3)
-		_try_place_pillar_block(px, py, pw, ph)
+	var cluster_count: int = rng.randi_range(5, 8)
+	var attempts: int = cluster_count * 4
+	var placed: int = 0
+	var shrine_placed: bool = false
+	for _i in range(attempts):
+		if placed >= cluster_count:
+			break
+		var px: int = rng.randi_range(5, maxi(5, _width - 8))
+		var py: int = rng.randi_range(5, maxi(5, _height - 8))
+		var roll: float = rng.randf()
+		var ok: bool = false
+		if roll < 0.36:
+			# 2x3 Tapered Rock Monolith, Crystal Spire, or Stepped Buttress (+ optional satellite boulder).
+			ok = _try_place_pillar_block(px, py, 2, 3)
+			if ok and rng.randf() < 0.65:
+				_try_place_satellite_prop(px, py, 2, 3, rng)
+		elif roll < 0.50 and not shrine_placed:
+			# 3x3 Recessed Wall Shrine (at most once per room).
+			ok = _try_place_pillar_block(px, py, 3, 3)
+			if ok:
+				shrine_placed = true
+		elif roll < 0.76:
+			# 1x2 Slender Cliff Column (+ optional adjacent companion boulder/column).
+			ok = _try_place_pillar_block(px, py, 1, 2)
+			if ok and rng.randf() < 0.50:
+				_try_place_satellite_prop(px, py, 1, 2, rng)
+		else:
+			# 1x1 Round Rock or Crystal Boulder (+ optional mini cluster).
+			ok = _try_place_pillar_block(px, py, 1, 1)
+			if ok and rng.randf() < 0.60:
+				_try_place_satellite_prop(px, py, 1, 1, rng)
+		if ok:
+			placed += 1
 
 
-func _try_place_pillar_block(x0: int, y0: int, w: int, h: int) -> void:
-	# Enforce a 2-tile walkable clearance around every interior obstacle so
-	# narrow ways never pinch below 2 tiles (32px) or trap the player.
-	for y in range(y0 - 2, y0 + h + 2):
-		for x in range(x0 - 2, x0 + w + 2):
-			var c := Vector2i(x, y)
-			if _protected_cells.has(c) or _get_cell(x, y) != Cell.FLOOR:
-				return
+func _try_place_satellite_prop(bx: int, by: int, bw: int, bh: int, rng: RandomNumberGenerator) -> void:
+	## Places a nearby 1x1 round boulder or 1x2 cliff column separated by a 2-tile walkable gap
+	## so obstacles form organic clusters without merging into boxy wall shapes.
+	var offsets: Array[Vector2i] = [
+		Vector2i(bx - 3, by + bh - 1),
+		Vector2i(bx + bw + 2, by + bh - 1),
+		Vector2i(bx - 3, by),
+		Vector2i(bx + bw + 2, by),
+		Vector2i(bx, by + bh + 2),
+	]
+	var pick: Vector2i = offsets[rng.randi_range(0, offsets.size() - 1)]
+	if rng.randf() < 0.35:
+		_try_place_pillar_block(pick.x, pick.y, 1, 2)
+	else:
+		_try_place_pillar_block(pick.x, pick.y, 1, 1)
+
+
+func _try_place_pillar_block(x0: int, y0: int, w: int, h: int) -> bool:
+	var cells: Array[Vector2i] = []
 	for y in range(y0, y0 + h):
 		for x in range(x0, x0 + w):
-			_set_cell(x, y, Cell.WALL)
+			cells.append(Vector2i(x, y))
+	return _try_place_obstacle_cells(cells)
+
+
+func _try_place_obstacle_cells(cells: Array[Vector2i]) -> bool:
+	if cells.is_empty():
+		return false
+	# Enforce a 2-tile walkable clearance around every interior obstacle so
+	# narrow ways never pinch below 2 tiles (32px) or trap the player.
+	var checked: Dictionary = {}
+	for cell in cells:
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				var c := Vector2i(cell.x + dx, cell.y + dy)
+				if checked.has(c):
+					continue
+				checked[c] = true
+				if _protected_cells.has(c) or _get_cell(c.x, c.y) != Cell.FLOOR:
+					return false
+	for cell in cells:
+		_set_cell(cell.x, cell.y, Cell.WALL)
+	return true
 
 
 func _ensure_walkability_bfs() -> void:
@@ -498,8 +557,12 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 			_last_wall_cells = wall_cells
 			_last_floor_cells_set = floor_cells_set
 			_last_pond_cells.clear()
+			var floor_paint_cells: Array[Vector2i] = _floor_cells_list.duplicate()
+			for raw_wc in wall_cells.keys():
+				floor_paint_cells.append(raw_wc as Vector2i)
 			var layout: Dictionary = {
 				"floor_cells": _floor_cells_list,
+				"floor_paint_cells": floor_paint_cells,
 				"floor_cells_set": floor_cells_set,
 				"wall_cells": wall_cells,
 				"protected_cells": _protected_cells,
@@ -541,6 +604,9 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 					var a_coord: Vector2i = accent_pool[rng.randi_range(0, accent_pool.size() - 1)]
 					floor_decor_layer.set_cell(Vector2i(x, y), accent_src, a_coord)
 			elif cell_val == Cell.WALL:
+				if not solved_floor_via_config:
+					var f_coord_under: Vector2i = floor_pool[rng.randi_range(0, floor_pool.size() - 1)]
+					floor_layer.set_cell(Vector2i(x, y), floor_src, f_coord_under)
 				if not solved_walls_via_config:
 					var w_coord: Vector2i = wall_pool[rng.randi_range(0, wall_pool.size() - 1)]
 					wall_layer.set_cell(Vector2i(x, y), wall_src, w_coord)

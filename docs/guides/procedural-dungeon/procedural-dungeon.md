@@ -118,6 +118,11 @@ Every zone can point to one central JSON file (like `data/zones/cavern.json`) vi
 - **`id` & `coords`**: A readable name for the tile and its `[col, row]` position in the `32×32` sprite sheet. Each theme's `floor` section must also set `"base_tile_id"` to its safest fallback tile.
 - **`weight`**: How often the tile is picked compared to other valid tiles in the same theme (supports decimals, e.g. `70` = common base, `10` = variation, `0.2` = very rare tile).
 - **`sockets` (`N`, `E`, `S`, `W`)**: Edge labels for North, East, South, and West. Two touching tiles are only placed next to each other if their touching edges have the **same** socket name (e.g. `"slate"` connects to `"slate"`, while `"dirt_path"` only connects North/South to another `"dirt_path"`).
+
+### Wall Tiles, Corner Transitions & Multi-Tile Cave Structures (`themes.<NAME>.walls`)
+- **Per-Layer `32×32` Wall TileSets:** `layers.walls.tileset_path` can point to a dedicated `32×32` `TileSet` (such as `assets/tilesets/dungeon/cavern_walls_32x32_tile_set.tres`). `WallSolver` automatically scales `WallLayer` by `16.0 / tile_size` (`0.5×` for `32×32`) so full-resolution wall tiles align 1:1 with the `16×16` room grid and collision/nav grid.
+- **Perimeter & Corner Roles:** Uses `inner_nw`/`inner_ne` (`[8,9]`/`[9,9]`) and `west_overhang_corner`/`east_overhang_corner` (`[8,8]`/`[9,8]`) for convex L-room shoulders, `outer_nw_face`/`outer_ne_face` (`[0,9]/[2,9]` and `[1,9]/[3,9]`) paired with `[11,8]`/`[11,9]` caps for true cliff-to-ceiling concave corners, and `outer_sw`/`outer_se` (`[4,0]`/`[3,0]`) for bottom inner corners.
+- **Non-Square Center Formations:** `ProceduralSubzoneRoom._place_interior_obstacles()` avoids square/box center blocks and spawns clusters of `2×3` spires/monoliths/buttresses, `3×3` recessed shrines, `1×2` cliff columns (`[10,3..4]`), and `1×1` round rock/crystal boulders (`[5,2]`, `[8,2]`) stamped via `WallSolver` (`structures` `2x3`, `3x3`, `1x2`, `1x1`).
 - **`allow_adjacent_same`**:
   - `true`: This tile **can** touch another copy of itself (good for plain base floors and subtle variations).
   - `false`: Never place two of this exact tile side-by-side (great for puddles, big cracks, or rubble so they don't form weird clumps).
