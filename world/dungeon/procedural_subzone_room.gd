@@ -854,8 +854,8 @@ func _has_size_aware_feature_spacing(rect: Rect2i, tier: String) -> bool:
 
 
 func _collect_door_lane_void_cells(wall_cells: Dictionary, floor_cells_set: Dictionary) -> Array[Vector2i]:
-	## Collects exterior corridor cells leading out of doorway openings so FloorLayer paints
-	## ground beneath door exits instead of leaving black viewport gaps.
+	## Collects exterior corridor cells (and their 1-cell flanking wall borders) leading out of
+	## doorway openings so FloorLayer paints ground beneath door exits and corridor rim margins.
 	var seen: Dictionary = {}
 	var out: Array[Vector2i] = []
 	for raw_door in _door_openings:
@@ -870,16 +870,26 @@ func _collect_door_lane_void_cells(wall_cells: Dictionary, floor_cells_set: Dict
 			if dir_str == "NORTH":
 				for y in range(0, c.y + 1):
 					lane.append(Vector2i(c.x, y))
+					lane.append(Vector2i(c.x - 1, y))
+					lane.append(Vector2i(c.x + 1, y))
 			elif dir_str == "SOUTH":
 				for y in range(c.y, _height):
 					lane.append(Vector2i(c.x, y))
+					lane.append(Vector2i(c.x - 1, y))
+					lane.append(Vector2i(c.x + 1, y))
 			elif dir_str == "WEST":
 				for x in range(0, c.x + 1):
 					lane.append(Vector2i(x, c.y))
+					lane.append(Vector2i(x, c.y - 1))
+					lane.append(Vector2i(x, c.y + 1))
 			elif dir_str == "EAST":
 				for x in range(c.x, _width):
 					lane.append(Vector2i(x, c.y))
+					lane.append(Vector2i(x, c.y - 1))
+					lane.append(Vector2i(x, c.y + 1))
 			for lc in lane:
+				if lc.x < 0 or lc.x >= _width or lc.y < 0 or lc.y >= _height:
+					continue
 				if not floor_cells_set.has(lc) and not wall_cells.has(lc) and not seen.has(lc):
 					seen[lc] = true
 					out.append(lc)
