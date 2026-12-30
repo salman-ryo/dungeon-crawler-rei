@@ -12,6 +12,7 @@ const WallSolverScript = preload("res://world/dungeon/wall_solver.gd")
 const WaterSolverScript = preload("res://world/dungeon/water_solver.gd")
 const PropSolverScript = preload("res://world/dungeon/prop_solver.gd")
 const WaterFishHelperScript = preload("res://world/props/water_fish_helper.gd")
+const LANDMARK_SHADER_PATH := "res://assets/shaders/landmark_outline_soften.gdshader"
 const RIPPLE_SHEET_PATH := "res://assets/art/props/fishing_spot/fishing_ripple_sheet.png"
 const DirectionalDoorScript = preload("res://world/props/directional_door.gd")
 const ZonePortalScript = preload("res://world/props/zone_portal.gd")
@@ -28,6 +29,11 @@ const FallbackBossScene = preload("res://entities/enemies/legacy/orc.tscn")
 const ENCOUNTERS_DIR := "res://data/encounters/"
 
 const TILE_SIZE: int = 16
+const MIN_LANDMARK_HEIGHT_PX: int = 96
+const MIN_LANDMARK_AREA_PX: int = 3072
+const MIN_MESA_WIDTH_CELLS: int = 6
+const MIN_MESA_HEIGHT_CELLS: int = 4
+const MIN_MESA_CELLS: int = 22
 const DEFAULT_FLOOR_SOURCE_ID: int = 1
 const DEFAULT_WALL_SOURCE_ID: int = 1
 const DEFAULT_FLOOR_COORDS: Array[Vector2i] = [
@@ -75,6 +81,9 @@ var _floor_cells_list: Array[Vector2i] = []
 var _last_wall_cells: Dictionary = {} # Vector2i -> true
 var _last_floor_cells_set: Dictionary = {} # Vector2i -> true
 var _last_pond_cells: Array[Vector2i] = []
+var _landmark_blocked_cells: Dictionary = {} # Vector2i -> true
+var _center_feature_rects: Array[Dictionary] = [] # { "rect": Rect2i, "tier": String }
+var _landmark_material: ShaderMaterial = null
 var _nav_grid: RoomNavGridScript = null
 
 
@@ -120,6 +129,7 @@ func _build_room() -> void:
 	_ensure_walkability_bfs()
 	_collect_floor_cells()
 	_paint_tilemaps(rng)
+	_spawn_center_landmarks(rng)
 	_spawn_props(rng)
 	_setup_portals()
 	_build_nav_grid()
@@ -137,6 +147,8 @@ func _init_grid(w: int, h: int) -> void:
 	_door_cells.clear()
 	_door_openings.clear()
 	_protected_cells.clear()
+	_landmark_blocked_cells.clear()
+	_center_feature_rects.clear()
 	for y in range(h):
 		var row := PackedInt32Array()
 		row.resize(w)
@@ -295,124 +307,167 @@ func _find_door_anchor(dir: StringName) -> Dictionary:
 
 	match dir:
 		SubzoneNodeDataScript.DIR_NORTH:
-			for y in range(1, _height - 2):
-				var best_x: int = -1
-				var best_dist: int = 99999
-				for x in range(3, _width - 4):
-					if _get_cell(x, y) == Cell.WALL and _get_cell(x, y + 1) == Cell.FLOOR and _get_cell(x + 1, y + 1) == Cell.FLOOR:
-						var d: int = absi(x - cx)
-						if d < best_dist:
-							best_dist = d
-							best_x = x
-				if best_x >= 0:
-					return {"threshold": Vector2i(best_x, y), "inside": Vector2i(best_x, y + 2)}
+			for strict in [true, false]:
+				for y in range(1, _height - 2):
+					var best_x: int = -1
+					var best_dist: int = 99999
+					for x in range(3, _width - 4):
+						if _get_cell(x, y) == Cell.WALL and _get_cell(x + 1, y) == Cell.WALL and _get_cell(x, y + 1) == Cell.FLOOR and _get_cell(x + 1, y + 1) == Cell.FLOOR:
+							if strict and not (_get_cell(x - 1, y) == Cell.WALL and _get_cell(x - 1, y + 1) == Cell.FLOOR and _get_cell(x + 2, y) == Cell.WALL and _get_cell(x + 2, y + 1) == Cell.FLOOR):
+								continue
+							var d: int = absi(x - cx)
+							if d < best_dist:
+								best_dist = d
+								best_x = x
+					if best_x >= 0:
+						return {"threshold": Vector2i(best_x, y), "inside": Vector2i(best_x, y + 2)}
 
 		SubzoneNodeDataScript.DIR_SOUTH:
-			for y in range(_height - 2, 1, -1):
-				var best_x: int = -1
-				var best_dist: int = 99999
-				for x in range(3, _width - 4):
-					if _get_cell(x, y) == Cell.WALL and _get_cell(x, y - 1) == Cell.FLOOR and _get_cell(x + 1, y - 1) == Cell.FLOOR:
-						var d: int = absi(x - cx)
-						if d < best_dist:
-							best_dist = d
-							best_x = x
-				if best_x >= 0:
-					return {"threshold": Vector2i(best_x, y), "inside": Vector2i(best_x, y - 2)}
+			for strict in [true, false]:
+				for y in range(_height - 2, 1, -1):
+					var best_x: int = -1
+					var best_dist: int = 99999
+					for x in range(3, _width - 4):
+						if _get_cell(x, y) == Cell.WALL and _get_cell(x + 1, y) == Cell.WALL and _get_cell(x, y - 1) == Cell.FLOOR and _get_cell(x + 1, y - 1) == Cell.FLOOR:
+							if strict and not (_get_cell(x - 1, y) == Cell.WALL and _get_cell(x - 1, y - 1) == Cell.FLOOR and _get_cell(x + 2, y) == Cell.WALL and _get_cell(x + 2, y - 1) == Cell.FLOOR):
+								continue
+							var d: int = absi(x - cx)
+							if d < best_dist:
+								best_dist = d
+								best_x = x
+					if best_x >= 0:
+						return {"threshold": Vector2i(best_x, y), "inside": Vector2i(best_x, y - 2)}
 
 		SubzoneNodeDataScript.DIR_WEST:
-			for x in range(1, _width - 2):
-				var best_y: int = -1
-				var best_dist: int = 99999
-				for y in range(3, _height - 4):
-					if _get_cell(x, y) == Cell.WALL and _get_cell(x + 1, y) == Cell.FLOOR and _get_cell(x + 1, y + 1) == Cell.FLOOR:
-						var d: int = absi(y - cy)
-						if d < best_dist:
-							best_dist = d
-							best_y = y
-				if best_y >= 0:
-					return {"threshold": Vector2i(x, best_y), "inside": Vector2i(x + 2, best_y)}
+			for strict in [true, false]:
+				for x in range(1, _width - 2):
+					var best_y: int = -1
+					var best_dist: int = 99999
+					for y in range(3, _height - 4):
+						if _get_cell(x, y) == Cell.WALL and _get_cell(x, y + 1) == Cell.WALL and _get_cell(x + 1, y) == Cell.FLOOR and _get_cell(x + 1, y + 1) == Cell.FLOOR:
+							if strict and not (_get_cell(x, y - 1) == Cell.WALL and _get_cell(x + 1, y - 1) == Cell.FLOOR and _get_cell(x, y - 2) == Cell.WALL and _get_cell(x + 1, y - 2) == Cell.FLOOR and _get_cell(x, y + 2) == Cell.WALL and _get_cell(x + 1, y + 2) == Cell.FLOOR):
+								continue
+							var d: int = absi(y - cy)
+							if d < best_dist:
+								best_dist = d
+								best_y = y
+					if best_y >= 0:
+						return {"threshold": Vector2i(x, best_y), "inside": Vector2i(x + 2, best_y)}
 
 		SubzoneNodeDataScript.DIR_EAST:
-			for x in range(_width - 2, 1, -1):
-				var best_y: int = -1
-				var best_dist: int = 99999
-				for y in range(3, _height - 4):
-					if _get_cell(x, y) == Cell.WALL and _get_cell(x - 1, y) == Cell.FLOOR and _get_cell(x - 1, y + 1) == Cell.FLOOR:
-						var d: int = absi(y - cy)
-						if d < best_dist:
-							best_dist = d
-							best_y = y
-				if best_y >= 0:
-					return {"threshold": Vector2i(x, best_y), "inside": Vector2i(x - 2, best_y)}
+			for strict in [true, false]:
+				for x in range(_width - 2, 1, -1):
+					var best_y: int = -1
+					var best_dist: int = 99999
+					for y in range(3, _height - 4):
+						if _get_cell(x, y) == Cell.WALL and _get_cell(x, y + 1) == Cell.WALL and _get_cell(x - 1, y) == Cell.FLOOR and _get_cell(x - 1, y + 1) == Cell.FLOOR:
+							if strict and not (_get_cell(x, y - 1) == Cell.WALL and _get_cell(x - 1, y - 1) == Cell.FLOOR and _get_cell(x, y - 2) == Cell.WALL and _get_cell(x - 1, y - 2) == Cell.FLOOR and _get_cell(x, y + 2) == Cell.WALL and _get_cell(x - 1, y + 2) == Cell.FLOOR):
+								continue
+							var d: int = absi(y - cy)
+							if d < best_dist:
+								best_dist = d
+								best_y = y
+					if best_y >= 0:
+						return {"threshold": Vector2i(x, best_y), "inside": Vector2i(x - 2, best_y)}
 
 	return {}
 
 
 func _place_interior_obstacles(rng: RandomNumberGenerator) -> void:
 	if _subzone.room_type == SubzoneNodeDataScript.RoomType.BOSS:
-		# Keep Boss Arena clean in the center; place 4 symmetric 2x3 spires/monoliths in the corners.
-		var offsets: Array[Vector2i] = [
-			Vector2i(_width / 4 - 1, _height / 4 - 1),
-			Vector2i((_width * 3) / 4 - 1, _height / 4 - 1),
-			Vector2i(_width / 4 - 1, (_height * 3) / 4 - 1),
-			Vector2i((_width * 3) / 4 - 1, (_height * 3) / 4 - 1),
-		]
-		for p in offsets:
-			if not _try_place_pillar_block(p.x, p.y, 2, 3):
-				_try_place_pillar_block(p.x, p.y, 1, 2)
+		# Boss Arena uses 4 monumental 1:1 corner landmarks in _spawn_center_landmarks().
 		return
 
-	var cluster_count: int = rng.randi_range(5, 8)
-	var attempts: int = cluster_count * 4
+	if _width < 36 or _height < 24:
+		return
+
+	var min_w: int = MIN_MESA_WIDTH_CELLS
+	var min_h: int = MIN_MESA_HEIGHT_CELLS
+	var min_cells: int = MIN_MESA_CELLS
+	if _zone != null:
+		var zone_cfg: ZoneConfigScript = _zone.get_zone_config()
+		if zone_cfg != null:
+			var theme_name: String = _subzone.theme_id if _subzone != null else ""
+			if theme_name.is_empty():
+				theme_name = zone_cfg.resolve_fallback_theme(_get_room_type_key(), maxi(1, DungeonManager.current_floor), rng)
+			var walls_theme: Dictionary = zone_cfg.get_effective_walls_theme(theme_name)
+			var limits: Dictionary = walls_theme.get("landmark_limits", {}) as Dictionary
+			min_w = maxi(MIN_MESA_WIDTH_CELLS, int(limits.get("min_mesa_width", MIN_MESA_WIDTH_CELLS)))
+			min_h = maxi(MIN_MESA_HEIGHT_CELLS, int(limits.get("min_mesa_height", MIN_MESA_HEIGHT_CELLS)))
+			min_cells = maxi(MIN_MESA_CELLS, int(limits.get("min_mesa_cells", MIN_MESA_CELLS)))
+
+	# Place 1-2 large organic cave rock mesas (96-176 px wide) on WallLayer so the room
+	# has real geological formations, complemented by 1:1 landmarks in _spawn_center_landmarks().
+	var mesa_target: int = 1 if _subzone.room_type == SubzoneNodeDataScript.RoomType.ENTRANCE else (
+		2 if (_width >= 46 and _height >= 28 and rng.randf() < 0.75) else 1
+	)
 	var placed: int = 0
-	var shrine_placed: bool = false
-	for _i in range(attempts):
-		if placed >= cluster_count:
+	for _attempt in range(mesa_target * 8):
+		if placed >= mesa_target:
 			break
-		var px: int = rng.randi_range(5, maxi(5, _width - 8))
-		var py: int = rng.randi_range(5, maxi(5, _height - 8))
-		var roll: float = rng.randf()
-		var ok: bool = false
-		if roll < 0.36:
-			# 2x3 Tapered Rock Monolith, Crystal Spire, or Stepped Buttress (+ optional satellite boulder).
-			ok = _try_place_pillar_block(px, py, 2, 3)
-			if ok and rng.randf() < 0.65:
-				_try_place_satellite_prop(px, py, 2, 3, rng)
-		elif roll < 0.50 and not shrine_placed:
-			# 3x3 Recessed Wall Shrine (at most once per room).
-			ok = _try_place_pillar_block(px, py, 3, 3)
-			if ok:
-				shrine_placed = true
-		elif roll < 0.76:
-			# 1x2 Slender Cliff Column (+ optional adjacent companion boulder/column).
-			ok = _try_place_pillar_block(px, py, 1, 2)
-			if ok and rng.randf() < 0.50:
-				_try_place_satellite_prop(px, py, 1, 2, rng)
-		else:
-			# 1x1 Round Rock or Crystal Boulder (+ optional mini cluster).
-			ok = _try_place_pillar_block(px, py, 1, 1)
-			if ok and rng.randf() < 0.60:
-				_try_place_satellite_prop(px, py, 1, 1, rng)
-		if ok:
+		var mx: int = rng.randi_range(5, maxi(5, _width - 14))
+		var my: int = rng.randi_range(5, maxi(5, _height - 11))
+		var cells: Array[Vector2i] = _build_cave_mesa_cells(mx, my, min_w, min_h, min_cells, rng)
+		if cells.is_empty():
+			continue
+		var mesa_rect: Rect2i = _cells_bounding_rect(cells)
+		if not _has_size_aware_feature_spacing(mesa_rect, "mesa"):
+			continue
+		if _try_place_obstacle_cells(cells, 2):
+			_center_feature_rects.append({"rect": mesa_rect, "tier": "mesa"})
 			placed += 1
 
 
-func _try_place_satellite_prop(bx: int, by: int, bw: int, bh: int, rng: RandomNumberGenerator) -> void:
-	## Places a nearby 1x1 round boulder or 1x2 cliff column separated by a 2-tile walkable gap
-	## so obstacles form organic clusters without merging into boxy wall shapes.
-	var offsets: Array[Vector2i] = [
-		Vector2i(bx - 3, by + bh - 1),
-		Vector2i(bx + bw + 2, by + bh - 1),
-		Vector2i(bx - 3, by),
-		Vector2i(bx + bw + 2, by),
-		Vector2i(bx, by + bh + 2),
-	]
-	var pick: Vector2i = offsets[rng.randi_range(0, offsets.size() - 1)]
-	if rng.randf() < 0.35:
-		_try_place_pillar_block(pick.x, pick.y, 1, 2)
+func _build_cave_mesa_cells(
+	x0: int,
+	y0: int,
+	min_w: int,
+	min_h: int,
+	min_cells: int,
+	rng: RandomNumberGenerator
+) -> Array[Vector2i]:
+	## Builds a stepped organic cave rock hill/mesa (every column >= 4 cells tall so
+	## plateau ceiling >= 2 rows and cliff wall = 2 rows, guaranteeing smooth outer rounded
+	## corners + [3,0]/[4,0] inner concave curves with zero squared step artifacts).
+	var large_room: bool = (_width >= 50 and _height >= 32)
+	var total_w: int = rng.randi_range(7, 10) if large_room else rng.randi_range(6, 8)
+	var base_h: int = rng.randi_range(5, 6)
+	var shape_mode: int = rng.randi_range(0, 2) # 0=center_hill, 1=left_ridge, 2=right_ridge
+
+	var left_step_w: int = 0
+	var right_step_w: int = 0
+	if shape_mode == 0 and total_w >= 7:
+		left_step_w = rng.randi_range(2, maxi(2, total_w / 3))
+		right_step_w = rng.randi_range(2, maxi(2, total_w / 3))
+	elif shape_mode == 1:
+		right_step_w = rng.randi_range(2, maxi(2, total_w / 2))
 	else:
-		_try_place_pillar_block(pick.x, pick.y, 1, 1)
+		left_step_w = rng.randi_range(2, maxi(2, total_w / 2))
+
+	# Ensure the raised crown is at least 3 cells wide so outer NW+N+NE rims fit cleanly.
+	if total_w - left_step_w - right_step_w < 3:
+		if shape_mode == 0:
+			left_step_w = 2
+			right_step_w = 2
+		elif left_step_w > 0:
+			left_step_w = total_w - 3
+		else:
+			right_step_w = total_w - 3
+
+	var out: Array[Vector2i] = []
+	for x in range(total_w):
+		var col_top: int = 0
+		if x < left_step_w or x >= total_w - right_step_w:
+			col_top = 1
+		var col_h: int = base_h - col_top
+		if col_h < 4:
+			col_top = maxi(0, base_h - 4)
+		for y in range(col_top, base_h):
+			out.append(Vector2i(x0 + x, y0 + y))
+
+	if total_w < min_w or base_h < min_h or out.size() < min_cells:
+		return []
+	return out
 
 
 func _try_place_pillar_block(x0: int, y0: int, w: int, h: int) -> bool:
@@ -423,15 +478,15 @@ func _try_place_pillar_block(x0: int, y0: int, w: int, h: int) -> bool:
 	return _try_place_obstacle_cells(cells)
 
 
-func _try_place_obstacle_cells(cells: Array[Vector2i]) -> bool:
+func _try_place_obstacle_cells(cells: Array[Vector2i], clearance: int = 2) -> bool:
 	if cells.is_empty():
 		return false
-	# Enforce a 2-tile walkable clearance around every interior obstacle so
+	# Enforce walkable clearance around every interior obstacle so
 	# narrow ways never pinch below 2 tiles (32px) or trap the player.
 	var checked: Dictionary = {}
 	for cell in cells:
-		for dy in range(-2, 3):
-			for dx in range(-2, 3):
+		for dy in range(-clearance, clearance + 1):
+			for dx in range(-clearance, clearance + 1):
 				var c := Vector2i(cell.x + dx, cell.y + dy)
 				if checked.has(c):
 					continue
@@ -560,6 +615,8 @@ func _paint_tilemaps(rng: RandomNumberGenerator) -> void:
 			var floor_paint_cells: Array[Vector2i] = _floor_cells_list.duplicate()
 			for raw_wc in wall_cells.keys():
 				floor_paint_cells.append(raw_wc as Vector2i)
+			for lane_c in _collect_door_lane_void_cells(wall_cells, floor_cells_set):
+				floor_paint_cells.append(lane_c)
 			var layout: Dictionary = {
 				"floor_cells": _floor_cells_list,
 				"floor_paint_cells": floor_paint_cells,
@@ -661,6 +718,332 @@ func _spawn_dungeon_pond_ripples(pond_cells: Array[Vector2i], rng: RandomNumberG
 		anim.position = _cell_to_world_center(chosen)
 		props_container.add_child(anim)
 		anim.play(&"ripple")
+
+
+func _spawn_center_landmarks(rng: RandomNumberGenerator) -> void:
+	## Spawns monumental 1:1 native-scale (64x96 / 96x96 / 32x64 px) cave landmarks under $Props
+	## with Y-sorting and base-footprint collision so players can walk behind tall spire tips.
+	if _zone == null or not is_instance_valid(props_container):
+		return
+	var zone_cfg: ZoneConfigScript = _zone.get_zone_config()
+	if zone_cfg == null:
+		return
+
+	var theme_name: String = _subzone.theme_id if _subzone != null else ""
+	if theme_name.is_empty():
+		theme_name = zone_cfg.resolve_fallback_theme(_get_room_type_key(), maxi(1, DungeonManager.current_floor), rng)
+	var walls_theme: Dictionary = zone_cfg.get_effective_walls_theme(theme_name)
+	var tex_path: String = String(walls_theme.get("landmarks_texture", ""))
+	var raw_landmarks: Array = walls_theme.get("landmarks", []) as Array
+	if tex_path.is_empty() or raw_landmarks.is_empty() or not ResourceLoader.exists(tex_path):
+		return
+	var atlas_source_tex: Texture2D = load(tex_path) as Texture2D
+	if atlas_source_tex == null:
+		return
+
+	var limits: Dictionary = walls_theme.get("landmark_limits", {}) as Dictionary
+	var min_h_px: int = maxi(MIN_LANDMARK_HEIGHT_PX, int(limits.get("min_height_px", MIN_LANDMARK_HEIGHT_PX)))
+	var min_area_px: int = maxi(MIN_LANDMARK_AREA_PX, int(limits.get("min_area_px", MIN_LANDMARK_AREA_PX)))
+
+	var majors: Array[Dictionary] = []
+	var minors: Array[Dictionary] = []
+	for raw_lm in raw_landmarks:
+		if not (raw_lm is Dictionary):
+			continue
+		var lm: Dictionary = raw_lm as Dictionary
+		if not _landmark_meets_min_threshold(lm, min_h_px, min_area_px):
+			continue
+		if String(lm.get("kind", "major")) == "minor":
+			minors.append(lm)
+		else:
+			majors.append(lm)
+
+	if majors.is_empty() and minors.is_empty():
+		return
+
+	var pond_set: Dictionary = {}
+	for pc in _last_pond_cells:
+		pond_set[pc] = true
+
+	if _subzone.room_type == SubzoneNodeDataScript.RoomType.BOSS:
+		var boss_pool: Array[Dictionary] = majors if not majors.is_empty() else minors
+		var boss_lm: Dictionary = boss_pool[rng.randi_range(0, boss_pool.size() - 1)]
+		var base_arr: Array = boss_lm.get("base_cells", [3, 2]) as Array
+		var bw: int = maxi(1, int(base_arr[0]))
+		var bh: int = maxi(1, int(base_arr[1]))
+		var anchors: Array[Vector2i] = [
+			Vector2i(_width / 4 - bw / 2, _height / 4 - bh / 2),
+			Vector2i((_width * 3) / 4 - bw / 2, _height / 4 - bh / 2),
+			Vector2i(_width / 4 - bw / 2, (_height * 3) / 4 - bh / 2),
+			Vector2i((_width * 3) / 4 - bw / 2, (_height * 3) / 4 - bh / 2),
+		]
+		for a in anchors:
+			if _can_place_landmark_at(a.x, a.y, bw, bh, pond_set, 2):
+				_place_landmark_node(boss_lm, a.x, a.y, atlas_source_tex, rng)
+		return
+
+	var target_count: int = 1 if _subzone.room_type == SubzoneNodeDataScript.RoomType.ENTRANCE else rng.randi_range(2, 4)
+	var placed_counts: Dictionary = {} # id -> int
+	var placed_total: int = 0
+
+	for _attempt in range(target_count * 16):
+		if placed_total >= target_count:
+			break
+		var use_major: bool = not majors.is_empty() and (minors.is_empty() or rng.randf() < 0.72)
+		var pool: Array[Dictionary] = majors if use_major else minors
+		var lm: Dictionary = _pick_weighted_landmark(pool, placed_counts, rng)
+		if lm.is_empty():
+			continue
+
+		var base_arr: Array = lm.get("base_cells", [3, 2]) as Array
+		var bw: int = maxi(1, int(base_arr[0]))
+		var bh: int = maxi(1, int(base_arr[1]))
+		var px: int = rng.randi_range(5, maxi(5, _width - 5 - bw))
+		var py: int = rng.randi_range(7, maxi(7, _height - 5 - bh))
+
+		var tier: String = "major" if use_major else "minor"
+		var lm_rect := Rect2i(px, py, bw, bh)
+		if not _has_size_aware_feature_spacing(lm_rect, tier):
+			continue
+		if not _can_place_landmark_at(px, py, bw, bh, pond_set, 3):
+			continue
+
+		_place_landmark_node(lm, px, py, atlas_source_tex, rng)
+		_center_feature_rects.append({"rect": lm_rect, "tier": tier})
+		var lid: String = String(lm.get("id", ""))
+		placed_counts[lid] = int(placed_counts.get(lid, 0)) + 1
+		placed_total += 1
+
+
+func _cells_bounding_rect(cells: Array[Vector2i]) -> Rect2i:
+	var min_x: int = 999999
+	var max_x: int = -999999
+	var min_y: int = 999999
+	var max_y: int = -999999
+	for c in cells:
+		min_x = mini(min_x, c.x)
+		max_x = maxi(max_x, c.x)
+		min_y = mini(min_y, c.y)
+		max_y = maxi(max_y, c.y)
+	return Rect2i(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1)
+
+
+func _has_size_aware_feature_spacing(rect: Rect2i, tier: String) -> bool:
+	## Enforces larger separation between big cave formations (mesas / 64x96+ landmarks)
+	## while allowing smaller features closer if ever introduced.
+	var my_area: int = rect.size.x * rect.size.y
+	for entry in _center_feature_rects:
+		var other: Rect2i = entry["rect"] as Rect2i
+		var other_tier: String = String(entry["tier"])
+		var other_area: int = other.size.x * other.size.y
+		var req_gap: int = 3
+		if tier == "mesa" or other_tier == "mesa":
+			req_gap = 6
+		elif tier == "major" and other_tier == "major":
+			req_gap = 6 if (my_area >= 8 or other_area >= 8) else 5
+
+		var expanded := Rect2i(
+			other.position.x - req_gap,
+			other.position.y - req_gap,
+			other.size.x + req_gap * 2,
+			other.size.y + req_gap * 2
+		)
+		if rect.intersects(expanded):
+			return false
+	return true
+
+
+func _collect_door_lane_void_cells(wall_cells: Dictionary, floor_cells_set: Dictionary) -> Array[Vector2i]:
+	## Collects exterior corridor cells leading out of doorway openings so FloorLayer paints
+	## ground beneath door exits instead of leaving black viewport gaps.
+	var seen: Dictionary = {}
+	var out: Array[Vector2i] = []
+	for raw_door in _door_openings:
+		if not (raw_door is Dictionary):
+			continue
+		var door: Dictionary = raw_door as Dictionary
+		var dir_str: String = String(door.get("dir", ""))
+		var cells: Array = door.get("cells", []) as Array
+		for raw_c in cells:
+			var c: Vector2i = raw_c as Vector2i
+			var lane: Array[Vector2i] = []
+			if dir_str == "NORTH":
+				for y in range(0, c.y + 1):
+					lane.append(Vector2i(c.x, y))
+			elif dir_str == "SOUTH":
+				for y in range(c.y, _height):
+					lane.append(Vector2i(c.x, y))
+			elif dir_str == "WEST":
+				for x in range(0, c.x + 1):
+					lane.append(Vector2i(x, c.y))
+			elif dir_str == "EAST":
+				for x in range(c.x, _width):
+					lane.append(Vector2i(x, c.y))
+			for lc in lane:
+				if not floor_cells_set.has(lc) and not wall_cells.has(lc) and not seen.has(lc):
+					seen[lc] = true
+					out.append(lc)
+	return out
+
+
+func _landmark_meets_min_threshold(lm: Dictionary, min_h_px: int, min_area_px: int) -> bool:
+	if String(lm.get("type", "atlas")) == "tall_column":
+		var min_seg: int = maxi(3, int(lm.get("min_segments", 4)))
+		var max_seg: int = maxi(min_seg, int(lm.get("max_segments", min_seg)))
+		var max_h: int = 32 + maxi(0, max_seg - 2) * 24 + 32
+		return max_h >= min_h_px and (32 * max_h) >= min_area_px
+	var tiles_arr: Array = lm.get("atlas_tiles", [2, 3]) as Array
+	var vw: int = maxi(1, int(tiles_arr[0])) * 32
+	var vh: int = maxi(1, int(tiles_arr[1])) * 32
+	return vh >= min_h_px and (vw * vh) >= min_area_px
+
+
+func _pick_weighted_landmark(pool: Array[Dictionary], placed_counts: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var valid: Array[Dictionary] = []
+	var total: float = 0.0
+	for lm in pool:
+		var lid: String = String(lm.get("id", ""))
+		var max_count: int = int(lm.get("max_per_room", 0))
+		if max_count > 0 and int(placed_counts.get(lid, 0)) >= max_count:
+			continue
+		var w: float = maxf(0.0, float(lm.get("weight", 1.0)))
+		if w <= 0.0:
+			continue
+		valid.append(lm)
+		total += w
+	if valid.is_empty():
+		return {}
+	var roll: float = rng.randf_range(0.0, total)
+	var acc: float = 0.0
+	for lm in valid:
+		acc += maxf(0.0, float(lm.get("weight", 1.0)))
+		if roll < acc:
+			return lm
+	return valid[valid.size() - 1]
+
+
+func _can_place_landmark_at(x0: int, y0: int, bw: int, bh: int, pond_set: Dictionary, clearance: int) -> bool:
+	for y in range(y0 - clearance, y0 + bh + clearance):
+		for x in range(x0 - clearance, x0 + bw + clearance):
+			var c := Vector2i(x, y)
+			if _get_cell(c.x, c.y) != Cell.FLOOR:
+				return false
+			if _protected_cells.has(c) or pond_set.has(c) or _landmark_blocked_cells.has(c):
+				return false
+	return true
+
+
+func _place_landmark_node(lm: Dictionary, x0: int, y0: int, atlas_source_tex: Texture2D, rng: RandomNumberGenerator) -> void:
+	var base_arr: Array = lm.get("base_cells", [3, 2]) as Array
+	var bw: int = maxi(1, int(base_arr[0]))
+	var bh: int = maxi(1, int(base_arr[1]))
+
+	for y in range(y0, y0 + bh):
+		for x in range(x0, x0 + bw):
+			var c := Vector2i(x, y)
+			_protected_cells[c] = true
+			_landmark_blocked_cells[c] = true
+
+	var node := Node2D.new()
+	node.name = "Landmark_%s_%d_%d" % [String(lm.get("id", "rock")), x0, y0]
+	node.position = Vector2(
+		(float(x0) + float(bw) * 0.5) * float(TILE_SIZE),
+		float(y0 + bh) * float(TILE_SIZE) - 2.0
+	)
+	var mat := _get_landmark_material()
+
+	if String(lm.get("type", "atlas")) == "tall_column":
+		var min_seg: int = maxi(4, int(lm.get("min_segments", 4)))
+		var max_seg: int = maxi(min_seg, int(lm.get("max_segments", 5)))
+		var seg_count: int = rng.randi_range(min_seg, max_seg)
+		var head_c: Array = lm.get("head_coords", [10, 3]) as Array
+		var shaft_c: Array = lm.get("shaft_coords", [10, 3]) as Array
+		var base_c: Array = lm.get("base_coords", [10, 4]) as Array
+		var mid_count: int = maxi(1, seg_count - 2)
+		var total_h: float = 32.0 + float(mid_count) * 24.0 + 32.0
+		var cur_y: float = -total_h + 2.0
+
+		var regions: Array[Rect2] = [
+			Rect2(float(int(head_c[0]) * 32), float(int(head_c[1]) * 32), 32.0, 32.0),
+		]
+		for _m in range(mid_count):
+			regions.append(Rect2(float(int(shaft_c[0]) * 32), float(int(shaft_c[1]) * 32 + 8), 32.0, 24.0))
+		regions.append(Rect2(float(int(base_c[0]) * 32), float(int(base_c[1]) * 32), 32.0, 32.0))
+
+		for reg in regions:
+			var seg_tex := AtlasTexture.new()
+			seg_tex.atlas = atlas_source_tex
+			seg_tex.region = reg
+			var seg_spr := Sprite2D.new()
+			seg_spr.texture = seg_tex
+			seg_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			seg_spr.centered = false
+			seg_spr.offset = Vector2(-16.0, cur_y)
+			if mat != null:
+				seg_spr.material = mat
+			node.add_child(seg_spr)
+			cur_y += reg.size.y
+	else:
+		var coords_arr: Array = lm.get("atlas_coords", [0, 0]) as Array
+		var tiles_arr: Array = lm.get("atlas_tiles", [2, 3]) as Array
+		var col: int = int(coords_arr[0])
+		var row: int = int(coords_arr[1])
+		var tw: int = maxi(1, int(tiles_arr[0]))
+		var th: int = maxi(1, int(tiles_arr[1]))
+		var region := Rect2(float(col * 32), float(row * 32), float(tw * 32), float(th * 32))
+		var atlas_tex := AtlasTexture.new()
+		atlas_tex.atlas = atlas_source_tex
+		atlas_tex.region = region
+
+		var spr := Sprite2D.new()
+		spr.texture = atlas_tex
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.centered = false
+		spr.offset = Vector2(-region.size.x * 0.5, -region.size.y + 2.0)
+		if mat != null:
+			spr.material = mat
+		node.add_child(spr)
+
+	# Ground-contact shadow ellipse so the landmark sits naturally on the cavern floor.
+	var shadow := Polygon2D.new()
+	shadow.z_index = -1
+	shadow.color = Color(0.05, 0.04, 0.06, 0.42)
+	var rx: float = float(bw * TILE_SIZE) * 0.56
+	var ry: float = maxf(6.0, float(bh * TILE_SIZE) * 0.28)
+	var pts := PackedVector2Array()
+	for i in range(16):
+		var ang: float = float(i) * TAU / 16.0
+		pts.append(Vector2(cos(ang) * rx, sin(ang) * ry - 2.0))
+	shadow.polygon = pts
+	node.add_child(shadow)
+
+	var body := StaticBody2D.new()
+	body.name = "StaticBody2D"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var col_shape := CollisionShape2D.new()
+	col_shape.name = "CollisionShape2D"
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(float(bw * TILE_SIZE) - 4.0, float(bh * TILE_SIZE) - 2.0)
+	col_shape.shape = rect
+	col_shape.position = Vector2(0.0, -float(bh * TILE_SIZE) * 0.5 + 2.0)
+	body.add_child(col_shape)
+	node.add_child(body)
+
+	props_container.add_child(node)
+
+
+func _get_landmark_material() -> ShaderMaterial:
+	if _landmark_material != null:
+		return _landmark_material
+	if not ResourceLoader.exists(LANDMARK_SHADER_PATH):
+		return null
+	var sh: Shader = load(LANDMARK_SHADER_PATH) as Shader
+	if sh == null:
+		return null
+	_landmark_material = ShaderMaterial.new()
+	_landmark_material.shader = sh
+	return _landmark_material
 
 
 func _spawn_props(rng: RandomNumberGenerator) -> void:
@@ -1070,6 +1453,8 @@ func _collect_blocked_spawn_cells() -> Dictionary:
 		blocked[c] = true
 	for c in _last_wall_cells.keys():
 		blocked[c] = true
+	for c in _landmark_blocked_cells.keys():
+		blocked[c] = true
 	for pc in _last_pond_cells:
 		blocked[pc] = true
 	if is_instance_valid(wall_layer):
@@ -1172,6 +1557,9 @@ func _build_nav_grid() -> void:
 	var blocked_ground: Dictionary = {}
 	var blocked_flying: Dictionary = {}
 	for c in _last_wall_cells.keys():
+		blocked_ground[c] = true
+		blocked_flying[c] = true
+	for c in _landmark_blocked_cells.keys():
 		blocked_ground[c] = true
 		blocked_flying[c] = true
 	if is_instance_valid(wall_layer):

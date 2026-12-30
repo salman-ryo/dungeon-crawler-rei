@@ -554,6 +554,16 @@ func _parse_walls_section(theme_name: String, raw_walls: Dictionary, walls_exclu
 	if raw_structures is Dictionary:
 		structures = (raw_structures as Dictionary).duplicate(true)
 
+	var landmarks: Array = []
+	var raw_landmarks: Variant = raw_walls.get("landmarks", [])
+	if raw_landmarks is Array:
+		landmarks = (raw_landmarks as Array).duplicate(true)
+
+	var landmark_limits: Dictionary = {}
+	var raw_limits: Variant = raw_walls.get("landmark_limits", {})
+	if raw_limits is Dictionary:
+		landmark_limits = (raw_limits as Dictionary).duplicate(true)
+
 	return {
 		"base_tile_id": base_tile_id,
 		"base_tile": base_tile,
@@ -562,6 +572,9 @@ func _parse_walls_section(theme_name: String, raw_walls: Dictionary, walls_exclu
 		"tiles_by_id": tiles_by_id,
 		"tiles_by_role": tiles_by_role,
 		"structures": structures,
+		"landmarks_texture": String(raw_walls.get("landmarks_texture", "")),
+		"landmarks": landmarks,
+		"landmark_limits": landmark_limits,
 	}
 
 

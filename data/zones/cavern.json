@@ -246,8 +246,8 @@
           {
             "id": "sc_overhang_sw",
             "coords": [
-              9,
-              8
+              0,
+              2
             ],
             "role": "overhang_sw",
             "weight": 100
@@ -255,8 +255,8 @@
           {
             "id": "sc_overhang_se",
             "coords": [
-              8,
-              8
+              2,
+              2
             ],
             "role": "overhang_se",
             "weight": 100
@@ -368,8 +368,8 @@
           {
             "id": "sc_jamb_n_cap_l",
             "coords": [
-              8,
-              8
+              2,
+              2
             ],
             "role": "door_jamb_n_cap_l",
             "weight": 100
@@ -377,8 +377,8 @@
           {
             "id": "sc_jamb_n_cap_r",
             "coords": [
-              9,
-              8
+              0,
+              2
             ],
             "role": "door_jamb_n_cap_r",
             "weight": 100
@@ -386,8 +386,8 @@
           {
             "id": "sc_jamb_n_face_l",
             "coords": [
-              8,
-              9
+              4,
+              4
             ],
             "role": "door_jamb_n_face_l",
             "weight": 100
@@ -395,8 +395,8 @@
           {
             "id": "sc_jamb_n_face_r",
             "coords": [
-              9,
-              9
+              0,
+              4
             ],
             "role": "door_jamb_n_face_r",
             "weight": 100
@@ -559,8 +559,8 @@
           {
             "id": "sc_west_overhang_corner",
             "coords": [
-              8,
-              8
+              2,
+              2
             ],
             "role": "west_overhang_corner",
             "weight": 100
@@ -568,8 +568,8 @@
           {
             "id": "sc_east_overhang_corner",
             "coords": [
-              9,
-              8
+              0,
+              2
             ],
             "role": "east_overhang_corner",
             "weight": 100
@@ -577,38 +577,20 @@
           {
             "id": "sc_inner_nw",
             "coords": [
-              8,
-              9
-            ],
-            "role": "inner_nw",
-            "weight": 75
-          },
-          {
-            "id": "sc_inner_nw_end",
-            "coords": [
               4,
               4
             ],
             "role": "inner_nw",
-            "weight": 25
+            "weight": 100
           },
           {
             "id": "sc_inner_ne",
-            "coords": [
-              9,
-              9
-            ],
-            "role": "inner_ne",
-            "weight": 75
-          },
-          {
-            "id": "sc_inner_ne_end",
             "coords": [
               0,
               4
             ],
             "role": "inner_ne",
-            "weight": 25
+            "weight": 100
           },
           {
             "id": "sc_inner_sw",
@@ -1065,8 +1047,8 @@
           {
             "id": "sc_plateau_inner_nw",
             "coords": [
-              4,
-              1
+              3,
+              0
             ],
             "role": "plateau_inner_nw",
             "weight": 100
@@ -1074,8 +1056,8 @@
           {
             "id": "sc_plateau_inner_ne",
             "coords": [
-              3,
-              1
+              4,
+              0
             ],
             "role": "plateau_inner_ne",
             "weight": 100
@@ -1083,8 +1065,8 @@
           {
             "id": "sc_plateau_inner_sw",
             "coords": [
-              4,
-              0
+              3,
+              1
             ],
             "role": "plateau_inner_sw",
             "weight": 100
@@ -1092,8 +1074,8 @@
           {
             "id": "sc_plateau_inner_se",
             "coords": [
-              3,
-              0
+              4,
+              1
             ],
             "role": "plateau_inner_se",
             "weight": 100
@@ -1430,6 +1412,85 @@
               ]
             }
           ]
+        },
+        "landmarks_texture": "res://assets/art/zones/cavern/cavern_walls_steel_crystal.png",
+        "landmarks": [
+          {
+            "id": "crystal_spire",
+            "atlas_coords": [
+              5,
+              5
+            ],
+            "atlas_tiles": [
+              2,
+              3
+            ],
+            "base_cells": [
+              3,
+              2
+            ],
+            "weight": 34,
+            "kind": "major"
+          },
+          {
+            "id": "rock_monolith",
+            "atlas_coords": [
+              3,
+              5
+            ],
+            "atlas_tiles": [
+              2,
+              3
+            ],
+            "base_cells": [
+              3,
+              2
+            ],
+            "weight": 28,
+            "kind": "major"
+          },
+          {
+            "id": "stepped_buttress",
+            "atlas_coords": [
+              10,
+              5
+            ],
+            "atlas_tiles": [
+              2,
+              3
+            ],
+            "base_cells": [
+              3,
+              2
+            ],
+            "weight": 20,
+            "kind": "major"
+          },
+          {
+            "id": "recessed_shrine",
+            "atlas_coords": [
+              7,
+              5
+            ],
+            "atlas_tiles": [
+              3,
+              3
+            ],
+            "base_cells": [
+              4,
+              2
+            ],
+            "weight": 18,
+            "max_per_room": 1,
+            "kind": "major"
+          }
+        ],
+        "landmark_limits": {
+          "min_height_px": 96,
+          "min_area_px": 3072,
+          "min_mesa_width": 6,
+          "min_mesa_height": 4,
+          "min_mesa_cells": 22
         }
       },
       "water": {

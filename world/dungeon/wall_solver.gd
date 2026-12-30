@@ -177,109 +177,112 @@ static func _classify_interior_components(
 								direct_coords[pos] = Vector2i(int(raw_c[0]), int(raw_c[1]))
 					continue
 
-		# Organic / multi-tier cave rock outcrop solver.
+		# Organic / multi-tier cave rock outcrop solver:
+		# 1. Separate lower/upper cliff tiers cleanly from the plateau ceiling above so adjacent
+		#    stepped columns never collide between Top Rim, Overhang, and Upper Cliff rows.
+		var min_col_h: int = 999
+		var col_ys: Dictionary = {}
 		for p in comp:
-			var has_n: bool = comp_set.has(p + DIR_N)
-			var has_s: bool = comp_set.has(p + DIR_S)
-			var has_w: bool = comp_set.has(p + DIR_W)
-			var has_e: bool = comp_set.has(p + DIR_E)
-			var has_nw: bool = comp_set.has(p + DIR_NW)
-			var has_ne: bool = comp_set.has(p + DIR_NE)
-			var has_sw: bool = comp_set.has(p + DIR_SW)
-			var has_se: bool = comp_set.has(p + DIR_SE)
-			var has_2n: bool = comp_set.has(p + DIR_N * 2)
-			var s_is_bottom: bool = has_s and not comp_set.has(p + DIR_S * 2)
-			var s2_is_bottom: bool = has_s and comp_set.has(p + DIR_S * 2) and not comp_set.has(p + DIR_S * 3)
+			if not col_ys.has(p.x):
+				col_ys[p.x] = []
+			(col_ys[p.x] as Array).append(p.y)
+		for raw_x in col_ys.keys():
+			min_col_h = mini(min_col_h, (col_ys[raw_x] as Array).size())
+
+		var cliff_depth: int = 2 if min_col_h >= 4 else (1 if min_col_h >= 3 else 0)
+		var cliff_lower_set: Dictionary = {}
+		var cliff_upper_set: Dictionary = {}
+		var plateau_set: Dictionary = {}
+
+		if cliff_depth == 0:
+			# Fallback for thin <=2-tall shapes.
+			for p in comp:
+				var has_n: bool = comp_set.has(p + DIR_N)
+				var has_s: bool = comp_set.has(p + DIR_S)
+				var has_w: bool = comp_set.has(p + DIR_W)
+				var has_e: bool = comp_set.has(p + DIR_E)
+				var role: String = "solid_fill"
+				if not has_s and not has_n:
+					role = "pillar_single" if (not has_w and not has_e) else ("thin_horiz_l" if not has_w else ("thin_horiz_r" if not has_e else "thin_horiz_mid"))
+				elif not has_s:
+					role = "pillar_s_face" if (not has_w and not has_e) else ("pillar_sw_face" if not has_w else ("pillar_se_face" if not has_e else "cliff_s_face"))
+				else:
+					role = "pillar_n_cap_solo" if (not has_w and not has_e) else ("thin_back_l" if not has_w else ("thin_back_r" if not has_e else "thin_back_mid"))
+				classified[p] = {"role": role, "near_door": false}
+			continue
+
+		for p in comp:
+			if not comp_set.has(p + DIR_S):
+				cliff_lower_set[p] = true
+				if cliff_depth >= 2 and comp_set.has(p + DIR_N):
+					cliff_upper_set[p + DIR_N] = true
+
+		for p in comp:
+			if not cliff_lower_set.has(p) and not cliff_upper_set.has(p):
+				plateau_set[p] = true
+
+		# 2. Classify Lower Cliff, Upper Cliff, and 8-neighbor Plateau Autotile.
+		for raw_p in cliff_lower_set.keys():
+			var p: Vector2i = raw_p as Vector2i
+			var has_w: bool = cliff_lower_set.has(p + DIR_W)
+			var has_e: bool = cliff_lower_set.has(p + DIR_E)
+			var role: String = "pillar_s_face" if (not has_w and not has_e) else ("pillar_sw_face" if not has_w else ("pillar_se_face" if not has_e else "cliff_s_face"))
+			classified[p] = {"role": role, "near_door": false}
+
+		for raw_p in cliff_upper_set.keys():
+			var p: Vector2i = raw_p as Vector2i
+			var has_w: bool = cliff_upper_set.has(p + DIR_W)
+			var has_e: bool = cliff_upper_set.has(p + DIR_E)
+			var role: String = "pillar_upper_mid" if (not has_w and not has_e) else ("cliff_upper_sw" if not has_w else ("cliff_upper_se" if not has_e else "cliff_upper_mid"))
+			classified[p] = {"role": role, "near_door": false}
+
+		for raw_p in plateau_set.keys():
+			var p: Vector2i = raw_p as Vector2i
+			var p_n: bool = plateau_set.has(p + DIR_N)
+			var p_s: bool = plateau_set.has(p + DIR_S)
+			var p_w: bool = plateau_set.has(p + DIR_W)
+			var p_e: bool = plateau_set.has(p + DIR_E)
+			var p_nw: bool = plateau_set.has(p + DIR_NW)
+			var p_ne: bool = plateau_set.has(p + DIR_NE)
+			var p_sw: bool = plateau_set.has(p + DIR_SW)
+			var p_se: bool = plateau_set.has(p + DIR_SE)
 
 			var role: String = "solid_fill"
-
-			if not has_s:
-				# Bottom exposed rock cliff edge (touches floor to the south).
-				if not has_n:
-					if not has_w and not has_e:
-						role = "pillar_single"
-					elif not has_w:
-						role = "thin_horiz_l"
-					elif not has_e:
-						role = "thin_horiz_r"
-					else:
-						role = "thin_horiz_mid"
-				else:
-					if not has_w and not has_e:
-						role = "pillar_s_face"
-					elif not has_w:
-						role = "pillar_sw_face"
-					elif not has_e:
-						role = "pillar_se_face"
-					else:
-						role = "cliff_s_face"
-			elif s_is_bottom:
-				# Directly above the bottom cliff face.
-				if not has_n:
-					# 2-cell tall column: rounded back rim with overhang lip.
-					if not has_w and not has_e:
-						role = "pillar_n_cap_solo"
-					elif not has_w:
-						role = "thin_back_l"
-					elif not has_e:
-						role = "thin_back_r"
-					else:
-						role = "thin_back_mid"
-				elif has_2n:
-					# 4+ cell tall column: Upper Cliff Wall tier (row 3) above Lower Cliff Wall (row 4).
-					if not has_w and not has_e:
-						role = "pillar_upper_mid"
-					elif not has_w:
-						role = "cliff_upper_sw"
-					elif not has_e:
-						role = "cliff_upper_se"
-					else:
-						role = "cliff_upper_mid"
-				else:
-					# 3-cell tall column: South Overhang Rim right above Lower Cliff Wall.
-					if not has_w and not has_e:
-						role = "thin_pillar_solo"
-					elif not has_w:
-						role = "overhang_sw"
-					elif not has_e:
-						role = "overhang_se"
-					else:
-						role = "north_cap"
-			elif has_n and s2_is_bottom:
-				# Overhang Rim tier sitting directly above Upper Cliff Wall on 4+ tall outcrops.
-				if not has_w and not has_e:
+			if not p_s:
+				# South overhang lip directly above Upper/Lower Cliff.
+				if not p_w and not p_e:
 					role = "thin_pillar_solo"
-				elif not has_w:
+				elif not p_w:
 					role = "overhang_sw"
-				elif not has_e:
+				elif not p_e:
 					role = "overhang_se"
 				else:
 					role = "north_cap"
-			elif not has_n:
-				# Top plateau rim of the rock outcrop.
-				if not has_w and not has_e:
+			elif not p_n:
+				# Top plateau rim.
+				if not p_w and not p_e:
 					role = "thin_pillar_solo"
-				elif not has_w:
-					role = "bevel_nw" if (has_e and not has_se) else "pillar_nw_cap"
-				elif not has_e:
-					role = "bevel_ne" if (has_w and not has_sw) else "pillar_ne_cap"
+				elif not p_w:
+					role = "bevel_nw" if (p_e and not p_se) else "pillar_nw_cap"
+				elif not p_e:
+					role = "bevel_ne" if (p_w and not p_sw) else "pillar_ne_cap"
 				else:
 					role = "pillar_n_cap"
 			else:
-				# Interior or side edge of plateau.
-				if not has_w and not has_e:
+				# Middle plateau & concave stepped corners.
+				if not p_w and not p_e:
 					role = "thin_vert_mid"
-				elif not has_w:
+				elif not p_w:
 					role = "pillar_w_mid"
-				elif not has_e:
+				elif not p_e:
 					role = "pillar_e_mid"
-				elif not has_nw:
+				elif not p_nw:
 					role = "plateau_inner_nw"
-				elif not has_ne:
+				elif not p_ne:
 					role = "plateau_inner_ne"
-				elif not has_sw:
+				elif not p_sw:
 					role = "plateau_inner_sw"
-				elif not has_se:
+				elif not p_se:
 					role = "plateau_inner_se"
 				else:
 					role = "solid_fill"
@@ -325,11 +328,11 @@ static func _classify_perimeter_and_void(
 			forbidden_caps[right_c + DIR_N] = true
 			var jl: Vector2i = left_c + DIR_W
 			var jr: Vector2i = right_c + DIR_E
-			if wall_cells.has(jl):
+			if wall_cells.has(jl) and floor_cells_set.has(jl + DIR_S) and not floor_cells_set.has(jl + DIR_W):
 				classified[jl] = {"role": "door_jamb_n_face_l", "near_door": true}
 				if north_height >= 2 and not floor_cells_set.has(jl + DIR_N) and not wall_cells.has(jl + DIR_N):
 					classified[jl + DIR_N] = {"role": "door_jamb_n_cap_l", "near_door": true}
-			if wall_cells.has(jr):
+			if wall_cells.has(jr) and floor_cells_set.has(jr + DIR_S) and not floor_cells_set.has(jr + DIR_E):
 				classified[jr] = {"role": "door_jamb_n_face_r", "near_door": true}
 				if north_height >= 2 and not floor_cells_set.has(jr + DIR_N) and not wall_cells.has(jr + DIR_N):
 					classified[jr + DIR_N] = {"role": "door_jamb_n_cap_r", "near_door": true}
@@ -339,9 +342,9 @@ static func _classify_perimeter_and_void(
 			var right_c: Vector2i = c1 if c0.x < c1.x else c0
 			var jl: Vector2i = left_c + DIR_W
 			var jr: Vector2i = right_c + DIR_E
-			if wall_cells.has(jl):
+			if wall_cells.has(jl) and floor_cells_set.has(jl + DIR_N) and not floor_cells_set.has(jl + DIR_W):
 				classified[jl] = {"role": "door_jamb_s_l", "near_door": true}
-			if wall_cells.has(jr):
+			if wall_cells.has(jr) and floor_cells_set.has(jr + DIR_N) and not floor_cells_set.has(jr + DIR_E):
 				classified[jr] = {"role": "door_jamb_s_r", "near_door": true}
 
 		elif dir_str == "WEST":
@@ -349,9 +352,9 @@ static func _classify_perimeter_and_void(
 			var bot_c: Vector2i = c1 if c0.y < c1.y else c0
 			var jt: Vector2i = top_c + DIR_N
 			var jb: Vector2i = bot_c + DIR_S
-			if wall_cells.has(jt):
+			if wall_cells.has(jt) and floor_cells_set.has(jt + DIR_E) and not wall_cells.has(jt + DIR_E):
 				classified[jt] = {"role": "door_jamb_w_top", "near_door": true}
-			if wall_cells.has(jb):
+			if wall_cells.has(jb) and floor_cells_set.has(jb + DIR_E) and not wall_cells.has(jb + DIR_E):
 				classified[jb] = {"role": "door_jamb_w_bot", "near_door": true}
 
 		elif dir_str == "EAST":
@@ -359,9 +362,9 @@ static func _classify_perimeter_and_void(
 			var bot_c: Vector2i = c1 if c0.y < c1.y else c0
 			var jt: Vector2i = top_c + DIR_N
 			var jb: Vector2i = bot_c + DIR_S
-			if wall_cells.has(jt):
+			if wall_cells.has(jt) and floor_cells_set.has(jt + DIR_W) and not wall_cells.has(jt + DIR_W):
 				classified[jt] = {"role": "door_jamb_e_top", "near_door": true}
-			if wall_cells.has(jb):
+			if wall_cells.has(jb) and floor_cells_set.has(jb + DIR_W) and not wall_cells.has(jb + DIR_W):
 				classified[jb] = {"role": "door_jamb_e_bot", "near_door": true}
 
 	# Classify perimeter walls and synthesize 2-row north caps into VOID.
@@ -459,15 +462,21 @@ static func _classify_perimeter_and_void(
 			if (south_role == "inner_ne" or south_role == "door_jamb_n_face_r") and tiles_by_role.has("east_overhang_corner"):
 				info["role"] = "east_overhang_corner"
 
-	# Fill remaining exterior VOID cells inside room bounds with carved bedrock (leaving doorway lanes open).
+	# Fill remaining exterior VOID cells inside room bounds with carved bedrock (leaving doorway lanes open),
+	# and line the outer edges of doorway lanes with matching plateau rims so corridors extend cleanly to room bounds.
 	if room_size.x > 0 and room_size.y > 0 and tiles_by_role.has("void_fill"):
 		var forbidden_void: Dictionary = forbidden_caps.duplicate()
+		var lane_border_roles: Dictionary = {} # Vector2i -> String
 		for raw_door in door_openings:
 			if not (raw_door is Dictionary):
 				continue
 			var door: Dictionary = raw_door as Dictionary
 			var dir_str: String = String(door.get("dir", ""))
 			var cells: Array = door.get("cells", []) as Array
+			if cells.size() < 2:
+				continue
+			var c0: Vector2i = cells[0] as Vector2i
+			var c1: Vector2i = cells[1] as Vector2i
 			for raw_c in cells:
 				var c: Vector2i = raw_c as Vector2i
 				if dir_str == "NORTH":
@@ -482,6 +491,43 @@ static func _classify_perimeter_and_void(
 				elif dir_str == "EAST":
 					for x in range(c.x, room_size.x):
 						forbidden_void[Vector2i(x, c.y)] = true
+
+			if dir_str == "NORTH":
+				var left_x: int = mini(c0.x, c1.x)
+				var right_x: int = maxi(c0.x, c1.x)
+				var top_y: int = mini(c0.y, c1.y)
+				for y in range(0, top_y):
+					lane_border_roles[Vector2i(left_x - 1, y)] = "west_edge"
+					lane_border_roles[Vector2i(right_x + 1, y)] = "east_edge"
+			elif dir_str == "SOUTH":
+				var left_x: int = mini(c0.x, c1.x)
+				var right_x: int = maxi(c0.x, c1.x)
+				var bot_y: int = maxi(c0.y, c1.y)
+				for y in range(bot_y + 1, room_size.y):
+					lane_border_roles[Vector2i(left_x - 1, y)] = "west_edge"
+					lane_border_roles[Vector2i(right_x + 1, y)] = "east_edge"
+			elif dir_str == "WEST":
+				var top_y: int = mini(c0.y, c1.y)
+				var bot_y: int = maxi(c0.y, c1.y)
+				var left_x: int = mini(c0.x, c1.x)
+				for x in range(0, left_x):
+					lane_border_roles[Vector2i(x, top_y - 1)] = "north_cap"
+					lane_border_roles[Vector2i(x, bot_y + 1)] = "south_lip"
+			elif dir_str == "EAST":
+				var top_y: int = mini(c0.y, c1.y)
+				var bot_y: int = maxi(c0.y, c1.y)
+				var right_x: int = maxi(c0.x, c1.x)
+				for x in range(right_x + 1, room_size.x):
+					lane_border_roles[Vector2i(x, top_y - 1)] = "north_cap"
+					lane_border_roles[Vector2i(x, bot_y + 1)] = "south_lip"
+
+		for raw_bp in lane_border_roles.keys():
+			var bp: Vector2i = raw_bp as Vector2i
+			if bp.x < 0 or bp.x >= room_size.x or bp.y < 0 or bp.y >= room_size.y:
+				continue
+			if classified.has(bp) or floor_cells_set.has(bp) or wall_cells.has(bp) or forbidden_void.has(bp):
+				continue
+			classified[bp] = {"role": String(lane_border_roles[bp]), "near_door": true}
 
 		for y in range(room_size.y):
 			for x in range(room_size.x):
