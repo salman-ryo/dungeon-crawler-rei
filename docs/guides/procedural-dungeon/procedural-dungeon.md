@@ -193,3 +193,20 @@ Props live as reusable `DungeonProp` scene instances (`world/props/dungeon_prop.
   - Swap `assets/art/zones/cavern/cavern_props.png` (`80×48`, `5×2` slots of `16×24` px) or add per-theme prop sheets under other themes at any time.
 - **Destructible Props (`clay_pot`, `wooden_crate`):**
   - Any prop item with `"destructible": true` and `"max_hp"` > `0` joins the `"destructible_props"` group and can be smashed by player melee attacks, Axe slams, AoE skills, dashes, and projectiles, playing hit flash/SFX (`pot_break`, `crate_break`), bursting debris particles, and dropping gold coins or `LootManager` items (`loot_table_id`).
+
+---
+
+## 8. Tactical Room Layout Archetypes & Per-Theme Wall Overrides
+
+Instead of scattering tiny isolated rocks in open rooms, `ProceduralSubzoneRoom` shapes `COMBAT` and `FLOOR_EXIT` chambers around deliberate **chokepoints (`>= 3–4` tiles / `48–64 px` wide)** and **kiting lanes**:
+
+1. **`wall_peninsulas`** — Carves `1–2` bedrock spurs inward from the room's outer walls before `WallSolver` paints them, creating alcoves and flank routes (`RECTANGLE` and `L_SHAPE` rooms).
+2. **`twin_mesa_chokepoint`** — Places two large rock mesas (`>= 6×4` tiles each) pinching the middle into a clear battle funnel.
+3. **`central_bastion`** — Anchors one wide rock ridge near the center (for `COMBAT` rooms only, keeping `FLOOR_EXIT` portals clear) with loop lanes around it and corner landmarks.
+4. **`pillar_gauntlet`** — Places a symmetric colonnade of tall `1:1` cave pillars framing a central gauntlet lane.
+5. **`water_split_crossing`** — Places a large rock mesa opposite a `WaterSolver`-anchored pond (`preferred_pond_center`) so fights pivot across the dry crossing in water-enabled themes.
+
+### Customizing Layouts & Walls Per Zone or Theme
+- **Default Shared Walls:** All themes in a zone automatically inherit `layers.walls` + `themes.<fallback_theme>.walls` (including `layout_rules`), so every theme works out of the box with zero duplication.
+- **Per-Theme Override (Full or Partial):** To give a theme like `DEEP_SLATE` its own wall art or custom combat pacing in `data/zones/<zone>.json`, add a `"walls"` object inside `"themes.DEEP_SLATE"`. You can override `"tileset_path"` / `"source_id"`, `"landmarks"`, or `"layout_rules"` (archetype weights, `chokepoint_tiles`, peninsula sizing) **with or without** repeating the full tile catalog—`ZoneConfig` merges partial overrides cleanly onto the zone fallback!
+- **Spawn Safety:** When center geometry occupies `(width/2, height/2)` in a `COMBAT` room, `_ensure_default_spawn_clear()` automatically moves `SpawnPoints/Default` to the nearest open reachable floor tile.

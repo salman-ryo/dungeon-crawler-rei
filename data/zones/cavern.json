@@ -1491,6 +1491,36 @@
           "min_mesa_width": 6,
           "min_mesa_height": 4,
           "min_mesa_cells": 22
+        },
+        "layout_rules": {
+          "chokepoint_tiles": 4,
+          "min_chokepoint_tiles": 3,
+          "peninsula_min_width": 4,
+          "peninsula_max_width": 5,
+          "peninsula_min_depth": 7,
+          "peninsula_max_depth": 11,
+          "archetypes": [
+            {
+              "id": "wall_peninsulas",
+              "weight": 26
+            },
+            {
+              "id": "twin_mesa_chokepoint",
+              "weight": 26
+            },
+            {
+              "id": "central_bastion",
+              "weight": 22
+            },
+            {
+              "id": "pillar_gauntlet",
+              "weight": 16
+            },
+            {
+              "id": "water_split_crossing",
+              "weight": 10
+            }
+          ]
         }
       },
       "water": {

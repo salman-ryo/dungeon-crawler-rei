@@ -44,8 +44,9 @@ static func solve_and_paint(
 	if not allowed_types.is_empty() and not allowed_types.has(room_type):
 		return painted_cells
 
+	var force_water: bool = bool(layout.get("force_water_chokepoint", false))
 	var chance: float = float(water_theme.get("room_chance", 0.08))
-	if rng.randf() > chance:
+	if not force_water and rng.randf() > chance:
 		return painted_cells
 
 	var water_layer_cfg: Dictionary = config.get_layer_config("water")
@@ -68,7 +69,8 @@ static func solve_and_paint(
 
 	var min_cells: int = maxi(14, int(water_theme.get("min_cells", 24)))
 	var max_cells: int = maxi(min_cells, int(water_theme.get("max_cells", 72)))
-	var pond_set: Dictionary = _generate_pond_noise_ca(eligible, min_cells, max_cells, rng)
+	var preferred_center: Vector2i = layout.get("preferred_pond_center", Vector2i(-1, -1)) as Vector2i
+	var pond_set: Dictionary = _generate_pond_noise_ca(eligible, min_cells, max_cells, rng, preferred_center)
 	if pond_set.size() < mini(14, min_cells):
 		return painted_cells
 
@@ -146,7 +148,8 @@ static func _generate_pond_noise_ca(
 	eligible: Dictionary,
 	min_cells: int,
 	max_cells: int,
-	rng: RandomNumberGenerator
+	rng: RandomNumberGenerator,
+	preferred_center: Vector2i = Vector2i(-1, -1)
 ) -> Dictionary:
 	# 1. Exact scan of every eligible cell's square clearance radius (no random misses).
 	var candidates: Array[Dictionary] = []
@@ -177,13 +180,22 @@ static func _generate_pond_noise_ca(
 	if candidates.is_empty():
 		return {}
 
-	var top_candidates: Array[Dictionary] = []
-	var min_pick_r: int = maxi(2, best_r - 1)
-	for entry in candidates:
-		if int(entry["r"]) >= min_pick_r:
-			top_candidates.append(entry)
-
-	var chosen: Dictionary = top_candidates[rng.randi_range(0, top_candidates.size() - 1)]
+	var chosen: Dictionary = {}
+	if preferred_center.x >= 0 and preferred_center.y >= 0:
+		var best_dist_sq: float = INF
+		for entry in candidates:
+			var pos: Vector2i = entry["pos"] as Vector2i
+			var d_sq: float = Vector2(pos - preferred_center).length_squared()
+			if d_sq < best_dist_sq:
+				best_dist_sq = d_sq
+				chosen = entry
+	if chosen.is_empty():
+		var top_candidates: Array[Dictionary] = []
+		var min_pick_r: int = maxi(2, best_r - 1)
+		for entry in candidates:
+			if int(entry["r"]) >= min_pick_r:
+				top_candidates.append(entry)
+		chosen = top_candidates[rng.randi_range(0, top_candidates.size() - 1)]
 	var center: Vector2i = chosen["pos"] as Vector2i
 	var open_r: int = int(chosen["r"])
 

@@ -206,6 +206,15 @@
                 "type": "object",
                 "required": ["base_tile_id", "tiles"],
                 "properties": {
+                  "tileset_path": {
+                    "type": "string",
+                    "description": "Optional per-theme TileSet resource override for WallLayer (falls back to layers.walls.tileset_path)."
+                  },
+                  "source_id": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Optional per-theme TileSet atlas source ID override for WallLayer."
+                  },
                   "base_tile_id": {
                     "type": "string",
                     "description": "ID of the safe fallback wall tile in this theme's 'tiles' list."
@@ -274,9 +283,33 @@
                         "pair_with": {
                           "type": "string",
                           "description": "Optional north_cap tile ID forced directly above this north_face tile."
+                        },
+                        "pair_upper": {
+                          "type": "string",
+                          "description": "Optional cliff_upper tile ID forced directly above this lower cliff tile."
                         }
                       }
                     }
+                  },
+                  "structures": {
+                    "type": "object",
+                    "description": "Optional WxH multi-tile wall structure stamps keyed by dimensions (e.g. '2x3', '3x3')."
+                  },
+                  "landmarks_texture": {
+                    "type": "string",
+                    "description": "Optional texture path for 1:1 native-scale Y-sorted center landmarks."
+                  },
+                  "landmarks": {
+                    "type": "array",
+                    "description": "List of 1:1 native-scale landmark definitions spawned under $Props."
+                  },
+                  "landmark_limits": {
+                    "type": "object",
+                    "description": "Minimum visual height/area and mesa size thresholds."
+                  },
+                  "layout_rules": {
+                    "type": "object",
+                    "description": "Tactical room layout archetype weights, chokepoint widths, and peninsula bounds."
                   }
                 }
               }

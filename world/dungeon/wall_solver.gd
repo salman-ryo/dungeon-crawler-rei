@@ -44,7 +44,7 @@ static func solve_and_paint(
 	if walls_theme.is_empty():
 		return false
 
-	var walls_layer_cfg: Dictionary = config.get_layer_config("walls")
+	var walls_layer_cfg: Dictionary = config.resolve_walls_layer_settings(theme_name)
 	var ts_path: String = String(walls_layer_cfg.get("tileset_path", config.tileset_path))
 	if not ts_path.is_empty() and ResourceLoader.exists(ts_path):
 		var custom_ts: TileSet = load(ts_path) as TileSet

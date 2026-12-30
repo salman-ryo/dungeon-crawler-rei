@@ -114,19 +114,82 @@ func get_props_theme(theme_name: String) -> Dictionary:
 
 
 func get_effective_walls_theme(theme_name: String) -> Dictionary:
+	var fallback: Dictionary = _resolve_fallback_walls_theme()
 	var direct: Dictionary = get_walls_theme(theme_name)
-	if not direct.is_empty():
+	if direct.is_empty():
+		return fallback
+	if not bool(direct.get("is_partial_override", false)):
 		return direct
+	if fallback.is_empty():
+		return direct
+
+	# Merge partial per-theme wall overrides (tileset_path, source_id, structures, landmarks, layout_rules)
+	# onto the zone's shared fallback walls definition without forcing duplicate tile catalogs.
+	var merged: Dictionary = fallback.duplicate(true)
+	if not String(direct.get("tileset_path", "")).is_empty():
+		merged["tileset_path"] = direct["tileset_path"]
+	if int(direct.get("source_id", -1)) >= 0:
+		merged["source_id"] = int(direct["source_id"])
+	if direct.has("north_wall_height"):
+		merged["north_wall_height"] = direct["north_wall_height"]
+	if not (direct.get("structures", {}) as Dictionary).is_empty():
+		merged["structures"] = (direct["structures"] as Dictionary).duplicate(true)
+	if not String(direct.get("landmarks_texture", "")).is_empty():
+		merged["landmarks_texture"] = direct["landmarks_texture"]
+	if not (direct.get("landmarks", []) as Array).is_empty():
+		merged["landmarks"] = (direct["landmarks"] as Array).duplicate(true)
+	if not (direct.get("landmark_limits", {}) as Dictionary).is_empty():
+		merged["landmark_limits"] = (direct["landmark_limits"] as Dictionary).duplicate(true)
+	var direct_rules: Dictionary = direct.get("layout_rules", {}) as Dictionary
+	if not direct_rules.is_empty():
+		var base_rules: Dictionary = (merged.get("layout_rules", {}) as Dictionary).duplicate(true)
+		for k in direct_rules.keys():
+			base_rules[k] = direct_rules[k]
+		merged["layout_rules"] = base_rules
+	return merged
+
+
+func _resolve_fallback_walls_theme() -> Dictionary:
 	var walls_cfg: Dictionary = get_layer_config("walls")
 	var fallback_name: String = String(walls_cfg.get("fallback_theme", ""))
 	if not fallback_name.is_empty():
 		var fb: Dictionary = get_walls_theme(fallback_name)
-		if not fb.is_empty():
+		if not fb.is_empty() and not bool(fb.get("is_partial_override", false)):
 			return fb
 	var default_name: String = String(theme_progression.get("default_theme", ""))
 	if not default_name.is_empty():
 		return get_walls_theme(default_name)
 	return {}
+
+
+func resolve_walls_layer_settings(theme_name: String) -> Dictionary:
+	## Resolves TileSet and source_id for WallSolver, allowing any theme's `walls` block
+	## to override the zone-level `layers.walls` settings while inheriting defaults cleanly.
+	var base_cfg: Dictionary = get_layer_config("walls").duplicate(true)
+	var walls_theme: Dictionary = get_effective_walls_theme(theme_name)
+	if not walls_theme.is_empty():
+		var theme_ts: String = String(walls_theme.get("tileset_path", ""))
+		if not theme_ts.is_empty():
+			base_cfg["tileset_path"] = theme_ts
+		var theme_src: int = int(walls_theme.get("source_id", -1))
+		if theme_src >= 0:
+			base_cfg["source_id"] = theme_src
+	return base_cfg
+
+
+func get_effective_wall_layout_rules(theme_name: String) -> Dictionary:
+	## Merges zone-level `layers.walls.layout_rules` with theme-level `walls.layout_rules`
+	## (falling back to `layers.walls.fallback_theme` when a theme leaves `walls` empty).
+	var merged: Dictionary = {}
+	var layer_rules: Variant = get_layer_config("walls").get("layout_rules", {})
+	if layer_rules is Dictionary:
+		merged = (layer_rules as Dictionary).duplicate(true)
+	var walls_theme: Dictionary = get_effective_walls_theme(theme_name)
+	var theme_rules: Variant = walls_theme.get("layout_rules", {})
+	if theme_rules is Dictionary:
+		for k in (theme_rules as Dictionary).keys():
+			merged[k] = (theme_rules as Dictionary)[k]
+	return merged
 
 
 func resolve_fallback_theme(room_type: String, depth: int, rng: RandomNumberGenerator) -> String:
@@ -273,6 +336,7 @@ func _parse_layers(data: Dictionary) -> void:
 				"fallback_theme": String(ldict.get("fallback_theme", "")),
 				"tile_size_cells": tsize,
 				"excluded_coords": _parse_excluded_dict(ldict.get("excluded_coords", [])),
+				"layout_rules": (ldict.get("layout_rules", {}) as Dictionary).duplicate(true) if (ldict.get("layout_rules", {}) is Dictionary) else {},
 			}
 
 	if not layers.has("floor"):
@@ -494,12 +558,61 @@ func _parse_water_section(theme_name: String, raw_water: Dictionary, water_exclu
 
 
 func _parse_walls_section(theme_name: String, raw_walls: Dictionary, walls_excluded: Dictionary, path: String) -> Dictionary:
+	var structures: Dictionary = {}
+	var raw_structures: Variant = raw_walls.get("structures", {})
+	if raw_structures is Dictionary:
+		structures = (raw_structures as Dictionary).duplicate(true)
+
+	var landmarks: Array = []
+	var raw_landmarks: Variant = raw_walls.get("landmarks", [])
+	if raw_landmarks is Array:
+		landmarks = (raw_landmarks as Array).duplicate(true)
+
+	var landmark_limits: Dictionary = {}
+	var raw_limits: Variant = raw_walls.get("landmark_limits", {})
+	if raw_limits is Dictionary:
+		landmark_limits = (raw_limits as Dictionary).duplicate(true)
+
+	var layout_rules: Dictionary = {}
+	var raw_layout_rules: Variant = raw_walls.get("layout_rules", {})
+	if raw_layout_rules is Dictionary:
+		layout_rules = (raw_layout_rules as Dictionary).duplicate(true)
+
 	var base_tile_id: String = String(raw_walls.get("base_tile_id", ""))
+	var raw_tiles: Variant = raw_walls.get("tiles", [])
+	var has_tile_defs: bool = not base_tile_id.is_empty() or (raw_tiles is Array and not (raw_tiles as Array).is_empty())
+	if not has_tile_defs:
+		var partial_ts: String = String(raw_walls.get("tileset_path", ""))
+		var partial_src: int = int(raw_walls.get("source_id", -1))
+		if (
+			partial_ts.is_empty()
+			and partial_src < 0
+			and structures.is_empty()
+			and landmarks.is_empty()
+			and landmark_limits.is_empty()
+			and layout_rules.is_empty()
+			and String(raw_walls.get("landmarks_texture", "")).is_empty()
+		):
+			push_error("ZoneConfig: Theme '%s' walls section in '%s' is missing 'base_tile_id'." % [theme_name, path])
+			return {}
+		var partial_out: Dictionary = {
+			"is_partial_override": true,
+			"tileset_path": partial_ts,
+			"source_id": partial_src,
+			"structures": structures,
+			"landmarks_texture": String(raw_walls.get("landmarks_texture", "")),
+			"landmarks": landmarks,
+			"landmark_limits": landmark_limits,
+			"layout_rules": layout_rules,
+		}
+		if raw_walls.has("north_wall_height"):
+			partial_out["north_wall_height"] = maxi(1, int(raw_walls.get("north_wall_height", 2)))
+		return partial_out
+
 	if base_tile_id.is_empty():
 		push_error("ZoneConfig: Theme '%s' walls section in '%s' is missing 'base_tile_id'." % [theme_name, path])
 		return {}
 
-	var raw_tiles: Variant = raw_walls.get("tiles", [])
 	if not (raw_tiles is Array):
 		push_error("ZoneConfig: Theme '%s' walls section in '%s' has invalid 'tiles' array." % [theme_name, path])
 		return {}
@@ -549,24 +662,11 @@ func _parse_walls_section(theme_name: String, raw_walls: Dictionary, walls_exclu
 		push_error("ZoneConfig: Theme '%s' walls in '%s' references missing base_tile_id '%s'." % [theme_name, path, base_tile_id])
 		return {}
 
-	var structures: Dictionary = {}
-	var raw_structures: Variant = raw_walls.get("structures", {})
-	if raw_structures is Dictionary:
-		structures = (raw_structures as Dictionary).duplicate(true)
-
-	var landmarks: Array = []
-	var raw_landmarks: Variant = raw_walls.get("landmarks", [])
-	if raw_landmarks is Array:
-		landmarks = (raw_landmarks as Array).duplicate(true)
-
-	var landmark_limits: Dictionary = {}
-	var raw_limits: Variant = raw_walls.get("landmark_limits", {})
-	if raw_limits is Dictionary:
-		landmark_limits = (raw_limits as Dictionary).duplicate(true)
-
 	return {
 		"base_tile_id": base_tile_id,
 		"base_tile": base_tile,
+		"tileset_path": String(raw_walls.get("tileset_path", "")),
+		"source_id": int(raw_walls.get("source_id", -1)),
 		"north_wall_height": maxi(1, int(raw_walls.get("north_wall_height", 2))),
 		"tiles": normalized_tiles,
 		"tiles_by_id": tiles_by_id,
@@ -575,6 +675,7 @@ func _parse_walls_section(theme_name: String, raw_walls: Dictionary, walls_exclu
 		"landmarks_texture": String(raw_walls.get("landmarks_texture", "")),
 		"landmarks": landmarks,
 		"landmark_limits": landmark_limits,
+		"layout_rules": layout_rules,
 	}
 
 
