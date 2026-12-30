@@ -1686,14 +1686,6 @@ func _spawn_directional_door(dir: StringName, world_pos: Vector2) -> void:
 	col.shape = shape
 	door.add_child(col)
 
-	# Subtle glowing doorway indicator so exits are clear in any biome tint.
-	var marker_rect := ColorRect.new()
-	marker_rect.color = Color(0.95, 0.82, 0.38, 0.35)
-	marker_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	marker_rect.size = shape.size
-	marker_rect.position = -shape.size * 0.5
-	door.add_child(marker_rect)
-
 	doors_container.add_child(door)
 
 

@@ -12,4 +12,5 @@ Allow players to drop unwanted items from their Bag onto the ground (without con
 ## Behavior Notes
 - **Protected Items (`Quest` / `Key`):** Cannot be dropped (`is_protected_item()` disables the Drop button and blocks drag-out/hotkey drops).
 - **No Confirmation:** Non-protected items drop immediately (opening `QuantityPickerUI` first if `quantity > 1`).
+- **Room/Zone-Scoped Parenting:** `InventoryTab._resolve_drop_world_parent()` parents dropped `ItemDrop` nodes into the active room (`CurrentRoom` child's `Props`/root) or active zone (`CurrentZone` child's `Props`/root) instead of persistent `WorldYSort`, ensuring dropped items stay in their room/floor and are freed when changing rooms, floors, or zones.
 - **Bag Consumption:** Consumables in the Bag can be used via right-click, double-click, `[E]` when selected, or the new `Use` button.

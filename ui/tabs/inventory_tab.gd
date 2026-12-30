@@ -671,11 +671,11 @@ func _execute_drop_bag_slot(slot_index: int, drop_qty: int) -> void:
 		return
 
 	var clamped_qty: int = clampi(drop_qty, 1, current_qty)
-	var world_parent: Node = _player.get_parent()
+	var world_parent: Node = _resolve_drop_world_parent()
 	if is_instance_valid(world_parent):
 		var drop := ItemDropScene.instantiate() as Node2D
 		if drop != null:
-			drop.position = _player.global_position
+			drop.position = (world_parent as Node2D).to_local(_player.global_position) if world_parent is Node2D else _player.global_position
 			if drop.has_method("setup"):
 				drop.call("setup", item, clamped_qty)
 			world_parent.call_deferred("add_child", drop)
@@ -688,6 +688,25 @@ func _execute_drop_bag_slot(slot_index: int, drop_qty: int) -> void:
 		_selected_bag_index = -1
 		_hide_hover_card()
 	refresh()
+
+
+func _resolve_drop_world_parent() -> Node:
+	## Parents dropped items to the active room/zone (`CurrentRoom` child or `CurrentZone` child)
+	## rather than persistent `WorldYSort` so ground drops do not follow the player across rooms, floors, or zones.
+	var fallback: Node = _player.get_parent()
+	if not is_instance_valid(fallback):
+		return null
+	var zone_container: Node = fallback.get_node_or_null("CurrentZone")
+	if not is_instance_valid(zone_container) or zone_container.get_child_count() == 0:
+		return fallback
+	var active_zone: Node = zone_container.get_child(0)
+	var room_container: Node = active_zone.get_node_or_null("CurrentRoom")
+	if is_instance_valid(room_container) and room_container.get_child_count() > 0:
+		var active_room: Node = room_container.get_child(0)
+		var room_props: Node = active_room.get_node_or_null("Props")
+		return room_props if is_instance_valid(room_props) else active_room
+	var zone_props: Node = active_zone.get_node_or_null("Props")
+	return zone_props if is_instance_valid(zone_props) else active_zone
 
 
 func _consume_bag_slot(slot_index: int, item: ItemData) -> bool:
