@@ -5,6 +5,8 @@ class_name PlayerConsumables
 
 const ItemDataScript = preload("res://items/item_data.gd")
 const StatModifierScript = preload("res://components/stat_modifier.gd")
+const TeleportWarpVFX = preload("res://combat/vfx/teleport_warp_vfx.gd")
+const TeleportCircleScene = preload("res://world/props/teleport_circle.tscn")
 
 signal cooldown_updated(remaining: float, total: float)
 signal buffs_changed
@@ -105,6 +107,9 @@ func consume_bag_slot(slot_index: int) -> bool:
 		_spawn_feedback("Wait %.1fs" % _cooldown_remaining, Color(0.92, 0.84, 0.55))
 		return false
 
+	if item.teleports_to_town:
+		return _try_use_town_teleport_scroll(slot_index, item)
+
 	var cur_hp: int = int(_player.get("hp"))
 	var max_hp: int = int(_player.call("get_max_hp"))
 	var cur_mp: int = int(_player.get("mp"))
@@ -194,6 +199,79 @@ func consume_bag_slot(slot_index: int) -> bool:
 
 	item_consumed.emit(item)
 	return true
+
+
+func _try_use_town_teleport_scroll(slot_index: int, item: ItemDataScript) -> bool:
+	var dm := get_node_or_null("/root/DungeonManager")
+	if not is_instance_valid(dm) or not bool(dm.get("is_in_dungeon")):
+		_spawn_feedback("Only usable in dungeons!", Color(0.95, 0.65, 0.45))
+		_play_sfx(&"altar_error")
+		return false
+	if bool(dm.get("boss_fight_active")):
+		_spawn_feedback("Blocked during boss fight!", Color(0.95, 0.45, 0.45))
+		_play_sfx(&"altar_error")
+		return false
+	if bool(dm.get("is_warping")):
+		return false
+
+	_inventory.call("remove_item", slot_index, 1)
+	var cd: float = maxf(0.2, item.consume_cooldown)
+	_cooldown_total = cd
+	_cooldown_remaining = cd
+	cooldown_updated.emit(_cooldown_remaining, _cooldown_total)
+	item_consumed.emit(item)
+
+	_begin_town_scroll_warp()
+	return true
+
+
+func _begin_town_scroll_warp() -> void:
+	var dm := get_node_or_null("/root/DungeonManager")
+	if not is_instance_valid(dm):
+		return
+	dm.set("is_warping", true)
+
+	var player_2d := _player as Node2D
+	if not is_instance_valid(player_2d):
+		dm.call("clear_warp_state")
+		return
+	if player_2d.has_method("set_input_enabled"):
+		player_2d.call("set_input_enabled", false)
+
+	var tree := get_tree()
+	var main_node: Node = tree.current_scene if tree != null else null
+	var vfx_parent: Node = dm.get("current_room") as Node
+	if not is_instance_valid(vfx_parent) and is_instance_valid(main_node):
+		vfx_parent = main_node.get_node_or_null("WorldViewport/WorldYSort/CurrentZone")
+	if not is_instance_valid(vfx_parent):
+		vfx_parent = player_2d.get_parent() if is_instance_valid(player_2d.get_parent()) else main_node
+	var circle_pos: Vector2 = player_2d.global_position
+
+	var temp_circle := TeleportCircleScene.instantiate() as Node2D
+	if is_instance_valid(temp_circle) and is_instance_valid(vfx_parent):
+		temp_circle.set("required_flag", &"")
+		temp_circle.global_position = circle_pos
+		vfx_parent.add_child(temp_circle)
+		var prompt := temp_circle.get_node_or_null("InteractPromptComponent")
+		if is_instance_valid(prompt):
+			prompt.set("enabled", false)
+		await TeleportWarpVFX.play_circle_departure(player_2d, temp_circle)
+		if is_instance_valid(temp_circle):
+			temp_circle.queue_free()
+	else:
+		_play_sfx(&"teleport_spawn")
+
+	if not is_inside_tree() or not is_instance_valid(dm):
+		if is_instance_valid(dm):
+			dm.call("clear_warp_state")
+		return
+
+	var center_uv := Vector2(0.5, 0.5)
+	if is_instance_valid(main_node) and main_node.has_method("world_to_hd_uv"):
+		center_uv = main_node.call("world_to_hd_uv", circle_pos)
+	dm.set("pending_warp_style", TeleportWarpVFX.WarpStyle.CIRCLE)
+	dm.set("pending_warp_screen_uv", center_uv)
+	dm.call("escape_to_town_at_circle")
 
 
 func _tick_regens(delta: float) -> void:

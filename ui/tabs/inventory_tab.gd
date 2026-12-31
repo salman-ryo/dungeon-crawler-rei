@@ -725,6 +725,13 @@ func _consume_bag_slot(slot_index: int, item: ItemData) -> bool:
 		_selected_bag_index = -1
 		_hide_hover_card()
 	refresh()
+	if item.teleports_to_town:
+		var walker: Node = get_parent()
+		while is_instance_valid(walker):
+			if walker.has_method("close"):
+				walker.call("close")
+				break
+			walker = walker.get_parent()
 	return true
 
 

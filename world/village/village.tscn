@@ -248,6 +248,9 @@ position = Vector2(1184, 156)
 [node name="TutorialStart" type="Marker2D" parent="SpawnPoints"]
 position = Vector2(1136, 248)
 
+[node name="TeleportCircleSpawn" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(448, 412)
+
 [node name="Portals" type="Node2D" parent="." unique_id=1053890030]
 
 [node name="DungeonPortal" type="Area2D" parent="Portals" unique_id=588616842]

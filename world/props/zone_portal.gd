@@ -11,6 +11,7 @@ signal player_entered_portal(target_zone_path: String, target_spawn_name: String
 
 @export_file("*.tscn") var target_zone_path: String = ""
 @export var target_spawn_name: String = "Default"
+@export var target_biome_zone: ZoneBiomeDataScript = null
 @export var required_flag: StringName = &""
 @export_multiline var locked_message: String = "The portal is sealed. Speak with Sir Kidnot in the Town Square first."
 @export var use_procedural_dungeon: bool = false
@@ -104,7 +105,7 @@ func _on_body_entered(body: Node2D) -> void:
 func _activate_portal() -> void:
 	if DungeonManager.is_warping or _warp_active:
 		return
-	if not use_procedural_dungeon and not is_internal_portal and target_zone_path.is_empty():
+	if not use_procedural_dungeon and not is_internal_portal and target_biome_zone == null and target_zone_path.is_empty():
 		return
 	var bypass_gate: bool = is_instance_valid(DevTools) and DevTools.should_bypass_quest_gates()
 	if required_flag != &"" and not StoryFlags.has_flag(required_flag) and not bypass_gate:
@@ -119,6 +120,9 @@ func _activate_portal() -> void:
 		return
 	await _begin_portal_warp_out()
 	if not is_inside_tree():
+		return
+	if target_biome_zone != null:
+		DungeonManager.enter_zone_from_town(target_biome_zone)
 		return
 	print("Portal '%s' -> %s (spawn: %s)" % [name, target_zone_path, target_spawn_name])
 	player_entered_portal.emit(target_zone_path, target_spawn_name)

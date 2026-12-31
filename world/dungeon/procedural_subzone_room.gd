@@ -16,6 +16,7 @@ const LANDMARK_SHADER_PATH := "res://assets/shaders/landmark_outline_soften.gdsh
 const RIPPLE_SHEET_PATH := "res://assets/art/props/fishing_spot/fishing_ripple_sheet.png"
 const DirectionalDoorScript = preload("res://world/props/directional_door.gd")
 const ZonePortalScript = preload("res://world/props/zone_portal.gd")
+const BossSealBarrierScript = preload("res://world/props/boss_seal_barrier.gd")
 const PortalSwirlScript = preload("res://components/portal_swirl.gd")
 const PortalTexture = preload("res://assets/art/village/others/dungeon_portal-export.png")
 const PortalGlowTexture = preload("res://assets/art/village/props/glow_portal.png")
@@ -1607,14 +1608,7 @@ func _spawn_props(rng: RandomNumberGenerator) -> void:
 
 
 func _setup_portals() -> void:
-	if _subzone.room_type == SubzoneNodeDataScript.RoomType.ENTRANCE:
-		var center_cell: Vector2i = _find_nearest_floor_cell(Vector2i(_width / 2, _height / 2))
-		var portal_cell: Vector2i = center_cell + Vector2i(0, -2)
-		if _get_cell(portal_cell.x, portal_cell.y) != Cell.FLOOR:
-			portal_cell = center_cell + Vector2i(-2, 0)
-		var town_pos: Vector2 = _cell_to_world_center(portal_cell)
-		_spawn_portal("ReturnToTownPortal", town_pos, "res://world/village/village.tscn", "DungeonExit", "Return to Town", true)
-	elif _subzone.room_type == SubzoneNodeDataScript.RoomType.FLOOR_EXIT:
+	if _subzone.room_type == SubzoneNodeDataScript.RoomType.FLOOR_EXIT:
 		var center_pos: Vector2 = _cell_to_world_center(_find_nearest_floor_cell(Vector2i(_width / 2, _height / 2)))
 		var next_floor_num: int = DungeonManager.current_floor + 1
 		var floor_label: String = "Enter Floor %d" % next_floor_num
@@ -1624,10 +1618,19 @@ func _setup_portals() -> void:
 	elif _subzone.room_type == SubzoneNodeDataScript.RoomType.BOSS:
 		var center_pos: Vector2 = _cell_to_world_center(_find_nearest_floor_cell(Vector2i(_width / 2, _height / 2)))
 		var next_zone_label: String = "Return to Town"
-		if _zone != null and _zone.next_zone != null:
-			next_zone_label = "Enter %s" % _zone.next_zone.display_name
+		var target_path: String = "res://world/village/village.tscn"
+		var next_biome: ZoneBiomeDataScript = _zone.next_zone if _zone != null else null
+		if next_biome != null:
+			next_zone_label = "Enter %s" % next_biome.display_name
+			target_path = ""
 		var visible_now: bool = _subzone.boss_defeated
-		_spawn_portal("NextZonePortal", center_pos + Vector2(0, -48), "res://world/village/village.tscn", "DungeonExit", next_zone_label, visible_now)
+		var boss_portal: Area2D = _spawn_portal("NextZonePortal", center_pos + Vector2(0, -48), target_path, "DungeonExit", next_zone_label, visible_now)
+		if next_biome != null:
+			boss_portal.set("target_biome_zone", next_biome)
+			var biome_col: Color = _get_biome_portal_color(next_biome)
+			var glow := boss_portal.get_node_or_null("Glow") as Sprite2D
+			if is_instance_valid(glow):
+				glow.modulate = Color(biome_col.r, biome_col.g, biome_col.b, 0.92)
 
 
 func _spawn_portal(portal_name: String, pos: Vector2, target_zone_path: String, spawn_name: String, label_text: String, active_now: bool) -> Area2D:
@@ -1690,28 +1693,8 @@ func _spawn_directional_door(dir: StringName, world_pos: Vector2) -> void:
 
 
 func _spawn_door_barrier(dir: StringName, world_pos: Vector2) -> void:
-	var barrier := StaticBody2D.new()
-	barrier.name = "Barrier_" + String(dir)
-	barrier.position = world_pos
-	barrier.visible = false
-
-	var col := CollisionShape2D.new()
-	col.disabled = true
-	var shape := RectangleShape2D.new()
-	if dir == SubzoneNodeDataScript.DIR_NORTH or dir == SubzoneNodeDataScript.DIR_SOUTH:
-		shape.size = Vector2(32, 16)
-	else:
-		shape.size = Vector2(16, 32)
-	col.shape = shape
-	barrier.add_child(col)
-
-	var gate_vis := ColorRect.new()
-	gate_vis.color = Color(0.85, 0.22, 0.18, 0.85)
-	gate_vis.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gate_vis.size = shape.size
-	gate_vis.position = -shape.size * 0.5
-	barrier.add_child(gate_vis)
-
+	var barrier := BossSealBarrierScript.new()
+	barrier.setup(dir, world_pos)
 	barriers_container.add_child(barrier)
 
 
@@ -2190,6 +2173,8 @@ func _setup_boss_arena() -> void:
 		_reveal_boss_exit_portals()
 		return
 
+	call_deferred("_spawn_boss_in_arena", true)
+
 	var trigger := Area2D.new()
 	trigger.name = "BossArenaTrigger"
 	trigger.collision_layer = 0
@@ -2200,7 +2185,7 @@ func _setup_boss_arena() -> void:
 
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(maxi(160, (_width - 14) * TILE_SIZE), maxi(120, (_height - 14) * TILE_SIZE))
+	shape.size = Vector2(maxi(160, (_width - 4) * TILE_SIZE), maxi(120, (_height - 4) * TILE_SIZE))
 	col.shape = shape
 	trigger.add_child(col)
 
@@ -2215,12 +2200,77 @@ func _on_boss_arena_entered(body: Node2D, trigger_id: int) -> void:
 	if is_instance_valid(trigger_obj):
 		trigger_obj.set_deferred("monitoring", false)
 
+	_play_boss_intro_cinematic(body as PlayerScript)
+
+
+func _set_entities_frozen(frozen: bool) -> void:
+	if not is_instance_valid(entities_container):
+		return
+	for child in entities_container.get_children():
+		if is_instance_valid(child):
+			child.set_physics_process(not frozen)
+
+
+func _play_boss_intro_cinematic(player: PlayerScript) -> void:
+	if not is_inside_tree():
+		return
+	var tree := get_tree()
+	var main_node: Node = tree.current_scene if tree != null else null
+
 	DungeonManager.set_boss_fight_active(true)
-	_set_doors_locked(true)
-	call_deferred("_spawn_boss_in_arena")
+	for door in doors_container.get_children():
+		if door is Area2D:
+			(door as Area2D).set_deferred("monitoring", false)
+
+	if is_instance_valid(player):
+		player.set_input_enabled(false)
+	_set_entities_frozen(true)
+
+	# Wait briefly so room fade-in completes before camera pan begins
+	await tree.create_timer(0.24).timeout
+	if not is_inside_tree():
+		return
+
+	var boss_node: Node2D = null
+	if is_instance_valid(entities_container):
+		for child in entities_container.get_children():
+			if is_instance_valid(child) and child.is_in_group("bosses") and child is Node2D:
+				boss_node = child as Node2D
+				break
+
+	if is_instance_valid(boss_node) and is_instance_valid(main_node) and main_node.has_method("pan_camera_to"):
+		await main_node.call("pan_camera_to", boss_node.global_position, 0.72)
+		if not is_inside_tree():
+			return
+		await tree.create_timer(0.65).timeout
+		if not is_inside_tree():
+			return
+
+	for barrier in barriers_container.get_children():
+		if not is_inside_tree():
+			return
+		if barrier is BossSealBarrierScript:
+			var b := barrier as BossSealBarrierScript
+			if is_instance_valid(main_node) and main_node.has_method("pan_camera_to"):
+				await main_node.call("pan_camera_to", b.global_position, 0.52)
+				if not is_inside_tree():
+					return
+			b.play_seal_animation()
+			await tree.create_timer(0.45).timeout
+
+	if not is_inside_tree():
+		return
+	if is_instance_valid(main_node) and main_node.has_method("pan_camera_to_player"):
+		await main_node.call("pan_camera_to_player", 0.58)
+	if not is_inside_tree():
+		return
+
+	_set_entities_frozen(false)
+	if is_instance_valid(player) and not player.is_dead():
+		player.set_input_enabled(true)
 
 
-func _spawn_boss_in_arena() -> void:
+func _spawn_boss_in_arena(start_frozen: bool = false) -> void:
 	if not is_inside_tree() or not is_instance_valid(entities_container):
 		return
 	var boss_packed: PackedScene = _zone.boss_scene if (_zone != null and _zone.boss_scene != null) else FallbackBossScene
@@ -2242,6 +2292,8 @@ func _spawn_boss_in_arena() -> void:
 					boss_cell = c
 	boss.position = _cell_to_world_center(boss_cell)
 	boss.add_to_group("bosses")
+	if start_frozen:
+		boss.set_physics_process(false)
 	entities_container.add_child(boss)
 
 	if _zone != null and _zone.zone_order == 2 and boss_packed.resource_path.ends_with("orc.tscn") and not _zone.primary_variants.is_empty():
@@ -2261,8 +2313,52 @@ func _spawn_boss_in_arena() -> void:
 
 func _on_boss_defeated() -> void:
 	DungeonManager.on_boss_defeated()
-	_set_doors_locked(false)
 	_reveal_boss_exit_portals()
+	_play_boss_outro_cinematic()
+
+
+func _play_boss_outro_cinematic() -> void:
+	if not is_inside_tree():
+		return
+	var sealed_barriers: Array[BossSealBarrierScript] = []
+	for barrier in barriers_container.get_children():
+		if barrier is BossSealBarrierScript and (barrier as BossSealBarrierScript).is_sealed():
+			sealed_barriers.append(barrier as BossSealBarrierScript)
+
+	if sealed_barriers.is_empty():
+		_set_doors_locked(false)
+		return
+
+	var tree := get_tree()
+	var main_node: Node = tree.current_scene if tree != null else null
+	var player := tree.get_first_node_in_group(&"player") as PlayerScript if tree != null else null
+	if is_instance_valid(player):
+		player.set_input_enabled(false)
+
+	# Brief beat so boss defeat & portal awakening register before panning to exits
+	await tree.create_timer(0.55).timeout
+	if not is_inside_tree():
+		return
+
+	for b in sealed_barriers:
+		if not is_inside_tree() or not is_instance_valid(b):
+			return
+		if is_instance_valid(main_node) and main_node.has_method("pan_camera_to"):
+			await main_node.call("pan_camera_to", b.global_position, 0.52)
+			if not is_inside_tree():
+				return
+		await b.play_unseal_animation()
+		if not is_inside_tree():
+			return
+
+	_set_doors_locked(false)
+	if is_instance_valid(main_node) and main_node.has_method("pan_camera_to_player"):
+		await main_node.call("pan_camera_to_player", 0.55)
+	if not is_inside_tree():
+		return
+
+	if is_instance_valid(player) and not player.is_dead():
+		player.set_input_enabled(true)
 
 
 func _set_doors_locked(locked: bool) -> void:
@@ -2270,7 +2366,9 @@ func _set_doors_locked(locked: bool) -> void:
 		if door is Area2D:
 			(door as Area2D).set_deferred("monitoring", not locked)
 	for barrier in barriers_container.get_children():
-		if barrier is StaticBody2D:
+		if barrier is BossSealBarrierScript:
+			(barrier as BossSealBarrierScript).set_locked(locked)
+		elif barrier is StaticBody2D:
 			(barrier as StaticBody2D).visible = locked
 			for child in barrier.get_children():
 				if child is CollisionShape2D:
@@ -2279,9 +2377,67 @@ func _set_doors_locked(locked: bool) -> void:
 
 func _reveal_boss_exit_portals() -> void:
 	var next_portal := portals_container.get_node_or_null("NextZonePortal") as Area2D
-	if is_instance_valid(next_portal):
-		next_portal.visible = true
-		next_portal.set_deferred("monitoring", true)
-	if _zone != null and _zone.next_zone != null and portals_container.get_node_or_null("ReturnToTownPortal") == null:
-		var center_pos: Vector2 = _cell_to_world_center(_find_nearest_floor_cell(Vector2i(_width / 2, _height / 2)))
-		_spawn_portal("ReturnToTownPortal", center_pos + Vector2(0, 48), "res://world/village/village.tscn", "DungeonExit", "Return to Town", true)
+	if not is_instance_valid(next_portal):
+		return
+	next_portal.visible = true
+	next_portal.set_deferred("monitoring", true)
+	_play_boss_portal_awakening(next_portal)
+
+
+func _get_biome_portal_color(biome: ZoneBiomeDataScript) -> Color:
+	if biome == null:
+		return Color(1.0, 0.82, 0.48, 1.0)
+	var zid: String = String(biome.zone_id).to_lower()
+	if zid.contains("venom") or zid.contains("thicket") or zid.contains("poison"):
+		return Color(0.34, 0.96, 0.48, 1.0)
+	if zid.contains("hell") or zid.contains("ember") or zid.contains("fire"):
+		return Color(1.0, 0.42, 0.22, 1.0)
+	if zid.contains("ice") or zid.contains("frost"):
+		return Color(0.42, 0.88, 1.0, 1.0)
+	return Color(1.0, 0.82, 0.48, 1.0)
+
+
+func _play_boss_portal_awakening(portal: Area2D) -> void:
+	if not is_instance_valid(portal):
+		return
+	if is_instance_valid(AudioManager):
+		AudioManager.play_sfx(&"teleport_spawn")
+
+	var next_biome: ZoneBiomeDataScript = _zone.next_zone if _zone != null else null
+	var accent: Color = _get_biome_portal_color(next_biome)
+
+	portal.scale = Vector2(0.15, 0.15)
+	var portal_id: int = portal.get_instance_id()
+	var tw := portal.create_tween()
+	tw.tween_property(portal, "scale", Vector2(1.18, 1.18), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(portal, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.finished.connect(func() -> void:
+		var p := instance_from_id(portal_id) as Node2D
+		if is_instance_valid(p):
+			p.scale = Vector2.ONE
+	)
+
+	var particles := CPUParticles2D.new()
+	particles.amount = 22
+	particles.lifetime = 0.75
+	particles.one_shot = true
+	particles.explosiveness = 0.85
+	particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	particles.emission_sphere_radius = 12.0
+	particles.direction = Vector2.UP
+	particles.spread = 180.0
+	particles.initial_velocity_min = 18.0
+	particles.initial_velocity_max = 46.0
+	particles.gravity = Vector2(0.0, -24.0)
+	particles.scale_amount_min = 1.5
+	particles.scale_amount_max = 3.0
+	particles.color = accent
+	particles.z_index = 6
+	var p_id: int = particles.get_instance_id()
+	portal.add_child(particles)
+	particles.emitting = true
+	get_tree().create_timer(1.0).timeout.connect(func() -> void:
+		var n := instance_from_id(p_id) as Node
+		if is_instance_valid(n):
+			n.queue_free()
+	)

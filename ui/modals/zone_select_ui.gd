@@ -39,6 +39,8 @@ func is_open() -> bool:
 
 func open_for_zones(zones: Array[ZoneBiomeDataScript], source_circle: Node2D = null) -> void:
 	_source_circle = source_circle
+	if is_instance_valid(subtitle_label):
+		subtitle_label.text = "Select a destination (Costs 1 Teleportation Scroll)"
 	for child in list_box.get_children():
 		list_box.remove_child(child)
 		child.queue_free()
@@ -50,6 +52,21 @@ func open_for_zones(zones: Array[ZoneBiomeDataScript], source_circle: Node2D = n
 		btn.custom_minimum_size = Vector2(0, 62)
 		btn.add_theme_font_size_override("font_size", 24)
 		MenuThemeScript.apply_selectable_button_styles(btn, 24, 14)
+		if is_instance_valid(DungeonManager) and DungeonManager.is_zone_newly_unlocked(z.zone_id):
+			var badge := Label.new()
+			badge.text = "NEW"
+			badge.add_theme_font_size_override("font_size", 18)
+			badge.add_theme_color_override("font_color", Color(1.0, 0.88, 0.28, 1.0))
+			badge.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.02, 0.95))
+			badge.add_theme_constant_override("outline_size", 3)
+			badge.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+			badge.offset_left = -74
+			badge.offset_right = -16
+			badge.offset_top = -12
+			badge.offset_bottom = 12
+			badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			btn.add_child(badge)
 		btn.mouse_entered.connect(btn.grab_focus)
 		btn.pressed.connect(_on_zone_chosen.bind(z))
 		list_box.add_child(btn)
@@ -92,6 +109,14 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_zone_chosen(zone: ZoneBiomeDataScript) -> void:
 	if DungeonManager.is_warping:
 		return
+	var inv: Node = _player.get("inventory") as Node if is_instance_valid(_player) else null
+	var scroll_slot: int = int(inv.call("find_first_slot_by_id", &"teleport_scroll")) if is_instance_valid(inv) else -1
+	if scroll_slot < 0:
+		if is_instance_valid(AudioManager):
+			AudioManager.play_sfx(&"altar_error")
+		close()
+		return
+	inv.call("remove_item", scroll_slot, 1)
 	DungeonManager.is_warping = true
 	visible = false
 

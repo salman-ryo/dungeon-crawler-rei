@@ -1625,6 +1625,26 @@ func _spawn_item_drops() -> void:
 		loot_chance_multiplier,
 		max_loot_chests
 	)
+	if is_in_group("bosses"):
+		_spawn_boss_teleport_scroll_drop(parent_node)
+
+
+func _spawn_boss_teleport_scroll_drop(parent_node: Node) -> void:
+	const SCROLL_ITEM_PATH := "res://data/items/consumables/teleport_scroll.tres"
+	const ITEM_DROP_SCENE_PATH := "res://items/item_drop.tscn"
+	if not ResourceLoader.exists(SCROLL_ITEM_PATH) or not ResourceLoader.exists(ITEM_DROP_SCENE_PATH):
+		return
+	var scroll_item := load(SCROLL_ITEM_PATH) as Resource
+	var drop_scene := load(ITEM_DROP_SCENE_PATH) as PackedScene
+	if scroll_item == null or drop_scene == null:
+		return
+	var drop := drop_scene.instantiate() as Node2D
+	if drop == null:
+		return
+	drop.position = position + Vector2(0.0, 10.0)
+	if drop.has_method("setup"):
+		drop.call("setup", scroll_item, 1)
+	parent_node.call_deferred("add_child", drop)
 
 
 func _compute_gold_drop() -> int:

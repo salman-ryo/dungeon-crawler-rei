@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://items/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"teleport_scroll"
+display_name = "Teleportation Scroll"
+description = "Arcane parchment inscribed with Oakhaven's sigil. Conjures a teleportation circle beneath you to return to town."
+icon_path = "res://assets/art/items/consumables/teleport_scroll.png"
+category = 1
+slot = 0
+rarity = 1
+max_stack = 10
+weight = 0.2
+buy_price = 75
+teleports_to_town = true
+consume_cooldown = 1.5
+consume_tint = Color(0.32, 0.9, 1, 1)

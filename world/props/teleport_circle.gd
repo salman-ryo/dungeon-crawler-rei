@@ -170,6 +170,18 @@ func _on_interacted() -> void:
 	if unlocked.is_empty():
 		return
 
+	var player := tree.get_first_node_in_group(&"player") as PlayerScript if tree != null else null
+	var inv := player.get("inventory") as Node if is_instance_valid(player) else null
+	var scroll_slot: int = int(inv.call("find_first_slot_by_id", &"teleport_scroll")) if is_instance_valid(inv) else -1
+	if scroll_slot < 0:
+		if is_instance_valid(AudioManager):
+			AudioManager.play_sfx(&"altar_error")
+		if tree != null:
+			var dialogue_ui := tree.get_first_node_in_group(&"dialogue_ui") as DialogueUIScript
+			if is_instance_valid(dialogue_ui) and not dialogue_ui.is_open():
+				dialogue_ui.show_notice("Teleportation Circle", "You need a Teleportation Scroll to activate the circle.")
+		return
+
 	if tree != null:
 		var select_ui: Node = tree.get_first_node_in_group(&"zone_select_ui")
 		if is_instance_valid(select_ui) and select_ui.has_method("open_for_zones"):
@@ -177,6 +189,7 @@ func _on_interacted() -> void:
 			select_ui.call("open_for_zones", unlocked, self)
 			return
 
+	inv.call("remove_item", scroll_slot, 1)
 	set_engaged(false)
 	if is_instance_valid(AudioManager):
 		AudioManager.play_sfx(&"teleport_spawn")

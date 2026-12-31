@@ -188,6 +188,7 @@ func _ready() -> void:
 	for starter_item in starting_inventory:
 		if starter_item != null:
 			inventory.add_item(starter_item)
+	_grant_starter_teleport_scrolls()
 	if grant_test_gem_bundle:
 		_grant_starter_gem_bundle()
 	if grant_test_fishing_bundle:
@@ -1198,6 +1199,17 @@ func _grant_starter_weapons_bundle() -> void:
 					break
 			if not already_in_stash:
 				StashManager.add_item(item, 1)
+
+
+func _grant_starter_teleport_scrolls() -> void:
+	const SCROLL_PATH := "res://data/items/consumables/teleport_scroll.tres"
+	if not ResourceLoader.exists(SCROLL_PATH):
+		return
+	if int(inventory.find_first_slot_by_id(&"teleport_scroll")) >= 0:
+		return
+	var scroll := load(SCROLL_PATH) as ItemData
+	if scroll != null:
+		inventory.add_item(scroll, 3)
 
 
 func _grant_starter_gem_bundle() -> void:

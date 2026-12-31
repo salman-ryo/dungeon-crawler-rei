@@ -68,6 +68,7 @@ enum Rarity {
 @export var buff_id: StringName = &""
 @export var buff_duration: float = 0.0
 @export var buff_modifiers: Array[StatModifier] = []
+@export var teleports_to_town: bool = false
 @export var consume_cooldown: float = 1.5
 @export var consume_tint: Color = Color.WHITE
 
@@ -107,6 +108,7 @@ func is_usable_consumable() -> bool:
 		or restore_mp_over_time > 0
 		or cure_statuses
 		or (buff_id != &"" and buff_duration > 0.0 and not buff_modifiers.is_empty())
+		or teleports_to_town
 	)
 
 
@@ -137,6 +139,8 @@ func get_consumable_summary_lines() -> Array[String]:
 				parts.append(txt)
 		if not parts.is_empty():
 			lines.append("Buff (%.0fs): %s" % [buff_duration, ", ".join(parts)])
+	if teleports_to_town:
+		lines.append("Summons a teleportation circle to return to Oakhaven Village")
 	return lines
 
 

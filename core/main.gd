@@ -149,6 +149,9 @@ func _ready() -> void:
 			iris_reveal.visible = true
 			(iris_reveal.material as ShaderMaterial).set_shader_parameter("radius", 0.06)
 
+	if is_instance_valid(DungeonManager) and not DungeonManager.zone_unlocked.is_connected(_on_dungeon_zone_unlocked):
+		DungeonManager.zone_unlocked.connect(_on_dungeon_zone_unlocked)
+
 	if is_instance_valid(transition_overlay):
 		transition_overlay.transition_started.connect(_on_transition_started)
 		transition_overlay.transition_finished.connect(_on_transition_finished)
@@ -588,6 +591,22 @@ func _apply_camera_limits(floor_layer: TileMapLayer) -> void:
 	camera.limit_right = ceili(right_lim)
 	camera.limit_top = floori(top_lim)
 	camera.limit_bottom = ceili(bottom_lim)
+
+
+func _on_dungeon_zone_unlocked(zone: Resource) -> void:
+	if zone == null or not is_instance_valid(transition_overlay):
+		return
+	var z_name: String = String(zone.get("display_name"))
+	var zid: String = String(zone.get("zone_id")).to_lower()
+	var accent := Color(1.0, 0.85, 0.35, 1.0)
+	if zid.contains("venom") or zid.contains("thicket") or zid.contains("poison"):
+		accent = Color(0.38, 0.96, 0.52, 1.0)
+	elif zid.contains("hell") or zid.contains("ember") or zid.contains("fire"):
+		accent = Color(1.0, 0.45, 0.24, 1.0)
+	elif zid.contains("ice") or zid.contains("frost"):
+		accent = Color(0.45, 0.90, 1.0, 1.0)
+	if transition_overlay.has_method("show_biome_unlock_banner"):
+		transition_overlay.call("show_biome_unlock_banner", z_name, accent)
 
 
 func _on_player_health_changed(current_hp: int, max_hp: int) -> void:

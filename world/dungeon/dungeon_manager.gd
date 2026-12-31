@@ -21,6 +21,7 @@ signal escape_to_town_requested
 
 ## Zone IDs unlocked for entry from Town's DungeonPortal.
 var unlocked_zone_ids: Array[StringName] = [&"cavern"]
+var newly_unlocked_zone_ids: Array[StringName] = []
 ## Cached ZoneBiomeData resources keyed by zone_id (populated as zones are registered/played).
 var known_zones: Dictionary = {}
 
@@ -64,12 +65,22 @@ func is_zone_unlocked(zone_id: StringName) -> bool:
 	return zone_id in unlocked_zone_ids
 
 
+func is_zone_newly_unlocked(zone_id: StringName) -> bool:
+	return zone_id in newly_unlocked_zone_ids
+
+
+func clear_zone_newly_unlocked(zone_id: StringName) -> void:
+	newly_unlocked_zone_ids.erase(zone_id)
+
+
 func unlock_zone(zone: ZoneBiomeDataScript) -> void:
 	if zone == null or zone.zone_id == &"":
 		return
 	register_zone(zone)
 	if not (zone.zone_id in unlocked_zone_ids):
 		unlocked_zone_ids.append(zone.zone_id)
+		if not (zone.zone_id in newly_unlocked_zone_ids):
+			newly_unlocked_zone_ids.append(zone.zone_id)
 		zone_unlocked.emit(zone)
 
 
@@ -91,6 +102,7 @@ func start_zone(zone: ZoneBiomeDataScript, seed_override: int = -1) -> bool:
 		return false
 
 	register_zone(zone)
+	clear_zone_newly_unlocked(zone.zone_id)
 	if zone.next_zone != null:
 		register_zone(zone.next_zone)
 
@@ -233,6 +245,13 @@ func force_escape_to_town() -> void:
 	_clear_run_state()
 	escape_to_town_requested.emit()
 	_request_main_load_zone(VILLAGE_SCENE_PATH, "DungeonExit", true)
+
+
+## Escapes from a dungeon and arrives directly on Oakhaven Village's TeleportCircle.
+func escape_to_town_at_circle() -> void:
+	_clear_run_state()
+	escape_to_town_requested.emit()
+	_request_main_load_zone(VILLAGE_SCENE_PATH, "TeleportCircleSpawn", true)
 
 
 func get_hud_title() -> String:

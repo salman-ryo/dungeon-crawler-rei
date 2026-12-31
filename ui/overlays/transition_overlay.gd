@@ -269,9 +269,34 @@ func warp_in(
 	_finish_in_ui(location_title, location_subtitle)
 
 
+func show_biome_unlock_banner(zone_name: String, accent_color: Color = Color(1.0, 0.85, 0.35, 1.0)) -> void:
+	if not is_instance_valid(banner_panel) or not is_instance_valid(banner_label) or zone_name.is_empty():
+		return
+
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
+
+	banner_label.text = "%s UNSEALED" % zone_name.to_upper()
+	banner_label.add_theme_color_override("font_color", accent_color)
+	if is_instance_valid(subtitle_label):
+		subtitle_label.text = "The way forward is open — and reachable from Town"
+		subtitle_label.visible = true
+	banner_panel.reset_size()
+	banner_panel.visible = true
+	banner_panel.modulate.a = 0.0
+
+	_banner_tween = create_tween()
+	_banner_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_banner_tween.tween_property(banner_panel, "modulate:a", 1.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_banner_tween.tween_interval(2.5)
+	_banner_tween.tween_property(banner_panel, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_banner_tween.tween_callback(_hide_banner)
+
+
 func show_location_banner(title: String, subtitle: String = "") -> void:
 	if not is_instance_valid(banner_panel) or not is_instance_valid(banner_label) or title.is_empty():
 		return
+	banner_label.remove_theme_color_override("font_color")
 
 	if _banner_tween != null and _banner_tween.is_valid():
 		_banner_tween.kill()
