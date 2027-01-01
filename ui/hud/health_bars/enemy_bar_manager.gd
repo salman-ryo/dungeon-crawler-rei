@@ -32,7 +32,7 @@ static func get_manager(node: Node) -> EnemyBarManager:
 
 
 func register_enemy(enemy: Node) -> EnemyOverheadBar:
-	if not is_instance_valid(enemy) or enemy.is_in_group("bosses"):
+	if not is_instance_valid(enemy) or enemy.is_in_group("bosses") or enemy.is_in_group("boss_splits"):
 		return null
 	var eid: int = enemy.get_instance_id()
 	if _active.has(eid):
@@ -55,7 +55,7 @@ func refresh_enemy(enemy: Node) -> void:
 	if not is_instance_valid(enemy):
 		return
 	var eid: int = enemy.get_instance_id()
-	if enemy.is_in_group("bosses"):
+	if enemy.is_in_group("bosses") or enemy.is_in_group("boss_splits"):
 		unregister_enemy_id(eid)
 		return
 	if not _active.has(eid):

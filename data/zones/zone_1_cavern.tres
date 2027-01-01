@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" uid="uid://dltivg6rgyu5e" path="res://entities/enemies/legacy/orc.tscn" id="8_orc"]
 [ext_resource type="Resource" path="res://data/zones/zone_2_venom_thicket.tres" id="9_next"]
 [ext_resource type="Resource" path="res://data/dungeon/special_rooms/zone_1_test_room.tres" id="10_special"]
+[ext_resource type="PackedScene" path="res://entities/enemies/bosses/slime_boss/slime_boss.tscn" id="11_slime_boss"]
 
 [resource]
 script = ExtResource("1_zone")
@@ -17,7 +18,7 @@ zone_id = &"cavern"
 display_name = "Cavern"
 zone_order = 1
 biome_tags = Array[StringName]([&"cavern", &"crypt"])
-min_floors = 4
+min_floors = 3
 max_floors = 4
 
 ; subzones mean rooms on each floor
@@ -36,6 +37,6 @@ variant_apply_chance = 0.10
 enlarged_elite_chance = 0.03
 miniboss_spawn_chance = 0.0
 miniboss_scenes = Array[PackedScene]([ExtResource("8_orc")])
-boss_scene = ExtResource("8_orc")
+boss_scene = ExtResource("11_slime_boss")
 special_rooms = Array[Resource]([ExtResource("10_special")])
 max_special_rooms_per_run = 1

@@ -441,7 +441,7 @@ static func _build_calamities() -> void:
 	orc_lord.base_attack = 16
 	orc_lord.base_defense = 2
 	orc_lord.base_speed = 20.0
-	orc_lord.habitats = PackedStringArray(["Cavern (Floor Boss)", "Venom Thicket (Floor Boss)"])
+	orc_lord.habitats = PackedStringArray(["Venom Thicket (Floor Boss)"])
 	orc_lord.loot_hint = "Multiple Tiered Treasure Chests & Zone Portal Unlock"
 	orc_lord.signature_moves = PackedStringArray([
 		"Crushing Cleave — Wide, heavy overhead swing that punishes greedy close-quarters combos.",
@@ -450,6 +450,32 @@ static func _build_calamities() -> void:
 	])
 	orc_lord.lore = "A towering warlord claiming the lowest chambers of the upper dungeons. Defeating Ironjaw breaks the floor seal and opens the way to deeper realms."
 	_cached_calamities["orc"] = orc_lord
+
+	var slime_lord := EntryScript.new()
+	slime_lord.id = &"slime_boss"
+	slime_lord.entry_kind = &"calamity"
+	slime_lord.display_name = "Crystallis"
+	slime_lord.epithet = "The Prism-Core Sovereign"
+	slime_lord.family = "Royal Ooze"
+	slime_lord.scene_path = "res://entities/enemies/bosses/slime_boss/slime_boss.tscn"
+	slime_lord.sprite_frames_path = "res://data/enemies/sprite_frames/slime_boss.tres"
+	slime_lord.domain_label = "Gelatinous Sovereign"
+	slime_lord.attack_style = "Magic-Break / Splitting"
+	slime_lord.base_hp = 1118
+	slime_lord.base_attack = 16
+	slime_lord.base_defense = 0
+	slime_lord.base_speed = 42.0
+	slime_lord.elemental_profile_path = "res://data/combat/profiles/slime_boss_armored.tres"
+	slime_lord.habitats = PackedStringArray(["Cavern (Floor Boss)"])
+	slime_lord.loot_hint = "Multiple Tiered Treasure Chests, Town Scroll & Venom Thicket Unlock"
+	slime_lord.signature_moves = PackedStringArray([
+		"Crystal Shell — Immune to pure physical blows until shattered by Magic or Elemental damage, exposing its core for 6s.",
+		"Gelatinous Leap Slam — Rockets skyward and crashes down in a telegraphed arcane shockwave.",
+		"Slingshot Bounce & Globules — Ricochets off cavern walls and spits acidic globules that leave slowing floor puddles.",
+		"Recursive Mitosis — Splits 1 → 2 → 4 → 8 down to normal slime size; every split attacks physically.",
+	])
+	slime_lord.lore = "A colossal cobalt ooze housing a radiant arcane prism deep within the Cavern's lowest chamber. Steel rebounds harmlessly from its crystal carapace until magic shatters the shell, unleashing a relentless dividing swarm."
+	_cached_calamities["slime_boss"] = slime_lord
 
 
 static func _add_m(

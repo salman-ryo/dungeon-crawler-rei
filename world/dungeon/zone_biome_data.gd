@@ -17,8 +17,8 @@ const DEFAULT_DUNGEON_TILESET_PATH := "res://assets/tilesets/dungeon/dungeon_til
 @export var display_name: String = ""
 @export var zone_order: int = 1
 @export var biome_tags: Array[StringName] = []
-@export_range(2, 4, 1) var min_floors: int = 2
-@export_range(2, 4, 1) var max_floors: int = 4
+@export_range(1, 4, 1) var min_floors: int = 2
+@export_range(1, 4, 1) var max_floors: int = 4
 @export_range(5, 12, 1) var min_subzones: int = 5
 @export_range(5, 12, 1) var max_subzones: int = 9
 @export var next_zone: ZoneBiomeData = null
@@ -86,8 +86,8 @@ func get_effective_tile_set() -> TileSet:
 
 
 func get_clamped_floor_bounds() -> Vector2i:
-	var low: int = clampi(min_floors, 2, 4)
-	var high: int = clampi(maxi(low, max_floors), 2, 4)
+	var low: int = clampi(min_floors, 1, 4)
+	var high: int = clampi(maxi(low, max_floors), 1, 4)
 	return Vector2i(low, high)
 
 

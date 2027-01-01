@@ -13,6 +13,12 @@ const TRAIL_HOLD_SEC: float = 0.24
 const TRAIL_DRAIN_SPEED: float = 1.25
 
 var _boss_ref: WeakRef = null
+var _collective_ctrl: RefCounted = null
+var _collective_room_ref: WeakRef = null
+var _base_epithet: String = ""
+var _base_epithet_color: Color = Color.WHITE
+var _collective_max_gen: int = 0
+var _collective_alive_count: int = 1
 var _hp_ratio: float = 1.0
 var _trail_ratio: float = 1.0
 var _trail_hold_timer: float = 0.0
@@ -171,7 +177,12 @@ func _build_nodes() -> void:
 func register_boss(boss: Node) -> void:
 	if not is_instance_valid(boss):
 		return
+	_disconnect_collective()
 	_boss_ref = weakref(boss)
+	var ctrl: RefCounted = boss.call("get_encounter_controller") as RefCounted if boss.has_method("get_encounter_controller") else null
+	_collective_ctrl = ctrl
+	_collective_max_gen = 0
+	_collective_alive_count = 1
 	var tier: EnemyBarStyle.Tier = EnemyBarStyle.resolve_tier(boss)
 	if tier != EnemyBarStyle.Tier.BOSS_CALAMITY and tier != EnemyBarStyle.Tier.BOSS_WARDEN:
 		tier = EnemyBarStyle.Tier.BOSS_CALAMITY if bool(boss.get("is_calamity")) else EnemyBarStyle.Tier.BOSS_WARDEN
@@ -211,9 +222,11 @@ func register_boss(boss: Node) -> void:
 	_title_label.position.x = frame_x
 
 	var epi: String = str(boss.get("boss_epithet")).strip_edges()
+	_base_epithet = epi
+	_base_epithet_color = preset["epithet_color"] as Color
 	_epithet_label.text = epi
 	_epithet_label.visible = not epi.is_empty()
-	_epithet_label.add_theme_color_override("font_color", preset["epithet_color"] as Color)
+	_epithet_label.add_theme_color_override("font_color", _base_epithet_color)
 	_epithet_label.position.x = frame_x
 
 	_hp_value_label.position.x = frame_x + _bar_width - _hp_value_label.size.x
@@ -230,8 +243,8 @@ func register_boss(boss: Node) -> void:
 	var thresholds: Variant = boss.get("phase_thresholds")
 	_rebuild_phase_ticks(thresholds, inner_w, inner_h)
 
-	var cur_hp: int = int(boss.get("hp"))
-	var m_hp: int = int(boss.get("max_hp"))
+	var cur_hp: int = int(ctrl.call("get_collective_current_hp")) if ctrl != null else int(boss.get("hp"))
+	var m_hp: int = int(ctrl.get("COLLECTIVE_MAX_HP")) if ctrl != null else int(boss.get("max_hp"))
 	var cur_arm: int = int(boss.get("armor"))
 	var m_arm: int = int(boss.get("max_armor"))
 	_hp_ratio = clampf(float(cur_hp) / float(maxi(1, m_hp)), 0.0, 1.0)
@@ -242,16 +255,34 @@ func register_boss(boss: Node) -> void:
 	_hp_value_label.text = "%d / %d" % [cur_hp, m_hp]
 	_sync_widths()
 
-	if boss.has_signal("health_changed") and not boss.is_connected("health_changed", _on_boss_health_changed):
-		boss.connect("health_changed", _on_boss_health_changed)
-	if boss.has_signal("armor_changed") and not boss.is_connected("armor_changed", _on_boss_armor_changed):
-		boss.connect("armor_changed", _on_boss_armor_changed)
-	if boss.has_signal("armor_broken") and not boss.is_connected("armor_broken", _on_boss_armor_broken):
-		boss.connect("armor_broken", _on_boss_armor_broken)
-	if boss.has_signal("defeated") and not boss.is_connected("defeated", _on_boss_defeated):
-		boss.connect("defeated", _on_boss_defeated, CONNECT_ONE_SHOT)
-	if not boss.is_connected("tree_exited", _on_boss_tree_exited):
-		boss.connect("tree_exited", _on_boss_tree_exited, CONNECT_ONE_SHOT)
+	if ctrl != null:
+		if ctrl.has_signal("collective_health_changed") and not ctrl.is_connected("collective_health_changed", _on_boss_health_changed):
+			ctrl.connect("collective_health_changed", _on_boss_health_changed)
+		if ctrl.has_signal("collective_armor_changed") and not ctrl.is_connected("collective_armor_changed", _on_collective_armor_changed):
+			ctrl.connect("collective_armor_changed", _on_collective_armor_changed)
+		if ctrl.has_signal("collective_armor_broken") and not ctrl.is_connected("collective_armor_broken", _on_boss_armor_broken):
+			ctrl.connect("collective_armor_broken", _on_boss_armor_broken)
+		if ctrl.has_signal("wave_changed") and not ctrl.is_connected("wave_changed", _on_collective_wave_changed):
+			ctrl.connect("wave_changed", _on_collective_wave_changed)
+		if ctrl.has_signal("encounter_cleared") and not ctrl.is_connected("encounter_cleared", _on_collective_encounter_cleared):
+			ctrl.connect("encounter_cleared", _on_collective_encounter_cleared, CONNECT_ONE_SHOT)
+		var room_node: Node = boss.get_parent()
+		if is_instance_valid(room_node):
+			_collective_room_ref = weakref(room_node)
+			if not room_node.is_connected("tree_exited", _on_collective_room_exited):
+				room_node.connect("tree_exited", _on_collective_room_exited, CONNECT_ONE_SHOT)
+		_refresh_collective_epithet(cur_arm, m_arm)
+	else:
+		if boss.has_signal("health_changed") and not boss.is_connected("health_changed", _on_boss_health_changed):
+			boss.connect("health_changed", _on_boss_health_changed)
+		if boss.has_signal("armor_changed") and not boss.is_connected("armor_changed", _on_boss_armor_changed):
+			boss.connect("armor_changed", _on_boss_armor_changed)
+		if boss.has_signal("armor_broken") and not boss.is_connected("armor_broken", _on_boss_armor_broken):
+			boss.connect("armor_broken", _on_boss_armor_broken)
+		if boss.has_signal("defeated") and not boss.is_connected("defeated", _on_boss_defeated):
+			boss.connect("defeated", _on_boss_defeated, CONNECT_ONE_SHOT)
+		if not boss.is_connected("tree_exited", _on_boss_tree_exited):
+			boss.connect("tree_exited", _on_boss_tree_exited, CONNECT_ONE_SHOT)
 
 	var se: Variant = boss.get("status_effects")
 	if is_instance_valid(se):
@@ -337,6 +368,72 @@ func _refresh_statuses() -> void:
 		pill.custom_minimum_size = Vector2(14.0, 14.0)
 		pill.color = ElementType.get_color(StatusProcData.get_element_for_status(st as StatusProcData.StatusType))
 		_status_strip.add_child(pill)
+
+
+func _on_collective_armor_changed(current_armor: int, max_armor: int) -> void:
+	if _collective_max_gen >= 1:
+		_armor_frame.visible = false
+		_armor_icon.visible = false
+		return
+	_on_boss_armor_changed(current_armor, max_armor)
+	_refresh_collective_epithet(current_armor, max_armor)
+
+
+func _on_collective_wave_changed(alive_count: int, max_gen: int) -> void:
+	_collective_alive_count = alive_count
+	_collective_max_gen = max_gen
+	if max_gen >= 1:
+		_armor_frame.visible = false
+		_armor_icon.visible = false
+		_status_strip.visible = false
+	_refresh_collective_epithet(0 if max_gen >= 1 else int(roundf(_armor_ratio * 120.0)), 120)
+
+
+func _refresh_collective_epithet(current_armor: int, _max_armor: int) -> void:
+	if _collective_ctrl == null or _epithet_label == null:
+		return
+	if _collective_max_gen >= 1:
+		_epithet_label.text = "%s  •  Splits Alive: %d" % [_base_epithet, _collective_alive_count]
+		_epithet_label.add_theme_color_override("font_color", Color(0.62, 0.90, 1.0, 1.0))
+	elif current_armor <= 0:
+		_epithet_label.text = "%s  •  CORE EXPOSED!" % _base_epithet
+		_epithet_label.add_theme_color_override("font_color", Color(1.0, 0.58, 1.0, 1.0))
+	else:
+		_epithet_label.text = "%s  •  Crystal Shell (Use Magic)" % _base_epithet
+		_epithet_label.add_theme_color_override("font_color", _base_epithet_color)
+
+
+func _on_collective_encounter_cleared(_final_slime: Node) -> void:
+	_disconnect_collective()
+	_on_boss_defeated()
+
+
+func _on_collective_room_exited() -> void:
+	_disconnect_collective()
+	visible = false
+	_boss_ref = null
+	set_process(false)
+
+
+func _disconnect_collective() -> void:
+	if _collective_ctrl != null:
+		if _collective_ctrl.is_connected("collective_health_changed", _on_boss_health_changed):
+			_collective_ctrl.disconnect("collective_health_changed", _on_boss_health_changed)
+		if _collective_ctrl.is_connected("collective_armor_changed", _on_collective_armor_changed):
+			_collective_ctrl.disconnect("collective_armor_changed", _on_collective_armor_changed)
+		if _collective_ctrl.is_connected("collective_armor_broken", _on_boss_armor_broken):
+			_collective_ctrl.disconnect("collective_armor_broken", _on_boss_armor_broken)
+		if _collective_ctrl.is_connected("wave_changed", _on_collective_wave_changed):
+			_collective_ctrl.disconnect("wave_changed", _on_collective_wave_changed)
+		if _collective_ctrl.is_connected("encounter_cleared", _on_collective_encounter_cleared):
+			_collective_ctrl.disconnect("encounter_cleared", _on_collective_encounter_cleared)
+	_collective_ctrl = null
+	var room_node := _collective_room_ref.get_ref() as Node if _collective_room_ref != null else null
+	if is_instance_valid(room_node) and room_node.is_connected("tree_exited", _on_collective_room_exited):
+		room_node.disconnect("tree_exited", _on_collective_room_exited)
+	_collective_room_ref = null
+	if is_instance_valid(_status_strip):
+		_status_strip.visible = true
 
 
 func _on_boss_defeated() -> void:

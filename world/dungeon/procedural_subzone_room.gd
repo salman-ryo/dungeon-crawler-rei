@@ -90,6 +90,7 @@ var _preferred_pond_center: Vector2i = Vector2i(-1, -1)
 var _force_water_chokepoint: bool = false
 var _landmark_material: ShaderMaterial = null
 var _nav_grid: RoomNavGridScript = null
+var _active_boss_controller: RefCounted = null
 
 
 func configure(zone: ZoneBiomeDataScript, subzone: SubzoneNodeDataScript) -> void:
@@ -2307,8 +2308,20 @@ func _spawn_boss_in_arena(start_frozen: bool = false) -> void:
 			"role_tag": int(EncounterSlotScript.RoleTag.MINI_BOSS),
 		})
 
+	if boss.has_method("get_encounter_controller"):
+		var ctrl: Variant = boss.call("get_encounter_controller")
+		if ctrl is RefCounted and ctrl.has_signal("encounter_cleared"):
+			_active_boss_controller = ctrl as RefCounted
+			if not ctrl.is_connected("encounter_cleared", _on_slime_encounter_cleared):
+				ctrl.connect("encounter_cleared", _on_slime_encounter_cleared, CONNECT_ONE_SHOT)
+			return
 	if boss.has_signal("defeated"):
 		boss.connect("defeated", _on_boss_defeated, CONNECT_ONE_SHOT)
+
+
+func _on_slime_encounter_cleared(_final_slime: Node) -> void:
+	_active_boss_controller = null
+	_on_boss_defeated()
 
 
 func _on_boss_defeated() -> void:

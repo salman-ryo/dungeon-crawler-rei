@@ -1631,20 +1631,20 @@ func _spawn_item_drops() -> void:
 
 func _spawn_boss_teleport_scroll_drop(parent_node: Node) -> void:
 	const SCROLL_ITEM_PATH := "res://data/items/consumables/teleport_scroll.tres"
-	const ITEM_DROP_SCENE_PATH := "res://items/item_drop.tscn"
-	if not ResourceLoader.exists(SCROLL_ITEM_PATH) or not ResourceLoader.exists(ITEM_DROP_SCENE_PATH):
+	const CHEST_SCENE_PATH := "res://items/treasure_chest.tscn"
+	if not ResourceLoader.exists(SCROLL_ITEM_PATH) or not ResourceLoader.exists(CHEST_SCENE_PATH):
 		return
 	var scroll_item := load(SCROLL_ITEM_PATH) as Resource
-	var drop_scene := load(ITEM_DROP_SCENE_PATH) as PackedScene
-	if scroll_item == null or drop_scene == null:
+	var chest_scene := load(CHEST_SCENE_PATH) as PackedScene
+	if scroll_item == null or chest_scene == null:
 		return
-	var drop := drop_scene.instantiate() as Node2D
-	if drop == null:
+	var chest := chest_scene.instantiate() as Node2D
+	if chest == null:
 		return
-	drop.position = position + Vector2(0.0, 10.0)
-	if drop.has_method("setup"):
-		drop.call("setup", scroll_item, 1)
-	parent_node.call_deferred("add_child", drop)
+	chest.position = position
+	if chest.has_method("setup"):
+		chest.call("setup", 0, scroll_item, 1, Vector2(0.0, 26.0))
+	parent_node.call_deferred("add_child", chest)
 
 
 func _compute_gold_drop() -> int:

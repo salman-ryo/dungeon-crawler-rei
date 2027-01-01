@@ -20,9 +20,12 @@ Both the **Village Hub** (`scenes/zones/village/village.tscn`) and the **Dungeon
   - Layer stack from back to front: `FloorBg (-10)` → `WaterLayer (-9)` → `FloorLayer (-8)` → `FloorDecorNI (-7)` → `WallLayer (-6)` → `Waterfall` & `Bridges (-5)` → Y-sorted `Buildings`, `Props`, and `Player (0)`.
   - In `Room2` & `Room1`, `WallDecorNI (z_index = -7)` sits **above** `WallLayer (-8)` so wall torches, banners, and cobwebs render on top of stone walls instead of behind them.
 - **Bridges Over Colliding Water / Chasms:**
-  - `WaterLayer` has physics collision boxes on water and shore tiles, **except** the pure-water tile `(2, 6)` in `Water_tiles.png`, which is painted underneath `MainBridge`, `ShrineBridge`, and `BoathousePier`.
+  - `WaterLayer` uses 4-frame animated water/shoreline tiles (`Water_tiles.png`, `0..4, 0..4`) with collision polygons on water, shore edges, and concave pond corners (`(1,1)`, `(3,1)`, `(1,3)`, `(3,3)`), plus **non-colliding alternative tiles (alt ID `1`)** on `(0, 0)` and shoreline bank tiles painted directly underneath `MainBridge`, `ShrineBridge`, and `BoathousePier` so the brown riverbanks stay visible behind bridge railings without blocking the player.
   - Side railing `CollisionShape2D`s on each bridge/pier `StaticBody2D` prevent walking off into the water while keeping the bridge deck smoothly walkable.
   - In `Room1`, the chasm void (`(8, 7)` in `Dungeon_Tileset.png`) has wall collision everywhere except the two `32px`-tall wooden bridge decks (`(17..19, 4)` on `FloorLayer`), bordered by colliding bridge rails (`(17..19, 3)` and `(17..19, 5)` on `WallLayer`).
+- **Grass-Edge Path Blending (`FloorDecorNI`) & Terrains:**
+  - `FloorDecorNI` (`z_index = -7`, drawn above `FloorLayer` at `-8`) holds the grass-cutout mask tiles from `Floors_Tiles.png (0..4, 0..4)` along path and plaza borders so Dirt and Cobblestone roads curve naturally into `FloorBg` grass instead of showing hard `16×16` square edges.
+  - `village_tile_set.tres` defines `terrain_set_0` (`Water Pond` and `Grass Overlay`) so you can paint water shores or grass edge masks using the Godot TileMap **Terrains** tab.
 - **Y-Sorted Props:**
   - Every tree, lantern, well, boulder, and building under `Buildings/` and `Props/` has its `Node2D`/`StaticBody2D` origin at its **ground base**, its `Sprite2D` shifted upward (`position.y < 0`), and its `CollisionShape2D` covering only the trunk/base footprint—so the player naturally walks behind tree canopies and building roofs.
 
